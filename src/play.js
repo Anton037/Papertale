@@ -48,12 +48,59 @@ export function createPlay(app, def, { unlocks, forms, practice = false, backdro
   // depends only on the frame it runs in, never on when the layout happened to be read.
   let covers = [],
     coversT = -1;
+  let coverEls = [];
   function measureCovers(t) {
     if (coversT >= 0 && t - coversT < 0.4 && t >= coversT) return;
     coversT = t;
-    covers = [...document.querySelectorAll(COVERS)]
-      .map((el) => el.getBoundingClientRect())
-      .filter((r) => r.width > 0 && r.height > 0);
+    coverEls = [...document.querySelectorAll(VEILS)]
+      .map((el) => ({ el, r: el.getBoundingClientRect(), under: el.classList.contains("under") }))
+      .filter((c) => c.r.width > 0 && c.r.height > 0);
+    covers = coverEls.filter((c) => c.el.matches(COVERS)).map((c) => c.r);
+  }
+  // On a touch screen a button, the stick or the HUD that has something that matters under it (the hero, a
+  // glimmer, the lost page, an ink creature, ink in flight, the Guardian) fades to a ghost of itself until it is
+  // clear, so a thumb never hides the play. The buttons still work while faded.
+  const VEILS = `${COVERS}, #stickBase`;
+  const pt = { x: 0, y: 0 };
+  function veil() {
+    if (!coverEls.length) return;
+    const touch = touchPlay() && G.state === "play";
+    const boxes = [];
+    const add = (x0, y0, x1, y1) => {
+      const a = stage.project(x0, y0, 0, pt),
+        ax = a.x,
+        ay = a.y;
+      const b = stage.project(x1, y1, 0, pt);
+      boxes.push(Math.min(ax, b.x), Math.min(ay, b.y), Math.max(ax, b.x), Math.max(ay, b.y));
+    };
+    if (touch) {
+      const h = G.hero,
+        hx = h.rx ?? h.x,
+        hy = h.ry ?? h.y;
+      add(hx - h.w / 2, hy, hx + h.w / 2, hy + h.h);
+      for (const g of G.glimmers) if (!g.taken) add(g.x - 0.3, g.y - 0.3, g.x + 0.3, g.y + 0.3);
+      if (G.page && !G.page.taken) add(G.page.x - 0.35, G.page.y - 0.45, G.page.x + 0.35, G.page.y + 0.45);
+      for (const e of G.foes) {
+        if (e.dead) continue;
+        const ex = e.rx ?? e.x,
+          ey = e.ry ?? e.y;
+        add(ex - e.w / 2, ey, ex + e.w / 2, ey + e.h);
+      }
+      for (const sh of G.shots)
+        if (sh.owner === "foe")
+          add((sh.rx ?? sh.x) - 0.3, (sh.ry ?? sh.y) - 0.3, (sh.rx ?? sh.x) + 0.3, (sh.ry ?? sh.y) + 0.3);
+      if (G.boss?.box) add(G.boss.box.x0, G.boss.box.y0, G.boss.box.x1, G.boss.box.y1);
+    }
+    for (const c of coverEls) {
+      const r = c.r;
+      let under = false;
+      for (let i = 0; i < boxes.length && !under; i += 4)
+        under = boxes[i] < r.right && boxes[i + 2] > r.left && boxes[i + 1] < r.bottom && boxes[i + 3] > r.top;
+      if (under !== c.under) {
+        c.under = under;
+        c.el.classList.toggle("under", under);
+      }
+    }
   }
   G.canSee = (x, y) => {
     const { W, H } = stage.size;
@@ -423,6 +470,10 @@ export function createPlay(app, def, { unlocks, forms, practice = false, backdro
           life: 0.8,
         });
         break;
+      case "spot":
+        // an ink creature notices Kit: a startled hop and a little ink mark over its head
+        fx.word(e.x, e.y + 0.55, "!", e.kind === "frostblot" ? "spot frost" : "spot violet");
+        break;
       case "hitFoe":
         fx.scraps(e.x, e.y, { n: 8, colors: INK_BITS, speed: 6, up: 2, size: 0.12, life: 0.6 });
         fx.burst(e.x, e.y, { color: "#ffffff", size: 1.6, life: 0.12 });
@@ -535,6 +586,10 @@ export function createPlay(app, def, { unlocks, forms, practice = false, backdro
     }
   }
 
+  // where the hero may stand across a touch screen in a Guardian fight, as a share of half its width from the middle:
+  // left of the middle up to SAFE_L (clear of the stick), right of it up to SAFE_R (clear of the button cluster)
+  const SAFE_L = 0.52,
+    SAFE_R = 0.46;
   function camera(dt) {
     const H = G.hero,
       h = { x: H.rx ?? H.x, y: H.ry ?? H.y, face: H.face, vx: H.vx, vy: H.vy, ground: H.ground },
@@ -556,8 +611,13 @@ export function createPlay(app, def, { unlocks, forms, practice = false, backdro
         const hh = clamp(Math.max((y1 + 1.4 - A.floor) / 1.26, (x1 - x0) / (2 * aspect)), VH / 2 / 0.92, VH / 2 / 0.5);
         cam.zoom = damp(cam.zoom, VH / 2 / hh, 3, dt);
         v.zoom = cam.zoom;
-        v.tx = (x0 + x1) / 2;
+        // the hero stands clear of the thumbs: between the stick (left fifth) and the buttons (right quarter)
+        const hw = (VH / 2 / cam.zoom) * aspect;
+        v.tx = clamp((x0 + x1) / 2, h.x - SAFE_R * hw, h.x + SAFE_L * hw);
         v.ty = A.floor + 0.26 * (VH / 2 / cam.zoom);
+        // the frame may run past the arena's walls for that
+        v.bounds = { x0: A.x0 - 3 - hw * 0.5, x1: A.x1 + 3 + hw * 0.5, y0: -6, y1: G.L.h + 8 };
+        return;
       } else {
         const y0 = A.floor - 1.2;
         const want = clamp(Math.min((VH * aspect) / (x1 - x0), VH / (y1 - y0)), 0.55, 0.92);
@@ -817,6 +877,7 @@ export function createPlay(app, def, { unlocks, forms, practice = false, backdro
     fade(dt);
     ambient(dt);
     edgeMarks();
+    if (!backdrop) veil();
     // a charged Counter-fold lights the Act button gold (touch)
     const charged = G.hero.counter > 0 && G.state === "play";
     if (charged !== wasCharged) actBtn?.classList.toggle("charged", (wasCharged = charged));
@@ -834,6 +895,7 @@ export function createPlay(app, def, { unlocks, forms, practice = false, backdro
     marks.forEach((el) => el.remove());
     inkFade.style.opacity = "0";
     actBtn?.classList.remove("charged");
+    for (const c of coverEls) c.el.classList.remove("under");
     level.dispose?.();
     stage.scene.remove(level.root);
     fx.clear();

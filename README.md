@@ -46,7 +46,7 @@ offline after the first load. Nothing is ever sent anywhere: progress stays on t
   props fold up out of the page as you come near, clouds hang on threads, and the hero, the ink creatures and the
   Guardians are origami puppets that run, glide, crumple and refold, and turn round like a card to face the way they
   go. When a Guardian is freed its ink drains back to paper and the page's light returns.
-- **Small life.** Leave Kit standing and it sits down, then dozes off. Fireflies blink over the Heron's pond at dusk,
+- **Small life.** Ink creatures hop and gulp when they first notice Kit, and Kit's ears prick up when one is close. Leave Kit standing and it sits down, then dozes off. Fireflies blink over the Heron's pond at dusk,
   frost motes twinkle in the Owl's night air, Kit's breath puffs in the cold and its paw prints stay a while in the
   snow.
 
@@ -66,7 +66,7 @@ offline after the first load. Nothing is ever sent anywhere: progress stays on t
 
 Every press counts: a jump, strike, parry or slip pressed a moment early (in the middle of a slip, a dash, a slash or
 a hit's freeze) is kept and comes out as soon as it can. A jump that clips a ceiling's corner slides round it.
-On a phone, a thumb rolled from one button onto another (Jump into Act) presses the new one without lifting.
+On a phone, a thumb rolled from one button onto another (Jump into Act) presses the new one without lifting. A button, the stick or the HUD that has Kit, a glimmer, ink or a creature under it fades to a ghost of itself until it is clear (it still works), and in a Guardian fight the camera keeps Kit between your thumbs. A glimmer Kit passes close by flies to it, and a fall into ink puts Kit back a step from the edge with a moment before the held direction counts again, so a thumb still on the stick doesn't walk straight back in.
 
 Settings has music and sound volume, vibration (Android), full screen and the performance overlay, and **Copy bug report**: a short note of the version, the device, the page, where Kit is, the frame times and the last errors, put on the clipboard to paste into a message (nothing is sent anywhere). The version and
 build are shown on the title, in the book's corner and in Settings. After an update the game says once which version

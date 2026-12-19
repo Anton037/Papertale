@@ -1,6 +1,6 @@
 // The phone screenshot sweep: every page photographed at a phone's size (landscape, touch controls on) at spots all
 // along it, and each picture checked for things a thumb or the HUD would hide: the hero, a glimmer, the lost page or
-// a Guardian's body under a touch button, the stick or the HUD, and a sign the hero is reading that runs off the
+// a Guardian's body under a touch button, the stick or the HUD that hasn't faded out of the way, and a sign the hero is reading that runs off the
 // screen or under a button. Pictures go to work/shots/<page>/, the findings to work/shots/report.json and the console.
 // It needs a test build first (node build.js --test). Not a test: 8.10 only reports; the checks become a test once
 // the phone readability pass has fixed what they find.
@@ -76,7 +76,13 @@ function measure({ x, y, settle }) {
   for (const sel in named)
     for (const el of document.querySelectorAll(sel)) {
       const r = el.getBoundingClientRect();
-      if (r.width > 0 && r.height > 0 && getComputedStyle(el).visibility !== "hidden")
+      // a control faded to a ghost (something is under it) hides nothing
+      if (
+        r.width > 0 &&
+        r.height > 0 &&
+        getComputedStyle(el).visibility !== "hidden" &&
+        !el.classList.contains("under")
+      )
         covers.push({ name: named[sel](el), x0: r.left, y0: r.top, x1: r.right, y1: r.bottom });
     }
   const rect = (x0, y0, x1, y1, z = 0) => {

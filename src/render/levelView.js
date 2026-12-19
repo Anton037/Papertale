@@ -1382,7 +1382,10 @@ export function createLevelView(stage, G, themeName = "pond") {
         return;
       }
       m.rotation.y = Math.sin(t * 1.8 + i) * 0.9;
-      g.position.y = gm.y + Math.sin(t * 2.5 + i) * 0.08;
+      // drawn to the hero, it spins fast and stops bobbing
+      if (gm.drawn) m.rotation.y = t * 18;
+      g.position.x = gm.x;
+      g.position.y = gm.y + (gm.drawn ? 0 : Math.sin(t * 2.5 + i) * 0.08);
     });
     return g;
   });

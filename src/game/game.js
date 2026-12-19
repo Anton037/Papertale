@@ -1,6 +1,6 @@
 // One page being played: the level, the hero, the ink creatures, the shots, the pickups and page marks, the boss,
 // and the events the picture and the sound read each frame. Pure logic, so bots can play it in Node.
-import { parseLevel, cellAt } from "./world.js";
+import { parseLevel, cellAt, isSolid } from "./world.js";
 import { makeHero, updateHero, hurtHero } from "./hero.js";
 import { makeFoe, foeChars, updateFoes, updateShots, hurtFoe } from "./foes.js";
 import { BOSSES } from "./bosses.js";
@@ -8,6 +8,8 @@ import { BOSSES } from "./bosses.js";
 export const STEP = 1 / 120;
 const DEAD_LEN = 0.85; // a fall: this long in the ink before the page resets
 const RESPAWN_INV = 1;
+const MAGNET = 1.7; // a glimmer this close to the hero (centre to centre) flies to it
+const PIT_HOLD = 0.3; // after a fall into ink, the held direction is ignored this long
 
 export function createGame(def, { unlocks = {}, forms = null, practice = false } = {}) {
   const L = parseLevel(def);
@@ -116,13 +118,44 @@ export function createGame(def, { unlocks = {}, forms = null, practice = false }
     G.emit("pit", { x: h.x, y: Math.max(0, h.y) });
     if (!hurtHero(G, 1, null, { pit: true })) return;
     if (G.state !== "play") return;
-    h.x = h.safe.x;
+    // back on firm ground, a step further from the ink than where it last stood if there is room, and the held
+    // direction only counts again after a moment: a thumb still on the stick doesn't walk straight back in
+    h.x = roomy(h.safe.x, h.safe.y, h.w);
     h.y = h.safe.y;
     h.vx = h.vy = 0;
+    h.pitHold = PIT_HOLD;
+    // standing, not falling: an Act pressed the moment the hero is back is a ground move, not a dive into the pool
+    h.ground = cellAt(L, Math.floor(h.x), Math.floor(h.y - 0.5));
+    h.coyote = 0.1;
     h.inv = 0.8;
     h.dive = h.dash = h.dodge = h.parry = h.atk = null;
+    // presses mashed during the fall don't fire the moment the hero is back (a dive straight back into the ink)
+    h.want.act = h.want.parry = h.want.dodge = h.buffer = 0;
     h.stomp = false;
     h.charge = 0;
+  };
+  /** No solid cell on the straight line between two points. */
+  const clearLine = (x0, y0, x1, y1) => {
+    const n = Math.ceil(Math.hypot(x1 - x0, y1 - y0) * 3) + 1;
+    for (let i = 0; i <= n; i++) {
+      const k = i / n;
+      if (isSolid(L, Math.floor(x0 + (x1 - x0) * k), Math.floor(y0 + (y1 - y0) * k), G.extraSolid)) return false;
+    }
+    return true;
+  };
+  /** The nearest x (within 2 cells of `x`) with firm floor a cell to either side at height `y`, else `x`. */
+  const roomy = (x, y, w) => {
+    const fy = Math.floor(y - 0.5);
+    const ok = (cx) => {
+      for (let k = cx - w / 2 - 1; k <= cx + w / 2 + 1; k += 0.5)
+        if (!isSolid(L, Math.floor(k), fy) || isSolid(L, Math.floor(k), fy + 1, G.extraSolid)) return false;
+      return isSolid(L, Math.floor(cx + w / 2 + 1), fy) && !isSolid(L, Math.floor(cx + w / 2 + 1), fy + 1);
+    };
+    for (let d = 0; d <= 2; d += 0.25) {
+      if (ok(x - d)) return x - d;
+      if (ok(x + d)) return x + d;
+    }
+    return x;
   };
   G.stompLand = (h) => {
     G.emit("stomp", { x: h.x, y: h.y });
@@ -229,6 +262,20 @@ export function createGame(def, { unlocks = {}, forms = null, practice = false }
     // pickups
     const hx = h.x,
       hy = h.y + h.h / 2;
+    // a glimmer within reach (and in plain sight, not through a wall) flies to the hero: a near miss still counts
+    for (const g of G.glimmers) {
+      if (g.taken) continue;
+      const dx = hx - g.x,
+        dy = hy - g.y,
+        d = Math.hypot(dx, dy);
+      if (!g.drawn && d < MAGNET && clearLine(g.x, g.y, hx, hy)) g.drawn = true;
+      if (g.drawn && d > 0.01) {
+        g.v = Math.min(18, (g.v || 2) + 40 * dt);
+        const step = Math.min(d, g.v * dt);
+        g.x += (dx / d) * step;
+        g.y += (dy / d) * step;
+      }
+    }
     for (const g of G.glimmers)
       if (!g.taken && Math.abs(g.x - hx) < 0.75 && Math.abs(g.y - hy) < 0.95) {
         g.taken = true;

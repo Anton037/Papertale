@@ -71,6 +71,7 @@ const MIX = {
   unfold: 1,
   spit: 3,
   crowCaw: 0,
+  spot: 1,
   swoop: 0,
   icicleShake: 3,
   shatter: -2,
@@ -365,6 +366,11 @@ export function createSfx(A) {
       A.tone({ freq: big ? 300 : 420, glide: 0.45, dur: 0.14, gain: 0.1, type: "sine" });
       A.noise({ dur: 0.08, freq: kind === "gold" ? 2500 : 900, q: 1, gain: 0.08 });
       if (kind === "gold") A.note("celesta", 91, { dur: 0.2, gain: 0.05 });
+    },
+    // an ink creature notices the hero: a small wet gulp up the scale (frost creatures crunch instead)
+    spot: ({ kind }) => {
+      A.tone({ freq: 260, glide: 1.9, dur: 0.11, gain: 0.09, type: "sine" });
+      A.noise({ dur: 0.07, freq: kind === "frostblot" ? 4200 : 1100, q: 1.4, gain: 0.07 });
     },
     crowCaw: () =>
       A.chirp({

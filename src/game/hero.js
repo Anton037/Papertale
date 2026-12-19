@@ -94,6 +94,7 @@ export function makeHero(x, y, form = "fox") {
     airT: 0,
     lastAct: 0,
     counter: 0,
+    pitHold: 0,
   };
 }
 
@@ -213,6 +214,10 @@ export function hurtHero(G, n, from, { pit = false } = {}) {
 
 export function updateHero(G, dt, inp) {
   const h = G.hero;
+  if (h.pitHold > 0) {
+    h.pitHold -= dt;
+    inp = { ...inp, x: 0 };
+  }
   const L = G.L;
   let f = FORMS[h.form];
   h.inv = Math.max(0, h.inv - dt);

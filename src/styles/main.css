@@ -119,6 +119,8 @@ body.touch-play #pageTitle.guardian { top: calc(58px + var(--safe-t)); }
 .pop.gold { color: var(--gold); font-size: 26px; }
 .pop.big { font-size: 34px; color: var(--gold); }
 .pop.violet { color: #d7b8ff; }
+.pop.frost { color: #dff3ff; }
+.pop.spot { font-size: 26px; font-weight: 700; }
 .pop.zz { font-family: "IM Fell English", serif; font-style: italic; font-size: 18px; color: rgba(255,248,232,.85); }
 
 /* ---------- touch controls ---------- */
@@ -317,3 +319,10 @@ body.touch-play #bossBar { top: calc(10px + var(--safe-t)); bottom: auto; }
 .bugmsg { font-size: 14px; font-weight: 600; color: var(--ink-soft); text-align: center; margin-top: 6px; }
 .bugmsg:empty { display: none; }
 .bugtext { display: block; width: 100%; height: 110px; margin-top: 6px; font: 12px/1.35 ui-monospace, monospace; border-radius: 8px; border: 1px solid var(--paper-d); padding: 6px; resize: none; }
+/* something that matters is under a control (the hero, a glimmer, ink, a creature): the control fades to a ghost */
+.tb.under { opacity: .45; }
+.tb.under.down { opacity: .75; }
+.form-chip.under { opacity: .22; }
+#stickBase.under { opacity: .35; }
+.hud-left.under, .hud-right.under { opacity: .3; }
+.tb, .hud-left, .hud-right { transition: transform .06s, background-color .06s, opacity .18s; }

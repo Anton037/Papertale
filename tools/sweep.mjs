@@ -172,20 +172,20 @@ function embedded(G) {
  */
 export function episode(
   def,
-  { seed = 1, style = "masher", sec = 20, at = null, restarts = true, practice = false } = {},
+  { seed = 1, style = "masher", sec = 20, at = null, restarts = true, practice = false, trace = null } = {},
 ) {
   const r = rng(seed);
   // the Guardians and creatures roll their own dice with Math.random: seed it too, so a run replays exactly
   const random = Math.random;
   Math.random = rng(seed ^ 0x9e3779b9);
   try {
-    return play(def, r, { seed, style, sec, at, restarts, practice });
+    return play(def, r, { seed, style, sec, at, restarts, practice, trace });
   } finally {
     Math.random = random;
   }
 }
 
-function play(def, r, { seed, style, sec, at, restarts, practice }) {
+function play(def, r, { seed, style, sec, at, restarts, practice, trace }) {
   const fresh = () => createGame(def, { unlocks: { dash: true }, practice });
   let G = fresh();
   const problems = [];
@@ -204,6 +204,10 @@ function play(def, r, { seed, style, sec, at, restarts, practice }) {
   const startFoes = G.foes.length;
   const moveT = {},
     moveOf = {};
+  let lastPit = -9,
+    pressedSincePit = false,
+    bossT = 0,
+    bossMode = null;
   let hangT = 0,
     deadT = 0,
     steps = Math.round(sec / STEP);
@@ -216,6 +220,7 @@ function play(def, r, { seed, style, sec, at, restarts, practice }) {
       break;
     }
     const h = G.hero;
+    trace?.(G, inp);
     const bad = [];
     finiteAll(h, "hero", bad);
     for (const [j, e] of G.foes.entries()) finiteAll(e, `foe${j}(${e.kind})`, bad);
@@ -258,14 +263,49 @@ function play(def, r, { seed, style, sec, at, restarts, practice }) {
         report(`a ${e.kind} fell out of the page at ${e.x.toFixed(1)},${e.y.toFixed(1)}`);
     if (G.boss && !(G.boss.hp >= 0)) report(`boss hp ${G.boss.hp}`);
     if (G.events.length > 400) report(`${G.events.length} events in one step`);
+    // fairness: a fall into ink puts the hero somewhere safe and ignores the held direction for 0.3 s, so a second
+    // fall can't follow straight after (only a new press can take the hero back in)
+    for (const ev of G.events)
+      if (ev.type === "pit") {
+        const since = G.t - lastPit;
+        if (since >= 0 && since < 0.29 && !pressedSincePit)
+          report(`fell into ink again ${since.toFixed(2)} s after being put back`);
+        lastPit = G.t;
+        pressedSincePit = false;
+      }
+    if (inp.jump || inp.act || inp.dodge || inp.form || inp.parry) pressedSincePit = true;
+    // a walker is never inside the ground
+    for (const e of G.foes)
+      if (!e.dead && (e.kind === "blot" || e.kind === "frostblot")) {
+        const cx = Math.floor(e.x),
+          cy = Math.floor(e.y + 0.3);
+        if (isSolid(G.L, cx, cy)) report(`a ${e.kind} inside the ground at ${e.x.toFixed(2)},${e.y.toFixed(2)}`);
+      }
+    // a Guardian never stays in one move for ever, and a won fight has a beaten Guardian
+    if (G.boss && G.boss.state === "fight" && !G.boss.dead) {
+      bossT = G.boss.mode === bossMode ? bossT + STEP : 0;
+      bossMode = G.boss.mode;
+      if (bossT > 9) {
+        report(`the Guardian stuck in ${bossMode} for ${bossT.toFixed(1)} s`);
+        bossT = -1e9;
+      }
+    }
+    if (G.state === "won" && !(G.boss && G.boss.dead)) report("won without a beaten Guardian");
+    for (const sh of G.shots)
+      if (G.t - sh.born > 12) {
+        report(`a shot in flight for ${(G.t - sh.born).toFixed(1)} s`);
+        sh.born = G.t;
+      }
     // a finished page or a won fight: start the page again from a new spot, like a player replaying it
     if (G.state === "done" || (G.state === "won" && G.stateT > 1)) {
       G = fresh();
+      lastPit = -9;
       bot = STYLES[style]();
     }
     // restart mid-fall or mid-move now and then (hold R): a fresh game must start clean
     if (restarts && r() < 1 / (120 * 15)) {
       G = fresh();
+      lastPit = -9;
       place(at);
       bot = STYLES[style]();
     }
@@ -275,19 +315,23 @@ function play(def, r, { seed, style, sec, at, restarts, practice }) {
 }
 
 /** Sweep one page: `runs` episodes with every bot style, from spots spread along the page. */
-export function sweep(def, { runs = 24, sec = 20, seed = 1 } = {}) {
+/** The options `sweep` gives its episode number `i` (to replay one with a trace). */
+export function episodeOptions(def, { runs = 24, sec = 20, seed = 1 } = {}, i = 0) {
   const r = rng(seed * 7919 + def.id.charCodeAt(0) * 31 + def.id.charCodeAt(2));
-  const G = createGame(def);
-  const at = spots(G, runs, r);
+  const at = spots(createGame(def), runs, r);
   const styles = Object.keys(STYLES);
+  return {
+    seed: seed * 1000 + i,
+    style: styles[i % styles.length],
+    sec,
+    at: i % 3 === 0 ? null : at[i],
+    practice: !!def.boss && i % 2 === 1,
+  };
+}
+
+export function sweep(def, { runs = 24, sec = 20, seed = 1 } = {}) {
   const problems = [];
-  for (let i = 0; i < runs; i++) {
-    const s = seed * 1000 + i;
-    // on a Guardian's page every other run starts in the fight's second half (as practice does)
-    const practice = !!def.boss && i % 2 === 1;
-    const opts = { seed: s, style: styles[i % styles.length], sec, at: i % 3 === 0 ? null : at[i], practice };
-    problems.push(...episode(def, opts));
-  }
+  for (let i = 0; i < runs; i++) problems.push(...episode(def, episodeOptions(def, { runs, sec, seed }, i)));
   return problems;
 }
 

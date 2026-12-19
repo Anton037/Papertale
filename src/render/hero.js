@@ -1044,7 +1044,8 @@ export function createHeroView(stage) {
         R.tail.rotation.z = -0.9;
       }
       if (hq > 0) R.tail.rotation.z = Math.max(R.tail.rotation.z, 0.7 * hq);
-      const earW = hq > 0 ? -0.6 : moving ? -0.18 : !h.ground ? -0.3 : 0;
+      // an ink creature close by: the ears prick up and turn forward, wary
+      const earW = hq > 0 ? -0.6 : moving ? -0.18 : !h.ground ? -0.3 : (st.wary || 0) * 0.3;
       R.ears[0].rotation.z = damp(R.ears[0].rotation.z, earW, 12, dt);
       R.ears[1].rotation.z = R.ears[0].rotation.z * 0.8;
     } else if (st.shown === "crane") {
@@ -1136,7 +1137,8 @@ export function createHeroView(stage) {
     // curiosity: near a glimmer it hasn't taken (or the page's lost page, from a little further off) Kit tips its
     // head towards it, and the chest spark warms, a quiet hint that something is hidden close by
     let cur = 0,
-      lookA = 0;
+      lookA = 0,
+      wary = 0;
     if (G.state === "play" && !dead) {
       const hy = h.y + 0.6;
       const near = (o, range, w) => {
@@ -1152,7 +1154,9 @@ export function createHeroView(stage) {
       };
       for (const g of G.glimmers) near(g, 4.5, 0.8);
       near(G.page, 7, 1);
+      for (const f of G.foes) if (!f.dead && Math.abs(f.x - h.x) < 5 && Math.abs(f.y - h.y) < 3) wary = 1;
     }
+    st.wary = damp(st.wary || 0, wary, 5, dt);
     st.curious = damp(st.curious || 0, Math.min(1, cur * 1.6), 4, dt);
     st.lookA = damp(st.lookA || 0, lookA, 6, dt);
     if (st.shown === "hare") R.head.rotation.z = 0;

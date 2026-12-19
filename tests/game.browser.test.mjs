@@ -413,6 +413,64 @@ test("on a phone the first tap goes full screen, leaving it pauses, and the book
   await context.close();
 });
 
+test("on a phone the Guardian fight keeps the hero clear of the thumbs, and controls fade over what matters", async () => {
+  const context = await browser.newContext({ viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true });
+  const { page, errors } = await open(context, "?lv=1-B&skip&unlock=all");
+  await page.waitForFunction(() => window.__papertale?.mode === "play", null, { timeout: 60000 });
+  await page.touchscreen.tap(420, 150); // the touch controls show after a touch
+  const where = (x) =>
+    game(
+      page,
+      (x) => {
+        window.__hold = true;
+        const P = window.__papertale,
+          G = P.play.G,
+          A = G.def.arena,
+          h = G.hero;
+        h.x = x === "left" ? A.x0 + 1 : x === "right" ? A.x1 - 1 : (A.x0 + A.x1) / 2;
+        h.y = A.floor;
+        h.hp = h.maxHp;
+        P.advance(2.5);
+        h.hp = h.maxHp;
+        const { W } = P.app.stage.size;
+        const p = P.app.stage.project(h.x, h.y + h.h / 2);
+        const rect = (sel) => document.querySelector(sel).getBoundingClientRect();
+        return { boss: !!G.boss, sx: p.x / W, stick: rect("#stickBase").right / W, slip: rect("#tSlip").left / W };
+      },
+      x,
+    );
+  for (const side of ["middle", "right", "left"]) {
+    const r = await where(side);
+    assert.ok(r.boss, "the fight is on");
+    assert.ok(r.sx > r.stick && r.sx < r.slip, `${side}: hero at ${r.sx.toFixed(2)} of the width, clear of the thumbs`);
+  }
+  // a glimmer parked right under the Jump button fades the button to a ghost, and it comes back once clear
+  const faded = await game(page, () => {
+    const P = window.__papertale,
+      G = P.play.G,
+      stage = P.app.stage;
+    const b = document.getElementById("tJump").getBoundingClientRect();
+    // find the page point under the button's middle by stepping across the view
+    const hw = stage.halfW();
+    let best = null;
+    for (let x = stage.view.x - hw; x < stage.view.x + hw; x += 0.1)
+      for (let y = stage.view.y - 8; y < stage.view.y + 8; y += 0.1) {
+        const p = stage.project(x, y);
+        const d = Math.hypot(p.x - (b.left + b.width / 2), p.y - (b.top + b.height / 2));
+        if (!best || d < best.d) best = { d, x, y };
+      }
+    G.glimmers = [{ x: best.x, y: best.y, taken: false }];
+    P.advance(0.6);
+    const under = document.getElementById("tJump").classList.contains("under");
+    G.glimmers = [];
+    P.advance(0.6);
+    return { under, after: document.getElementById("tJump").classList.contains("under") };
+  });
+  assert.deepEqual(faded, { under: true, after: false });
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
 test("on a phone every tap on a button counts, near misses too, and a held button never sticks", async () => {
   const context = await browser.newContext({ viewport: { width: 780, height: 390 }, hasTouch: true, isMobile: true });
   const { page, errors } = await open(context, "?lv=1-2&skip&unlock=all");

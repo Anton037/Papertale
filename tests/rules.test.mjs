@@ -221,6 +221,78 @@ test("a fall into ink puts the hero back on firm ground; a creature knocked into
   assert.ok(e.dead, "fell out of the page");
 });
 
+test("after a fall into ink, a thumb still on the stick doesn't walk the hero straight back in", () => {
+  // the Reed Path's first pool: run right into it and keep holding right
+  const G = game();
+  const pool = G.L.cells.indexOf("w") % G.L.w;
+  G.hero.x = pool - 3;
+  let top = 0;
+  while (G.L.cells[top * G.L.w + pool - 3] === "#") top++;
+  G.hero.y = top;
+  let pits = 0,
+    firstPit = -1,
+    back = null;
+  for (let i = 0; i < 2 / STEP; i++) {
+    G.step(STEP, { ...idle, x: 1, act: !G.hero.ground && i % 3 === 0 }); // mashing Act while falling, too
+    for (const e of G.events) if (e.type === "pit") (pits++, firstPit < 0 && ((firstPit = G.t), (back = G.hero.x)));
+    G.events.length = 0;
+    if (firstPit >= 0 && G.t - firstPit < 0.3)
+      assert.equal(G.hero.dive, null, "no dive fired by a press made mid-fall");
+  }
+  assert.ok(pits >= 1, "fell in");
+  assert.ok(pool - back >= 1, `put back a step from the edge (${(pool - back).toFixed(2)} cells)`);
+  // with the stick still held it may walk in again, but not before the hold has passed and it has walked there
+  assert.ok(pits <= 2, `${pits} falls in 2 s`);
+});
+
+test("a glimmer close by flies to the hero, but never through a wall", () => {
+  const G = game();
+  const h = G.hero;
+  const g = G.glimmers[0];
+  // standing 1.4 below it: it comes down
+  h.x = g.x;
+  h.y = g.y - 0.5 - 1.4;
+  h.vx = h.vy = 0;
+  G.glimmers = [g];
+  G.extraSolid = (cx, cy) => cy === Math.floor(h.y) - 1; // a floor to stand on
+  run(G, 0.6, () => ({}));
+  assert.equal(g.taken, true);
+  // behind a wall it stays put
+  const G2 = game();
+  const g2 = G2.glimmers[0];
+  G2.glimmers = [g2];
+  const wx = Math.floor(g2.x) + 1;
+  G2.extraSolid = (cx, cy) => cx === wx || cy === Math.floor(g2.y) - 2;
+  G2.hero.x = wx + 1.6;
+  G2.hero.y = Math.floor(g2.y) - 1;
+  run(G2, 0.6, () => ({}));
+  assert.equal(g2.taken, false);
+  assert.equal(g2.drawn, undefined);
+});
+
+test("an ink creature that notices the hero hops once, and again only after losing it", () => {
+  const G = game();
+  const e = G.foes.find((f) => f.kind === "blot");
+  G.foes = [e];
+  G.hero.x = e.x - 15;
+  G.hero.y = e.y;
+  run(G, 0.5, (G) => ((G.hero.x = e.x - 15), {}));
+  let spots = 0;
+  const count = () => {
+    for (const ev of G.events) if (ev.type === "spot") spots++;
+    G.events.length = 0;
+  };
+  for (let i = 0; i < 2 / STEP; i++) {
+    G.hero.x = e.x - 4;
+    G.step(STEP, idle);
+    count();
+  }
+  assert.equal(spots, 1);
+  for (let i = 0; i < 0.5 / STEP; i++) ((G.hero.x = e.x - 14), G.step(STEP, idle), count());
+  for (let i = 0; i < 0.5 / STEP; i++) ((G.hero.x = e.x - 4), G.step(STEP, idle), count());
+  assert.equal(spots, 2);
+});
+
 test("a try after a fall in a Guardian's second half starts the fight as it first was", () => {
   const G = createGame(CHAPTER1.levels[2], { unlocks: { dash: true } });
   const go = G.door.trigger + 1;

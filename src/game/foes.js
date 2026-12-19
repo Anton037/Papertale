@@ -104,6 +104,14 @@ export function updateFoes(G, dt) {
     switch (e.kind) {
       case "blot":
       case "frostblot": {
+        // the first time it notices the hero (close, level and in sight) it starts with a little hop
+        const close = Math.abs(dx) < 6.5 && Math.abs(dy) < 2.5;
+        if (!e.spotted && close && e.ground && seen(e)) {
+          e.spotted = true;
+          e.face = dx < 0 ? -1 : 1;
+          e.vy = 5.5;
+          G.emit("spot", { x: e.x, y: e.y + e.h, kind: e.kind });
+        } else if (e.spotted && Math.abs(dx) > 11) e.spotted = false;
         if (e.stagger > 0) {
           e.stagger -= dt;
           e.vx *= Math.pow(0.004, dt);
@@ -116,7 +124,7 @@ export function updateFoes(G, dt) {
           e.vx = e.face * e.speed;
         }
         e.vy -= C.G * dt;
-        move(L, e, dt, { platforms: G.platforms });
+        e.ground = !!move(L, e, dt, { platforms: G.platforms }).ground;
         break;
       }
       case "spitter":

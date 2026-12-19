@@ -24,7 +24,7 @@ It stops the whole process tree on timeout.
   Counter-fold that Act throws, and it hits and creases the Guardian; a jump pressed mid-slip comes out after it and
   Act mashed while turning round strikes the new way; a head that clips a ceiling's corner slides round it and a fold
   that won't fit under a ceiling is refused; a fall into ink puts the hero back on firm ground (never on a ledge's
-  lip) and a creature knocked into a pit is gone; a try after a fall in a Guardian's second half starts the fight
+  lip) and a creature knocked into a pit is gone; after a fall into ink the hero is put back a step from the edge, a held direction doesn't walk it straight back in and an Act mashed mid-fall doesn't fire a dive; a glimmer close by flies to the hero but never through a wall; an ink creature hops once when it notices the hero; a try after a fall in a Guardian's second half starts the fight
   without its second-half platforms; a hit, or four seconds unused, loses the
   charge; practice starts a Guardian in its second half (Guardian pages only); feats are earned once and kept, three
   per page; a save from when the game was called
@@ -39,7 +39,8 @@ It stops the whole process tree on timeout.
   or holds everything at once) play every page for 40 runs of 25 s from spots all along it, and every Guardian from the
   start and from its second half, restarting now and then mid-move or mid-fall. After every step nothing may be NaN, the
   hero may not be inside the ground or out of the page, no move or fall may last for ever, the hero may not hang still in
-  the air, shots may not run away and no creature may fall out of the page. Bot dice and the game's own Math.random are
+  the air, shots may not run away, no creature may fall out of the page or sink into the ground, no Guardian may stay
+  in one move for ever, and a fall into ink may not follow straight after being put back unless a new press caused it. Bot dice and the game's own Math.random are
   seeded, so a failure replays exactly with `node tools/sweep.mjs <page> --seed <n>`.
 - **Guardians** (`tests/bosses.test.mjs`): a skilled bot (`tools/bossbot.mjs` at skill 0.9: parries gold, slips
   violet, jumps the wave, finds a dry spot in the rain, escapes the stamp and the dive) beats each Guardian without
@@ -61,6 +62,8 @@ the game) and plays it in Chromium with a fresh profile per test:
 - on a phone the first tap goes full screen; the browser's install offer shows an Install button in the book that
   opens it; leaving full screen during a page pauses it and the tap on Resume goes full screen again; switching Full
   screen off in the settings ends it and keeps it off;
+- on a phone the Guardian fight keeps the hero between the stick and the buttons wherever it stands, and a glimmer under
+  the Jump button fades the button to a ghost until it is clear;
 - on a phone a tap on each button (Jump, Act, Parry, Slip) is read by the game, a tap just outside a button still
   counts, a thumb rolled from Jump onto Act strikes and lets Jump go, and a button held while the page pauses is let
   go, so the next tap works;
@@ -79,7 +82,7 @@ landscape, touch controls showing) every 10 columns, and every Guardian fight fr
 picture is checked for the hero, a glimmer, the lost page, the finish, a creature, ink in flight or the Guardian under
 a touch button, the stick or the HUD, and for a sign the hero stands by that runs off the screen or under a button.
 Pictures go to `work/shots/<page>/` and the findings to `work/shots/report.json` and the console. Options:
-`-- 1-B 2-B`, `--every 6`, `--size 740x360`, `--scale 2`, `--no-pictures`. It reports only; it is not a test yet.
+`-- 1-B 2-B`, `--every 6`, `--size 740x360`, `--scale 2`, `--no-pictures`. It reports only (a control faded over what it covers counts as clear); on 8.11 every page is clean.
 
 ## Looking at the game
 
