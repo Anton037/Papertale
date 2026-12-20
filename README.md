@@ -51,7 +51,7 @@ offline after the first load. Nothing is ever sent anywhere: progress stays on t
   props fold up out of the page as you come near, clouds hang on threads, and the hero, the ink creatures and the
   Guardians are origami puppets that run, glide, crumple and refold, and turn round like a card to face the way they
   go. When a Guardian is freed its ink drains back to paper and the page's light returns.
-- **Small life.** Ink creatures hop and gulp when they first notice Kit, and Kit's ears prick up when one is close. Leave Kit standing and it sits down, then dozes off. Fireflies blink over the Heron's pond at dusk,
+- **Small life.** Ink creatures hop and gulp when they first notice Kit, and Kit's ears prick up when one is close. Kit teeters at a drop, looks up at a sign it stands by, and hops for joy at the finish lantern. Ink creatures start when a friend is beaten nearby and bounce with glee when Kit falls. Paper butterflies flutter over the pond by day and lift away as Kit comes near, lily pads send rings over the water when landed on, and each page turn shows the page's name and number like a book. Leave Kit standing and it sits down, then dozes off. Fireflies blink over the Heron's pond at dusk,
   frost motes twinkle in the Owl's night air, Kit's breath puffs in the cold and its paw prints stay a while in the
   snow.
 

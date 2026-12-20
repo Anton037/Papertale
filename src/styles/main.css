@@ -269,6 +269,9 @@ body.touch-play #bossBar { top: calc(10px + var(--safe-t)); bottom: auto; }
 #pageTurn { position: fixed; inset: 0; z-index: 45; pointer-events: none; overflow: hidden; visibility: hidden; }
 #pageTurn.in, #pageTurn.out { visibility: visible; pointer-events: auto; }
 #pageTurn .sheet { position: absolute; top: -6vh; bottom: -6vh; left: -18vw; right: -18vw; background: var(--paper); background-image: linear-gradient(90deg, rgba(90,60,30,.28), rgba(90,60,30,0) 7%, rgba(255,255,255,.35) 10%, rgba(255,255,255,0) 16%, rgba(0,0,0,0) 84%, rgba(90,60,30,.18)), radial-gradient(rgba(120,90,50,.07) 1px, transparent 1px); background-size: auto, 6px 6px; box-shadow: -24px 0 40px rgba(0,0,0,.4); transform: translateX(110%) skewX(-8deg); }
+#pageTurn .folio, #pageTurn .runhead { position: absolute; left: 0; right: 0; text-align: center; font: italic 18px "IM Fell English", serif; color: var(--ink-soft); opacity: .7; }
+#pageTurn .folio { bottom: calc(6vh + 7%); }
+#pageTurn .runhead { top: calc(6vh + 7%); letter-spacing: .12em; font-size: 15px; text-transform: uppercase; font-style: normal; }
 #pageTurn.in .sheet { transform: translateX(0) skewX(0); transition: transform .33s cubic-bezier(.5,0,.75,.4); }
 #pageTurn.out .sheet { transform: translateX(-112%) skewX(8deg); transition: transform .43s cubic-bezier(.25,.6,.4,1); }
 

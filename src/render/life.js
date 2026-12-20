@@ -4,11 +4,14 @@
 // Everything is pooled and lives in the level's root, so it goes when the page goes.
 import * as THREE from "three";
 import { glowTexture } from "./paper.js";
+import { isSolid } from "../game/world.js";
 
 const FIREFLIES = 16,
   MOTES = 22,
   PUFFS = 6,
-  PRINTS = 28;
+  PRINTS = 28,
+  BUTTERFLIES = 5;
+const WING_COLORS = ["#f6b8c8", "#ffe08a", "#bfe3f2", "#f7c896", "#d9c8ea"];
 
 export function createLife(root, def) {
   const snow = def.theme === "snow";
@@ -42,6 +45,34 @@ export function createLife(root, def) {
       blink: Math.random() * 4,
       placed: false,
     });
+
+  // paper butterflies by day on the pond: they flutter over the ground near the view, and lift away when Kit
+  // comes close
+  const wingShape = new THREE.Shape();
+  wingShape.moveTo(0, 0);
+  wingShape.bezierCurveTo(0.05, 0.2, 0.22, 0.24, 0.24, 0.12);
+  wingShape.bezierCurveTo(0.26, 0.02, 0.16, -0.04, 0.12, -0.06);
+  wingShape.bezierCurveTo(0.14, -0.14, 0.04, -0.16, 0, 0);
+  const wingGeo = new THREE.ShapeGeometry(wingShape);
+  const flutters = [];
+  for (let i = 0; !snow && !def.dusk && !def.arena && i < BUTTERFLIES; i++) {
+    const mat = new THREE.MeshLambertMaterial({ color: WING_COLORS[i % WING_COLORS.length], side: THREE.DoubleSide });
+    const g = new THREE.Group();
+    const wl = new THREE.Mesh(wingGeo, mat),
+      wr = new THREE.Mesh(wingGeo, mat);
+    wr.scale.x = -1;
+    g.add(wl, wr);
+    g.visible = false;
+    root.add(g);
+    flutters.push({ g, wl, wr, hx: 0, hy: 0, ph: Math.random() * 100, fly: 0, vx: 0, vy: 0, placed: false });
+  }
+  /** The top of the ground in column x, at or below y (null if there is none within reach). */
+  const groundTop = (L, x, y) => {
+    const cx = Math.floor(x);
+    for (let cy = Math.min(L.h - 1, Math.floor(y)); cy >= Math.max(0, Math.floor(y) - 10); cy--)
+      if (isSolid(L, cx, cy)) return cy + 1;
+    return null;
+  };
 
   // the hero's breath in the cold: a soft white puff that drifts ahead and up, swelling as it fades
   const puffs = [];
@@ -101,6 +132,40 @@ export function createLife(root, def) {
       // and they dim while a Guardian fights, so the shots stand out
       f.s.material.opacity = on * (G.boss && !G.boss.dead ? 0.6 : 1);
       f.s.scale.setScalar(snow ? 0.2 + on * 0.12 : 0.5 + on * 0.35);
+    }
+
+    // butterflies: settle near the ground, flutter in loops, and lift off up and away from a hero who comes close
+    for (const b of flutters) {
+      if (!b.placed || Math.abs(b.hx - view.x) > halfW + 3) {
+        const x = view.x + (b.placed ? Math.sign(view.x - b.hx) * (halfW + 1) : 0) + (Math.random() * 2 - 1) * halfW;
+        const top = groundTop(G.L, x, G.hero.y + 5);
+        b.g.visible = top !== null;
+        if (top === null) continue;
+        b.hx = x;
+        b.hy = top + 0.5 + Math.random() * 1.2;
+        b.placed = true;
+        b.fly = 0;
+      }
+      b.ph += dt * (b.fly > 0 ? 3 : 1);
+      const x = b.hx + Math.sin(b.ph * 0.8) * 1.1,
+        y = b.hy + Math.sin(b.ph * 1.7) * 0.35;
+      if (b.fly <= 0 && G.state === "play" && Math.abs(x - G.hero.x) < 1.6 && Math.abs(y - G.hero.y - 0.5) < 1.4) {
+        b.fly = 2.2;
+        b.vx = Math.sign(x - G.hero.x || 1) * 1.8;
+        b.vy = 2.2;
+      }
+      if (b.fly > 0) {
+        // flown off: drifts up and away, then settles to a new home where it ended up
+        b.fly -= dt;
+        b.hx += b.vx * dt;
+        b.hy += b.vy * dt;
+        b.vy *= 1 - dt * 0.8;
+      }
+      const flap = Math.sin(t * (b.fly > 0 ? 34 : 16) + b.ph * 3);
+      b.wl.rotation.y = 0.2 + flap * 1.1;
+      b.wr.rotation.y = -0.2 - flap * 1.1;
+      b.g.position.set(x, y, 0.5 + Math.sin(b.ph * 0.6) * 0.4);
+      b.g.rotation.z = Math.sin(b.ph * 0.8 + 1.5) * 0.3;
     }
 
     // breath: a little puff every couple of seconds while the hero is out on the page

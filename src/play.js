@@ -138,6 +138,7 @@ export function createPlay(app, def, { unlocks, forms, practice = false, backdro
     const tip = coach?.(e);
     if (tip) hud.toast(tip, 6);
     views.hero.onEvent(e);
+    views.foes.onEvent?.(e);
     sfx.play(e.type, {
       ...e,
       pan: panAt(e.x ?? (e.x0 + e.x1) / 2),
@@ -169,6 +170,23 @@ export function createPlay(app, def, { unlocks, forms, practice = false, backdro
         break;
       case "land":
         if (inShallows(e.x, e.y)) (level.splashRing(e.x, 0.1), level.splashRing(e.x - 0.3, -0.4));
+        // a lily pad bobs under the landing: rings spread out over the water round it, and a few drops jump
+        else if (G.platforms.some((p) => p.lily && e.x > p.x0 - 0.3 && e.x < p.x1 + 0.3 && Math.abs(e.y - p.y) < 0.2)) {
+          fx.ring(e.x, e.y - 0.12, { color: "#8fa7c9", r0: 0.6, r1: 2.2, flat: true, life: 0.6, opacity: 0.55 });
+          fx.ring(e.x, e.y - 0.12, { color: "#8fa7c9", r0: 0.4, r1: 1.4, flat: true, life: 0.45, opacity: 0.4 });
+          if (e.v > 6)
+            fx.scraps(e.x, e.y, {
+              n: 5,
+              colors: ["#cfe0f2", "#8fa7c9"],
+              speed: 2.5,
+              up: 2,
+              size: 0.07,
+              life: 0.5,
+              grav: 12,
+              dir: Math.PI / 2,
+              spread: 1.6,
+            });
+        }
         // every landing gets a puff; a hard one throws more
         if (e.v > 4)
           fx.scraps(e.x, e.y + 0.05, {

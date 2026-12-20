@@ -574,8 +574,17 @@ export function createFoesView(stage, fx = null) {
     disposeTree(v.root);
   }
 
+  // a creature beaten close by makes the others start; a hero who falls gets a little bounce of glee
+  let down = null,
+    lastT = 0;
+  function onEvent(e) {
+    if (e.type === "foeDown") down = { x: e.x, y: e.y, t: lastT };
+  }
+
   function update(G, dt, t) {
     bind(G);
+    lastT = G.t;
+    const glee = G.state === "dead";
     const hx = G.hero.x,
       hy = G.hero.y + 0.6;
     const hw = stage.halfW() + 4;
@@ -637,9 +646,15 @@ export function createFoesView(stage, fx = null) {
         case "blot":
         case "frostblot": {
           const ph = t * (e.kind === "frostblot" ? 9 : 7) + e.id;
-          v.body.scale.set(1 + Math.sin(ph) * 0.06, 1 - Math.sin(ph) * 0.07, 1);
+          const near = (x, y, d) => Math.abs(x - e.x) < d && Math.abs(y - e.y) < 3;
+          // startled: a friend just went down nearby, so it jumps tall and stares at the spot
+          const jolt = down && down.x !== e.x && near(down.x, down.y, 6) ? clamp(1 - (G.t - down.t) / 0.6, 0, 1) : 0;
+          const hop = glee && near(hx, hy, 8) ? Math.abs(Math.sin(t * 9 + e.id)) : 0;
+          v.body.scale.set(1 + Math.sin(ph) * 0.06 - jolt * 0.12, 1 - Math.sin(ph) * 0.07 + jolt * 0.22, 1);
           v.body.rotation.z = -0.08 + Math.sin(ph * 0.5) * 0.04;
-          v.E.look(lookX, lookY, blink);
+          R.position.y += hop * 0.18;
+          if (jolt > 0) v.E.look((down.x - e.x) * (e.face || 1), down.y - (e.y + e.h * 0.6), false);
+          else v.E.look(lookX, lookY, blink && !hop);
           break;
         }
         case "spitter":
@@ -761,5 +776,5 @@ export function createFoesView(stage, fx = null) {
       });
     }
   }
-  return { root, update };
+  return { root, update, onEvent };
 }

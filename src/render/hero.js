@@ -830,6 +830,9 @@ export function createHeroView(stage) {
     parryOn: false,
     parrySide: 1, // the fan opens towards the ink it meets
     snow: false,
+    teeter: 0, // standing still with the toes over a drop: Kit wobbles at the edge
+    cheer: 0, // the finish lantern lit: a happy hop and a spin
+    read: 0, // standing by a sign: the head tips up to read it
   };
 
   function show(form) {
@@ -924,6 +927,23 @@ export function createHeroView(stage) {
     st.tilt = damp(st.tilt, tilt, 18, dt);
     st.fold = damp(st.fold, flat, flat ? 40 : 18, dt);
     lean.rotation.z = st.tilt;
+    // the toes over a drop with nothing under them: Kit teeters, rocking forward and back (never on a lily pad,
+    // whose floor isn't in the grid)
+    let edge = 0;
+    if (G.state === "play" && h.ground && Math.abs(h.vx) < 0.3 && !h.atk && !h.dodge && !h.parry && h.hurtT <= 0) {
+      const onPad = G.platforms.some((p) => h.x > p.x0 - 0.2 && h.x < p.x1 + 0.2 && Math.abs(h.y - p.y) < 0.1);
+      const ahead = floorY(G, h.x + h.face * (h.w / 2 + 0.08), h.y + 0.2);
+      if (!onPad && (ahead === null || ahead < h.y - 1.5)) edge = 1;
+    }
+    st.teeter = damp(st.teeter, edge, edge ? 5 : 12, dt);
+    if (st.teeter > 0.01) lean.rotation.z += st.teeter * (-0.12 + Math.sin(t * 9) * 0.1);
+    // the finish lantern lit: a hop and a full turn, once
+    if (st.cheer > 0) {
+      st.cheer = Math.max(0, st.cheer - dt);
+      const u = 1 - st.cheer / 0.7;
+      lean.position.y += Math.sin(Math.min(1, u * 1.4) * Math.PI) * 0.45;
+      flip.rotation.y += u < 0.75 ? (u / 0.75) * TAU : 0;
+    }
     lean.rotation.x = -st.fold * 1.42; // fold flat back into the page
     lean.position.y = st.fold * 0.05;
     // recoil away from the blow
@@ -1156,11 +1176,16 @@ export function createHeroView(stage) {
       near(G.page, 7, 1);
       for (const f of G.foes) if (!f.dead && Math.abs(f.x - h.x) < 5 && Math.abs(f.y - h.y) < 3) wary = 1;
     }
+    // standing still by a sign, Kit looks up at it as if reading
+    let read = 0;
+    if (G.state === "play" && h.ground && Math.abs(h.vx) < 0.5 && !wary)
+      for (const sg of G.signs) if (Math.abs(sg.x - h.x) < 1.6) read = 1;
+    st.read = damp(st.read, read, 4, dt);
     st.wary = damp(st.wary || 0, wary, 5, dt);
     st.curious = damp(st.curious || 0, Math.min(1, cur * 1.6), 4, dt);
     st.lookA = damp(st.lookA || 0, lookA, 6, dt);
     if (st.shown === "hare") R.head.rotation.z = 0;
-    if (!atk && !h.dive && !h.gliding) R.head.rotation.z += st.curious * st.lookA;
+    if (!atk && !h.dive && !h.gliding) R.head.rotation.z += st.curious * st.lookA + st.read * 0.32 * (1 - st.curious);
 
     // the spark glows brighter as hearts run low
     const low = h.hp <= 1 ? 1 : h.hp <= 2 ? 0.5 : 0;
@@ -1277,6 +1302,7 @@ export function createHeroView(stage) {
     else if (e.type === "jump" || e.type === "bigJump") st.takeoff = 0.1;
     else if (e.type === "stomp") st.stompLand = 0.18;
     else if (e.type === "stompStart") st.tuck = 0.06;
+    else if (e.type === "finish") st.cheer = 0.7;
     else if (e.type === "pit") {
       // the puppet sinks into the ink where it fell, and unfolds again on the safe spot
       ghost(e.x, e.y, 0, "#2b2140", { life: 0.32, op: 0.85, sink: true });
