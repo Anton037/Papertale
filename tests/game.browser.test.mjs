@@ -294,6 +294,51 @@ test("Copy bug report in the settings writes up the version, the page and where 
   await context.close();
 });
 
+test("a page left at a page mark carries on from there, and Settings show a save code", async () => {
+  const context = await browser.newContext({ viewport: VIEW });
+  const { page, errors } = await open(context, "?lv=1-1&skip");
+  await page.waitForFunction(() => window.__papertale?.mode === "play", null, { timeout: 60000 });
+  const mark = await game(page, () => {
+    const G = window.__papertale.play.G;
+    const m = [...G.marks].sort((a, b) => a.x - b.x)[0];
+    G.glimmers[0].taken = true;
+    G.stats.glimmers = 1;
+    G.hero.x = m.x + 0.5;
+    G.hero.y = m.y;
+    G.hero.vx = G.hero.vy = 0;
+    return m.x;
+  });
+  await page.waitForFunction(() => JSON.parse(localStorage.getItem("papertale.save.v1")).resume?.id === "1-1", null, {
+    timeout: 30000,
+  });
+  // the game is closed and opened again: the book offers to carry on
+  await page.goto(url + "?skip");
+  await page.locator(".title h1").waitFor({ timeout: 60000 });
+  await page.waitForTimeout(400);
+  await page.keyboard.press("Enter");
+  await page.locator('#screens button[data-v="1-1"]').waitFor({ timeout: 60000 });
+  assert.match(await page.locator('#screens button[data-v="1-1"]').textContent(), /Continue/);
+  await press(page, "1-1");
+  await page.waitForFunction(() => window.__papertale?.mode === "play", null, { timeout: 60000 });
+  const back = await game(page, () => {
+    const G = window.__papertale.play.G;
+    return { x: G.hero.x, got: G.glimmers[0].taken, n: G.stats.glimmers };
+  });
+  assert.equal(back.x, mark);
+  assert.ok(back.got && back.n === 1, "what was found before the mark stays found");
+  // the pause card's settings hold the save code
+  await page.keyboard.press("Escape");
+  await press(page, "settings");
+  await press(page, "code");
+  const code = await page.locator("#cMine").inputValue();
+  assert.ok(code.startsWith("PT1-"), code.slice(0, 12));
+  await page.locator("#cTheirs").fill("not a code");
+  await page.locator("#cLoad").click();
+  assert.match(await page.locator(".savecode .bugmsg").textContent(), /isn't a Papertale save code/);
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
 test("every page's finish lantern and page marks stand up and draw once the hero walks past them", async () => {
   const context = await browser.newContext({ viewport: VIEW });
   const { page, errors } = await open(context, "?lv=1-1&skip&unlock=all");

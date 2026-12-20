@@ -84,6 +84,8 @@ export function createGame(def, { unlocks = {}, forms = null, practice = false }
 
   G.die = () => {
     if (G.state !== "play") return;
+    // a fall in a Guardian fight: the next try starts at the arena's door, not back at the page's start
+    if (G.boss && G.door) G.checkpoint = { x: G.door.x - 1.5, y: standAt(G.door.x - 1.5, G.start.y) };
     G.state = "dead";
     G.stateT = 0;
     G.stats.deaths++;
@@ -133,6 +135,50 @@ export function createGame(def, { unlocks = {}, forms = null, practice = false }
     h.want.act = h.want.parry = h.want.dodge = h.buffer = 0;
     h.stomp = false;
     h.charge = 0;
+  };
+  /** The height a hero would stand at in column `x`, looking down (or up out of the ground) from `y`. */
+  const standAt = (x, y) => {
+    const cx = Math.floor(x);
+    let cy = Math.floor(y);
+    while (isSolid(L, cx, cy) && cy < L.h - 1) cy++;
+    while (cy > 0 && !isSolid(L, cx, cy - 1)) cy--;
+    return cy;
+  };
+  /**
+   * Carry on from a page mark reached in an earlier visit (`r` from the save): the marks up to it are lit, the
+   * glimmers and the lost page found then stay found, and the clock and the tallies go on from where they were.
+   */
+  G.resume = (r) => {
+    const m = G.marks[r.mark];
+    if (!m || G.state !== "play" || def.boss) return false;
+    for (const k of G.marks) if (k.x <= m.x) k.on = true;
+    G.checkpoint = { x: m.x, y: m.y };
+    const form = G.forms.includes(r.form) ? r.form : G.forms[0];
+    G.hero = makeHero(m.x, m.y, form);
+    G.hero.inv = RESPAWN_INV;
+    for (const i of r.taken) if (G.glimmers[i]) G.glimmers[i].taken = true;
+    G.stats.glimmers = G.glimmers.filter((g) => g.taken).length;
+    if (r.page && G.page) G.page.taken = G.stats.page = true;
+    for (const k of ["time", "deaths", "hits", "parries", "best"]) G.stats[k] = r[k] || 0;
+    return true;
+  };
+  /** Where this visit is, as a resume for the save: null until a page mark is lit. */
+  G.place = () => {
+    const mark = G.marks.findIndex((m) => m.x === G.checkpoint.x && m.y === G.checkpoint.y);
+    if (mark < 0 || def.boss) return null;
+    const s = G.stats;
+    return {
+      id: def.id,
+      mark,
+      taken: G.glimmers.flatMap((g, i) => (g.taken ? [i] : [])),
+      page: !!G.page?.taken,
+      form: G.hero.form,
+      time: s.time,
+      deaths: s.deaths,
+      hits: s.hits,
+      parries: s.parries,
+      best: s.best,
+    };
   };
   /** No solid cell on the straight line between two points. */
   const clearLine = (x0, y0, x1, y1) => {

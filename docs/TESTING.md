@@ -4,7 +4,7 @@
 | ------------------- | ---------------------------------------------------------------------------------- | ----------------- |
 | `npm run check`     | Formatting, lint, the production build, then `npm test`                            | as below          |
 | `npm test`          | The unit tests and the browser test (builds `work/test-dist` first)                | build 30 s; 420 s |
-| `npm run test:unit` | `tests/rules.test.mjs`, `levels`, `bosses` and `sweep.test.mjs`                    | 150 s             |
+| `npm run test:unit` | `tests/rules.test.mjs`, `qol`, `levels`, `bosses` and `sweep.test.mjs`                 | 150 s             |
 | `npm run e2e`       | `tests/game.browser.test.mjs` in Chromium                                          | build 30 s; 420 s |
 | `npm run reach`     | Not a test: the reachability search for every page (`-- 2-1` for one page)         | none              |
 | `npm run sweep`     | Not a test: the bug sweep at a bigger budget (`-- 1-B --runs 200 --sec 40 --seed 2`) | none              |
@@ -30,6 +30,10 @@ It stops the whole process tree on timeout.
   per page; a save from when the game was called
   Lanternfolk carries over whole; a player of the old card game keeps their volumes and overlay setting once, and its
   saves are removed.
+- **Quality of life** (`tests/qol.test.mjs`): a lit page mark is kept and a new visit carries on from it with what
+  was found before it; a broken resume in a save is dropped; a save code holds the whole save and anything else is
+  refused; a fall in a Guardian fight respawns at the arena door, standing; Old Moth's reminders come after three
+  gold or violet hits (once a visit) or three falls at one place, and a fall that ends the run counts once.
 - **Pages** (`tests/levels.test.mjs`): every page can be finished, and every glimmer and lost page can be reached by
   some form, found by `tools/reach.mjs` (a search over standing spots that tries walks, jumps, glides, charged leaps,
   stomps, dashes and refolds in the air through the real physics); every page has one start, one finish lantern or

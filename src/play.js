@@ -4,6 +4,7 @@ import { createGame, STEP } from "./game/game.js";
 import { createLevelView } from "./render/levelView.js";
 import { createLife } from "./render/life.js";
 import { damp, clamp } from "./render/origami.js";
+import { createCoach } from "./coach.js";
 
 const FORM_COLORS = {
   fox: ["#f39a4a", "#de7430", "#fff1dc"],
@@ -12,9 +13,10 @@ const FORM_COLORS = {
 };
 const INK_BITS = ["#2b2140", "#3a2d57", "#160f26", "#5b4a86"];
 
-export function createPlay(app, def, { unlocks, forms, practice = false, backdrop = false } = {}) {
+export function createPlay(app, def, { unlocks, forms, practice = false, backdrop = false, resume = null } = {}) {
   const { stage, views, fx, sfx, hud } = app;
   const G = createGame(def, { unlocks, forms, practice });
+  if (resume) G.resume(resume);
   // behind the title and the book the page is scenery: no tutorial signs over the logo, no ink creatures wandering by
   if (backdrop) {
     G.signs.length = 0;
@@ -129,8 +131,12 @@ export function createPlay(app, def, { unlocks, forms, practice = false, backdro
     lastSlipWord = -9;
   // sounds sit a little left or right by where they happen on screen (never further than 0.6 of the way out)
   const panAt = (x) => (Number.isFinite(x) ? clamp((x - stage.view.x) / stage.halfW(), -1, 1) * 0.6 : 0);
+  // Old Moth's reminders when the player seems stuck on what a sign taught
+  const coach = backdrop ? null : createCoach(G.signs, touchPlay);
   function onEvent(e) {
     const h = G.hero;
+    const tip = coach?.(e);
+    if (tip) hud.toast(tip, 6);
     views.hero.onEvent(e);
     sfx.play(e.type, {
       ...e,

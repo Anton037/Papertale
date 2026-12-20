@@ -3,6 +3,7 @@
 import { FORM_ICON } from "./hud.js";
 import { featsOf, featTally } from "../feats.js";
 import { copyText } from "../report.js";
+import { saveCode, readCode } from "../save.js";
 
 const root = () => document.getElementById("screens");
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
@@ -63,6 +64,8 @@ function choose(el, sfx, { arm = 120 } = {}) {
       const a = document.activeElement;
       const input = el.contains(a) && a.matches("input") ? a : null;
       const range = input?.type === "range" ? input : null;
+      // typing in a text box (a save code): the keys are the box's, only Esc and Tab leave it
+      if (el.contains(a) && a.matches("textarea") && e.code !== "Escape" && e.code !== "Tab") return;
       // the sliders: left and right (and A, D) change them; the boxes: Space ticks them
       if (range && ["ArrowLeft", "ArrowRight"].includes(e.code)) return;
       if (range && ["KeyA", "KeyD"].includes(e.code)) {
@@ -152,6 +155,8 @@ export function createScreens(sfx) {
           `<div class="card"><div class="who">${esc(c.who)}</div><p>${esc(c.text)}</p><div class="btns"><button class="btn primary" data-v="next">Turn the page</button></div></div>`,
         );
         sfx.play("page");
+        // a tap anywhere on the card or around it turns the page, not only on the button
+        el.addEventListener("click", (e) => !e.target.closest("button") && el.querySelector("button")?.click());
         await choose(el, sfx);
       }
     },
@@ -161,7 +166,9 @@ export function createScreens(sfx) {
       const all = chapters.flatMap((c) => c.levels);
       // the page to carry on with: the first open page not yet finished, else the newest open one
       const open1 = all.filter((l) => save.unlocked.includes(l.id));
-      const next = open1.find((l) => !save.best[l.id]) || open1[open1.length - 1];
+      // (a page left part way, at a page mark, comes first: it carries on from there)
+      const resume = save.resume && open1.find((l) => l.id === save.resume.id);
+      const next = resume || open1.find((l) => !save.best[l.id]) || open1[open1.length - 1];
       const html = chapters
         .map((ch, ci) => {
           const open = ch.levels.some((l) => save.unlocked.includes(l.id));
@@ -171,13 +178,16 @@ export function createScreens(sfx) {
               const b = save.best[l.id];
               let meta = "";
               if (b) {
+                // what is still missing shows at a glance: glimmers short of all, a lost page still hidden
+                const all = b.total && (b.glimmers || 0) >= b.total;
                 meta = l.boss
                   ? `<span class="grade">${esc(b.grade || "")}</span>`
-                  : `✦ ${b.glimmers || 0}/${b.total ?? "?"} · ${fmtTime(b.time)}`;
+                  : `<span class="gl${all ? " all" : ""}">✦ ${b.glimmers || 0}/${b.total ?? "?"}</span>${hasPage(l) ? `<i class="lpg${b.page ? " on" : ""}" title="${b.page ? "Lost page found" : "Lost page still hidden"}"></i>` : ""} · ${fmtTime(b.time)}`;
                 meta += seals(save, l);
               }
               if (!b && ok && l.boss && save.lows?.[l.id] !== undefined)
                 meta = `best try: ${Math.round(save.lows[l.id] * 100)}% left`;
+              if (ok && l === resume) meta = '<span class="cont">Continue from your page mark</span>';
               return `<button class="btn lv${l === next ? " next" : ""}" data-v="${l.id}" ${ok ? "" : "disabled"}><span class="nm">${esc(l.id)} ${esc(l.name)}</span><span class="meta">${ok ? meta || (l === next ? "next" : "") : "locked"}</span></button>`;
             })
             .join("");
@@ -233,7 +243,7 @@ export function createScreens(sfx) {
         : "";
       const btns = practice
         ? '<button class="btn primary" data-v="retry">Practice again</button><button class="btn" data-v="book">The book</button>'
-        : `${def.boss ? '<button class="btn" data-v="postcard">Save a postcard</button>' : ""}<button class="btn" data-v="retry">Play again</button><button class="btn" data-v="book">The book</button>${last ? "" : '<button class="btn primary" data-v="next">Next page</button>'}`;
+        : `${last ? "" : '<button class="btn primary" data-v="next">Next page</button>'}<button class="btn${last ? " primary" : ""}" data-v="retry">Play again</button><button class="btn" data-v="book">The book</button>${def.boss ? '<button class="btn" data-v="postcard">Save a postcard</button>' : ""}`;
       const el = mount(
         `<div class="card results"><div class="who">${esc(def.id)} · ${practice ? "practice, nothing saved" : "page restored"}</div><h2>${esc(def.name)}</h2>${def.boss ? `<div class="big-grade" data-grade="${esc(r.grade)}">${esc(r.grade)}</div>` : ""}<div class="stats">${rows.map(([k, v]) => `<div>${k}</div><div class="v">${v}</div>`).join("")}</div>${newFeats}<div class="btns">${btns}</div></div>`,
       );
@@ -373,7 +383,7 @@ export function createScreens(sfx) {
             ? '<div class="keys"><div><b>Move</b> left pad</div><div><b>Jump</b> big button</div><div><b>Crouch, drop</b> pull the pad down</div><div><b>Act</b> Act button</div><div><b>Refold</b> tap a fold</div><div><b>Parry, Slip</b> their buttons</div></div>'
             : `<div class="keys"><div><b>Move</b> ${k("KeyA", "A")} ${k("KeyD", "D")} / ← →</div><div><b>Jump</b> Space / ${k("KeyW", "W")} / ↑</div><div><b>Act</b> ${k("KeyJ", "J")} / ${k("KeyX", "X")} / left click</div><div><b>Parry</b> ${k("KeyK", "K")} / ${k("KeyC", "C")} / right click</div><div><b>Slip</b> ${k("KeyL", "L")} / Shift / ${k("KeyZ", "Z")}</div><div><b>Refold</b> 1 2 3 / ${k("KeyQ", "Q")} ${k("KeyE", "E")}</div><div><b>Crouch, drop</b> ${k("KeyS", "S")} / ↓</div><div><b>Pause</b> Esc / ${k("KeyP", "P")}</div><div><b>Restart</b> hold ${k("KeyR", "R")}</div></div>`
         }
-        <div class="btns">${bugReport ? '<button class="btn" id="sReport">Copy bug report</button>' : ""}<button class="btn primary" data-v="back" data-esc>Done</button></div>
+        <div class="btns"><button class="btn" data-v="code">Save code</button>${bugReport ? '<button class="btn" id="sReport">Copy bug report</button>' : ""}<button class="btn primary" data-v="back" data-esc>Done</button></div>
         ${bugReport ? '<div class="bugmsg" role="status"></div>' : ""}</div>`);
       // the report goes to the clipboard; where the browser won't allow that, it shows in a box to copy by hand
       el.querySelector("#sReport")?.addEventListener("click", async (e) => {
@@ -418,6 +428,49 @@ export function createScreens(sfx) {
       bind("#sVib", "vibrate", false);
       bind("#sPerf", "perf", false);
       if (full !== null) bind("#sFull", "fullscreen", false);
+      return choose(el, sfx);
+    },
+
+    /** The save as a code to copy, and a box to paste one from another device into. `load(save)`: use it. */
+    saveCode(save, load) {
+      const code = saveCode(save);
+      const el = mount(`<div class="card settings savecode"><h2>Save code</h2>
+        <p>Your progress lives in this browser only. Copy this code and keep it, or paste it on another device.</p>
+        <textarea class="bugtext" id="cMine" readonly>${esc(code)}</textarea>
+        <div class="btns"><button class="btn" id="cCopy">Copy my code</button></div>
+        <p>Have a code from another device? Paste it here. It replaces the progress in this browser.</p>
+        <textarea class="bugtext" id="cTheirs" placeholder="PT1-…" spellcheck="false" autocomplete="off"></textarea>
+        <div class="bugmsg" role="status"></div>
+        <div class="btns"><button class="btn" id="cLoad">Load this code</button><button class="btn primary" data-v="back" data-esc>Done</button></div></div>`);
+      const msg = el.querySelector(".bugmsg");
+      el.querySelector("#cCopy").addEventListener("click", async (e) => {
+        const btn = e.currentTarget;
+        sfx?.play("ui", { press: true });
+        if (await copyText(code)) btn.textContent = "Copied";
+        else {
+          const box = el.querySelector("#cMine");
+          box.focus();
+          box.select();
+          msg.textContent = "Select the code above and copy it.";
+        }
+      });
+      const loadBtn = el.querySelector("#cLoad");
+      loadBtn.addEventListener("click", () => {
+        sfx?.play("ui", { press: true });
+        const got = readCode(el.querySelector("#cTheirs").value);
+        if (!got) {
+          msg.textContent = "That isn't a Papertale save code. It starts with PT1-.";
+          return;
+        }
+        // asked twice: a stray tap must not wipe this browser's progress
+        if (loadBtn.dataset.sure !== "1") {
+          loadBtn.dataset.sure = "1";
+          loadBtn.textContent = "Replace my progress";
+          msg.textContent = `This code has ${got.unlocked.length} open page${got.unlocked.length === 1 ? "" : "s"}. Tap again to load it.`;
+          return;
+        }
+        load(got);
+      });
       return choose(el, sfx);
     },
 

@@ -80,7 +80,8 @@ async function boot() {
     mode = "menu",
     busy = false,
     pan = 0,
-    menuTy = null;
+    menuTy = null,
+    lastCp = null;
   const idle = () => ({
     x: 0,
     down: false,
@@ -96,10 +97,11 @@ async function boot() {
     const snow = def.theme === "snow";
     return def.dusk ? (snow ? "snowNight" : "pondDusk") : snow ? "snowDay" : "pondDay";
   }
-  function open(def, { backdrop = false, practice = false } = {}) {
+  function open(def, { backdrop = false, practice = false, resume = null } = {}) {
     play?.dispose();
     const forms = def.forms;
-    play = createPlay(app, def, { unlocks: { dash: save.dash }, forms, practice, backdrop });
+    play = createPlay(app, def, { unlocks: { dash: save.dash }, forms, practice, backdrop, resume });
+    lastCp = play.G.checkpoint;
     stage.setMood(moodFor(def));
     app.hud.reset(play.G);
     if (backdrop) {
@@ -176,11 +178,16 @@ async function boot() {
     }
   };
 
-  /** Open a page. `practice`: a freed Guardian's fight from the book, straight into its second half. */
-  async function start(id, { practice = false } = {}) {
+  /**
+   * Open a page. `practice`: a freed Guardian's fight from the book, straight into its second half. A page left
+   * part way carries on from its last page mark, unless `fresh` (a restart) asks for it from the start.
+   */
+  async function start(id, { practice = false, fresh = false } = {}) {
     noteEl.classList.add("hidden");
     const def = LEVELS.find((l) => l.id === id);
     if (!def) return;
+    if (fresh && save.resume?.id === id) save.resume = null;
+    const resume = save.resume?.id === id && !practice ? save.resume : null;
     busy = true;
     const first = (k) => !save.seen[k] && (save.seen[k] = true);
     if (id === "1-1" && first("ch1")) await screens.story(STORY.ch1);
@@ -191,8 +198,8 @@ async function boot() {
     if (id === "2-B" && first("owlIntro")) await screens.story(STORY.owlIntro);
     writeSave(save);
     // the page turns over to the new one (straight in when the game opens on a page)
-    if (opened || !q.get("lv")) await screens.turn(() => (open(def, { practice }), warm()));
-    else (open(def, { practice }), await warm());
+    if (opened || !q.get("lv")) await screens.turn(() => (open(def, { practice, resume }), warm()));
+    else (open(def, { practice, resume }), await warm());
     opened = true;
     music.play(def.theme === "snow" ? "snow" : "pond");
     music.setPhase(1);
@@ -204,6 +211,15 @@ async function boot() {
     busy = false;
     const ch = CHAPTERS.find((c) => c.levels.includes(def));
     app.hud.pageTitle(practice ? "Practice" : `Chapter ${ch.id} · ${ch.name}`, def.name);
+    if (resume) app.hud.toast("Carrying on from your page mark. Restart in the pause menu to begin the page again.", 4);
+  }
+  /** The settings, and the save code card they open. */
+  async function settings() {
+    while ((await screens.settings(save, applySettings, device, bugReport)) === "code")
+      await screens.saveCode(save, (s) => {
+        writeSave(s);
+        location.reload();
+      });
   }
 
   async function menu() {
@@ -215,7 +231,7 @@ async function boot() {
     if (updateReady) newVersionReady();
     for (;;) {
       const v = await screens.book(CHAPTERS, save, device);
-      if (v === "settings") await screens.settings(save, applySettings, device, bugReport);
+      if (v === "settings") await settings();
       else if (v === "install") await device.install();
       else if (v === "story") await screens.story(STORY.prologue);
       else if (v === "feats") await screens.feats(CHAPTERS, save);
@@ -244,6 +260,18 @@ async function boot() {
       else if (save.lows?.[def.id] !== undefined)
         out.push(`Your best try: ${Math.round(save.lows[def.id] * 100)}% of its ink left`);
     } else if (best?.time) out.push(`Best time ${fmtTime(best.time)}`);
+    // what was walked past: glimmers left behind (worth going back for) and the lost page, if it was missed
+    if (!def.boss) {
+      const hx = G.hero.x;
+      const behind = G.glimmers.filter((g) => !g.taken && g.x < hx - 2).length;
+      const left = G.glimmers.filter((g) => !g.taken).length;
+      if (behind)
+        out.push(
+          `<span class="pmiss">✦ ${behind} glimmer${behind === 1 ? "" : "s"} left behind you${left > behind ? `, ${left - behind} still ahead` : ""}</span>`,
+        );
+      if (G.page && !G.page.taken && G.page.x < hx - 2)
+        out.push('<span class="pmiss">The lost page is somewhere behind you</span>');
+    }
     // this page's feats with this visit's progress (glimmers, the lost page, hits); a gold seal = earned before
     if (!G.practice)
       for (const { f, state, note } of featsNow(save, def, G.stats))
@@ -259,7 +287,7 @@ async function boot() {
     for (;;) {
       const v = await screens.pause(pauseInfo());
       if (v === "settings") {
-        await screens.settings(save, applySettings, device, bugReport);
+        await settings();
         continue;
       }
       audio.muffle(false);
@@ -267,7 +295,7 @@ async function boot() {
         mode = "play";
         touch.show(touchUI);
         input.clear();
-      } else if (v === "restart") await start(play.def.id, { practice: play.G.practice });
+      } else if (v === "restart") await start(play.def.id, { practice: play.G.practice, fresh: true });
       else await menu();
       return;
     }
@@ -303,11 +331,18 @@ async function boot() {
       feats = [];
     // the win is kept at once, before any cinematic: closing the game while a Guardian is freed loses nothing
     if (!practice) {
+      if (save.resume?.id === def.id) save.resume = null;
       fresh = record(save, def.id, r);
       feats = earnFeats(save, def, r);
       if (next && !save.unlocked.includes(next.id)) save.unlocked.push(next.id);
       if (def.boss === "heron") save.dash = true;
       writeSave(save);
+      // the first page finished: ask the browser to keep the save even when it clears space (asked once)
+      if (!save.seen.keep) {
+        save.seen.keep = true;
+        writeSave(save);
+        navigator.storage?.persist?.().catch(() => {});
+      }
     }
     if (def.boss) {
       // the freed boss drains back to paper, then the page comes back to life
@@ -332,7 +367,7 @@ async function boot() {
         continue;
       }
       if (v === "next") return start(next.id);
-      if (v === "retry") return start(def.id, { practice });
+      if (v === "retry") return start(def.id, { practice, fresh: true });
       return menu();
     }
   }
@@ -387,7 +422,7 @@ async function boot() {
           if (holdR >= 0.72) {
             holdR = 0;
             app.hud.restartHold(0);
-            start(play.def.id, { practice: play.G.practice });
+            start(play.def.id, { practice: play.G.practice, fresh: true });
           }
         } else if (holdR) {
           holdR = 0;
@@ -396,6 +431,15 @@ async function boot() {
         play.update(dt, t, window.__inp ? () => window.__inp(play.G) : input.read);
         report.frame(raw); // the real frame time, not the clamped step
         const G = play.G;
+        // a page mark lit: the place is kept, so a game closed now carries on from here next time
+        if (G.checkpoint !== lastCp) {
+          lastCp = G.checkpoint;
+          const place = G.place();
+          if (place) {
+            save.resume = place;
+            writeSave(save);
+          }
+        }
         if ((G.state === "done" && G.stateT > 0.2) || G.state === "won") {
           if (!busy) finish();
         }

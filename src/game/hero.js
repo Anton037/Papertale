@@ -207,7 +207,10 @@ export function hurtHero(G, n, from, { pit = false } = {}) {
     h.counter = 0;
     G.emit("counterLost", { x: h.x, y: h.y + h.h / 2 });
   }
-  G.emit("hurt", { x: h.x, y: h.y + h.h / 2, fromX: from?.x, fromY: from?.y, pit });
+  // what struck: gold ink (a parry would have sent it back), violet ink (a slip or a jump), or anything else
+  const k = from?.kind;
+  const ink = k === "crow" ? "gold" : k === "gold" || k === "violet" ? k : null;
+  G.emit("hurt", { x: h.x, y: h.y + h.h / 2, fromX: from?.x, fromY: from?.y, pit, ink });
   if (h.hp <= 0) G.die();
   return true;
 }
