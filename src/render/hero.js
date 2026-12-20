@@ -972,6 +972,11 @@ export function createHeroView(stage) {
       lean.position.y += c * (1 - Math.cos(spin));
     }
 
+    // standing about in the snow, Kit shivers now and then (until it settles down and tucks in)
+    const idle = h.idleT || 0;
+    if (st.snow && idle > 1.2 && idle < 4 && h.form !== "crane" && t % 3.1 < 0.45)
+      lean.position.x += Math.sin(t * 70) * 0.014;
+
     // back onto the page after an ink pit or a respawn: the puppet unfolds from edge-on with a little overshoot
     if (dead) st.popIn = 0;
     if (st.popIn > 0) {
@@ -1180,6 +1185,8 @@ export function createHeroView(stage) {
     let read = 0;
     if (G.state === "play" && h.ground && Math.abs(h.vx) < 0.5 && !wary)
       for (const sg of G.signs) if (Math.abs(sg.x - h.x) < 1.6) read = 1;
+    // a freed Guardian rising over the page: Kit looks up at it
+    if (G.boss?.dead) read = 1.6;
     st.read = damp(st.read, read, 4, dt);
     st.wary = damp(st.wary || 0, wary, 5, dt);
     st.curious = damp(st.curious || 0, Math.min(1, cur * 1.6), 4, dt);

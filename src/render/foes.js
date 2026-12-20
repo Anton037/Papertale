@@ -702,7 +702,22 @@ export function createFoesView(stage, fx = null) {
             v.grow = Math.min(1, v.grow + dt * 2.5);
             R.scale.set(1, v.grow, 1);
             R.position.y = ey + 1.2 * (1 - v.grow);
-            if (e.mode === "shake") R.position.x += Math.sin(t * 80) * 0.05;
+            if (e.mode === "shake") {
+              R.position.x += Math.sin(t * 80) * 0.05;
+              // a shaking icicle sheds a little frost from where it hangs
+              if (fx && Math.random() < dt * 14)
+                fx.scraps(e.x + (Math.random() - 0.5) * 0.4, e.y + (e.h || 1.2), {
+                  n: 2,
+                  colors: ["#ffffff", "#dfe7f2"],
+                  speed: 0.6,
+                  up: 0,
+                  size: 0.06,
+                  life: 0.7,
+                  grav: 9,
+                  dir: -Math.PI / 2,
+                  spread: 0.6,
+                });
+            }
             v.mat.emissiveIntensity = e.mode === "shake" ? 0.5 : 0.18;
           }
           break;

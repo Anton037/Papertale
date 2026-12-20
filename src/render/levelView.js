@@ -1300,7 +1300,7 @@ export function createLevelView(stage, G, themeName = "pond") {
     if (NO_SHADOW.has(kind) || s < 0.8) p.traverse((o) => (o.castShadow = false));
     p.position.set(x, y, z);
     root.add(p);
-    pops.push({ obj: p, x, y, p: 0, v: 0, s, flex: (FLEX[kind] ?? 0) / Math.max(0.6, s), sw: 0, swv: 0 });
+    pops.push({ obj: p, x, y, p: 0, v: 0, s, flex: (FLEX[kind] ?? 0) / Math.max(0.6, s), sw: 0, swv: 0, kind });
     return p;
   }
   for (const t of tops) {
@@ -1627,6 +1627,11 @@ export function createLevelView(stage, G, themeName = "pond") {
       if (!p.flex || Math.abs(p.x - x) > r || Math.abs(p.y - y) > 1.6) continue;
       const d = p.x - x;
       p.swv += Math.sign(d || 1) * -k * p.flex * 4 * (1 - Math.abs(d) / r);
+      // a hard thump by a snowy pine shakes a little snow off its boughs (once in a while per tree)
+      if (p.kind === "pine" && snow && k >= 0.6 && p.obj.visible && performance.now() - (p.shook || 0) > 2500) {
+        p.shook = performance.now();
+        view.onSnowFall?.(p.x, p.y + 1.6 * p.s, p.s);
+      }
     }
   }
 
@@ -1667,6 +1672,7 @@ export function createLevelView(stage, G, themeName = "pond") {
     splashRing,
     nudge,
     onBrush: null,
+    onSnowFall: null,
     cracks,
     pools,
     drafts,

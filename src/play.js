@@ -27,6 +27,21 @@ export function createPlay(app, def, { unlocks, forms, practice = false, backdro
   const life = createLife(level.root, def);
   // running into grass, flowers or reeds: a soft rustle (frosted blades in the snow sound crisper)
   if (!backdrop) level.onBrush = (x, k) => sfx.play("rustle", { k, snow: def.theme === "snow", pan: panAt(x) });
+  // a thump by a snowy pine: a little snow slides off its boughs and sifts down
+  if (!backdrop)
+    level.onSnowFall = (x, y, s) =>
+      fx.scraps(x, y, {
+        n: 10,
+        colors: ["#ffffff", "#eef4fb", "#dfe7f2"],
+        speed: 1.2,
+        up: 0.2,
+        size: 0.1 * Math.min(1.3, s),
+        life: 1.3,
+        grav: 3,
+        dir: -Math.PI / 2,
+        spread: 1.4,
+        flutter: 0.3,
+      });
   const T = level.theme;
   const snow = def.theme === "snow";
   // ground dust: one light and one dark tone, so a puff always reads against the cap it was kicked from
