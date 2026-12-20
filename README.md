@@ -10,6 +10,13 @@ offline after the first load. Nothing is ever sent anywhere: progress stays on t
 
 [Play Papertale](https://anton037.github.io/Papertale/)
 
+## Version 9.0
+
+9.0 is the polished baseline of the six pages: no new length, only quality of life, detail and fixes. Since 8.10:
+bug-sweep bots and a phone screenshot sweep in the checks, Copy bug report, fair falls into ink, touch controls that
+fade over the play, glimmers that come to Kit, carrying on from the last page mark, a save code, the book and pause
+showing what's still missing, Old Moth's reminders, and a lot of small life on every page. New pages come next.
+
 ## The game
 
 - **Three folds.** The **Fox** runs fast and strikes a three-hit slash combo (after the Heron, it also dashes in the
