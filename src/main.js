@@ -273,7 +273,7 @@ async function boot() {
       if (best?.grade) out.push(`Freed: ${best.grade}, ${fmtTime(best.time)}`);
       else if (save.lows?.[def.id] !== undefined)
         out.push(`Your best try: ${Math.round(save.lows[def.id] * 100)}% of its ink left`);
-    } else if (best?.time) out.push(`Best time ${fmtTime(best.time)}`);
+    } else if (!def.boss && best?.time) out.push(`Best time ${fmtTime(best.time)}`);
     // what was walked past: glimmers left behind (worth going back for) and the lost page, if it was missed
     if (!def.boss) {
       const hx = G.hero.x;
