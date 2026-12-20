@@ -788,6 +788,27 @@ export function createBossView(stage, fx) {
       const u = liftOff(clamp((st.drain - 0.6) / 0.4, 0, 1));
       R.root.position.y += u * (kind === "heron" ? 3.2 : 3.6) + Math.sin(t * 1.6) * 0.08 * u;
     }
+    // risen and whole again, it bows once to Kit, and the page's colour comes back in what falls from its wings:
+    // pale petals over the pond, glittering snow over the summit
+    R.root.rotation.z = 0;
+    if (b.dead && st.drain >= 1) {
+      st.freedT = (st.freedT || 0) + dt;
+      const bow = Math.sin(clamp((st.freedT - 0.3) / 1.5, 0, 1) * Math.PI);
+      R.root.rotation.z = -(Math.sign(G.hero.x - b.x) || 1) * 0.32 * bow;
+      if (fx && st.freedT < 5 && Math.random() < dt * 9)
+        fx.scraps(R.root.position.x + (Math.random() - 0.5) * 3, R.root.position.y + 2.5, {
+          n: 1,
+          colors: kind === "heron" ? ["#f6b8c8", "#fff1f4", "#ffe08a"] : ["#ffffff", "#d8ecff", "#fff6dc"],
+          speed: 0.8,
+          up: 0.3,
+          size: 0.12,
+          life: 2.6,
+          grav: 1.6,
+          dir: -Math.PI / 2,
+          spread: 2,
+          flutter: 0.5,
+        });
+    } else st.freedT = 0;
   }
 
   /** Build a Guardian's puppet ahead of its fight (on the page's open, behind the page turn), hidden until it comes. */
