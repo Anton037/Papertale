@@ -51,7 +51,7 @@ export function createInput(target = window) {
     if (!acts.length) return;
     physDown.add(e.code);
     // no page scroll from Space or the arrows; but a focused slider or box in Settings keeps its own keys
-    const field = e.target instanceof Element && e.target.matches("input");
+    const field = e.target instanceof Element && e.target.matches("input, textarea");
     if (!field && (e.code === "Space" || e.code.startsWith("Arrow"))) e.preventDefault();
     acts.forEach((a) => press(a, e.code));
   });
@@ -86,7 +86,10 @@ export function createInput(target = window) {
     if (e.pointerType === "mouse" && MOUSE[e.button]) release(MOUSE[e.button][0], MOUSE[e.button][1]);
   });
   // no browser menu over the game: the right button parries
-  addEventListener("contextmenu", (e) => e.preventDefault());
+  // (but a text box keeps its menu: a long press there is how a phone pastes a save code)
+  addEventListener("contextmenu", (e) => {
+    if (!(e.target instanceof Element && e.target.matches("input, textarea"))) e.preventDefault();
+  });
 
   /** Read the input for one game step. */
   function read() {

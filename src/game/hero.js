@@ -60,6 +60,7 @@ export function makeHero(x, y, form = "fox") {
     face: 1,
     ground: null,
     groundCell: null,
+    platform: null,
     onIce: false,
     coyote: 0,
     buffer: 0,
@@ -375,7 +376,8 @@ export function updateHero(G, dt, inp) {
     if (crouch) h.charge = Math.min(C.hareChargeMax, h.charge + dt);
     else if (h.ground) h.charge = Math.max(0, h.charge - dt * 3);
     h.coyote = h.ground ? C.coyote : Math.max(0, h.coyote - dt);
-    if (inp.down && inp.jump && h.form !== "hare" && h.ground === "=") {
+    // (only through a ledge: down and Jump on a lily pad would drop straight into the ink under it)
+    if (inp.down && inp.jump && h.form !== "hare" && h.ground === "=" && !h.platform?.lily) {
       h.drop = 0.25;
       h.buffer = 0;
     }
@@ -445,6 +447,7 @@ export function updateHero(G, dt, inp) {
   }
   h.ground = hit.ground;
   h.groundCell = hit.groundCell;
+  h.platform = hit.platform || null;
   h.onIce = hit.ground === "I";
   if (hit.platform) {
     hit.platform.load = 0.25;

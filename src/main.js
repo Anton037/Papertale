@@ -199,8 +199,15 @@ async function boot() {
     writeSave(save);
     // the page turns over to the new one (straight in when the game opens on a page)
     const folio = { head: def.name, num: `— ${LEVELS.indexOf(def) + 1} —` };
-    if (opened || !q.get("lv")) await screens.turn(() => (open(def, { practice, resume }), warm()), folio);
-    else (open(def, { practice, resume }), await warm());
+    // the new page holds still behind the sheet until it is played: left in the book's mode, the book's drifting
+    // camera carried on over it and the page opened scrolled far ahead, then swung back to the hero
+    const swap = () => {
+      mode = "turn";
+      open(def, { practice, resume });
+      return warm();
+    };
+    if (opened || !q.get("lv")) await screens.turn(swap, folio);
+    else await swap();
     opened = true;
     music.play(def.theme === "snow" ? "snow" : "pond");
     music.setPhase(1);
@@ -212,7 +219,13 @@ async function boot() {
     busy = false;
     const ch = CHAPTERS.find((c) => c.levels.includes(def));
     app.hud.pageTitle(practice ? "Practice" : `Chapter ${ch.id} · ${ch.name}`, def.name);
-    if (resume) app.hud.toast("Carrying on from your page mark. Restart in the pause menu to begin the page again.", 4);
+    if (play.resumed)
+      app.hud.toast("Carrying on from your page mark. Restart in the pause menu to begin the page again.", 4);
+    else if (resume) {
+      // a page mark that isn't on this page any more (the page was redrawn in an update): start it afresh
+      save.resume = null;
+      writeSave(save);
+    }
   }
   /** The settings, and the save code card they open. */
   async function settings() {
@@ -302,7 +315,11 @@ async function boot() {
     }
   }
   input.onPress((a) => a === "pause" && pause());
-  document.getElementById("pauseBtn").addEventListener("click", () => pause());
+  // (the button gives its focus back, so a key pressed later in play can't press it again)
+  document.getElementById("pauseBtn").addEventListener("click", (e) => {
+    e.currentTarget.blur();
+    pause();
+  });
   addEventListener("visibilitychange", () => document.hidden && pause());
   // the window loses focus (alt-tab, a click on another screen): nobody is at the keys, so the page waits
   addEventListener("blur", () => pause());
@@ -416,7 +433,7 @@ async function boot() {
     }
     t += dt;
     if (play) {
-      if (mode === "play" && !window.__hold) {
+      if (mode === "play" && !window.__hold && !busy) {
         // hold R for a moment to restart the page (feat hunting); a tap does nothing
         if (input.isHeld("restart") && !busy) {
           holdR += dt;

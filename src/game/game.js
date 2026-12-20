@@ -54,7 +54,7 @@ export function createGame(def, { unlocks = {}, forms = null, practice = false }
 
   const start = L.ents.find((e) => e.ch === "P") || { x: 2, y: 2 };
   for (const e of L.ents) {
-    if (e.ch === "g") G.glimmers.push({ x: e.x, y: e.y + 0.5, taken: false });
+    if (e.ch === "g") G.glimmers.push({ x: e.x, y: e.y + 0.5, hx: e.x, hy: e.y + 0.5, taken: false });
     else if (e.ch === "L") G.page = { x: e.x, y: e.y + 0.6, taken: false };
     else if (e.ch === "K") G.marks.push({ x: e.x, y: e.y, on: false });
     else if (e.ch === "F") G.finish = { x: e.x, y: e.y };
@@ -100,6 +100,15 @@ export function createGame(def, { unlocks = {}, forms = null, practice = false }
     G.hero.inv = RESPAWN_INV;
     G.shots = [];
     spawnFoes();
+    // a glimmer that had started flying to the hero as it fell goes back to its place (it would otherwise chase the
+    // hero all the way back to the page mark, through the ground)
+    for (const g of G.glimmers)
+      if (!g.taken && g.drawn) {
+        g.x = g.hx;
+        g.y = g.hy;
+        g.drawn = false;
+        g.v = 0;
+      }
     // a Guardian's second-half platforms go with it: the next try starts the fight as it first was
     G.platforms = G.platforms.filter((p) => !p.boss);
     for (const p of G.platforms) {
@@ -282,6 +291,9 @@ export function createGame(def, { unlocks = {}, forms = null, practice = false }
         p.y = Math.max(p.baseY - 1.3, p.y - 0.75 * dt);
       } else p.y = Math.min(p.baseY, p.y + 0.9 * dt);
       p.vy = (p.y - was) / dt;
+      // the hero stood on it sinks with it: left behind by the sinking pad, it was in the air every other step and
+      // "landed" again 60 times a second (a thud and two ripple rings each time, and a squashed puppet)
+      if (G.hero.platform === p && G.hero.ground) G.hero.y = p.y;
     }
     updateHero(G, dt, inp);
     if (G.state !== "play") return;
