@@ -225,7 +225,11 @@ export function heron(G) {
               b.addCrease();
               break;
             }
-            if (Math.hypot(b.head.x - hc.x, b.head.y - hc.y) < 1.0 && hurtHero(G, 1, b.head)) b.jabDone = true;
+            if (
+              Math.hypot(b.head.x - hc.x, b.head.y - hc.y) < 1.0 &&
+              hurtHero(G, 1, { x: b.head.x, y: b.head.y, kind: "gold" })
+            )
+              b.jabDone = true;
           }
           if (b.mt > wind + 0.45) {
             b.mode = "idle";

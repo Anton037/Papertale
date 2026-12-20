@@ -40,6 +40,11 @@ offline after the first load. Nothing is ever sent anywhere: progress stays on t
 - **Feat progress.** Pause shows how this visit stands for each feat (glimmers so far, the lost page, a hit taken),
   and the results show all three seals with the new ones stamped. Keeping the last glimmer on a page pops "Every
   glimmer!".
+- **Carry on.** A page left part way (the game closed, or back to the book) carries on from its last page mark, with
+  the glimmers and lost page found before it. The book shows what each page still hides (glimmers short of all, a
+  lost page outline), pause says how many glimmers were left behind you, and a fall in a Guardian fight starts the
+  next try at the arena's door. Struck by gold ink three times without a parry, or falling at the same place three
+  times, Old Moth repeats the lesson once.
 - **Practice.** A freed Guardian can be fought again from the start, or practised from the book straight from the
   second half of its fight. Practice saves nothing.
 - **The look.** Everything is cut paper and card: the ground is thick card with grass or snow folded over its edge,
@@ -117,8 +122,10 @@ play and updates. GitHub Actions tests pull requests and publishes `main` on Git
 
 ## Saves
 
-Progress (opened pages, bests, the Fox's dash) and settings are kept in the browser (`localStorage`) after every
-page. The game was called Lanternfolk until 8.1: its save is carried over whole the first time Papertale opens. A
+Progress (opened pages, bests, the Fox's dash, the page mark a page was left at) and settings are kept in the
+browser (`localStorage`) after every page and page mark. Settings → Save code shows the whole save as one line
+(`PT1-…`) to keep or paste on another device, and after the first page the game asks the browser to keep its storage
+(`navigator.storage.persist()`). The game was called Lanternfolk until 8.1: its save is carried over whole the first time Papertale opens. A
 player of the card game it replaced (Lanternfolk 7, or Riftline before it) keeps their music and sound volume and the
 performance overlay setting once, and the old saves are then removed. [The old addresses](tools/old-address/README.md)
 explains how the game's earlier web addresses send players here.

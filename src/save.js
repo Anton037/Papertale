@@ -9,6 +9,7 @@ const DEFAULT = {
   dash: false,
   feats: {}, // page id -> feats earned there (src/feats.js)
   lows: {}, // Guardian page id -> the least of its ink left in a lost fight
+  resume: null, // the page left part way: { id, mark, taken, page, form, time, deaths, hits, parries, best }
   settings: { music: 0.7, sfx: 0.9, vibrate: true, perf: false, fullscreen: true },
 };
 
@@ -41,6 +42,25 @@ function fromOldGame(storage) {
 const isObj = (v) => !!v && typeof v === "object" && !Array.isArray(v);
 /** Keep only the entries of an object whose values pass `ok` (a mistyped field is dropped, never thrown on). */
 const only = (v, ok) => Object.fromEntries(Object.entries(isObj(v) ? v : {}).filter(([, x]) => ok(x)));
+const nat = (v) => Number.isInteger(v) && v >= 0;
+/** A saved place on a page, or null if any part of it is not what a resume holds. */
+function resumeOf(r) {
+  if (!isObj(r) || typeof r.id !== "string" || !nat(r.mark) || !Array.isArray(r.taken) || !r.taken.every(nat))
+    return null;
+  const num = (v) => (Number.isFinite(v) && v >= 0 ? v : 0);
+  return {
+    id: r.id,
+    mark: r.mark,
+    taken: r.taken,
+    page: r.page === true,
+    form: typeof r.form === "string" ? r.form : null,
+    time: num(r.time),
+    deaths: nat(r.deaths) ? r.deaths : 0,
+    hits: nat(r.hits) ? r.hits : 0,
+    parries: nat(r.parries) ? r.parries : 0,
+    best: nat(r.best) ? r.best : 0,
+  };
+}
 const bool = (v, d) => (typeof v === "boolean" ? v : d);
 /**
  * A saved game, checked field by field against the defaults: an edited, truncated or older save with a null, a list
@@ -60,6 +80,7 @@ function sanitize(raw) {
       Object.entries(only(raw.feats, Array.isArray)).map(([k, l]) => [k, l.filter((x) => typeof x === "string")]),
     ),
     lows: only(raw.lows, Number.isFinite),
+    resume: resumeOf(raw.resume),
     settings: {
       ...base.settings,
       ...set,
@@ -102,6 +123,28 @@ export function writeSave(s, storage) {
     (storage ?? globalThis.localStorage).setItem(KEY, JSON.stringify(s));
   } catch {
     /* private mode: progress lasts for this visit */
+  }
+}
+
+// A save code: the whole save as one line of letters, to carry progress to another device or keep it safe.
+const CODE = "PT1-";
+export function saveCode(s) {
+  const bytes = new TextEncoder().encode(JSON.stringify(s));
+  let bin = "";
+  for (const b of bytes) bin += String.fromCharCode(b);
+  return CODE + btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+/** The save a code holds (checked like any save), or null if it isn't a Papertale save code. */
+export function readCode(code) {
+  try {
+    const t = String(code).replace(/\s+/g, "");
+    if (!t.startsWith(CODE)) return null;
+    const b64 = t.slice(CODE.length).replace(/-/g, "+").replace(/_/g, "/");
+    const bin = atob(b64 + "=".repeat((4 - (b64.length % 4)) % 4));
+    const raw = JSON.parse(new TextDecoder().decode(Uint8Array.from(bin, (c) => c.charCodeAt(0))));
+    return isObj(raw) && Array.isArray(raw.unlocked) ? sanitize(raw) : null;
+  } catch {
+    return null;
   }
 }
 
