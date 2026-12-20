@@ -315,7 +315,11 @@ async function boot() {
     }
   }
   input.onPress((a) => a === "pause" && pause());
-  document.getElementById("pauseBtn").addEventListener("click", () => pause());
+  // (the button gives its focus back, so a key pressed later in play can't press it again)
+  document.getElementById("pauseBtn").addEventListener("click", (e) => {
+    e.currentTarget.blur();
+    pause();
+  });
   addEventListener("visibilitychange", () => document.hidden && pause());
   // the window loses focus (alt-tab, a click on another screen): nobody is at the keys, so the page waits
   addEventListener("blur", () => pause());

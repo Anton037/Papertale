@@ -371,8 +371,9 @@ export function createScreens(sfx) {
       // phones follow the setting on every tap; elsewhere the box just shows and switches full screen now
       const coarse = matchMedia("(pointer: coarse)").matches;
       const full = device?.canFull() ? (coarse ? s.fullscreen : device.isFull()) : null;
-      // iPhones and iPads have no vibration to switch
-      const canVib = typeof navigator.vibrate === "function";
+      // iPhones and iPads have no vibration to switch, and Firefox has the call but never vibrates (Mozilla bug
+      // 1653318), so a Vibration box there would do nothing
+      const canVib = typeof navigator.vibrate === "function" && !/Firefox\//.test(navigator.userAgent);
       const k = (code, label) => `<kbd data-code="${code}">${label}</kbd>`;
       const el =
         mount(`<div class="card settings"><h2>Settings <span class="setver">Papertale ${__PT_VERSION__} · build ${__PT_BUILD__}</span></h2>

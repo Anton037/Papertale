@@ -291,6 +291,9 @@ export function createGame(def, { unlocks = {}, forms = null, practice = false }
         p.y = Math.max(p.baseY - 1.3, p.y - 0.75 * dt);
       } else p.y = Math.min(p.baseY, p.y + 0.9 * dt);
       p.vy = (p.y - was) / dt;
+      // the hero stood on it sinks with it: left behind by the sinking pad, it was in the air every other step and
+      // "landed" again 60 times a second (a thud and two ripple rings each time, and a squashed puppet)
+      if (G.hero.platform === p && G.hero.ground) G.hero.y = p.y;
     }
     updateHero(G, dt, inp);
     if (G.state !== "play") return;
