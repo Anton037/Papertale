@@ -287,15 +287,20 @@ export function createScreens(sfx) {
       return choose(el, sfx, { arm: 350 });
     },
 
-    /** Turn the page: a paper sheet sweeps across the screen, `swap` changes the scene behind it, and it sweeps on. */
-    turn(swap) {
+    /**
+     * Turn the page: a paper sheet sweeps across the screen, `swap` changes the scene behind it, and it sweeps on.
+     * `folio`: what the sheet says, as a book page does: a running head at its top and the page number at its foot.
+     */
+    turn(swap, folio = { head: "", num: "" }) {
       let el = document.getElementById("pageTurn");
       if (!el) {
         el = document.createElement("div");
         el.id = "pageTurn";
-        el.innerHTML = '<div class="sheet"></div>';
+        el.innerHTML = '<div class="sheet"><div class="runhead"></div><div class="folio"></div></div>';
         document.body.appendChild(el);
       }
+      el.querySelector(".runhead").textContent = folio.head;
+      el.querySelector(".folio").textContent = folio.num;
       sfx.play("page");
       el.className = "in";
       return new Promise((resolve) =>

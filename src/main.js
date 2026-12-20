@@ -198,7 +198,8 @@ async function boot() {
     if (id === "2-B" && first("owlIntro")) await screens.story(STORY.owlIntro);
     writeSave(save);
     // the page turns over to the new one (straight in when the game opens on a page)
-    if (opened || !q.get("lv")) await screens.turn(() => (open(def, { practice, resume }), warm()));
+    const folio = { head: def.name, num: `— ${LEVELS.indexOf(def) + 1} —` };
+    if (opened || !q.get("lv")) await screens.turn(() => (open(def, { practice, resume }), warm()), folio);
     else (open(def, { practice, resume }), await warm());
     opened = true;
     music.play(def.theme === "snow" ? "snow" : "pond");
