@@ -93,3 +93,12 @@ Pictures go to `work/shots/<page>/` and the findings to `work/shots/report.json`
 For a visual check, build, run `npm run serve` and open the game, or use `?lv=<page id>&skip&unlock=all` to start
 straight on a page (ids `1-1`, `1-2`, `1-B`, `2-1`, `2-2`, `2-B`). Check a desktop window and a phone and a tablet
 held sideways (landscape), with touch, and listen. Screenshots belong in the ignored `work/` folder.
+
+## The sound listen-through
+
+`npm run listen` (`tools/listen.mjs`) plays every page in Chromium in real time with a simple bot (running, jumping,
+striking, parrying) and records what the game sends to the speakers. It reports each page's peak, clipped samples,
+how loud the mix sits in 50 ms windows (10th, 50th and 95th percentile and the loudest) and the five loudest moments
+with the sounds played just before them, to the console and `work/listen.json`. Options: `--sec 25`, `-- 1-1 2-B`.
+It reports only. On 9.0 no page clips (the limiter holds peaks under -0.4 dBFS) and the pages' middle loudness sits
+within 3 dB of each other (-18 to -21 dB RMS).

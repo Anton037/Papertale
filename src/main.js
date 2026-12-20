@@ -406,7 +406,8 @@ async function boot() {
     pausedFrames = 0;
   function frame(now) {
     const raw = (now - last) / 1000;
-    const dt = Math.min(0.05, raw);
+    // a slow phone (down to 15 frames a second) still plays at full speed; a longer hitch is cut short
+    const dt = Math.min(1 / 15, raw);
     last = now;
     if (warming) {
       // shaders are compiling behind the page turn: the page holds (and nothing shown for the warm-up moves)
@@ -546,7 +547,13 @@ async function boot() {
   }
   // a returning player is told once that the book was updated, so they know they are on the newest version
   if (save.version !== __PT_VERSION__) {
-    if (save.seen.prologue) note(`Papertale was updated to version ${__PT_VERSION__}`, 6);
+    if (save.seen.prologue)
+      note(
+        __PT_VERSION__.startsWith("9.0")
+          ? "Papertale 9.0: pages carry on from your last page mark, Settings has a save code, and every page has more small life"
+          : `Papertale was updated to version ${__PT_VERSION__}`,
+        __PT_VERSION__.startsWith("9.0") ? 8 : 6,
+      );
     save.version = __PT_VERSION__;
     writeSave(save);
   }
