@@ -188,8 +188,14 @@ export function updateFoes(G, dt) {
           }
         } else if (e.mode === "swoop") {
           e.mt += dt;
-          e.x += e.vx * dt;
-          e.y += e.vy * dt;
+          // it pulls up at the ground instead of diving into it (and flying home through it)
+          const nx = e.x + e.vx * dt,
+            ny = e.y + e.vy * dt;
+          if (isSolid(L, Math.floor(nx), Math.floor(ny))) e.mt = 9;
+          else {
+            e.x = nx;
+            e.y = ny;
+          }
           // a swooping crow glints gold: a perfect parry knocks it out of the air
           if (tryParry(G, e.x, e.y + 0.35, 1.5)) {
             e.mode = "stunned";
@@ -210,8 +216,16 @@ export function updateFoes(G, dt) {
             e.mode = "hover";
             e.cd = 1.4;
           } else {
-            e.x += ((e.home.x - e.x) / d) * Math.min(d, 6 * dt);
-            e.y += ((e.home.y - e.y) / d) * Math.min(d, 6 * dt);
+            const step = Math.min(d, 6 * dt);
+            const nx = e.x + ((e.home.x - e.x) / d) * step,
+              ny = e.y + ((e.home.y - e.y) / d) * step;
+            // a swoop that ended low by a bank climbs clear of it first, instead of flying home through the ground
+            if (isSolid(L, Math.floor(nx), Math.floor(ny + 0.35)) || isSolid(L, Math.floor(nx), Math.floor(ny)))
+              e.y += step;
+            else {
+              e.x = nx;
+              e.y = ny;
+            }
             e.face = e.home.x < e.x ? -1 : 1;
           }
         }

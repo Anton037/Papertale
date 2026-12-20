@@ -34,3 +34,17 @@ test("every page has a name, forms, a finish or a boss, and the chapters run in 
     else assert.equal((text.match(/F/g) || []).length, 1, `${def.id}: one finish lantern`);
   }
 });
+
+test("everything that stands on the page stands on something, and nothing is drawn over a ledge or the ground", () => {
+  // (9.2: a spitter in The Ink Pond was placed in a ledge's row, so it stood sunk a cell into the ledge, over a hole)
+  for (const def of LEVELS) {
+    const rows = def.map;
+    for (let ry = 0; ry < rows.length; ry++)
+      for (let x = 0; x < rows[ry].length; x++) {
+        const c = rows[ry][x];
+        if (!"sbvfnKF123456789PD".includes(c)) continue;
+        const below = rows[ry + 1]?.[x] ?? " ";
+        assert.ok("#CIR=".includes(below), `${def.id}: "${c}" at ${x},${rows.length - 1 - ry} stands on nothing`);
+      }
+  }
+});

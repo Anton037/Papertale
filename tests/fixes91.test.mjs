@@ -150,3 +150,21 @@ test("standing on a sinking lily pad is one landing, not a landing every other s
   assert.equal(air, 0, "on the pad the whole time");
   assert.ok(p.y < p.baseY - 0.5, "and it sank");
 });
+
+test("a swooping crow pulls up at the ground and never flies home through it (9.2)", () => {
+  const G = createGame(CHAPTER1.levels[1]);
+  const crow = G.foes.find((e) => e.kind === "crow");
+  G.hero.x = crow.x - 2;
+  G.hero.y = 3;
+  crow.mode = "swoop";
+  crow.mt = 0;
+  crow.vx = 0;
+  crow.vy = -14;
+  let inGround = 0;
+  for (let i = 0; i < 3 / STEP; i++) {
+    G.step(STEP, idle);
+    if (!crow.dead && Math.floor(crow.y) >= 0 && G.L.cells[Math.floor(crow.y) * G.L.w + Math.floor(crow.x)] === "#")
+      inGround++;
+  }
+  assert.equal(inGround, 0);
+});
