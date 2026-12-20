@@ -16,7 +16,7 @@ const INK_BITS = ["#2b2140", "#3a2d57", "#160f26", "#5b4a86"];
 export function createPlay(app, def, { unlocks, forms, practice = false, backdrop = false, resume = null } = {}) {
   const { stage, views, fx, sfx, hud } = app;
   const G = createGame(def, { unlocks, forms, practice });
-  if (resume) G.resume(resume);
+  const resumed = !!resume && G.resume(resume);
   // behind the title and the book the page is scenery: no tutorial signs over the logo, no ink creatures wandering by
   if (backdrop) {
     G.signs.length = 0;
@@ -56,6 +56,8 @@ export function createPlay(app, def, { unlocks, forms, practice = false, backdro
   stage.view.x = stage.view.tx = G.hero.x + G.hero.face * LOOK_FACE;
   stage.view.y = stage.view.ty = G.hero.y + 1.8;
   const cam = { look: G.hero.face * LOOK_FACE, ty: G.hero.y + 1.8, zoom: 1 };
+  // the page opens already framed (inside its ends), not easing in from wherever the last page's camera was
+  if (!backdrop) stage.snap();
 
   // On a touch screen the buttons, the stick and the HUD cover parts of the page. An ink creature only starts an attack where
   // the player can see it (see the foes), so nothing ever strikes from under a button or from off screen.
@@ -939,5 +941,5 @@ export function createPlay(app, def, { unlocks, forms, practice = false, backdro
     stage.scene.remove(level.root);
     fx.clear();
   }
-  return { G, level, update, dispose, def };
+  return { G, level, update, dispose, def, resumed };
 }

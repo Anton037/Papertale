@@ -51,7 +51,7 @@ export function createInput(target = window) {
     if (!acts.length) return;
     physDown.add(e.code);
     // no page scroll from Space or the arrows; but a focused slider or box in Settings keeps its own keys
-    const field = e.target instanceof Element && e.target.matches("input");
+    const field = e.target instanceof Element && e.target.matches("input, textarea");
     if (!field && (e.code === "Space" || e.code.startsWith("Arrow"))) e.preventDefault();
     acts.forEach((a) => press(a, e.code));
   });

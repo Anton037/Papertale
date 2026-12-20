@@ -48,7 +48,31 @@ function baseBoss(G, o) {
       G.emit("bossDown", { boss: b.id, x: b.x, y: b.y });
     }
   };
+  // what a move keeps while it runs (a foot in the air, a dive's path, a volley fired...). A move cut short (by the
+  // second half beginning, a fold, or a new move picked) must not leave any of it behind: a stale "already fired"
+  // made the next volley a dud, a stale glint lit a tell with no attack behind it, a stale dive path teleported it
+  const MOVE_STATE = {
+    stamped: false,
+    hopP: null,
+    hop: 0,
+    stampK: 0,
+    jabDone: false,
+    sweep: null,
+    sweepHit: false,
+    cols: null,
+    rained: false,
+    diveP: null,
+    lift: 0,
+    diveHit: false,
+    fired: false,
+    landed: false,
+    flying: false,
+    glint: null,
+    pellet: 0,
+  };
+  b.endMove = () => Object.assign(b, MOVE_STATE);
   b.toPhase2 = () => {
+    b.endMove();
     b.phase = 2;
     b.mode = "rise";
     b.mt = 0;
@@ -61,6 +85,7 @@ function baseBoss(G, o) {
     b.crease++;
     G.emit("crease", { n: b.crease, x: b.x, y: b.y + b.aimH });
     if (b.crease >= 5) {
+      b.endMove();
       b.crease = 0;
       b.fold = 3.4;
       b.mode = "folded";
@@ -70,7 +95,11 @@ function baseBoss(G, o) {
     }
   };
   b.pick = (pool) => {
-    const opts = pool.filter((m) => m !== b.last);
+    b.endMove();
+    // never the same move twice running, unless it is the only one asked for (the Heron stamping again on someone
+    // still loitering under it): an empty pick left the Guardian frozen with no move at all
+    let opts = pool.filter((m) => m !== b.last);
+    if (!opts.length) opts = pool;
     const m = opts[Math.floor(Math.random() * opts.length)];
     b.last = m;
     b.mode = m;
@@ -635,7 +664,13 @@ export function owl(G) {
         b.glint = null;
         b.wind = 0;
         if (b.mt > 1.5) {
-          b.mode = "idle";
+          // the second half can begin with the owl down in the snow or mid-flight: it flies back up to a perch
+          // first (left idle there, it would fight from the ground or hang in the air between the perches)
+          const p = perches[b.perch];
+          if (Math.hypot(b.x - p[0], b.y - p[1]) > 0.1) {
+            if (b.y < A.floor + 0.5) b.perch = b.x < (A.x0 + A.x1) / 2 ? 0 : 1;
+            b.mode = "hopBack";
+          } else b.mode = "idle";
           b.mt = 0;
         }
         break;
