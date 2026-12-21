@@ -24,6 +24,8 @@ function mount(html, cls = "dim") {
   return el;
 }
 function close(el) {
+  // a card on its way out no longer catches taps: the first tap on the controls after Resume counts at once
+  el.style.pointerEvents = "none";
   el.style.transition = "opacity .2s";
   el.style.opacity = "0";
   setTimeout(() => el.remove(), 200);
