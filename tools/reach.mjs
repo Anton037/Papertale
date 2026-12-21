@@ -54,6 +54,30 @@ function plans(form, dash) {
     }));
   }
   P.push((t) => ({ down: true, jump: t < 1 / 60 })); // drop through a ledge
+  // strike where it stands, and a jump with a strike at the top (lanterns open their gates)
+  P.push((t) => ({ act: t < 1 / 60 }));
+  P.push((t) => ({ jump: t < 1 / 60, jumpHeld: true, act: t > 0.22 && t < 0.22 + 1 / 60 }));
+  // the Fox on reed walls: jump at a wall, cling, kick off; then either steer back to the same wall (climbing it)
+  // or carry on across to the wall opposite (climbing between the two)
+  if (form === "fox")
+    for (const dir of [-1, 1])
+      for (const [away, back] of [
+        [0.12, true],
+        [0.2, true],
+        [9, false],
+      ])
+        P.push((t, G, st) => {
+          const h = G.hero;
+          st.to ??= dir;
+          if (h.cling && (st.ta === undefined || t - st.ta > 0.2)) {
+            st.ta = t;
+            st.from = h.cling;
+            return { x: -h.cling, jump: true, jumpHeld: true };
+          }
+          if (st.ta === undefined) return { x: dir, jump: t < 1 / 60, jumpHeld: true };
+          const k = t - st.ta;
+          return { x: k < away ? -st.from : back ? st.from : -st.from, jumpHeld: true };
+        });
   // run to the very edge, then jump (as a player would), in every form's way
   for (const dir of [-1, 1])
     for (const extra of ["plain", "glide", "leap", "dash", "leapGlide"]) {
@@ -101,7 +125,7 @@ function plans(form, dash) {
   return P;
 }
 
-export function check(def) {
+export function check(def, { spots = false } = {}) {
   const flat = { ...def, wind: null };
   const dash = def.chapter >= 2;
   const G = createGame(flat, { unlocks: { dash } });
@@ -128,6 +152,7 @@ export function check(def) {
       for (const plan of plans(form, dash)) {
         // reset the world to this spot
         G.L.broken = new Set(n.broken ? n.broken.split(",").map(Number) : []);
+        for (const l of G.lanterns) l.lit = l.cells.length > 0 && l.cells.every((k) => G.L.broken.has(k));
         G.hero = makeHero(n.x, n.y, form);
         G.hero.ground = "#";
         G.state = "play";
@@ -185,6 +210,7 @@ export function check(def) {
     missing,
     spots: seen.size,
     sims,
+    ...(spots ? { list: [...seen].map((k) => k.split(":").map(Number)).map(([x, y]) => [x / 2, y]) } : {}),
   };
 }
 

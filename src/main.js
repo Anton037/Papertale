@@ -15,9 +15,10 @@ import { createScreens, fmtTime } from "./ui/screens.js";
 import { createDevice } from "./ui/device.js";
 import { makePostcard } from "./ui/postcard.js";
 import { createPlay } from "./play.js";
+import { unfoldFrom, unfoldTick } from "./render/unfold.js";
 import { createReport } from "./report.js";
 import { isSolid } from "./game/world.js";
-import { loadSave, writeSave, record, grade } from "./save.js";
+import { loadSave, writeSave, record, grade, openUpTo } from "./save.js";
 import { earnFeats, featsNow, featsOf } from "./feats.js";
 import { STORY } from "./story.js";
 import { CHAPTER1 } from "./levels/ch1.js";
@@ -49,6 +50,10 @@ async function boot() {
   ]);
 
   const save = loadSave();
+  openUpTo(
+    save,
+    LEVELS.map((l) => l.id),
+  );
   if (q.get("unlock") === "all") save.unlocked = LEVELS.map((l) => l.id);
   if (q.has("skip"))
     for (const k of ["prologue", "ch1", "crane", "heronIntro", "ch2", "hare", "owlIntro"]) save.seen[k] = true;
@@ -114,6 +119,8 @@ async function boot() {
     audio.setLand(def.theme, { weather: def.theme === "snow" ? 0.05 : 0, dusk: !!def.dusk });
     // a Guardian's page: its puppet is folded now, not on the frame it first appears
     if (def.boss && !backdrop) views.boss.prepare(def.boss);
+    // the page builds itself out of the book, from Kit outward, as the page-turn sheet slides away
+    if (!backdrop) unfoldFrom(play.G.hero.x, opened ? 0.22 : 0.05);
     return play;
   }
   /**
@@ -191,7 +198,7 @@ async function boot() {
     busy = true;
     const first = (k) => !save.seen[k] && (save.seen[k] = true);
     if (id === "1-1" && first("ch1")) await screens.story(STORY.ch1);
-    if (id === "1-2" && first("crane")) await screens.story(STORY.crane);
+    if (id === "1-4" && first("crane")) await screens.story(STORY.crane);
     if (id === "1-B" && first("heronIntro")) await screens.story(STORY.heronIntro);
     if (id === "2-1" && first("ch2")) await screens.story(STORY.ch2);
     if (id === "2-1" && first("hare")) await screens.story(STORY.hare);
@@ -432,6 +439,7 @@ async function boot() {
       return;
     }
     t += dt;
+    if (mode !== "paused" && !window.__hold) unfoldTick(dt);
     if (play) {
       if (mode === "play" && !window.__hold && !busy) {
         // hold R for a moment to restart the page (feat hunting); a tap does nothing
@@ -543,11 +551,16 @@ async function boot() {
     get mode() {
       return mode;
     },
+    /** Play the page's build-up again from Kit (screenshots of it, by advance()). */
+    unfold(delay = 0) {
+      unfoldFrom(play.G.hero.x, delay);
+    },
     /** Run the game forward `sec` seconds without waiting for frames (headless tests on slow software GL). */
     advance(sec, inp) {
       const read = inp ? () => inp(play.G) : window.__inp ? () => window.__inp(play.G) : idle;
       for (let k = 0; k < Math.round(sec * 60); k++) {
         t += 1 / 60;
+        unfoldTick(1 / 60);
         play.update(1 / 60, t, read);
         tickTimers(1 / 60);
         fx.update(1 / 60);
@@ -566,10 +579,10 @@ async function boot() {
   if (save.version !== __PT_VERSION__) {
     if (save.seen.prologue)
       note(
-        __PT_VERSION__.startsWith("9.0")
-          ? "Papertale 9.0: pages carry on from your last page mark, Settings has a save code, and every page has more small life"
+        __PT_VERSION__.startsWith("10.0")
+          ? "Papertale 10.0: Lantern Pond has four new pages, with spring reeds, lantern gates, reed walls to climb and ink frogs"
           : `Papertale was updated to version ${__PT_VERSION__}`,
-        __PT_VERSION__.startsWith("9.0") ? 8 : 6,
+        __PT_VERSION__.startsWith("10.0") ? 8 : 6,
       );
     save.version = __PT_VERSION__;
     writeSave(save);

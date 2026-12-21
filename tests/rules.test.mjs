@@ -294,7 +294,7 @@ test("an ink creature that notices the hero hops once, and again only after losi
 });
 
 test("a try after a fall in a Guardian's second half starts the fight as it first was", () => {
-  const G = createGame(CHAPTER1.levels[2], { unlocks: { dash: true } });
+  const G = createGame(CHAPTER1.levels.at(-1), { unlocks: { dash: true } });
   const go = G.door.trigger + 1;
   run(G, 6, (G) => ({ x: G.hero.x < go ? 1 : 0 }));
   const plats = G.platforms.length;
@@ -309,7 +309,7 @@ test("a try after a fall in a Guardian's second half starts the fight as it firs
 });
 
 test("an ink creature never starts an attack where the player can't see it", () => {
-  const G = createGame(CHAPTER1.levels[1], { forms: ["fox", "crane"] });
+  const G = createGame(CHAPTER1.levels[3], { forms: ["fox", "crane"] });
   const spitter = G.foes.find((e) => e.kind === "spitter");
   G.foes = [spitter];
   G.hero.x = spitter.x - 6;
@@ -324,7 +324,7 @@ test("an ink creature never starts an attack where the player can't see it", () 
 });
 
 /** A Guardian page with the fight under way, the hero standing a few steps from the Guardian. */
-const fight = (def = CHAPTER1.levels[2], opts = {}) => {
+const fight = (def = CHAPTER1.levels.at(-1), opts = {}) => {
   const G = createGame(def, { unlocks: { dash: true }, ...opts });
   const go = G.door.trigger + 1;
   run(G, 6, (G) => ({ x: G.hero.x < go ? 1 : 0 })); // walk in; the gate shuts and the intro plays
@@ -374,7 +374,7 @@ test("a hit shakes a charged Counter-fold loose, and an unused one fades", () =>
 });
 
 test("the Heron rises with its head at rest, not reaching across the pond to the page's corner", () => {
-  const G = createGame(CHAPTER1.levels[2], { unlocks: { dash: true } });
+  const G = createGame(CHAPTER1.levels.at(-1), { unlocks: { dash: true } });
   for (let i = 0; i < 1200 && !G.boss; i++) G.step(STEP, { x: 1 }); // walk in until the gate shuts
   const b = G.boss;
   assert.equal(b?.state, "intro");
@@ -384,7 +384,7 @@ test("the Heron rises with its head at rest, not reaching across the pond to the
 });
 
 test("practice from the book starts a Guardian straight in its second half", () => {
-  for (const def of [CHAPTER1.levels[2], CHAPTER2.levels[2]]) {
+  for (const def of [CHAPTER1.levels.at(-1), CHAPTER2.levels.at(-1)]) {
     const G = fight(def, { practice: true });
     assert.equal(G.boss.phase, 2, def.id);
     assert.equal(G.boss.hp, G.boss.maxHp / 2, def.id);
@@ -398,7 +398,7 @@ test("practice from the book starts a Guardian straight in its second half", () 
 test("feats are earned once and kept; each page has three", () => {
   const save = loadSave({ getItem: () => null, setItem() {}, removeItem() {} });
   const levels = [...CHAPTER1.levels, ...CHAPTER2.levels];
-  assert.deepEqual(featTally(save, levels), { got: 0, all: 18 });
+  assert.deepEqual(featTally(save, levels), { got: 0, all: levels.length * 3 });
   const page = CHAPTER1.levels[0];
   let fresh = earnFeats(save, page, { glimmers: 24, total: 24, page: false, hits: 2, deaths: 0, best: 0, time: 90 });
   assert.deepEqual(
@@ -411,13 +411,13 @@ test("feats are earned once and kept; each page has three", () => {
     ["page", "untouched"],
   );
   assert.equal(earnFeats(save, page, { glimmers: 24, total: 24, page: true, hits: 0, deaths: 0 }).length, 0);
-  const heron = CHAPTER1.levels[2];
+  const heron = CHAPTER1.levels.at(-1);
   fresh = earnFeats(save, heron, { hits: 1, deaths: 0, best: 6, time: 49 });
   assert.deepEqual(
     fresh.map((f) => f.id),
     ["unbroken", "swift"],
   );
-  assert.deepEqual(featTally(save, levels), { got: 5, all: 18 });
+  assert.deepEqual(featTally(save, levels), { got: 5, all: levels.length * 3 });
 });
 
 test("grades and personal bests", () => {
@@ -505,7 +505,7 @@ test("a save with a null or mistyped field loads with defaults for just those fi
 
 test("coming down on an ink creature bounces off its head, in any fold, and squashes it", () => {
   for (const form of ["fox", "crane", "hare"]) {
-    const G = createGame(CHAPTER1.levels[1], { forms: ["fox", "crane", "hare"] });
+    const G = createGame(CHAPTER1.levels[3], { forms: ["fox", "crane", "hare"] });
     const blot = G.foes.find((f) => f.kind === "blot");
     G.foes = [blot];
     G.hero.form = form;
@@ -527,7 +527,7 @@ test("coming down on an ink creature bounces off its head, in any fold, and squa
 });
 
 test("a hit near a ledge over ink only shoves the hero a step, not into the ink", () => {
-  const G = createGame(CHAPTER1.levels[1], { forms: ["fox", "crane"] });
+  const G = createGame(CHAPTER1.levels[3], { forms: ["fox", "crane"] });
   G.foes = [];
   // the first stone over the ink pond: two cells of ink on each side
   G.hero.x = 48.4;

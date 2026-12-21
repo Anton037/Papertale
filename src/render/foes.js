@@ -1,5 +1,6 @@
 // The Hush's creatures as folded ink-paper puppets (blots, spitters, crows, icicles, snow puffs), and every shot in
 // flight. Gold always means "parry me", violet always means "get out of the way".
+import { unfoldAt } from "./unfold.js";
 import * as THREE from "three";
 import { part, creatureMat, damp, clamp } from "./origami.js";
 import { paperMat, glow, ellipsePts, disposeTree } from "./paper.js";
@@ -405,7 +406,79 @@ function buildPuff() {
   return { root, body, E, mat };
 }
 
+/** An ink frog: a squat dome with bulging eyes on top, folded legs at the back, a pale throat that swells. */
+function buildFrog() {
+  const P = INK;
+  const mat = creatureMat({ rough: 0.35 });
+  const root = new THREE.Group();
+  const body = part(
+    [
+      ...dome(0.52, 0.46, [P.l, P.m, P.l, P.m, P.d, P.d]),
+      // the folded back leg and the front foot
+      {
+        p: [
+          [-0.52, 0.0],
+          [-0.2, 0.0],
+          [-0.42, 0.3],
+        ],
+        c: P.d,
+      },
+      {
+        p: [
+          [0.18, 0.0],
+          [0.42, 0.0],
+          [0.3, 0.12],
+        ],
+        c: P.d,
+      },
+      {
+        p: [
+          [0.18, 0.38],
+          [0.28, 0.34],
+          [0.2, 0.44],
+        ],
+        c: P.gloss,
+      },
+    ],
+    mat,
+    { py: 0.02, depth: 0.55 },
+  );
+  root.add(body);
+  // the eye bumps, then the eyes on them
+  const bumps = part(
+    [
+      ...dome(0.13, 0.13, [P.m, P.l], { y0: 0.4, n: 4 }).map((f) => ({ ...f, p: f.p.map(([x, y]) => [x + 0.2, y]) })),
+      ...dome(0.13, 0.13, [P.m, P.l], { y0: 0.4, n: 4 }).map((f) => ({ ...f, p: f.p.map(([x, y]) => [x - 0.1, y]) })),
+    ],
+    mat,
+    { pz: 0.02 },
+  );
+  body.add(bumps);
+  const E = eyes(body, [
+    [0.2, 0.47, 0.3],
+    [-0.1, 0.47, 0.3],
+  ]);
+  const throat = part(
+    [
+      {
+        p: [
+          [0.12, 0.08],
+          [0.46, 0.08],
+          [0.4, 0.24],
+          [0.18, 0.26],
+        ],
+        c: "#8a73b8",
+      },
+    ],
+    mat,
+    { pz: 0.29 },
+  );
+  body.add(throat);
+  return { root, body, E, mat, throat };
+}
+
 const BUILD = {
+  frog: buildFrog,
   blot: () => buildBlot(false),
   frostblot: () => buildBlot(true),
   spitter: () => buildSpitter(false),
@@ -591,7 +664,8 @@ export function createFoesView(stage, fx = null) {
     G.foes.forEach((e, i) => {
       const v = views[i];
       const R = v.root;
-      if (Math.abs(e.x - stage.view.x) > hw) {
+      // (and none stands in the air before its bit of the page has stood up as the page opens)
+      if (Math.abs(e.x - stage.view.x) > hw || unfoldAt(e.x) < 0.9) {
         R.visible = false;
         return;
       }
@@ -655,6 +729,17 @@ export function createFoesView(stage, fx = null) {
           R.position.y += hop * 0.18;
           if (jolt > 0) v.E.look((down.x - e.x) * (e.face || 1), down.y - (e.y + e.h * 0.6), false);
           else v.E.look(lookX, lookY, blink && !hop);
+          break;
+        }
+        case "frog": {
+          // squats and swells its throat before a leap, stretches out in the air, squashes as it lands
+          const c = e.crouch > 0 ? clamp(e.crouch / 0.38, 0, 1) : 0;
+          const air = !e.ground ? clamp(e.vy / 12, -1, 1) : 0;
+          v.squash = damp(v.squash ?? 0, e.ground ? 0 : 1, 10, dt);
+          v.body.scale.set(1 + c * 0.18 - Math.abs(air) * 0.15, 1 - c * 0.28 + Math.abs(air) * 0.25, 1);
+          v.body.rotation.z = air * 0.35;
+          v.throat.scale.set(1 + c * 0.6 + Math.sin(t * 5 + e.id) * 0.06, 1 + c * 0.8, 1);
+          v.E.look(lookX, lookY, blink && !c);
           break;
         }
         case "spitter":

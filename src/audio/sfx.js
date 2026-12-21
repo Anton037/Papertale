@@ -195,6 +195,46 @@ export function createSfx(A) {
       A.foley("clay_thump", { gain: 0.25, rate: r(1.2, 0.2) });
       A.foley("slap", { gain: 0.14, rate: r(1.1, 0.2) });
     },
+    // a spring reed lets go: a twang that bends up, and a whoosh of air
+    spring: () => {
+      A.tone({ freq: 180, glide: 3.2, dur: 0.32, gain: 0.1, type: "triangle" });
+      A.note("reed", 74, { dur: 0.25, gain: 0.1 });
+      A.noise({ dur: 0.3, freq: 800, sweep: 3, q: 1.2, gain: 0.18 });
+      A.foley("felt_tap", { gain: 0.22, rate: r(0.8, 0.1) });
+    },
+    // the Fox grabs a reed wall (a dry rustle), and kicks off it (a crisp tap and a lift)
+    cling: () => A.noise({ dur: 0.12, freq: 3000 * r(), q: 1.1, gain: 0.12, type: "bandpass" }),
+    wallJump: () => {
+      A.noise({ dur: 0.16, freq: 1200 * r(), sweep: 2.4, q: 1.5, gain: 0.26 });
+      A.foley("felt_tap", { gain: 0.18, rate: r(1.5, 0.2) });
+      A.note("kalimba", 79, { dur: 0.15, gain: 0.05 });
+    },
+    // a lantern struck alight: a bell rising, and its gate folding away with a rustle of paper
+    lantern: () => {
+      [72, 76, 79, 84].forEach((m, i) => A.note("celesta", m, { when: A.now + i * 0.06, dur: 0.6, gain: 0.1 }));
+      A.foley("ceramic_knock_000", { gain: 0.18, rate: 1.2 });
+    },
+    gate: () => {
+      A.noise({ when: A.now + 0.12, dur: 0.5, freq: 1500, sweep: 0.5, q: 0.7, gain: 0.16, type: "bandpass" });
+      A.foley("clay_thump", { when: A.now + 0.45, gain: 0.22, rate: 0.8 });
+    },
+    // ink frogs: a wet croak as it squats, a plop when it lands
+    frogCroak: () =>
+      A.chirp({
+        steps: [
+          [0, 150],
+          [0.08, 110],
+          [0.16, 140],
+        ],
+        dur: 0.2,
+        gain: 0.08,
+        type: "sawtooth",
+        filter: 700,
+        wobble: 0.08,
+        wobbleHz: 30,
+      }),
+    frogLeap: () => A.noise({ dur: 0.12, freq: 700, sweep: 2, q: 1.2, gain: 0.12 }),
+    frogLand: () => A.noise({ dur: 0.09, freq: 420, q: 1, gain: 0.22, type: "lowpass" }),
     stompStart: () => A.tone({ freq: 500, glide: 2.2, dur: 0.18, gain: 0.12, type: "triangle" }),
     stomp: () => {
       A.drum("taiko", { gain: 0.5 });

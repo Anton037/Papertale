@@ -20,6 +20,7 @@ import {
 } from "./paper.js";
 import { cellAt } from "../game/world.js";
 import { clamp } from "./origami.js";
+import { unfolding, unfoldAt } from "./unfold.js";
 
 const THEMES = {
   pond: {
@@ -621,7 +622,9 @@ function makeFloe(r) {
   return g;
 }
 
-export function createLevelView(stage, G, themeName = "pond") {
+const STRIP = 4; // the page stands up out of the book in strips this many cells wide (see unfold.js)
+
+export function createLevelView(stage, G, themeName = "pond", { unfold = false } = {}) {
   const T = THEMES[themeName];
   const L = G.L;
   const root = new THREE.Group();
@@ -632,6 +635,8 @@ export function createLevelView(stage, G, themeName = "pond") {
   const snow = themeName === "snow";
 
   // ---------- ground ----------
+  const whole = [], // the page's whole pieces, shown once the strips have all stood up
+    strips = []; // { obj, x }: the strip pieces (and everything else on the page, sorted into strips at the end)
   const groundGroups = [
     // the page's card runs on under an ink pool too: the ink is a layer two rows deep lying in the cut, not a
     // column of ink standing on nothing
@@ -642,6 +647,8 @@ export function createLevelView(stage, G, themeName = "pond") {
       tex: "earth",
     },
     { test: (c) => c === "R", color: T.rock, side: "#7a8090", tex: "rock" },
+    // reed walls: a bundle of green reeds bound tight (the stalks and ties are drawn over the front below)
+    { test: (c) => c === "Y", color: snow ? "#8fa86a" : "#7d9a4a", side: snow ? "#6c8452" : "#5c7636", tex: "reed" },
     { test: (c) => c === "I", color: T.ice, side: "#8ec8e2", tex: "ice" },
   ];
   for (const gg of groundGroups) {
@@ -662,6 +669,25 @@ export function createLevelView(stage, G, themeName = "pond") {
     m.position.z = Z.back;
     m.castShadow = m.receiveShadow = true;
     root.add(m);
+    // the same ground cut into strips that stand up one by one as the page opens; the whole piece (no seams)
+    // takes over once they are all up
+    if (unfold) {
+      whole.push(m);
+      for (let x0 = -PADX; x0 < L.w + PADX; x0 += STRIP) {
+        const sl = traceLoops(L, (c, x, y) => x >= x0 && x < x0 + STRIP && gg.test(c, x, y));
+        if (!sl.length) continue;
+        const sg = new THREE.ExtrudeGeometry(loopsToShapes(sl, gg.color.length * 7 + x0), {
+          depth: Z.front - Z.back,
+          bevelEnabled: false,
+          curveSegments: 2,
+        });
+        earthUV(sg, gg.tex === "ice" ? 0.2 : 0.125);
+        const sm = new THREE.Mesh(sg, m.material);
+        sm.position.z = Z.back;
+        sm.receiveShadow = true;
+        strips.push({ obj: sm, x: x0 + STRIP / 2, cutPiece: true });
+      }
+    }
   }
 
   // ---------- caps: zigzag grass or drippy snow on every top surface of earth ----------
@@ -679,10 +705,19 @@ export function createLevelView(stage, G, themeName = "pond") {
       }
     }
   }
+  // (as the page opens, a cap is cut at the strips' edges too: a piece of each strip, see unfold)
+  const capRuns = [];
   for (const t of tops) {
+    capRuns.push({ ...t, whole: true });
+    if (unfold)
+      for (let x = Math.floor(t.x0 / STRIP) * STRIP; x < t.x1; x += STRIP)
+        capRuns.push({ x0: Math.max(t.x0, x), x1: Math.min(t.x1, x + STRIP), y: t.y, cut: [t.x0, t.x1] });
+  }
+  for (const t of capRuns) {
     const pts = [];
-    const ex0 = t.x0 - (padCell(L, t.x0 - 1, t.y - 1) === "#" ? 0 : 0.08),
-      ex1 = t.x1 + (padCell(L, t.x1, t.y - 1) === "#" ? 0 : 0.08);
+    const [ox0, ox1] = t.cut || [t.x0, t.x1];
+    const ex0 = t.x0 - (t.x0 !== ox0 || padCell(L, t.x0 - 1, t.y - 1) === "#" ? 0 : 0.08),
+      ex1 = t.x1 + (t.x1 !== ox1 || padCell(L, t.x1, t.y - 1) === "#" ? 0 : 0.08);
     pts.push([ex0, t.y + 0.1]);
     pts.push([ex1, t.y + 0.1]);
     // the hanging edge
@@ -705,7 +740,11 @@ export function createLevelView(stage, G, themeName = "pond") {
     const m = new THREE.Mesh(geo, [capM, paperMat(snow ? "#eef3fa" : T.capDark)]);
     m.position.z = Z.back - 0.08;
     m.castShadow = m.receiveShadow = true;
-    root.add(m);
+    if (t.cut) strips.push({ obj: m, x: (t.x0 + t.x1) / 2, cutPiece: true });
+    else {
+      root.add(m);
+      if (unfold) whole.push(m);
+    }
   }
 
   // ---------- cracked paper: breakable runs ----------
@@ -1494,6 +1533,178 @@ export function createLevelView(stage, G, themeName = "pond") {
     });
     pops.push({ obj: g, x: G.finish.x, y: G.finish.y, p: 0, v: 0, s: 1, flex: 0, sw: 0, swv: 0 });
   }
+  // ---------- reed walls: stalks down the front, ties round them, cattail heads on top ----------
+  for (let x = 0; x < L.w; x++)
+    for (let y = 0; y < L.h; y++) {
+      if (cellAt(L, x, y) !== "Y" || cellAt(L, x, y - 1) === "Y") continue;
+      let y1 = y;
+      while (cellAt(L, x, y1) === "Y") y1++;
+      const g = new THREE.Group();
+      for (let i = 0; i < 4; i++) {
+        const sx = x + 0.12 + i * 0.25 + (r() - 0.5) * 0.06;
+        const top = y1 + 0.15 + r() * 0.5;
+        const st = sheet(
+          [
+            [sx - 0.07, y],
+            [sx + 0.07, y],
+            [sx + 0.05 + (r() - 0.5) * 0.08, top],
+            [sx - 0.04, top - 0.1],
+          ],
+          i % 2 ? "#5f8a3c" : "#89ad55",
+          { amp: 0, cast: false },
+        );
+        st.position.z = Z.front + 0.02 + i * 0.004;
+        g.add(st);
+        if (i % 2 === 0) {
+          const head = card(rectPts(sx - 0.07, top - 0.05, 0.14, 0.38), "#6b4126", { depth: 0.06, amp: 0.01 });
+          head.position.z = Z.front - 0.02;
+          g.add(head);
+        }
+      }
+      for (let ty = y + 0.7; ty < y1 - 0.2; ty += 2.2) {
+        const tie = sheet(rectPts(x - 0.04, ty, 1.08, 0.16), "#c9a46a", { amp: 0.01, cast: false });
+        tie.position.z = Z.front + 0.04;
+        g.add(tie);
+      }
+      root.add(g);
+      y = y1;
+    }
+
+  // ---------- lantern gates: a lantern on a post, and its gate of tall stakes that folds away once it is lit ----------
+  const lamps = G.lanterns.map((l) => {
+    const g = new THREE.Group();
+    g.add(card(rectPts(-0.07, 0, 0.14, 2.3), "#5a3a26", { depth: 0.1 }));
+    g.add(card(rectPts(-0.07, 2.2, 0.5, 0.1), "#5a3a26", { depth: 0.1 }));
+    const mat = paperMat("#e8d9b4", { emissive: "#ffb347", emissiveIntensity: 0.05 }).clone();
+    const lamp = card(
+      [
+        [0.08, 1.25],
+        [0.62, 1.25],
+        [0.72, 1.7],
+        [0.35, 2.12],
+        [-0.02, 1.7],
+      ],
+      "#e8d9b4",
+      { depth: 0.36, mat },
+    );
+    lamp.position.z = -0.12;
+    lamp.castShadow = false;
+    g.add(lamp);
+    const gl = glow("#ffc56b", 3, 0);
+    gl.position.set(0.35, 1.68, 0.35);
+    g.add(gl);
+    g.position.set(l.x - 0.3, l.y, Z.back + 1.4);
+    root.add(g);
+    // its gate
+    let gate = null;
+    if (l.cells.length) {
+      const xs = l.cells.map((k) => k % L.w),
+        ys = l.cells.map((k) => Math.floor(k / L.w));
+      const x0 = Math.min(...xs),
+        x1 = Math.max(...xs) + 1,
+        y0 = Math.min(...ys),
+        y1 = Math.max(...ys) + 1;
+      gate = new THREE.Group();
+      const stakes = [];
+      for (let sx = x0 + 0.12; sx < x1; sx += 0.26) {
+        const top = Math.min(y1, y0 + 9) + r() * 0.4;
+        const st = new THREE.Group();
+        st.add(
+          card(
+            [
+              [-0.09, 0],
+              [0.09, 0],
+              [0.08, top - y0 - 0.3],
+              [0, top - y0],
+              [-0.08, top - y0 - 0.3],
+            ],
+            r() < 0.5 ? "#6b4a2e" : "#7d5836",
+            { depth: 0.14, amp: 0.01 },
+          ),
+        );
+        // three rows of stakes through the page's depth, so the gate stands across the path, not behind it
+        st.position.set(sx, y0, Z.back + 0.35 + (stakes.length % 3) * 1.25);
+        gate.add(st);
+        stakes.push(st);
+      }
+      // two paper bands across, each with a lantern mark
+      for (const by of [y0 + 1.2, y0 + 3.4]) {
+        const band = card(rectPts(x0 - 0.15, by, x1 - x0 + 0.3, 0.38), "#d9b46a", { depth: 1.4, amp: 0.01 });
+        band.position.z = Z.back + 0.3;
+        gate.add(band);
+        stakes.push(band);
+      }
+      root.add(gate);
+      gate.userData.stakes = stakes;
+    }
+    const o = { l, g, mat, gl, gate, lit: 0, fold: 0 };
+    anims.push((t, dt) => {
+      o.lit += ((l.lit ? 1 : 0) - o.lit) * ease(0.08, dt);
+      mat.emissiveIntensity = 0.05 + o.lit * 2.2 + (l.lit ? Math.sin(t * 3 + l.x) * 0.1 : 0);
+      gl.material.opacity = o.lit * 0.7;
+      if (gate) {
+        // the stakes lie down one after another, away from the lantern, and are gone
+        if (l.lit) o.fold = Math.min(1.6, o.fold + dt * 1.6);
+        else o.fold = 0;
+        gate.visible = o.fold < 1.6;
+        gate.userData.stakes.forEach((st, i) => {
+          const k = clamp(o.fold * 1.4 - i * 0.05, 0, 1);
+          st.rotation.x = -k * k * Math.PI * 0.5;
+          st.visible = k < 1;
+        });
+      }
+    });
+    return o;
+  });
+
+  // ---------- spring reeds: a bent reed on a knot of roots that flings whoever lands on it ----------
+  const springs = G.springs.map((s) => {
+    const g = new THREE.Group();
+    const coil = new THREE.Group();
+    // two bent reeds, bowed like a bow, holding up a leaf to land on
+    for (const side of [-1, 1])
+      for (let i = 0; i < 2; i++) {
+        const bow = [];
+        for (let k = 0; k <= 6; k++) {
+          const a = k / 6;
+          bow.push([side * (0.15 + Math.sin(a * Math.PI) * (0.42 + i * 0.1)), a * 0.72]);
+        }
+        const back = bow.map(([x, y]) => [x - side * 0.09, y]).reverse();
+        const reed = sheet([...bow, ...back], i ? "#6f9a44" : "#9cc46a", { amp: 0, cast: false });
+        reed.position.z = 0.25 - i * 0.5;
+        coil.add(reed);
+      }
+    const pad = card(
+      [
+        [-0.7, 0.68],
+        [0.7, 0.68],
+        [0.55, 0.9],
+        [0, 0.96],
+        [-0.55, 0.9],
+      ],
+      "#b9d877",
+      { depth: 0.9, amp: 0.01 },
+    );
+    pad.position.z = -0.45;
+    coil.add(pad);
+    g.add(coil);
+    g.add(card(rectPts(-0.3, 0, 0.6, 0.16), "#6b4a2e", { depth: 0.5, amp: 0.02 })).position.z = -0.25;
+    g.position.set(s.x, s.y, Z.front - 0.6);
+    root.add(g);
+    const o = { s, g, coil, k: 0, v: 0 };
+    anims.push((t, dt) => {
+      // a springy squash when it flings someone, settling back
+      o.v += (-o.k * 260 - o.v * 9) * dt;
+      o.k += o.v * dt;
+      coil.scale.y = Math.max(0.3, 1 + o.k);
+      coil.scale.x = 1 - o.k * 0.3;
+    });
+    return o;
+  });
+  const onSpring = (x) => {
+    for (const o of springs) if (Math.abs(o.s.x - x) < 0.5) ((o.k = -0.55), (o.v = 6));
+  };
+
   const pads = G.platforms
     .filter((p) => p.lily)
     .map((p, i) => {
@@ -1595,6 +1806,60 @@ export function createLevelView(stage, G, themeName = "pond") {
 
   // every pop-up starts folded flat; update() raises the ones in view
   for (const p of pops) p.obj.visible = false;
+
+  // the page opening: everything on it is sorted into strips by where it stands, and each strip swings up from
+  // lying flat below the page, about the page's foot, as the wave from Kit reaches it (see unfold.js)
+  const bands = new Map();
+  if (unfold) {
+    const box = new THREE.Box3(),
+      c = new THREE.Vector3();
+    for (const o of [...root.children]) {
+      if (whole.includes(o)) continue;
+      box.setFromObject(o);
+      // the backdrop (hills, mountains, clouds, the sun) is already there: only the page itself stands up
+      if (!box.isEmpty() && box.max.z < Z.back - 0.3) continue;
+      strips.push({ obj: o, x: box.isEmpty() ? o.position.x : box.getCenter(c).x });
+    }
+    for (const s of strips) {
+      const k = Math.floor(s.x / STRIP);
+      let b = bands.get(k);
+      if (!b) {
+        const pivot = new THREE.Group(),
+          inner = new THREE.Group();
+        pivot.position.y = -PADY;
+        inner.position.y = PADY;
+        pivot.add(inner);
+        root.add(pivot);
+        b = { pivot, inner, x: (k + 0.5) * STRIP };
+        bands.set(k, b);
+      }
+      b.inner.add(s.obj);
+    }
+    for (const m of whole) m.visible = false;
+  }
+  let opening = unfold;
+  function standUp() {
+    if (unfolding()) {
+      for (const b of bands.values()) {
+        const e = unfoldAt(b.x);
+        b.pivot.visible = e > 0.002;
+        b.pivot.rotation.x = -(1 - e) * Math.PI * 0.5;
+      }
+      return;
+    }
+    // all up: the strip copies of the ground and its caps give way to the whole pieces
+    opening = false;
+    for (const b of bands.values()) {
+      b.pivot.visible = true;
+      b.pivot.rotation.x = 0;
+    }
+    for (const s of strips)
+      if (s.cutPiece) {
+        s.obj.parent?.remove(s.obj);
+        s.obj.geometry.dispose();
+      }
+    for (const m of whole) m.visible = true;
+  }
   // Props answer the hero: grass, flowers and reeds part and spring back as it runs through them, and a blow or a
   // heavy landing nearby rocks them (see nudge). A spring per prop, tipping it on its base like a pop-up piece.
   let lastHx = null;
@@ -1636,6 +1901,7 @@ export function createLevelView(stage, G, themeName = "pond") {
   }
 
   function update(dt, t) {
+    if (opening) standUp();
     const cx = stage.view.x,
       hw = stage.halfW() + 3;
     for (const p of pops) {
@@ -1684,6 +1950,9 @@ export function createLevelView(stage, G, themeName = "pond") {
     theme: T,
     pads,
     signBoards,
+    lamps,
+    springs,
+    onSpring,
   };
   return view;
 }

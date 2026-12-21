@@ -1,7 +1,8 @@
 // The level as a grid of cells (1 cell = 1 world unit, y up) and the box-against-grid collision every body uses.
 // Pure logic: no three.js here, so bots and tests can run it in Node.
 
-const SOLID = new Set(["#", "C", "I", "R"]); // ground, cracked paper, ice, rock (unbreakable, no grass)
+// ground, cracked paper, ice, rock (unbreakable, no grass), reed walls (the Fox clings to them), lantern gates
+const SOLID = new Set(["#", "C", "I", "R", "Y", "H"]);
 const ONEWAY = new Set(["="]);
 
 export function parseLevel(def) {
@@ -26,7 +27,8 @@ export function cellAt(L, cx, cy) {
   if (cx < 0 || cx >= L.w) return "#"; // the page's edges are walls
   if (cy < 0 || cy >= L.h) return " ";
   const c = L.cells[cy * L.w + cx];
-  if (c === "C" && L.broken.has(cy * L.w + cx)) return " ";
+  // a crack stomped through, or a gate whose lantern was lit, is open air from then on
+  if ((c === "C" || c === "H") && L.broken.has(cy * L.w + cx)) return " ";
   return c;
 }
 export const isSolid = (L, cx, cy, extra) => SOLID.has(cellAt(L, cx, cy)) || (extra && extra(cx, cy));

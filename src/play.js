@@ -22,7 +22,7 @@ export function createPlay(app, def, { unlocks, forms, practice = false, backdro
     G.signs.length = 0;
     G.foes.length = 0;
   }
-  const level = createLevelView(stage, G, def.theme || "pond");
+  const level = createLevelView(stage, G, def.theme || "pond", { unfold: !backdrop });
   stage.scene.add(level.root);
   const life = createLife(level.root, def);
   // running into grass, flowers or reeds: a soft rustle (frosted blades in the snow sound crisper)
@@ -320,6 +320,58 @@ export function createPlay(app, def, { unlocks, forms, practice = false, backdro
         break;
       case "kick":
         fx.slash("kick", h.x + h.face * 0.2, h.y + 0.35, h.face, { scale: 1.0, color: "#f4e8ff" });
+        break;
+      case "spring":
+        fx.ring(e.x, e.y + 0.1, { color: SHOCK, r0: 0.3, r1: 2, flat: true, life: 0.35, opacity: 0.7 });
+        fx.scraps(e.x, e.y + 0.4, {
+          n: 10,
+          colors: ["#9cc46a", "#6f9a44", ...DUST],
+          speed: 4.5,
+          up: 3,
+          size: 0.12,
+          life: 0.7,
+          dir: Math.PI / 2,
+          spread: 1.4,
+        });
+        level.nudge(e.x, e.y, 2.2, 1);
+        level.onSpring?.(e.x);
+        kick(0, 0.1);
+        break;
+      case "cling":
+        fx.scraps(e.x, e.y + 0.3, { n: 4, colors: ["#9cc46a", "#c9b27a"], speed: 1.5, up: 0.5, size: 0.08, life: 0.5 });
+        break;
+      case "wallJump":
+        fx.scraps(e.x, e.y, {
+          n: 7,
+          colors: ["#9cc46a", "#c9b27a", ...DUST],
+          speed: 3.5,
+          up: 1,
+          size: 0.1,
+          life: 0.55,
+          dir: e.dir > 0 ? 0 : Math.PI,
+          spread: 1.2,
+        });
+        break;
+      case "lantern":
+        fx.burst(e.x, e.y, { color: "#ffd76a", size: 4, life: 0.5 });
+        fx.ring(e.x, e.y, { color: "#ffe9a8", r1: 2.4, life: 0.45 });
+        fx.scraps(e.x, e.y, { n: 14, colors: ["#ffd25e", "#fff3d8"], speed: 4, up: 2, size: 0.1, life: 1, grav: 3 });
+        level.onLantern?.(e.x);
+        shake(0.15);
+        break;
+      case "gate":
+        for (let y = e.y0; y < Math.min(e.y1, e.y0 + 8); y += 1)
+          fx.scraps((e.x0 + e.x1) / 2, y + 0.5, {
+            n: 3,
+            colors: ["#c9a46a", "#8a6a3e", "#ffd25e"],
+            speed: 3,
+            up: 1,
+            size: 0.16,
+            life: 1,
+          });
+        break;
+      case "frogLand":
+        fx.scraps(e.x, e.y + 0.05, { n: 4, colors: INK_BITS, speed: 2, up: 1, size: 0.08, life: 0.4, grav: 8 });
         break;
       case "pogo":
         fx.ring(e.x, e.y, { color: "#e9fbff", r1: 1.4, life: 0.25 });

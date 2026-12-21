@@ -3,6 +3,7 @@ const KEY = "papertale.save.v1";
 // This game's own save from when it was called Lanternfolk (8.0 and 8.1): carried over whole, once.
 const RENAMED_KEY = "lanternfolk.pages.v1";
 const DEFAULT = {
+  layout: 10, // which book the page ids are from (see fromBook9)
   unlocked: ["1-1"],
   seen: {},
   best: {},
@@ -63,6 +64,23 @@ function resumeOf(r) {
 }
 const bool = (v, d) => (typeof v === "boolean" ? v : d);
 /**
+ * 10.0 grew Lantern Pond from two pages to six: the old 1-2 (The Ink Pond) is 1-4 now and a new page took its id.
+ * A save from before carries its Ink Pond results, feats and page mark over to the new id, and an Ink Pond that was
+ * open opens the new 1-2 (the page after The Reed Path) instead; the pages in between open as the book is played.
+ */
+function fromBook9(s) {
+  const move = (o) => {
+    if (o["1-2"] !== undefined) {
+      o["1-4"] = o["1-2"];
+      delete o["1-2"];
+    }
+  };
+  move(s.best);
+  move(s.feats);
+  if (s.resume?.id === "1-2") s.resume.id = "1-4";
+  return s;
+}
+/**
  * A saved game, checked field by field against the defaults: an edited, truncated or older save with a null, a list
  * where a map belongs, or a word where a number belongs keeps everything that is right and loses only what is not.
  */
@@ -91,9 +109,23 @@ function sanitize(raw) {
       fullscreen: bool(set.fullscreen, base.settings.fullscreen),
     },
   };
+  if (raw.layout !== 10) fromBook9(s);
+  s.layout = 10;
   if (!s.unlocked.includes("1-1")) s.unlocked.unshift("1-1");
   if (raw.version !== undefined && typeof raw.version !== "string") delete s.version;
   return s;
+}
+
+/**
+ * Every page before the furthest one open is open too (`ids`: the book's pages in order). A book that grew new
+ * pages between old ones, as Lantern Pond did in 10.0, lets a player who was further on go back to them; nothing
+ * ahead opens.
+ */
+export function openUpTo(save, ids) {
+  let far = -1;
+  ids.forEach((id, i) => save.unlocked.includes(id) && (far = i));
+  for (let i = 0; i < far; i++) if (!save.unlocked.includes(ids[i])) save.unlocked.push(ids[i]);
+  return save;
 }
 
 export function loadSave(storage) {

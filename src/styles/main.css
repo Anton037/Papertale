@@ -213,6 +213,12 @@ body.touch-play #bossBar { top: calc(10px + var(--safe-t)); bottom: auto; }
 .lpg { display: inline-block; width: 9px; height: 11px; margin-left: 6px; vertical-align: -1px; border: 1.5px dashed rgba(90,70,40,.6); border-radius: 1px; clip-path: polygon(0 0, 65% 0, 100% 28%, 100% 100%, 0 100%); }
 .lpg.on { border: 1.5px solid #8a6416; background: linear-gradient(#fff6dc, #f1d99a); box-shadow: 0 0 4px rgba(255,200,90,.6); }
 .lv .cont { color: #8a6416; font-weight: 700; }
+/* a chapter's pages two to a row (six pages and the Guardian's, across the whole row, at the foot) */
+.pages { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; margin-top: 6px; }
+.pages .lv { margin-top: 0; flex-direction: column; align-items: flex-start; justify-content: center; gap: 1px; padding: 7px 11px; min-height: 48px; min-width: 0; }
+.pages .lv .nm { flex: none; font-size: 14.5px; line-height: 1.15; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pages .lv .meta { font-size: 12px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+.pages .lv.boss { grid-column: 1 / -1; }
 .pmiss { color: #8a6416; font-weight: 600; }
 /* feat seals: little wax seals, gold once earned */
 .seals { display: inline-flex; gap: 3px; margin-left: 8px; vertical-align: -1px; }
@@ -315,6 +321,8 @@ body.touch-play #bossBar { top: calc(10px + var(--safe-t)); bottom: auto; }
   .card { max-height: calc(100dvh - 16px - var(--safe-t) - var(--safe-b)); }
   .chapter { padding-top: 12px; padding-bottom: 12px; }
   .lv { margin-top: 6px; }
+  .pages { gap: 5px; margin-top: 4px; }
+  .pages .lv { margin-top: 0; min-height: 40px; padding: 5px 10px; }
   .book + .btns { margin-top: 8px; }
 }
 /* big screens (1440p and up): the HUD grows with them */

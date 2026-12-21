@@ -7,6 +7,7 @@ import path from "node:path";
 import { chromium } from "playwright";
 import { serve } from "./serve.js";
 import { launchOptions } from "./browser.js";
+import { LEVELS } from "./reach.mjs";
 
 const args = process.argv.slice(2);
 const opt = (k, d) => (args.includes(k) ? Number(args[args.indexOf(k) + 1]) : d);
@@ -53,7 +54,7 @@ function tap() {
 const { server, url } = await serve(DIST, 0, { base: "/p/" });
 const browser = await chromium.launch(launchOptions(["--autoplay-policy=no-user-gesture-required"]));
 const report = {};
-const ids = only || ["1-1", "1-2", "1-B", "2-1", "2-2", "2-B"];
+const ids = only || LEVELS.map((d) => d.id);
 for (const id of ids) {
   const ctx = await browser.newContext({ viewport: { width: 844, height: 390 } });
   const page = await ctx.newPage();

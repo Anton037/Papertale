@@ -188,7 +188,7 @@ export function createScreens(sfx) {
               if (!b && ok && l.boss && save.lows?.[l.id] !== undefined)
                 meta = `best try: ${Math.round(save.lows[l.id] * 100)}% left`;
               if (ok && l === resume) meta = '<span class="cont">Continue from your page mark</span>';
-              return `<button class="btn lv${l === next ? " next" : ""}" data-v="${l.id}" ${ok ? "" : "disabled"}><span class="nm">${esc(l.id)} ${esc(l.name)}</span><span class="meta">${ok ? meta || (l === next ? "next" : "") : "locked"}</span></button>`;
+              return `<button class="btn lv${l === next ? " next" : ""}${l.boss ? " boss" : ""}" data-v="${l.id}" ${ok ? "" : "disabled"}><span class="nm">${esc(l.id)} ${esc(l.name)}</span><span class="meta">${ok ? meta || (l === next ? "next" : "") : "locked"}</span></button>`;
             })
             .join("");
           // the chapter's tally: glimmers kept, lost pages found, the Guardian freed
@@ -199,7 +199,7 @@ export function createScreens(sfx) {
           const tally = open
             ? `<div class="tally">${glimT ? `<span>✦ ${glim}/${glimT}</span>` : ""}<span>lost pages ${found}/${pages.length}</span></div>`
             : "";
-          return `<div class="card chapter ${open ? "" : "locked"}"><div class="num">Chapter ${ci + 1}</div><h2>${esc(ch.name)}</h2>${tally}${rows}</div>`;
+          return `<div class="card chapter ${open ? "" : "locked"}"><div class="num">Chapter ${ci + 1}</div><h2>${esc(ch.name)}</h2>${tally}<div class="pages">${rows}</div></div>`;
         })
         .join("");
       const ft = featTally(save, all);
