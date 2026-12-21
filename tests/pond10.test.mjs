@@ -131,6 +131,6 @@ test("the blow that starts a Guardian's second half doesn't also fold it over (1
     b.addCrease();
     assert.equal(b.phase, 2, def.id);
     assert.equal(b.mode, "rise", `${def.id} rises instead of folding`);
-    assert.equal(b.crease, 0);
+    assert.equal(b.crease, 4, "the creases so far carry over");
   }
 });
