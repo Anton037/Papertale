@@ -1,9 +1,8 @@
 // Progress and settings, kept on this device only (localStorage). Nothing is ever sent anywhere.
 const KEY = "papertale.save.v1";
-// This game's own save from when it was called Lanternfolk (8.0 and 8.1): carried over whole, once.
-const RENAMED_KEY = "lanternfolk.pages.v1";
+const RENAMED_KEY = "lanternfolk.pages.v1"; // this game's save from when it was called Lanternfolk (8.0 and 8.1)
 const DEFAULT = {
-  layout: 11, // which book the page ids are from (see fromBook9, fromBook10)
+  layout: 12, // which book this save is from: a save from an older book is started over (see loadSave)
   unlocked: ["1-1"],
   seen: {},
   best: {},
@@ -14,32 +13,11 @@ const DEFAULT = {
   settings: { music: 0.7, sfx: 0.9, vibrate: true, perf: false, fullscreen: true },
 };
 
-// The saves of the card game this was before 8.0 (Lanternfolk 7, and Riftline before it): only the player's sound
-// settings and the performance overlay carry over, once; then the old saves are removed, since nothing reads them.
+// Saves of the games this repository was before (Riftline, Lanternfolk) and of older Papertale books: 10.2 started
+// everyone over on a clean book, so these are only cleared away.
 const OLD_KEYS = ["lanternfolk.save.v1", "riftline.save.v1"];
+
 const unit = (v, d) => (Number.isFinite(v) ? Math.min(1, Math.max(0, v)) : d);
-
-function fromOldGame(storage) {
-  let settings = null;
-  for (const key of OLD_KEYS) {
-    try {
-      const old = JSON.parse(storage.getItem(key) || "null")?.settings;
-      if (!settings && old && typeof old === "object") {
-        const master = old.muted ? 0 : unit(old.master, 1);
-        settings = {
-          music: Math.round(unit(old.music, DEFAULT.settings.music) * master * 100) / 100,
-          sfx: Math.round(unit(old.sfx, DEFAULT.settings.sfx) * master * 100) / 100,
-          perf: old.performanceOverlay === true,
-        };
-      }
-    } catch {
-      /* a broken old save carries nothing */
-    }
-    storage.removeItem(key);
-  }
-  return settings;
-}
-
 const isObj = (v) => !!v && typeof v === "object" && !Array.isArray(v);
 /** Keep only the entries of an object whose values pass `ok` (a mistyped field is dropped, never thrown on). */
 const only = (v, ok) => Object.fromEntries(Object.entries(isObj(v) ? v : {}).filter(([, x]) => ok(x)));
@@ -63,36 +41,6 @@ function resumeOf(r) {
   };
 }
 const bool = (v, d) => (typeof v === "boolean" ? v : d);
-/**
- * 10.0 grew Lantern Pond from two pages to six: the old 1-2 (The Ink Pond) is 1-4 now and a new page took its id.
- * A save from before carries its Ink Pond results, feats and page mark over to the new id, and an Ink Pond that was
- * open opens the new 1-2 (the page after The Reed Path) instead; the pages in between open as the book is played.
- */
-function fromBook9(s) {
-  const move = (o) => {
-    if (o["1-2"] !== undefined) {
-      o["1-4"] = o["1-2"];
-      delete o["1-2"];
-    }
-  };
-  move(s.best);
-  move(s.feats);
-  if (s.resume?.id === "1-2") s.resume.id = "1-4";
-  return s;
-}
-/**
- * 10.1 grew Snow Ridge the same way: the old 2-2 (Icicle Cliffs) is 2-3 now, and the new 2-2 (Frozen Brook) is the
- * page after Windy Steps.
- */
-function fromBook10(s) {
-  for (const o of [s.best, s.feats])
-    if (o["2-2"] !== undefined) {
-      o["2-3"] = o["2-2"];
-      delete o["2-2"];
-    }
-  if (s.resume?.id === "2-2") s.resume.id = "2-3";
-  return s;
-}
 /**
  * A saved game, checked field by field against the defaults: an edited, truncated or older save with a null, a list
  * where a map belongs, or a word where a number belongs keeps everything that is right and loses only what is not.
@@ -122,10 +70,7 @@ function sanitize(raw) {
       fullscreen: bool(set.fullscreen, base.settings.fullscreen),
     },
   };
-  const layout = Number.isFinite(raw.layout) ? raw.layout : 9;
-  if (layout < 10) fromBook9(s);
-  if (layout < 11) fromBook10(s);
-  s.layout = 11;
+  s.layout = DEFAULT.layout;
   if (!s.unlocked.includes("1-1")) s.unlocked.unshift("1-1");
   if (raw.version !== undefined && typeof raw.version !== "string") delete s.version;
   return s;
@@ -146,20 +91,11 @@ export function openUpTo(save, ids) {
 export function loadSave(storage) {
   try {
     storage ??= globalThis.localStorage; // reading it can throw where storage is blocked
-    const renamed = storage.getItem(RENAMED_KEY);
-    if (renamed !== null) {
-      if (storage.getItem(KEY) === null) storage.setItem(KEY, renamed);
-      storage.removeItem(RENAMED_KEY);
-    }
+    for (const key of [RENAMED_KEY, ...OLD_KEYS]) storage.removeItem(key);
     const raw = JSON.parse(storage.getItem(KEY) || "null");
-    if (isObj(raw)) {
-      for (const key of OLD_KEYS) storage.removeItem(key);
-      return sanitize(raw);
-    }
-    const fresh = structuredClone(DEFAULT);
-    const carried = fromOldGame(storage);
-    if (carried) Object.assign(fresh.settings, carried);
-    return fresh;
+    // 10.2 is a clean book: a save from before it (no layout, or an older one) starts over from the first page
+    if (isObj(raw) && raw.layout === DEFAULT.layout) return sanitize(raw);
+    if (raw !== null) storage.removeItem(KEY);
   } catch {
     /* no storage, or a broken save: start fresh */
   }
@@ -189,7 +125,7 @@ export function readCode(code) {
     const b64 = t.slice(CODE.length).replace(/-/g, "+").replace(/_/g, "/");
     const bin = atob(b64 + "=".repeat((4 - (b64.length % 4)) % 4));
     const raw = JSON.parse(new TextDecoder().decode(Uint8Array.from(bin, (c) => c.charCodeAt(0))));
-    return isObj(raw) && Array.isArray(raw.unlocked) ? sanitize(raw) : null;
+    return isObj(raw) && Array.isArray(raw.unlocked) && raw.layout === DEFAULT.layout ? sanitize(raw) : null;
   } catch {
     return null;
   }

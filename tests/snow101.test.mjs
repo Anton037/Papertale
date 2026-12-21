@@ -1,12 +1,11 @@
 // 10.1: Snow Ridge grew to six pages with ice blocks (a dash or a stomp shatters them) and snow bridges (they crumble
-// under you and pack back); old saves carry Icicle Cliffs over to its new id.
+// under you and pack back).
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createGame, STEP } from "../src/game/game.js";
 import { cellAt } from "../src/game/world.js";
 import { page } from "../src/levels/build.js";
 import { CHAPTER2 } from "../src/levels/ch2.js";
-import { loadSave } from "../src/save.js";
 
 const idle = { x: 0, down: false, jumpHeld: false, jump: false, act: false, parry: false, dodge: false, form: null };
 function run(G, sec, inp = () => ({})) {
@@ -74,22 +73,4 @@ test("running across a snow bridge gets you over: it only falls in behind you", 
   });
   assert.equal(deaths, 0);
   assert.ok(G.hero.x > 24, `across (${G.hero.x})`);
-});
-
-test("a save from before 10.1 keeps its Icicle Cliffs results under the new id", () => {
-  const old = {
-    layout: 10,
-    unlocked: ["1-1", "2-1", "2-2"],
-    best: { "2-2": { time: 90, glimmers: 20, total: 30 }, "1-4": { time: 50, glimmers: 1, total: 2 } },
-    feats: { "2-2": ["page"] },
-    resume: { id: "2-2", mark: 1, taken: [] },
-  };
-  const s = loadSave({ getItem: () => JSON.stringify(old), setItem() {}, removeItem() {} });
-  assert.deepEqual(s.best["2-3"], old.best["2-2"]);
-  assert.equal(s.best["2-2"], undefined);
-  assert.deepEqual(s.best["1-4"], old.best["1-4"], "the pond isn't moved again");
-  assert.deepEqual(s.feats["2-3"], ["page"]);
-  assert.equal(s.resume.id, "2-3");
-  const again = loadSave({ getItem: () => JSON.stringify(s), setItem() {}, removeItem() {} });
-  assert.deepEqual(again.best, s.best);
 });

@@ -18,6 +18,7 @@ import {
   keep,
   disposeTree,
 } from "./paper.js";
+import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { cellAt } from "../game/world.js";
 import { clamp } from "./origami.js";
 import { unfolding, unfoldAt } from "./unfold.js";
@@ -780,8 +781,26 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false }
       cracks.push({ x0: x, x1, y, g });
     }
 
-  // ---------- ice blocks: clear, faceted blocks a dash or a stomp shatters ----------
-  const iceGeo = new THREE.BoxGeometry(0.98, 0.98, Z.front - Z.back - 0.1);
+  // ---------- ice blocks and snow bridges ----------
+  // Every cell is its own piece (each breaks or falls on its own), so each is kept to one or two draw calls: the
+  // facets and edges are merged into one geometry with the colours in its vertices, a few variants shared by all.
+  const tint = (geo, color, under) => {
+    const c = new THREE.Color(color),
+      u = new THREE.Color(under || color);
+    const n = geo.attributes.normal,
+      col = new Float32Array(n.count * 3);
+    for (let i = 0; i < n.count; i++) (n.getY(i) < -0.5 ? u : c).toArray(col, i * 3);
+    geo.setAttribute("color", new THREE.BufferAttribute(col, 3));
+    return geo;
+  };
+  const flat = (pts, color, z) => {
+    const g = new THREE.ShapeGeometry(new THREE.Shape(pts.map(([x, y]) => new THREE.Vector2(x, y))));
+    g.translate(0, 0, z);
+    return tint(g, color);
+  };
+  const D = Z.front - Z.back;
+  // ice: a clear block, and one opaque piece for its bright facet and frost crack
+  const iceGeo = new THREE.BoxGeometry(0.98, 0.98, D - 0.1);
   const iceMat = new THREE.MeshStandardMaterial({
     color: "#cdeefa",
     roughness: 0.15,
@@ -791,28 +810,20 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false }
     emissive: new THREE.Color("#5fb6dc"),
     emissiveIntensity: 0.22,
   });
-  const iceCells = [];
-  for (let y = 0; y < L.h; y++)
-    for (let x = 0; x < L.w; x++) {
-      if (L.cells[y * L.w + x] !== "X") continue;
-      const g = new THREE.Group();
-      const m = new THREE.Mesh(iceGeo, iceMat);
-      m.castShadow = m.receiveShadow = true;
-      g.add(m);
-      // a bright facet and a frost crack on the front, a little different on every block
-      const f = sheet(
+  const decalMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.4, side: THREE.DoubleSide });
+  const iceDecals = [0, 1, 2, 3].map(() => {
+    const cx0 = -0.3 + r() * 0.2;
+    return mergeGeometries([
+      flat(
         [
           [-0.4, 0.42 - r() * 0.2],
           [0.1 + r() * 0.2, 0.42],
           [-0.4, -0.1 - r() * 0.2],
         ],
         "#f4fcff",
-        { amp: 0, cast: false },
-      );
-      f.position.z = (Z.front - Z.back) / 2 - 0.03;
-      g.add(f);
-      const cx0 = -0.3 + r() * 0.2;
-      const cr = sheet(
+        D / 2 - 0.03,
+      ),
+      flat(
         [
           [cx0, -0.45],
           [cx0 + 0.05, -0.45],
@@ -821,35 +832,45 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false }
           [cx0 + 0.2, 0.05],
         ],
         "#8fc6dd",
-        { amp: 0, cast: false },
-      );
-      cr.position.z = (Z.front - Z.back) / 2 - 0.02;
-      g.add(cr);
+        D / 2 - 0.02,
+      ),
+    ]);
+  });
+  const iceCells = [];
+  for (let y = 0; y < L.h; y++)
+    for (let x = 0; x < L.w; x++) {
+      if (L.cells[y * L.w + x] !== "X") continue;
+      const g = new THREE.Group();
+      const m = new THREE.Mesh(iceGeo, iceMat);
+      m.castShadow = m.receiveShadow = true;
+      g.add(m, new THREE.Mesh(iceDecals[(x * 7 + y * 3) % 4], decalMat));
       g.position.set(x + 0.5, y + 0.5, (Z.front + Z.back) / 2);
       root.add(g);
       iceCells.push({ k: y * L.w + x, g });
     }
 
-  // ---------- snow bridges: packed snow on a paper strip, that shivers, crumbles and packs back ----------
-  const snowGeo = new THREE.BoxGeometry(0.99, 0.55, Z.front - Z.back - 0.3);
-  const snowMat = paperMat("#f7fbff");
-  const snowUnder = paperMat("#c9d8ea");
+  // snow bridges: packed snow on a paper strip with a drippy front edge, one mesh a cell
+  const snowMat = new THREE.MeshStandardMaterial({
+    vertexColors: true,
+    roughness: 0.95,
+    map: earthTexture("snow"),
+    bumpMap: grain(),
+    bumpScale: 0.6,
+  });
+  const snowGeos = [0, 1, 2].map(() => {
+    const box = tint(new THREE.BoxGeometry(0.99, 0.55, D - 0.3), "#f7fbff", "#c9d8ea");
+    box.translate(0, 0.72, 0);
+    const pts = [[-0.5, 0.6]];
+    for (let i = 0; i <= 4; i++) pts.push([-0.5 + i * 0.25, 0.42 - (i % 2 ? 0.1 + r() * 0.1 : 0)]);
+    pts.push([0.5, 0.6]);
+    return mergeGeometries([box, flat(pts, "#ffffff", (D - 0.3) / 2 + 0.01)]);
+  });
   const snowCells = [];
   for (let y = 0; y < L.h; y++)
     for (let x = 0; x < L.w; x++) {
       if (L.cells[y * L.w + x] !== "S") continue;
-      const g = new THREE.Group();
-      const m = new THREE.Mesh(snowGeo, [snowMat, snowMat, snowMat, snowUnder, snowMat, snowMat]);
-      m.position.y = 0.72;
-      m.castShadow = m.receiveShadow = true;
-      g.add(m);
-      // a drippy front edge and a paper strip under it
-      const pts = [[-0.5, 0.6]];
-      for (let i = 0; i <= 4; i++) pts.push([-0.5 + i * 0.25, 0.42 - (i % 2 ? 0.1 + r() * 0.1 : 0)]);
-      pts.push([0.5, 0.6]);
-      const drip = sheet(pts, "#ffffff", { amp: 0, cast: false });
-      drip.position.z = (Z.front - Z.back) / 2 - 0.14;
-      g.add(drip);
+      const g = new THREE.Mesh(snowGeos[(x * 5 + y) % 3], snowMat);
+      g.castShadow = g.receiveShadow = true;
       g.position.set(x + 0.5, y, (Z.front + Z.back) / 2);
       root.add(g);
       snowCells.push({ x, y, k: y * L.w + x, g, s: 1, drop: 0 });

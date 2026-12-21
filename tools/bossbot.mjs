@@ -128,7 +128,25 @@ function brain(G, mem) {
  * Fight one boss `n` times with a bot of the given skill (0..1: how often it reacts in time).
  * `passive` makes a bot that only walks in and strikes, never parrying or dodging.
  */
-export function fights(which, n, skill = 0.85, { passive = false, log = false } = {}) {
+export function fights(which, n, skill = 0.85, { passive = false, log = false, seed = 1 } = {}) {
+  // the fights roll their own dice from a seed, so a check of the balance gives the same answer on every run (a
+  // Math.random bot passed or failed the deploy's check by luck)
+  const real = Math.random;
+  let a = seed >>> 0 || 1;
+  Math.random = () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+  try {
+    return fightAll(which, n, skill, passive, log);
+  } finally {
+    Math.random = real;
+  }
+}
+function fightAll(which, n, skill, passive, log) {
   const def = which === "heron" ? CHAPTER1.levels.at(-1) : CHAPTER2.levels.at(-1);
   let wins = 0;
   const why = {};
