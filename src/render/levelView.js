@@ -1322,7 +1322,12 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false }
         b.x1 = Math.max(b.x1, cx);
         b.y0 = Math.min(b.y0, cy);
         b.y1 = Math.max(b.y1, cy);
-        for (const [nx, ny] of [[cx + 1, cy], [cx - 1, cy], [cx, cy + 1], [cx, cy - 1]]) {
+        for (const [nx, ny] of [
+          [cx + 1, cy],
+          [cx - 1, cy],
+          [cx, cy + 1],
+          [cx, cy - 1],
+        ]) {
           const k = ny * L.w + nx;
           if (nx < 0 || ny < 0 || nx >= L.w || ny >= L.h || seen.has(k) || cellAt(L, nx, ny) !== "^") continue;
           seen.add(k);

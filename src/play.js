@@ -401,6 +401,93 @@ export function createPlay(app, def, { unlocks, forms, practice = false, backdro
       case "frogLand":
         fx.scraps(e.x, e.y + 0.05, { n: 4, colors: INK_BITS, speed: 2, up: 1, size: 0.08, life: 0.4, grav: 8 });
         break;
+      case "frogLeap":
+        // the ink frog pushes off: drops of ink flick back off its feet
+        fx.scraps(e.x, e.y + 0.1, { n: 5, colors: INK_BITS, speed: 2.5, up: 2, size: 0.07, life: 0.45, grav: 9 });
+        break;
+      case "frogCroak":
+        fx.ring(e.x, e.y + 0.45, { color: "#b48cff", r0: 0.15, r1: 0.7, life: 0.25, opacity: 0.5 });
+        break;
+      case "windup":
+        // a spitter gathers its shot: a glint of its colour so the shot can be read before it flies
+        fx.burst(e.x, e.y, { color: e.kind === "violet" ? "#b48cff" : "#ffd76a", size: 1.2, life: 0.3, opacity: 0.6 });
+        break;
+      case "crowCaw":
+        fx.scraps(e.x, e.y + 0.4, {
+          n: 2,
+          colors: ["#2b2633", "#4a4256"],
+          speed: 1.2,
+          up: 0.6,
+          size: 0.1,
+          life: 1,
+          grav: 1.5,
+          flutter: 1.2,
+        });
+        break;
+      case "puffThrow":
+        fx.scraps(e.x, e.y + 0.5, {
+          n: 5,
+          colors: ["#ffffff", "#e6eef8"],
+          speed: 2,
+          up: 1,
+          size: 0.09,
+          life: 0.5,
+          grav: 4,
+        });
+        break;
+      case "icicleShake":
+        fx.scraps(e.x, e.y - 0.1, {
+          n: 4,
+          colors: ["#e9fbff", "#bfe3f2"],
+          speed: 0.6,
+          up: 0,
+          size: 0.06,
+          life: 0.7,
+          grav: 6,
+        });
+        break;
+      case "icicleGrow":
+        fx.burst(e.x, e.y, { color: "#e9fbff", size: 0.9, life: 0.3, opacity: 0.6 });
+        break;
+      case "shiver":
+        // snow sifts off a bridge that's about to give
+        for (let x = e.x0; x < e.x1; x += 0.5)
+          fx.scraps(x + 0.25, e.y + 0.1, {
+            n: 1,
+            colors: ["#ffffff", "#e6eef8"],
+            speed: 0.4,
+            up: 0,
+            size: 0.08,
+            life: 0.8,
+            grav: 5,
+          });
+        break;
+      case "regrow":
+        for (let x = e.x0; x < e.x1; x += 1)
+          fx.scraps(x + 0.5, e.y + 0.9, {
+            n: 2,
+            colors: ["#ffffff", "#e9fbff"],
+            speed: 1,
+            up: 1,
+            size: 0.08,
+            life: 0.6,
+            grav: 2,
+          });
+        break;
+      case "owlScreech":
+        fx.ring(e.x, e.y, { color: "#e9fbff", r0: 0.6, r1: 3.6, life: 0.4, opacity: 0.55 });
+        break;
+      case "gustSlow":
+        fx.scraps(h.x, h.y + 0.6, {
+          n: 4,
+          colors: ["#e9fbff", "#ffffff"],
+          speed: 3,
+          up: 0,
+          size: 0.07,
+          life: 0.4,
+          grav: 0,
+        });
+        break;
       case "pogo":
         fx.ring(e.x, e.y, { color: "#e9fbff", r1: 1.4, life: 0.25 });
         break;
