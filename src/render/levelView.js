@@ -1493,7 +1493,7 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false }
     if (t.x1 - t.x0 > 10 && r() < 0.6) {
       const lx = t.x0 + 2 + r() * (t.x1 - t.x0 - 4);
       // (never by a lantern gate's lantern: a lit one beside it would read as the one to strike)
-      const byGate = G.lanterns.some((l) => Math.abs(l.x - lx) < 5 && Math.abs(l.y - t.y) < 4);
+      const byGate = G.lanterns.some((l) => Math.abs(l.x - lx) < 14 && Math.abs(l.y - t.y) < 10);
       if (
         !(G.finish && Math.abs(G.finish.x - lx) < 8 && Math.abs(G.finish.y - t.y) < 3) &&
         !nearKey(lx, t.y, 1.5) &&

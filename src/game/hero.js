@@ -124,6 +124,9 @@ function attackBox(h) {
       kind: "dash",
     };
   if (h.dive) return { x0: h.x - 0.55, x1: h.x + 0.55, y0: h.y - 0.35, y1: h.y + 0.6, dmg: 4, kind: "dive" };
+  // a slip cuts through what it passes: dodging a shot never means taking (or giving) nothing from the creature
+  if (h.dodge)
+    return { x0: h.x - h.w / 2 - 0.2, x1: h.x + h.w / 2 + 0.2, y0: h.y, y1: h.y + h.h, dmg: 2, kind: "slip" };
   if (!a || a.t < a.active[0] || a.t > a.active[1]) return null;
   if (a.kind === "slash") {
     const w = a.n === 3 ? 2.1 : 1.75;
@@ -279,7 +282,7 @@ export function updateHero(G, dt, inp) {
   // slip: fold flat into the page and slide through whatever is coming
   if (want.dodge > 0 && !h.dodge && h.dodgeCd <= 0 && (h.ground || h.airDodge)) {
     want.dodge = 0;
-    h.dodge = { t: 0, dir: inp.x || h.face };
+    h.dodge = { t: 0, dir: inp.x || h.face, hit: new Set() };
     h.face = h.dodge.dir;
     if (!h.ground) h.airDodge = false;
     h.atk = h.dive = h.dash = h.parry = null;
@@ -608,13 +611,13 @@ function counterFold(G, inp) {
 }
 
 /** The hero's own attacks against anything with a box and a hurt(). */
-export function heroHits(G, target, hurt) {
+export function heroHits(G, target, hurt, { slip = true } = {}) {
   const h = G.hero;
   const ab = attackBox(h);
-  if (!ab) return false;
+  if (!ab || (ab.kind === "slip" && !slip)) return false;
   const tb = target.box;
   if (!tb || !overlap(ab, tb)) return false;
-  const tag = h.dash || h.dive || h.atk;
+  const tag = h.dash || h.dive || h.dodge || h.atk;
   if (!tag || tag.hit.has(target)) return false;
   tag.hit.add(target);
   hurt(ab.dmg, ab.kind);

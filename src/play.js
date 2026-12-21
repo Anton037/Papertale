@@ -5,6 +5,7 @@ import { createLevelView } from "./render/levelView.js";
 import { createLife } from "./render/life.js";
 import { damp, clamp } from "./render/origami.js";
 import { createCoach } from "./coach.js";
+import { unfoldAt } from "./render/unfold.js";
 
 const FORM_COLORS = {
   fox: ["#f39a4a", "#de7430", "#fff1dc"],
@@ -122,6 +123,7 @@ export function createPlay(app, def, { unlocks, forms, practice = false, backdro
     }
   }
   G.canSee = (x, y) => {
+    if (unfoldAt(x) < 0.9) return false; // still folded flat in the book as the page builds itself
     const { W, H } = stage.size;
     const p = stage.project(x, y);
     const m = Math.min(W, H) * 0.06;
