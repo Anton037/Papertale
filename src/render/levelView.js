@@ -550,6 +550,33 @@ function marbledInk(snow, water = false) {
   inkTexes[key] = keep(t);
   return t;
 }
+let shaftTex = null;
+/** A soft vertical glow for an updraft: bright at the bottom, fading upward and at the sides. */
+function shaftTexture() {
+  if (shaftTex) return shaftTex;
+  const c = document.createElement("canvas");
+  c.width = 32;
+  c.height = 128;
+  const g = c.getContext("2d");
+  const v = g.createLinearGradient(0, 128, 0, 0);
+  v.addColorStop(0, "rgba(255,255,255,.7)");
+  v.addColorStop(0.55, "rgba(255,255,255,.5)");
+  v.addColorStop(1, "rgba(255,255,255,0)");
+  g.fillStyle = v;
+  g.fillRect(0, 0, 32, 128);
+  g.globalCompositeOperation = "destination-in";
+  const h = g.createLinearGradient(0, 0, 32, 0);
+  h.addColorStop(0, "rgba(0,0,0,0)");
+  h.addColorStop(0.3, "rgba(0,0,0,1)");
+  h.addColorStop(0.7, "rgba(0,0,0,1)");
+  h.addColorStop(1, "rgba(0,0,0,0)");
+  g.fillStyle = h;
+  g.fillRect(0, 0, 32, 128);
+  shaftTex = new THREE.CanvasTexture(c);
+  shaftTex.colorSpace = THREE.SRGBColorSpace;
+  return keep(shaftTex);
+}
+
 /** A folded paper boat carrying a glowing lantern: floats on the Lantern Pond's ink. */
 function makeFloatLantern(r) {
   const g = new THREE.Group();
@@ -623,7 +650,7 @@ function makeFloe(r) {
   return g;
 }
 
-const STRIP = 4; // the page stands up out of the book in strips this many cells wide (see unfold.js)
+const STRIP = 2; // the page stands up out of the book in strips this many cells wide (see unfold.js)
 
 export function createLevelView(stage, G, themeName = "pond", { unfold = false } = {}) {
   const T = THEMES[themeName];
@@ -1280,15 +1307,52 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false }
 
   // ---------- updrafts: warm air rising in glowing motes ----------
   const drafts = [];
-  for (let x = 0; x < L.w; x++) {
-    if (cellAt(L, x, 2) !== "^" || cellAt(L, x - 1, 2) === "^") continue;
-    let x1 = x;
-    while (cellAt(L, x1, 2) === "^") x1++;
-    let y1 = 2;
-    while (cellAt(L, x, y1) === "^") y1++;
-    const col = snow ? "#cfe6ff" : "#ffd59a";
+  // every draft region, wherever its bottom sits (cave vents start high above row 2)
+  const seen = new Set();
+  const regions = [];
+  for (let y = 0; y < L.h; y++)
+    for (let x = 0; x < L.w; x++) {
+      if (cellAt(L, x, y) !== "^" || seen.has(y * L.w + x)) continue;
+      const q = [[x, y]];
+      seen.add(y * L.w + x);
+      const b = { x0: x, x1: x, y0: y, y1: y };
+      while (q.length) {
+        const [cx, cy] = q.pop();
+        b.x0 = Math.min(b.x0, cx);
+        b.x1 = Math.max(b.x1, cx);
+        b.y0 = Math.min(b.y0, cy);
+        b.y1 = Math.max(b.y1, cy);
+        for (const [nx, ny] of [[cx + 1, cy], [cx - 1, cy], [cx, cy + 1], [cx, cy - 1]]) {
+          const k = ny * L.w + nx;
+          if (nx < 0 || ny < 0 || nx >= L.w || ny >= L.h || seen.has(k) || cellAt(L, nx, ny) !== "^") continue;
+          seen.add(k);
+          q.push([nx, ny]);
+        }
+      }
+      regions.push(b);
+    }
+  for (const b of regions) {
+    const x = b.x0,
+      x1 = b.x1 + 1,
+      y1 = b.y1 + 1,
+      y0 = b.y0;
+    // warm air reads as warm even in the snow: steam is tinted gold so it never hides among the snowflakes
+    const col = snow ? "#ffe0b0" : "#ffd59a";
     const motes = [];
-    for (let i = 0; i < (x1 - x) * 6; i++) {
+    // a soft glowing column shows the whole draft at a glance, shimmering gently
+    const shaft = new THREE.Mesh(
+      new THREE.PlaneGeometry(x1 - x + 0.6, y1 - y0 + 1),
+      new THREE.MeshBasicMaterial({
+        map: shaftTexture(),
+        color: new THREE.Color(snow ? "#ffb870" : "#ffb060"),
+        transparent: true,
+        opacity: 0.5,
+        depthWrite: false,
+      }),
+    );
+    shaft.position.set((x + x1) / 2, y0 + (y1 - y0 + 1) / 2, -0.9);
+    root.add(shaft);
+    for (let i = 0; i < (x1 - x) * Math.max(6, Math.round((y1 - y0) * 0.45)); i++) {
       const s = glow(col, 0.35 + r() * 0.3, 0.7);
       s.userData = { x: x + r() * (x1 - x), ph: r(), z: -0.8 + r() * 1.6 };
       root.add(s);
@@ -1296,13 +1360,14 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false }
     }
     // paper streamers
     for (let i = 0; i < x1 - x + 1; i++) {
-      const strip = sheet(rectPts(-0.04, 0, 0.08, 1.4), snow ? "#e8f3ff" : "#ffe7b8", { amp: 0, cast: false });
+      const strip = sheet(rectPts(-0.04, 0, 0.08, 1.4), snow ? "#ffe9cc" : "#ffe7b8", { amp: 0, cast: false });
       strip.userData = { x: x + 0.2 + r() * (x1 - x - 0.4), ph: r(), z: -0.5 + r() };
       root.add(strip);
       motes.push(strip);
     }
-    const y0 = 2;
+    const ph0 = r() * 6;
     anims.push((t) => {
+      shaft.material.opacity = 0.75 + Math.sin(t * 1.7 + ph0) * 0.12;
       for (const s of motes) {
         const k = (t * 0.32 + s.userData.ph) % 1;
         s.position.set(s.userData.x + Math.sin(t * 2 + s.userData.ph * 9) * 0.15, y0 + k * (y1 - y0 + 1), s.userData.z);
@@ -1310,8 +1375,7 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false }
         else s.rotation.z = Math.sin(t * 3 + s.userData.ph * 6) * 0.4;
       }
     });
-    drafts.push({ x0: x, x1, y1 });
-    x = x1;
+    drafts.push({ x0: x, x1, y0, y1 });
   }
 
   // ---------- the backdrop: layered hills and far mountains, clouds on threads, a paper sun or moon ----------
