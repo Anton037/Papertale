@@ -121,7 +121,7 @@ async function boot() {
     // a Guardian's page: its puppet is folded now, not on the frame it first appears
     if (def.boss && !backdrop) views.boss.prepare(def.boss);
     // the page builds itself out of the book, from Kit outward, as the page-turn sheet slides away
-    if (!backdrop) unfoldFrom(play.G.hero.x, opened ? 0.22 : 0.05);
+    if (!backdrop) unfoldFrom(play.G.hero.x, opened ? 0.22 : 0.05, play.G.L.w);
     return play;
   }
   /**
@@ -559,7 +559,7 @@ async function boot() {
     },
     /** Play the page's build-up again from Kit (screenshots of it, by advance()). */
     unfold(delay = 0) {
-      unfoldFrom(play.G.hero.x, delay);
+      unfoldFrom(play.G.hero.x, delay, play.G.L.w);
     },
     /** Run the game forward `sec` seconds without waiting for frames (headless tests on slow software GL). */
     advance(sec, inp) {

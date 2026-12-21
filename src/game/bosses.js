@@ -190,7 +190,7 @@ export function heron(G) {
     const body = b.mode === "dive" ? null : { x0: b.x - 1.35, x1: b.x + 1.35, y0: b.y + 2.8, y1: b.y + 5.6 };
     b.box = b.hitBox();
     if (body && b.mode !== "folded" && overlap(boxOf(H), body)) hurtHero(G, 1, b);
-    heroHits(G, b, (d, how) => b.hurt(d, how));
+    heroHits(G, b, (d, how) => b.hurt(d, how), { slip: false }); // a Guardian is beaten by parries, not slips
     switch (b.mode) {
       case "idle":
         b.head = { x: rest.x, y: rest.y + Math.sin(b.t * 2) * 0.15 };
@@ -499,10 +499,15 @@ export function owl(G) {
     // perched up high it can only be touched on purpose: brushing its feathers while it sits or flies is harmless,
     // only its dives and its shots hurt. Its frost-stiff feathers turn a blade half aside: it takes full damage only
     // from its own reflected feathers, or while it is grounded after a dive or folded in the snow.
-    heroHits(G, b, (d, how) => {
-      const open = how === "reflect" || b.fold > 0 || b.landed || b.mode === "folded";
-      b.hurt(open ? d : d * 0.5, how, !open);
-    });
+    heroHits(
+      G,
+      b,
+      (d, how) => {
+        const open = how === "reflect" || b.fold > 0 || b.landed || b.mode === "folded";
+        b.hurt(open ? d : d * 0.5, how, !open);
+      },
+      { slip: false },
+    );
     // climb onto its branch and it takes off for the other perch at once
     const onBranch = H.ground && b.y > A.floor + 1 && Math.abs(H.y - b.y) < 1 && Math.abs(H.x - b.x) < 3.2;
     if (onBranch && (b.mode === "idle" || b.mode === "feathers" || b.mode === "bolt") && !b.fired) b.pick(["hop"]);

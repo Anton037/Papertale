@@ -10,6 +10,15 @@ offline after the first load. Nothing is ever sent anywhere: progress stays on t
 
 [Play Papertale](https://anton037.github.io/Papertale/)
 
+## Version 10.3
+
+10.3 makes the pages more logical. A **slip** now cuts through the ink creatures it passes, so dodging a shot never
+means sliding harmlessly into the creature behind it (Guardians still have to be beaten by parrying). The last
+stretch before every **finish lantern** is clear of creatures. The **page build** is one steady wave from Kit across
+the screen over about two and a half seconds, and the whole page is up by three, with nothing popping in at once;
+creatures wait until their part of the page has stood up. The **lantern gates** that only needed a walk and a strike
+now have their lantern up on a shelf reached by a spring reed, or on a post in an ink moat under fire.
+
 ## Version 10.2
 
 10.2 starts everyone on a clean book: any save from before it is cleared once, and the game opens at the prologue.

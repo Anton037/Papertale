@@ -98,7 +98,7 @@ function frozenBrook() {
   p.ground(150, 170, 6).at(156, 6, "f").at(163, 6, "n");
   // the last rise: an ice wall under an overhang guards the finish
   p.ground(170, 206, 9).block(178, 13, 190, 24, "R").block(184, 9, 186, 13, "X");
-  p.at(174, 9, "v").arc(180, 10, 183, 10, 2, 0).at(194, 9, "f").at(200, 9, "F").arc(188, 11, 196, 12, 3, 1);
+  p.at(174, 9, "v").arc(180, 10, 183, 10, 2, 0).at(200, 9, "F").arc(188, 11, 196, 12, 3, 1);
   return {
     id: "2-2",
     chapter: 2,
@@ -141,7 +141,7 @@ function crumblingDrifts() {
   p.at(160, 12, "s").at(166, 12, "f");
   // down the far side over one last pool
   p.ink(170, 186).row(170, 175, 9, "S").row(178, 186, 7, "S").arc(171, 12, 185, 10, 4, 1);
-  p.ground(186, 212, 6).at(192, 6, "n").at(198, 9, "g").at(206, 6, "F");
+  p.ground(186, 212, 6).at(190, 6, "n").at(198, 9, "g").at(206, 6, "F");
   return {
     id: "2-4",
     chapter: 2,
@@ -178,7 +178,7 @@ function steamCaves() {
   p.block(128, 18, 204, 28, "R").ground(134, 160, 10).at(138, 17, "i").at(146, 17, "i").at(154, 17, "i");
   p.at(150, 10, "n").at(142, 10, "f").arc(136, 11, 158, 11, 6, 0.5);
   p.clear(160, 4, 172, 10).block(160, 8, 172, 10, "C").ground(160, 172, 4).at(166, 4, "g").at(162, 4, "f");
-  p.ground(172, 204, 4).block(176, 4, 178, 10, "X").at(184, 4, "s").at(192, 4, "f").at(198, 4, "F");
+  p.ground(172, 204, 4).block(176, 4, 178, 10, "X").at(182, 4, "s").at(198, 4, "F");
   p.arc(180, 6, 196, 6, 4, 1);
   return {
     id: "2-5",
@@ -215,7 +215,7 @@ function summitNight() {
   // the last bridges in the gusts, an ice gate under the crag, and the Guardian's path
   p.ink(160, 180).row(160, 166, 14, "S").row(169, 174, 14, "S").row(177, 180, 14, "S").arc(161, 17, 179, 17, 4, 1.5);
   p.ground(180, 220, 15).block(190, 20, 200, 26, "R").block(194, 15, 196, 20, "X").at(186, 15, "f");
-  p.arc(197, 16, 206, 17, 3, 1).at(210, 15, "f").at(214, 15, "F");
+  p.arc(197, 16, 206, 17, 3, 1).at(214, 15, "F");
   return {
     id: "2-6",
     chapter: 2,
@@ -262,13 +262,7 @@ function icicleCliffs() {
   // crows over the ink, and a climb of ledges to the summit path
   p.ink(140, 160).at(143, 2, "o").at(148, 2, "o").at(153, 2, "o").at(150, 9, "r").arc(141, 6, 158, 6, 5, 1.5);
   p.ground(160, 172, 4).at(162, 4, "K").ledge(164, 170, 7).ledge(160, 166, 10).ledge(166, 172, 13).at(169, 14, "g");
-  p.ground(172, 206, 16)
-    .at(176, 16, "s")
-    .at(184, 16, "v")
-    .at(190, 20, "r")
-    .at(195, 16, "f")
-    .at(201, 16, "F")
-    .arc(178, 19, 188, 19, 4, 1);
+  p.ground(172, 206, 16).at(176, 16, "s").at(184, 16, "v").at(201, 16, "F").arc(178, 19, 188, 19, 4, 1);
   return {
     id: "2-3",
     chapter: 2,

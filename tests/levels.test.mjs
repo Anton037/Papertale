@@ -63,3 +63,17 @@ test("everything that stands on the page stands on something, and nothing is dra
       }
   }
 });
+
+test("the last stretch to a finish lantern is clear of creatures (10.3: one there was easy to miss and hard to beat)", () => {
+  for (const def of LEVELS) {
+    const rows = def.map;
+    const at = (c) =>
+      rows
+        .flatMap((r, ry) => [...r].map((ch, x) => (ch === c ? { x, y: rows.length - 1 - ry } : null)))
+        .filter(Boolean);
+    const [F] = at("F");
+    if (!F) continue;
+    for (const c of "bfsvrnj")
+      for (const e of at(c)) assert.ok(Math.abs(e.x - F.x) > 14, `${def.id}: "${c}" at ${e.x},${e.y} by the finish`);
+  }
+});
