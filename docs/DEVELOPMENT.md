@@ -17,11 +17,12 @@ The code is layered so the game can be played without a browser:
   with its tells (`b.glint` gold or violet), creases and the fold-over. Nothing here touches three.js or the DOM, so
   `tools/reach.mjs`, `tools/bossbot.mjs` and the unit tests play the real game in Node.
 - **`src/levels/`**: the pages. `build.js` is a tiny drawing kit (`page(w, h).ground(...).ink(...).ledge(...)`) that
-  turns calls into the text grid the game reads; `ch1.js` and `ch2.js` draw the six pages. Grid legend: `#` ground,
+  turns calls into the text grid the game reads; `ch1.js` and `ch2.js` draw the pages. Grid legend: `#` ground,
   `C` cracked paper (the Hare's stomp breaks it), `I` ice, `R` rock, `=` one-way ledge, `w` ink, `x` brambles or frost
-  spikes, `^` warm air (updrafts); entities: `P` start, `F` finish lantern, `D` the arena gate, `g` glimmer, `L` lost
+  spikes, `^` warm air (updrafts), `Y` reed wall (the Fox clings to it), `H` lantern gate (opens when the nearest `l`
+  lantern is struck); entities: `*` spring reed, `l` lantern, `P` start, `F` finish lantern, `D` the arena gate, `g` glimmer, `L` lost
   page, `K` page mark (checkpoint), `o` lily pad, and the creatures `b` blot, `f` frost blot, `s` / `v` gold / violet
-  spitter, `r` crow, `i` icicle, `n` puff. A level def also carries its `forms`, `theme` (`pond` or `snow`), `dusk`,
+  spitter, `r` crow, `i` icicle, `n` puff, `j` ink frog. A level def also carries its `forms`, `theme` (`pond` or `snow`), `dusk`,
   signs, wind gusts and, for a boss page, the `arena`.
 - **`src/render/`**: the paper diorama in three.js. `stage.js` owns the renderer, the camera that looks into the
   page (`view`: follow, zoom, bounds, shake), the sun or moon light with shadows and the lighting `MOODS` (day and dusk or

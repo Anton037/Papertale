@@ -33,6 +33,12 @@ export const C = {
   diveVx: 12,
   diveVy: 19,
   headBounce: 13, // coming down on an ink creature's head bounces the hero this high
+  // the Fox on a reed wall: it clings and slides slowly down, and a jump kicks it off and up the other way
+  clingFall: 3,
+  wallJumpVy: 17.5,
+  wallJumpVx: 8.5,
+  wallKick: 0.16, // steering is held this long after a kick-off, so the kick carries
+  wallGrace: 0.1, // a jump pressed just after letting go of the wall still kicks off it
   dashSpeed: 21,
   dashLen: 0.17,
   invHurt: 1.0,
@@ -96,6 +102,10 @@ export function makeHero(x, y, form = "fox") {
     lastAct: 0,
     counter: 0,
     pitHold: 0,
+    cling: 0, // -1 / 1: on a reed wall to that side
+    wallT: 0,
+    wallDir: 0,
+    kick: 0,
   };
 }
 
@@ -363,6 +373,10 @@ export function updateHero(G, dt, inp) {
     const busy = h.ground && h.atk && h.atk.kind !== "flap";
     const stun = h.hurtT > 0.23; // the first moment of a hit carries you back; steering returns after it
     let target = crouch || stun ? (stun ? h.vx : 0) : inp.x * f.run * (h.parry && h.parry.t > C.parryWin ? 0.55 : 1);
+    if (h.kick > 0) {
+      h.kick -= dt;
+      target = h.vx;
+    }
     if (busy) target *= 0.3;
     // wind: the hare is heavy and digs in (crouching, it barely moves); the crane's spread wings catch it
     const heft = h.form === "hare" ? (crouch ? 0.04 : 0.33) : h.form === "crane" ? 1.2 : 1;
@@ -380,6 +394,20 @@ export function updateHero(G, dt, inp) {
     if (inp.down && inp.jump && h.form !== "hare" && h.ground === "=" && !h.platform?.lily) {
       h.drop = 0.25;
       h.buffer = 0;
+    }
+    h.wallT = Math.max(0, h.wallT - dt);
+    if (h.buffer > 0 && h.coyote <= 0 && h.wallT > 0 && h.form === "fox" && !h.ground) {
+      // kick off the reed wall: up and away from it
+      h.vy = C.wallJumpVy;
+      h.vx = -h.wallDir * C.wallJumpVx;
+      h.face = -h.wallDir;
+      h.kick = C.wallKick;
+      h.wallT = 0;
+      h.cling = 0;
+      h.buffer = 0;
+      h.big = false;
+      h.jumpT = G.t;
+      G.emit("wallJump", { x: h.x + h.wallDir * 0.35, y: h.y + 0.5, dir: -h.wallDir });
     }
     if (h.buffer > 0 && h.coyote > 0) {
       let v = f.jump;
@@ -420,6 +448,7 @@ export function updateHero(G, dt, inp) {
       } else h.vy = Math.min(4, h.vy + C.updraft * dt);
     }
     if (h.gliding) h.vy = Math.max(h.vy, -C.glideFall);
+    if (h.cling) h.vy = Math.max(h.vy, -C.clingFall);
     h.vy = Math.max(h.vy, h.stomp ? -C.stomp : h.dive ? -C.diveVy : -C.fallMax);
   }
 
@@ -478,6 +507,23 @@ export function updateHero(G, dt, inp) {
     }
   } else h.airT += dt;
   if (h.dodge && (hit.wallL || hit.wallR)) h.vx = 0;
+
+  // a reed wall beside the Fox, held into while in the air: it clings there
+  const was = h.cling;
+  h.cling = 0;
+  if (h.form === "fox" && !h.ground && inp.x && !h.dodge && !h.dash && !h.stomp && h.vy < 1.5 && h.kick <= 0) {
+    const cx = Math.floor(h.x + inp.x * (h.w / 2 + 0.06));
+    for (let cy = Math.floor(h.y + 0.15); cy <= Math.floor(h.y + h.h - 0.15); cy++)
+      if (cellAt(L, cx, cy) === "Y") h.cling = inp.x;
+  }
+  if (h.cling) {
+    h.wallDir = h.cling;
+    h.wallT = C.wallGrace;
+    h.face = h.cling;
+    h.airDodge = true;
+    h.dashUsed = false;
+    if (!was) G.emit("cling", { x: h.x + h.cling * 0.35, y: h.y + 0.5, dir: h.cling });
+  }
 
   // hazards
   const t = touching(L, h, ["x"]);

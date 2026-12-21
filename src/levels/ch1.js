@@ -1,27 +1,38 @@
-// Chapter one: Lantern Pond. Reed paths, lily pads and warm air over ink, ending at the Ink Heron's pond.
+// Chapter one: Lantern Pond. Six pages that teach the pond one thing at a time (strikes and spring reeds, the
+// parry and lantern gates, crows, violet ink and reed walls, the Crane, ink frogs) and then mix it all at dusk,
+// ending at the Ink Heron's pond.
+//
+// Map characters (see world.js and game.js): # ground, = one-way ledge, w ink (from p.ink), x thorns, ^ warm air,
+// Y reed wall (the Fox clings to it), H lantern gate (open once its nearest lantern "l" is struck), * spring reed,
+// o lily pad, P start, F finish lantern, K page mark, L lost page, g glimmer, 1-9 signs,
+// b blot, s gold spitter, v violet spitter, r crow, j ink frog.
 import { page } from "./build.js";
 
+/** 1-1: moving, jumping, striking blots, sinking lily pads and the first spring reeds. */
 function reedPath() {
-  const p = page(184, 16);
+  const p = page(192, 18);
   p.ground(0, 30, 3).ground(14, 30, 4);
   p.at(3, 3, "P").at(7, 3, "1").at(19, 4, "2").at(25, 4, "b");
   p.arc(9, 4, 13, 4, 3, 1.4);
   p.ink(30, 34);
   p.arc(30, 5, 33, 5, 2, 1);
-  p.ground(34, 52, 3).ledge(38, 43, 6).arc(38, 7, 42, 7, 3, 0.3).at(46, 3, "3").at(49, 3, "b");
-  p.ground(52, 62, 5).at(59, 5, "s").at(55, 8, "g");
+  // the first spring reed, under a shelf of glimmers
+  p.ground(34, 54, 3).at(37, 3, "3").at(42, 3, "*").ledge(40, 47, 7).arc(41, 9, 46, 9, 3, 0.5).at(51, 3, "b");
+  p.ground(54, 62, 5).at(59, 5, "b").at(56, 8, "g");
   p.ground(62, 68, 3).at(64, 3, "K").at(66, 3, "4");
   p.ink(68, 86);
   p.at(70, 2, "o").at(75, 2, "o").at(80, 2, "o").arc(70, 5, 82, 5, 4, 1.2);
   p.ground(86, 100, 3).at(90, 3, "b").at(96, 3, "b").at(93, 6, "g");
-  p.ground(100, 104, 4).ground(104, 108, 5).ground(108, 140, 6);
+  p.ground(100, 104, 4).ground(104, 108, 5).ground(108, 142, 6);
   p.row(114, 116, 6, "x").arc(112, 8, 117, 8, 3, 1);
-  p.at(119, 6, "K").at(121, 6, "5").at(129, 10, "r");
-  p.ledge(130, 134, 8).ledge(135, 139, 11).at(137, 12, "L").at(131, 9, "g");
-  p.ground(140, 152, 3).at(143, 3, "6");
-  p.ground(152, 162, 5).at(157, 5, "v").arc(146, 5, 150, 5, 3, 1);
-  p.ground(162, 184, 3).ink(167, 170).at(173, 3, "b").arc(166, 5, 170, 5, 3, 1.5);
-  p.at(179, 3, "F");
+  p.at(119, 6, "K").at(124, 6, "b");
+  // a ladder of ledges, and a spring reed on the top one for the lost page high above
+  p.ledge(128, 133, 8).ledge(133, 138, 11).at(136, 12, "*").at(130, 9, "g");
+  p.ledge(139, 145, 15).at(142, 16, "L").arc(134, 13, 137, 13, 2, 0.5);
+  p.ground(142, 154, 3).at(147, 3, "b").arc(144, 5, 152, 5, 4, 1);
+  p.ground(154, 164, 5).at(159, 5, "b").at(162, 5, "*").arc(162, 9, 162, 11, 2, 0);
+  p.ground(164, 192, 3).ink(169, 172).at(175, 3, "b").arc(168, 5, 172, 5, 3, 1.5);
+  p.at(185, 3, "F");
   return {
     id: "1-1",
     chapter: 1,
@@ -38,20 +49,100 @@ function reedPath() {
         text: ["Act (J or click) strikes.", "Three in a row: full combo."],
         touch: ["Act strikes.", "Three in a row: full combo."],
       },
-      3: {
-        text: ["Gold ink? Parry it back!", "K or right click, just before it hits."],
-        touch: ["Gold ink? Parry it back!", "Tap Parry just before it hits."],
-      },
+      3: { text: ["A spring reed!", "Land on it to fly high."] },
       4: { text: ["Lily pads sink", "while you stand on them."] },
-      5: { text: ["Swooping crows glint gold:", "parry them out of the air."] },
-      6: {
-        text: ["Violet ink can't be parried.", "Jump it, or Slip: L or Shift."],
-        touch: ["Violet ink can't be parried.", "Jump it, or tap Slip."],
-      },
     },
   };
 }
 
+/** 1-2: the parry against gold ink, and lantern gates that open when their lantern is struck. */
+function glowwormBanks() {
+  const p = page(204, 20);
+  p.ground(0, 24, 3).at(3, 3, "P").at(8, 3, "1").at(19, 3, "s").arc(10, 5, 15, 5, 3, 1);
+  p.ground(24, 40, 4).at(30, 4, "b").at(36, 4, "K").arc(26, 7, 34, 7, 3, 1);
+  // the first gate: the lantern stands right beside it
+  p.ground(40, 52, 4).at(42, 4, "2").at(46, 4, "l").block(49, 4, 50, 20, "H");
+  p.ink(52, 57).arc(52, 7, 56, 7, 2, 1);
+  p.ground(57, 72, 4).at(61, 4, "b").at(67, 4, "s").arc(58, 7, 63, 7, 3, 1);
+  // the second gate's lantern waits up on a ledge: climb to it and strike
+  p.ground(72, 82, 6).at(73, 6, "3").ledge(75, 80, 8).at(77, 9, "l").at(78, 11, "g");
+  p.block(82, 6, 83, 20, "H");
+  p.ground(83, 102, 6).at(85, 6, "K").at(90, 6, "b").at(96, 6, "s").ledge(94, 100, 8).arc(95, 9, 99, 9, 3, 0.5);
+  p.ink(102, 114).at(104, 2, "o").at(109, 2, "o").arc(103, 7, 112, 7, 4, 1.2);
+  p.ground(114, 134, 4).at(119, 4, "b").at(125, 4, "b").at(129, 4, "l").block(132, 4, 133, 20, "H");
+  // a spring reed up to the lost page, tucked on a high shelf
+  p.ground(134, 152, 4).at(138, 4, "*").ledge(141, 148, 8).at(146, 9, "L").at(138, 9, "g");
+  p.at(150, 4, "s");
+  p.ground(152, 162, 3).at(154, 3, "K");
+  p.ink(162, 167).arc(162, 6, 166, 6, 2, 1);
+  p.ground(167, 204, 3).at(172, 3, "s").at(177, 3, "b").at(182, 3, "l").block(186, 3, 187, 20, "H");
+  p.arc(188, 5, 193, 5, 3, 1).at(197, 3, "F");
+  return {
+    id: "1-2",
+    chapter: 1,
+    name: "Glowworm Banks",
+    forms: ["fox"],
+    theme: "pond",
+    map: p.rows(),
+    signs: {
+      1: {
+        text: ["Gold ink? Parry it back!", "K or right click, just before it hits."],
+        touch: ["Gold ink? Parry it back!", "Tap Parry just before it hits."],
+      },
+      2: { text: ["A lantern gate.", "Strike its lantern to open it."] },
+      3: { text: ["Some lanterns sit up high:", "climb to them first."] },
+    },
+  };
+}
+
+/** 1-3: crows, violet ink that can't be parried (jump it or Slip), and reed walls the Fox clings to and climbs. */
+function crowMarsh() {
+  const p = page(212, 24);
+  p.ground(0, 22, 3).at(3, 3, "P").at(8, 3, "1").at(17, 7, "r").arc(11, 5, 15, 5, 3, 1);
+  p.ground(22, 40, 3).at(30, 8, "r").at(35, 3, "b").arc(24, 6, 36, 6, 4, 1);
+  p.ink(40, 45).arc(40, 6, 44, 6, 2, 1);
+  p.ground(45, 62, 4).at(47, 4, "K").at(50, 4, "2").at(58, 4, "v");
+  p.ground(62, 70, 4).row(64, 67, 4, "x").arc(63, 7, 68, 7, 3, 1.2);
+  p.ground(70, 86, 4).at(74, 9, "r").at(81, 4, "v").at(77, 4, "b");
+  // the first reed wall: a shaft between two walls of reeds, up to a shelf
+  p.ground(86, 98, 4).at(88, 4, "3").block(92, 7, 93, 24, "Y").ground(96, 108, 13).block(96, 4, 97, 13, "Y");
+  p.arc(93, 9, 95, 12, 3, 0);
+  p.at(99, 13, "K").at(104, 13, "b");
+  // over the ink on a high path, crows below
+  p.ink(108, 126).at(112, 2, "o").at(118, 2, "o").at(116, 8, "r");
+  p.ground(108, 111, 13).ledge(114, 120, 12).ground(123, 126, 13).arc(115, 15, 119, 15, 3, 1);
+  p.ground(126, 140, 13).at(130, 13, "v").at(136, 13, "b");
+  // down, then a tall reed shaft climbs to the lost page; the way on is low
+  p.ground(140, 170, 4).at(142, 4, "K").at(147, 4, "4");
+  p.block(150, 8, 151, 24, "Y").block(154, 8, 155, 24, "Y").at(152, 19, "L");
+  p.arc(152, 10, 152, 16, 3, 0);
+  p.at(160, 4, "v").at(165, 9, "r");
+  p.ink(170, 175).arc(170, 7, 174, 7, 2, 1);
+  p.ground(175, 212, 4).at(180, 4, "b").at(186, 9, "r").at(192, 4, "v").arc(195, 6, 200, 6, 3, 1);
+  p.at(206, 4, "F");
+  return {
+    id: "1-3",
+    chapter: 1,
+    name: "Crow Marsh",
+    forms: ["fox"],
+    theme: "pond",
+    map: p.rows(),
+    signs: {
+      1: {
+        text: ["Swooping crows glint gold:", "parry them out of the air."],
+        touch: ["Swooping crows glint gold:", "parry them out of the air."],
+      },
+      2: {
+        text: ["Violet ink can't be parried.", "Jump it, or Slip: L or Shift."],
+        touch: ["Violet ink can't be parried.", "Jump it, or tap Slip."],
+      },
+      3: { text: ["Reed walls! Hold toward one to cling,", "then Jump to kick off it."] },
+      4: { text: ["Kick from wall to wall", "to climb between them."] },
+    },
+  };
+}
+
+/** 1-4: the Crane. Gliding, the dive, and warm air over the pond. */
 function inkPond() {
   const p = page(212, 20);
   p.ground(0, 20, 3).at(3, 3, "P").at(7, 3, "1");
@@ -70,7 +161,7 @@ function inkPond() {
   p.ink(176, 185).at(180, 9, "r");
   p.ground(185, 212, 3).at(192, 3, "b").at(198, 3, "s").at(206, 3, "F").arc(186, 6, 190, 6, 3, 1);
   return {
-    id: "1-2",
+    id: "1-4",
     chapter: 1,
     name: "The Ink Pond",
     forms: ["fox", "crane"],
@@ -86,6 +177,77 @@ function inkPond() {
         touch: ["Crane: Act in the air to dive.", "It bounces off what it hits."],
       },
       3: { text: ["Warm air rises over the pond:", "glide into it to fly up."] },
+    },
+  };
+}
+
+/** 1-5: ink frogs, and every fold together: springs, reed walls, warm air and long glides. */
+function frogHollow() {
+  const p = page(214, 22);
+  p.ground(0, 22, 3).at(3, 3, "P").at(8, 3, "1").at(17, 3, "j").arc(10, 6, 15, 6, 3, 1);
+  p.ground(22, 38, 4).at(27, 4, "j").at(33, 4, "b").arc(24, 7, 36, 7, 4, 1);
+  // a long pond: glide it, or ride the lily pads
+  p.ink(38, 58).at(42, 2, "o").at(48, 2, "o").at(54, 2, "o").at(47, 9, "r").arc(40, 6, 56, 6, 5, 1.5);
+  p.ground(58, 74, 4).at(60, 4, "K").at(64, 4, "2").at(70, 4, "j");
+  // a spring reed to a high bank, frogs up there
+  p.ground(74, 80, 4).at(77, 4, "*").ground(80, 100, 10).at(86, 10, "j").at(94, 10, "s").arc(81, 13, 90, 13, 4, 1);
+  // a glide down across the ink from the high bank, warm air for the lost page
+  p.ink(100, 124).draft(110, 112, 2, 16).ledge(106, 109, 13).ledge(113, 116, 13).at(111, 17, "L").at(116, 8, "r");
+  p.ground(124, 140, 5).at(126, 5, "K").at(131, 5, "j").at(136, 5, "b").arc(118, 9, 123, 7, 3, 1);
+  // a reed shaft up to the next stretch
+  p.ground(140, 150, 5).block(146, 8, 147, 22, "Y").ground(150, 168, 15).block(150, 5, 151, 15, "Y");
+  p.at(142, 5, "3").arc(148, 8, 148, 14, 3, 0);
+  p.at(155, 15, "j").at(162, 15, "v").arc(153, 18, 160, 18, 3, 1);
+  p.ground(168, 180, 15).at(172, 15, "K").at(176, 15, "j");
+  // and down a long glide to the finish
+  p.ink(180, 196).at(186, 12, "r").arc(181, 12, 194, 8, 5, 1);
+  p.ground(196, 214, 5).at(200, 5, "j").at(204, 5, "b").at(209, 5, "F");
+  return {
+    id: "1-5",
+    chapter: 1,
+    name: "Frog Hollow",
+    forms: ["fox", "crane"],
+    theme: "pond",
+    map: p.rows(),
+    signs: {
+      1: { text: ["Ink frogs leap at you.", "Strike them, or land on their heads."] },
+      2: { text: ["A spring reed flings the Crane too:", "open your wings at the top."] },
+      3: { text: ["Reed walls are for the Fox.", "Refold to climb them."] },
+    },
+  };
+}
+
+/** 1-6: dusk on the pond. Everything so far, harder and mixed, before the Heron. */
+function lanternNight() {
+  const p = page(226, 24);
+  p.ground(0, 18, 4).at(3, 4, "P").at(8, 4, "1").arc(10, 7, 15, 7, 3, 1);
+  p.ground(18, 34, 4).at(22, 4, "j").at(27, 9, "r").at(31, 4, "l").block(34, 4, 35, 24, "H");
+  p.ground(35, 50, 4).at(38, 4, "s").at(44, 4, "v").at(47, 4, "K");
+  // a pond of lily pads under crows
+  p.ink(50, 72).at(53, 2, "o").at(58, 2, "o").at(63, 2, "o").at(68, 2, "o").at(57, 9, "r").at(66, 9, "r");
+  p.arc(52, 6, 70, 6, 6, 1.5);
+  // a reed shaft with a lantern at the top: its gate is down at the foot of the far side
+  p.ground(72, 84, 4).block(80, 7, 81, 24, "Y").ground(84, 96, 16).block(84, 4, 85, 16, "Y");
+  p.at(88, 16, "l").at(91, 16, "j").arc(82, 9, 82, 15, 3, 0);
+  p.ground(96, 104, 16).ground(104, 112, 10).ground(112, 124, 4).block(117, 4, 118, 24, "H");
+  p.at(99, 16, "K").at(107, 10, "b").at(114, 4, "g");
+  p.ground(118, 138, 4).at(122, 4, "j").at(128, 4, "s").at(134, 4, "j").arc(120, 7, 136, 7, 5, 1);
+  // warm air and a high crossing
+  p.ink(138, 160).draft(141, 143, 2, 16).ledge(146, 152, 15).ledge(154, 158, 13).at(149, 16, "v");
+  p.arc(146, 17, 157, 15, 4, 1).at(156, 8, "r");
+  p.ground(160, 176, 6).at(162, 6, "K").at(166, 6, "*").ledge(170, 176, 10).at(173, 11, "L").at(171, 6, "b");
+  p.ground(176, 196, 6).at(180, 6, "j").at(186, 11, "r").at(190, 6, "l").block(194, 6, 195, 24, "H");
+  p.ground(195, 226, 6).at(199, 6, "s").at(204, 6, "v").arc(206, 9, 212, 9, 3, 1).at(219, 6, "F");
+  return {
+    id: "1-6",
+    chapter: 1,
+    name: "Lantern Night",
+    forms: ["fox", "crane"],
+    theme: "pond",
+    dusk: true,
+    map: p.rows(),
+    signs: {
+      1: { text: ["Night falls on the pond.", "The Heron's reeds are close."] },
     },
   };
 }
@@ -120,4 +282,8 @@ function heronArena() {
   };
 }
 
-export const CHAPTER1 = { id: 1, name: "Lantern Pond", levels: [reedPath(), inkPond(), heronArena()] };
+export const CHAPTER1 = {
+  id: 1,
+  name: "Lantern Pond",
+  levels: [reedPath(), glowwormBanks(), crowMarsh(), inkPond(), frogHollow(), lanternNight(), heronArena()],
+};

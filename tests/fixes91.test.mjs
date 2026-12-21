@@ -22,7 +22,7 @@ function fight(def) {
 }
 
 test("a Guardian asked for the move it just made makes it again instead of freezing with no move", () => {
-  for (const def of [CHAPTER1.levels[2], CHAPTER2.levels[2]]) {
+  for (const def of [CHAPTER1.levels.at(-1), CHAPTER2.levels.at(-1)]) {
     const G = fight(def);
     const b = G.boss;
     b.last = "stamp";
@@ -35,7 +35,7 @@ test("a Guardian asked for the move it just made makes it again instead of freez
 });
 
 test("the Heron's next jab can be parried after a fold-over (a cut-short jab left nothing behind)", () => {
-  const G = fight(CHAPTER1.levels[2]);
+  const G = fight(CHAPTER1.levels.at(-1));
   const b = G.boss;
   b.mode = "jab";
   b.jabDone = true; // a jab that was parried for the fifth crease
@@ -48,7 +48,7 @@ test("the Heron's next jab can be parried after a fold-over (a cut-short jab lef
 });
 
 test("the second half beginning mid-stamp leaves the Heron on its feet, not floating with a stale hop", () => {
-  const G = fight(CHAPTER1.levels[2]);
+  const G = fight(CHAPTER1.levels.at(-1));
   const b = G.boss;
   b.pick(["stamp"]);
   G.hero.x = b.x - 5;
@@ -63,7 +63,7 @@ test("the second half beginning mid-stamp leaves the Heron on its feet, not floa
 });
 
 test("the owl's next volley flies after a fold-over cut the last one short", () => {
-  const G = fight(CHAPTER2.levels[2]);
+  const G = fight(CHAPTER2.levels.at(-1));
   const b = G.boss;
   b.pick(["feathers"]);
   G.hero.x = b.x + 8;
@@ -84,7 +84,7 @@ test("the owl's next volley flies after a fold-over cut the last one short", () 
 });
 
 test("the owl's second half beginning while it is down in the snow sends it back up to a perch", () => {
-  const G = fight(CHAPTER2.levels[2]);
+  const G = fight(CHAPTER2.levels.at(-1));
   const b = G.boss;
   const A = G.def.arena;
   b.crease = 4;
@@ -152,7 +152,7 @@ test("standing on a sinking lily pad is one landing, not a landing every other s
 });
 
 test("a swooping crow pulls up at the ground and never flies home through it (9.2)", () => {
-  const G = createGame(CHAPTER1.levels[1]);
+  const G = createGame(CHAPTER1.levels[3]);
   const crow = G.foes.find((e) => e.kind === "crow");
   G.hero.x = crow.x - 2;
   G.hero.y = 3;

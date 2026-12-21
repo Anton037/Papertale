@@ -75,6 +75,9 @@ function baseBoss(G, o) {
     b.endMove();
     b.phase = 2;
     b.mode = "rise";
+    // the blow that began the second half doesn't also crease it: creases carried over folded the Guardian
+    // over in the middle of its rise, so the second half began with it stunned on the floor
+    b.crease = 0;
     b.mt = 0;
     b.fold = 0;
     G.shots = G.shots.filter((s) => s.owner === "hero");
@@ -82,6 +85,7 @@ function baseBoss(G, o) {
     G.emit("bossPhase", { boss: b.id });
   };
   b.addCrease = () => {
+    if (b.mode === "rise" || b.dead) return;
     b.crease++;
     G.emit("crease", { n: b.crease, x: b.x, y: b.y + b.aimH });
     if (b.crease >= 5) {

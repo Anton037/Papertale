@@ -129,7 +129,7 @@ function brain(G, mem) {
  * `passive` makes a bot that only walks in and strikes, never parrying or dodging.
  */
 export function fights(which, n, skill = 0.85, { passive = false, log = false } = {}) {
-  const def = which === "heron" ? CHAPTER1.levels[2] : CHAPTER2.levels[2];
+  const def = which === "heron" ? CHAPTER1.levels.at(-1) : CHAPTER2.levels.at(-1);
   let wins = 0;
   const why = {};
   const times = [],

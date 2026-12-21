@@ -10,19 +10,21 @@ offline after the first load. Nothing is ever sent anywhere: progress stays on t
 
 [Play Papertale](https://anton037.github.io/Papertale/)
 
-## Version 9.0
+## Version 10.0
 
-9.0 is the polished baseline of the six pages: no new length, only quality of life, detail and fixes. Since 8.10:
-bug-sweep bots and a phone screenshot sweep in the checks, Copy bug report, fair falls into ink, touch controls that
-fade over the play, glimmers that come to Kit, carrying on from the last page mark, a save code, the book and pause
-showing what's still missing, Old Moth's reminders, and a lot of small life on every page. New pages come next.
+10.0 makes Lantern Pond a full chapter: six pages before the Ink Heron instead of two, each teaching one new thing and
+then mixing it with the rest. New on the pond: **spring reeds** that fling Kit high, **lantern gates** that open when
+their lantern is struck, **reed walls** the Fox clings to and kicks off (a new Fox move), and **ink frogs** that leap
+at you. Every page now builds itself as it opens: the paper stands up out of the book in a quick wave from Kit
+outward. A Guardian struck into its second half no longer folds over mid-rise. Old saves carry over (The Ink Pond is
+page 1-4 now). Snow Ridge gets the same treatment next.
 
 ## The game
 
 - **Three folds.** The **Fox** runs fast and strikes a three-hit slash combo (after the Heron, it also dashes in the
   air, and a dash that hits can dash again). The **Crane** is light: hold Jump to glide, ride the warm air over the
   pond, and dive in the air to bounce off whatever it hits. The **Hare** crouches to charge a high leap and stomps
-  through cracked paper. You can refold at any moment, mid-jump included, and you keep your speed. In any fold,
+  through cracked paper. The Fox also clings to reed walls and kicks off them. You can refold at any moment, mid-jump included, and you keep your speed. In any fold,
   coming down on an ink creature's head bounces off it and squashes it.
 - **Gold and violet.** Gold ink glints before it strikes: open the fan just in time and it flies back at whoever sent
   it, and a parry in time resets the fan at once, so parries chain. Every third perfect parry in a row charges the
@@ -35,8 +37,9 @@ showing what's still missing, Old Moth's reminders, and a lot of small life on e
   hurt. The **Frost Owl** keeps to two pine branches above Snow Ridge: gold feather volleys that ride its gusts, fast
   ice shards, a marked talon dive, and frost-stiff feathers that turn blades half aside (its own reflected feathers,
   and blows while it is grounded or folded, land in full).
-- **Two chapters.** Lantern Pond (the Reed Path, the Ink Pond, the Heron's Pond) and Snow Ridge (Windy Steps, Icicle
-  Cliffs, the Owl's Summit), each with its own ink creatures, music, ambience and light. Every page hides glimmers
+- **Two chapters.** Lantern Pond (the Reed Path, Glowworm Banks, Crow Marsh, the Ink Pond, Frog Hollow, Lantern Night
+  and the Heron's Pond) and Snow Ridge (Windy Steps, Icicle Cliffs, the Owl's Summit), each with its own ink
+  creatures, music, ambience and light. Every page hides glimmers
   and one lost page.
 - **Grades.** Pages keep your best time, glimmers and lost page. A Guardian fight is graded Perfect Fold, Crisp Edge,
   Creased or Crumpled from the hits you took, your deaths and your time, and you can save a paper postcard of it to

@@ -1,7 +1,7 @@
 // One page being played: the level, the hero, the ink creatures, the shots, the pickups and page marks, the boss,
 // and the events the picture and the sound read each frame. Pure logic, so bots can play it in Node.
 import { parseLevel, cellAt, isSolid } from "./world.js";
-import { makeHero, updateHero, hurtHero } from "./hero.js";
+import { makeHero, updateHero, hurtHero, heroHits } from "./hero.js";
 import { makeFoe, foeChars, updateFoes, updateShots, hurtFoe } from "./foes.js";
 import { BOSSES } from "./bosses.js";
 
@@ -10,6 +10,7 @@ const DEAD_LEN = 0.85; // a fall: this long in the ink before the page resets
 const RESPAWN_INV = 1;
 const MAGNET = 1.7; // a glimmer this close to the hero (centre to centre) flies to it
 const PIT_HOLD = 0.3; // after a fall into ink, the held direction is ignored this long
+const SPRING = 25; // a spring reed's fling: about six cells up
 
 export function createGame(def, { unlocks = {}, forms = null, practice = false } = {}) {
   const L = parseLevel(def);
@@ -38,6 +39,8 @@ export function createGame(def, { unlocks = {}, forms = null, practice = false }
     },
     foes: [],
     shots: [],
+    springs: [],
+    lanterns: [],
     glimmers: [],
     marks: [],
     platforms: [],
@@ -70,7 +73,41 @@ export function createGame(def, { unlocks = {}, forms = null, practice = false }
       });
     else if (e.ch >= "1" && e.ch <= "9") G.signs.push({ x: e.x, y: e.y, ...(def.signs?.[e.ch] || { text: ["?"] }) });
     else if (e.ch === "D") G.door = { x: e.cx, y: e.cy, closed: false, trigger: e.x + 2 };
+    else if (e.ch === "*") G.springs.push({ x: e.x, y: e.y, t: -9 });
+    else if (e.ch === "l") G.lanterns.push({ x: e.x, y: e.y, lit: false, cells: [], box: null });
   }
+  // lantern gates: each run of gate cells opens when the lantern nearest to it is struck
+  {
+    const seen = new Set();
+    for (let i = 0; i < L.cells.length; i++) {
+      if (L.cells[i] !== "H" || seen.has(i)) continue;
+      const cells = [],
+        todo = [i];
+      seen.add(i);
+      while (todo.length) {
+        const k = todo.pop();
+        cells.push(k);
+        const x = k % L.w,
+          y = Math.floor(k / L.w);
+        for (const [nx, ny] of [
+          [x + 1, y],
+          [x - 1, y],
+          [x, y + 1],
+          [x, y - 1],
+        ]) {
+          const n = ny * L.w + nx;
+          if (nx >= 0 && nx < L.w && ny >= 0 && ny < L.h && L.cells[n] === "H" && !seen.has(n)) {
+            seen.add(n);
+            todo.push(n);
+          }
+        }
+      }
+      const gx = cells.reduce((a, k) => a + (k % L.w), 0) / cells.length + 0.5;
+      const lamp = G.lanterns.reduce((b, l) => (!b || Math.abs(l.x - gx) < Math.abs(b.x - gx) ? l : b), null);
+      if (lamp) lamp.cells.push(...cells);
+    }
+  }
+  for (const l of G.lanterns) l.box = { x0: l.x - 0.45, x1: l.x + 0.45, y0: l.y + 0.6, y1: l.y + 2.1 };
   G.stats.glimmerTotal = G.glimmers.length;
   G.start = { x: start.x, y: start.y };
   G.checkpoint = { x: start.x, y: start.y };
@@ -161,6 +198,8 @@ export function createGame(def, { unlocks = {}, forms = null, practice = false }
     const m = G.marks[r.mark];
     if (!m || G.state !== "play" || def.boss) return false;
     for (const k of G.marks) if (k.x <= m.x) k.on = true;
+    // the lantern gates on the way to it were opened then
+    for (const l of G.lanterns) if (l.x <= m.x) lightLantern(l, true);
     G.checkpoint = { x: m.x, y: m.y };
     const form = G.forms.includes(r.form) ? r.form : G.forms[0];
     G.hero = makeHero(m.x, m.y, form);
@@ -212,6 +251,40 @@ export function createGame(def, { unlocks = {}, forms = null, practice = false }
     }
     return x;
   };
+  /** A lantern struck: it lights, and its gate folds away (`quiet`: lit already, carrying on from a page mark). */
+  function lightLantern(l, quiet = false) {
+    if (l.lit) return;
+    l.lit = true;
+    for (const k of l.cells) L.broken.add(k);
+    if (!quiet) {
+      G.hitstop = Math.max(G.hitstop, 0.05);
+      G.emit("lantern", { x: l.x, y: l.y + 1.4 });
+      if (l.cells.length) {
+        const xs = l.cells.map((k) => k % L.w),
+          ys = l.cells.map((k) => Math.floor(k / L.w));
+        G.emit("gate", { x0: Math.min(...xs), x1: Math.max(...xs) + 1, y0: Math.min(...ys), y1: Math.max(...ys) + 1 });
+      }
+    }
+  }
+  /** Spring reeds fling whoever comes down on them (or walks onto them) high into the air. */
+  function springs(h) {
+    for (const s of G.springs) {
+      if (Math.abs(h.x - s.x) > 0.6 || h.y < s.y - 0.05 || h.y > s.y + 0.45 || h.vy > 0.5) continue;
+      if (h.stomp || h.dodge) continue;
+      h.vy = SPRING;
+      h.ground = null;
+      h.coyote = 0;
+      h.big = true; // no short hop: the reed decides the height
+      h.airDodge = true;
+      h.dashUsed = false;
+      h.dive = null;
+      h.landT = 0;
+      s.t = G.t;
+      G.emit("spring", { x: s.x, y: s.y });
+      return;
+    }
+  }
+
   G.stompLand = (h) => {
     G.emit("stomp", { x: h.x, y: h.y });
     // cracked paper under (or beside) the hare's feet gives way
@@ -307,6 +380,8 @@ export function createGame(def, { unlocks = {}, forms = null, practice = false }
         h.vy <= 0
       )
         h.y = p.y;
+    springs(h);
+    for (const l of G.lanterns) if (!l.lit) heroHits(G, l, () => lightLantern(l));
     updateFoes(G, dt);
     updateShots(G, dt);
     // boss

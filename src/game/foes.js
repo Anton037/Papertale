@@ -2,7 +2,16 @@
 import { move, overlap, boxOf, floorBelow, isSolid, cellAt } from "./world.js";
 import { hurtHero, heroHits, heroCentre, C } from "./hero.js";
 
-const KINDS = { b: "blot", s: "spitter", v: "spitterV", r: "crow", i: "icicle", n: "puff", f: "frostblot" };
+const KINDS = {
+  b: "blot",
+  s: "spitter",
+  v: "spitterV",
+  r: "crow",
+  i: "icicle",
+  n: "puff",
+  f: "frostblot",
+  j: "frog",
+};
 export const foeChars = Object.keys(KINDS);
 
 export function makeFoe(e, i) {
@@ -41,6 +50,8 @@ export function makeFoe(e, i) {
     }
     case "puff":
       return { ...base, w: 1.1, h: 1.0, hp: 2 };
+    case "frog":
+      return { ...base, w: 0.95, h: 0.75, hp: 2, cd: 0.6 + (i % 3) * 0.3, ground: true };
   }
   return base;
 }
@@ -265,6 +276,45 @@ export function updateFoes(G, dt) {
         }
         e.box = boxOf(e);
         continue; // icicles can't be hit
+      }
+      case "frog": {
+        // an ink frog squats, swells, then leaps at the hero in a long arc; it won't leap where it can't land
+        if (e.ground) {
+          e.vx *= Math.pow(0.0005, dt);
+          if (!e.crouch) e.face = dx < 0 ? -1 : 1;
+          const near = Math.abs(dx) < 8 && Math.abs(dy) < 4;
+          if (e.crouch > 0) {
+            e.crouch += dt;
+            if (e.crouch > 0.38) {
+              e.crouch = 0;
+              const reach = Math.min(3.2, Math.max(1.2, Math.abs(dx)));
+              let land = reach;
+              while (land > 0.9 && !floorBelow(L, e.x + e.face * land, e.y + 0.01, 3)) land -= 0.5;
+              if (land > 0.9 && !isSolid(L, Math.floor(e.x + e.face * 0.8), Math.floor(e.y + 0.5))) {
+                e.vy = 12.5;
+                e.vx = e.face * land * 2.2;
+                e.cd = 1.15 + Math.random() * 0.4;
+                e.ground = false;
+                G.emit("frogLeap", { x: e.x, y: e.y });
+              } else e.cd = 0.8;
+            }
+          } else if (e.stagger > 0) e.stagger -= dt;
+          else if (near) {
+            e.cd -= dt;
+            if (e.cd <= 0 && seen(e)) {
+              e.crouch = 0.001;
+              G.emit("frogCroak", { x: e.x, y: e.y });
+            }
+          }
+        }
+        e.vy -= C.G * 0.9 * dt;
+        const was = e.ground;
+        e.ground = !!move(L, e, dt, { platforms: G.platforms }).ground;
+        if (e.ground && !was) {
+          e.vx = 0;
+          G.emit("frogLand", { x: e.x, y: e.y });
+        }
+        break;
       }
       case "puff": {
         e.face = dx < 0 ? -1 : 1;
