@@ -38,9 +38,12 @@ function plans(form, dash) {
         }));
       }
     }
-    if (form === "fox" && dash)
+    if (form === "fox" && dash) {
       for (const at of [0.2, 0.35])
         P.push((t) => ({ x: dir, jump: t < 1 / 60, jumpHeld: true, act: t > at && t < at + 1 / 60 }));
+      // a short hop and a low dash (through ice at the ground)
+      P.push((t) => ({ x: dir, jump: t < 1 / 60, jumpHeld: t < 0.05, act: t > 0.1 && t < 0.1 + 1 / 60 }));
+    }
     if (form === "fox")
       P.push((t) => ({ x: dir, jump: t < 1 / 60, jumpHeld: true, form: t > 0.33 && t < 0.35 ? "crane" : null }));
   }
@@ -136,23 +139,30 @@ export function check(def, { spots = false } = {}) {
     finished = false;
   const seen = new Set();
   const queue = [];
-  const brokenKey = () => [...G.L.broken].sort().join(",");
-  const push = (x, y, broken) => {
-    const k = `${Math.round(x * 2)}:${Math.round(y)}:${broken}`;
+  // Whatever gets broken open (cracks, ice, lit gates) stays open for the rest of the search: on these pages opening
+  // a way never closes another, and searching every combination of broken things grew too slow once a page had
+  // several. Snow bridges grow back by themselves, so a crumbled one is never kept.
+  const opened = new Set();
+  const keep = () => {
+    for (const k of G.L.broken) if (G.L.cells[k] !== "S") opened.add(k);
+  };
+  const push = (x, y) => {
+    const k = `${Math.round(x * 2)}:${Math.round(y)}`;
     if (seen.has(k)) return;
     seen.add(k);
-    queue.push({ x, y, broken });
+    queue.push({ x, y });
   };
   const start = G.start;
-  push(start.x, start.y, "");
+  push(start.x, start.y);
   let sims = 0;
   while (queue.length) {
     const n = queue.shift();
     for (const form of forms) {
       for (const plan of plans(form, dash)) {
         // reset the world to this spot
-        G.L.broken = new Set(n.broken ? n.broken.split(",").map(Number) : []);
+        G.L.broken = new Set(opened);
         for (const l of G.lanterns) l.lit = l.cells.length > 0 && l.cells.every((k) => G.L.broken.has(k));
+        G.crumbles?.splice(0); // snow bridges stand whole again
         G.hero = makeHero(n.x, n.y, form);
         G.hero.ground = "#";
         G.state = "play";
@@ -180,15 +190,16 @@ export function check(def, { spots = false } = {}) {
           if (G.state === "done") finished = true;
           if (G.state !== "play") break;
           if (left && h.ground && h.vy === 0 && t > 0.2) {
-            push(h.x, h.y, brokenKey());
+            push(h.x, h.y);
             break;
           }
           if (!left && t > 0.12 && Math.abs(h.vx) < 0.01 && h.ground && !h.charge) {
-            push(h.x, h.y, brokenKey());
+            push(h.x, h.y);
             if (t > 0.6) break;
           }
         }
-        if (!left && G.hero.ground && G.state === "play") push(G.hero.x, G.hero.y, brokenKey());
+        if (!left && G.hero.ground && G.state === "play") push(G.hero.x, G.hero.y);
+        keep();
       }
     }
     if (seen.size > 6000) break;
