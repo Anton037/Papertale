@@ -1358,7 +1358,13 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false }
     }
     if (t.x1 - t.x0 > 10 && r() < 0.6) {
       const lx = t.x0 + 2 + r() * (t.x1 - t.x0 - 4);
-      if (!(G.finish && Math.abs(G.finish.x - lx) < 8 && Math.abs(G.finish.y - t.y) < 3) && !nearKey(lx, t.y, 1.5))
+      // (never by a lantern gate's lantern: a lit one beside it would read as the one to strike)
+      const byGate = G.lanterns.some((l) => Math.abs(l.x - lx) < 5 && Math.abs(l.y - t.y) < 4);
+      if (
+        !(G.finish && Math.abs(G.finish.x - lx) < 8 && Math.abs(G.finish.y - t.y) < 3) &&
+        !nearKey(lx, t.y, 1.5) &&
+        !byGate
+      )
         placeProp("lantern", lx, t.y, Z.back + 0.5, 1);
     }
   }
@@ -1606,17 +1612,17 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false }
         y1 = Math.max(...ys) + 1;
       gate = new THREE.Group();
       const stakes = [];
-      for (let sx = x0 + 0.12; sx < x1; sx += 0.26) {
+      for (let sx = x0 + 0.14; sx < x1; sx += 0.24) {
         const top = Math.min(y1, y0 + 9) + r() * 0.4;
         const st = new THREE.Group();
         st.add(
           card(
             [
-              [-0.09, 0],
-              [0.09, 0],
-              [0.08, top - y0 - 0.3],
+              [-0.15, 0],
+              [0.15, 0],
+              [0.13, top - y0 - 0.35],
               [0, top - y0],
-              [-0.08, top - y0 - 0.3],
+              [-0.13, top - y0 - 0.35],
             ],
             r() < 0.5 ? "#6b4a2e" : "#7d5836",
             { depth: 0.14, amp: 0.01 },
@@ -1628,7 +1634,7 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false }
         stakes.push(st);
       }
       // two paper bands across, each with a lantern mark
-      for (const by of [y0 + 1.2, y0 + 3.4]) {
+      for (const by of [y0 + 0.9, y0 + 2.9, y0 + 4.9]) {
         const band = card(rectPts(x0 - 0.15, by, x1 - x0 + 0.3, 0.38), "#d9b46a", { depth: 1.4, amp: 0.01 });
         band.position.z = Z.back + 0.3;
         gate.add(band);
