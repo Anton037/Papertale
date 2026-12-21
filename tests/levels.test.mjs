@@ -20,7 +20,22 @@ for (const def of LEVELS)
 
 test("every page has a name, forms, a finish or a boss, and the chapters run in order", () => {
   const ids = LEVELS.map((d) => d.id);
-  assert.deepEqual(ids, ["1-1", "1-2", "1-3", "1-4", "1-5", "1-6", "1-B", "2-1", "2-2", "2-B"]);
+  assert.deepEqual(ids, [
+    "1-1",
+    "1-2",
+    "1-3",
+    "1-4",
+    "1-5",
+    "1-6",
+    "1-B",
+    "2-1",
+    "2-2",
+    "2-3",
+    "2-4",
+    "2-5",
+    "2-6",
+    "2-B",
+  ]);
   for (const def of LEVELS) {
     assert.ok(def.name && def.forms.length, def.id);
     const rows = def.map;
@@ -44,7 +59,7 @@ test("everything that stands on the page stands on something, and nothing is dra
         const c = rows[ry][x];
         if (!"sbvfnjl*KF123456789PD".includes(c)) continue;
         const below = rows[ry + 1]?.[x] ?? " ";
-        assert.ok("#CIR=".includes(below), `${def.id}: "${c}" at ${x},${rows.length - 1 - ry} stands on nothing`);
+        assert.ok("#CIRX=".includes(below), `${def.id}: "${c}" at ${x},${rows.length - 1 - ry} stands on nothing`);
       }
   }
 });

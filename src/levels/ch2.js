@@ -77,6 +77,169 @@ function windySteps() {
   };
 }
 
+function frozenBrook() {
+  const p = page(206, 24);
+  p.ground(0, 20, 4).at(3, 4, "P").at(7, 4, "1").arc(10, 6, 16, 6, 3, 1);
+  // an ice wall under a rock shelf: a short hop and a dash shatter it
+  p.ground(20, 36, 4).block(18, 9, 34, 24, "R").block(24, 4, 26, 9, "X");
+  p.at(21, 4, "g").at(29, 5, "g").at(32, 4, "f");
+  // the frozen brook: slick ice, then a gap wide enough to want the dash
+  p.ground(36, 44, 4).row(36, 44, 3, "I").ink(44, 52).ground(52, 66, 4).arc(44, 8, 51, 8, 3, 1.2);
+  p.at(54, 4, "K").at(57, 4, "2").at(62, 4, "n");
+  // up the bank: an ice lid over a hollow, the Hare's stomp breaks it for the lost page
+  p.ground(66, 74, 7).ground(74, 92, 10).clear(78, 7, 86, 10).block(78, 9, 86, 10, "X");
+  p.at(82, 7, "L").arc(79, 8, 85, 8, 2, 0).at(76, 10, "3").at(89, 10, "f").arc(70, 9, 74, 12, 2, 1);
+  // down into the ice corridor: two walls with a frost blot between
+  p.ground(92, 130, 6).block(98, 10, 126, 24, "R").block(102, 6, 103, 10, "X").block(118, 6, 119, 10, "X");
+  p.at(110, 6, "f").arc(105, 7, 115, 7, 3, 0.5).at(100, 9, "i").at(122, 9, "i").at(121, 7, "g");
+  p.at(128, 6, "K");
+  // the brook again, wide, with ice floes, under a crow
+  p.ink(130, 150).at(134, 4, "o").at(139, 4, "o").at(144, 4, "o").at(140, 11, "r").arc(131, 9, 148, 9, 4, 1.5);
+  p.ground(150, 170, 6).at(156, 6, "f").at(163, 6, "n");
+  // the last rise: an ice wall under an overhang guards the finish
+  p.ground(170, 206, 9).block(178, 13, 190, 24, "R").block(184, 9, 186, 13, "X");
+  p.at(174, 9, "v").arc(180, 10, 183, 10, 2, 0).at(194, 9, "f").at(200, 9, "F").arc(188, 11, 196, 12, 3, 1);
+  return {
+    id: "2-2",
+    chapter: 2,
+    name: "Frozen Brook",
+    forms: ["fox", "crane", "hare"],
+    theme: "snow",
+    map: p.rows(),
+    wind: gusts([[150, 170, 0.8]], { power: 24 }),
+    signs: {
+      1: {
+        text: ["Ice blocks: hop, then dash into them.", "In the air as the Fox, Act to dash."],
+        touch: ["Ice blocks: hop, then dash into them.", "In the air as the Fox, tap Act to dash."],
+      },
+      2: { text: ["Too far to jump? Jump, then dash.", "A dash that breaks something can dash again."] },
+      3: { text: ["Ice cracks under a stomp too.", "Hare: Act in the air."] },
+    },
+  };
+}
+
+function crumblingDrifts() {
+  const p = page(212, 24);
+  p.ground(0, 16, 5).at(3, 5, "P").at(7, 5, "1").arc(9, 7, 14, 7, 3, 1);
+  // the first snow bridge over the ink: it falls in behind you, so keep going
+  p.ink(16, 30).row(16, 30, 4, "S").arc(18, 7, 28, 7, 4, 1);
+  p.ground(30, 42, 5).at(32, 5, "K").at(38, 5, "f");
+  // hanging bridges, stepping up and down over a wide pool
+  p.ink(42, 66).row(43, 47, 7, "S").row(49, 53, 9, "S").row(55, 59, 7, "S").row(61, 66, 5, "S");
+  p.at(45, 8, "g").at(51, 10, "g").at(57, 8, "g").at(51, 14, "g");
+  p.ground(66, 78, 6).at(70, 6, "2").at(75, 6, "n");
+  // a bridge over a hollow: drop through it for the lost page, climb out the far side
+  p.ground(78, 100, 6).clear(84, 3, 96, 6).row(84, 92, 5, "S").at(88, 3, "L").arc(85, 4, 91, 4, 3, 0.5);
+  p.at(98, 6, "K");
+  // the long bridge in the wind: the Hare digs in, but the snow won't wait
+  p.ink(100, 124).row(100, 124, 5, "S").at(112, 12, "r").arc(102, 8, 122, 8, 5, 1);
+  p.ground(124, 136, 6).at(127, 6, "3").at(133, 6, "f");
+  // a climb of short bridges, up past icicles to a rock shelf
+  p.ground(136, 150, 6).block(140, 18, 160, 24, "R").at(144, 17, "i").at(152, 17, "i");
+  p.row(140, 144, 8, "S").row(145, 149, 10, "S").row(150, 154, 12, "S");
+  p.ground(150, 170, 6).ground(154, 170, 12).at(158, 12, "K").arc(141, 11, 152, 15, 3, 0.5);
+  p.at(160, 12, "s").at(166, 12, "f");
+  // down the far side over one last pool
+  p.ink(170, 186).row(170, 175, 9, "S").row(178, 186, 7, "S").arc(171, 12, 185, 10, 4, 1);
+  p.ground(186, 212, 6).at(192, 6, "n").at(198, 9, "g").at(206, 6, "F");
+  return {
+    id: "2-4",
+    chapter: 2,
+    name: "Crumbling Drifts",
+    forms: ["fox", "crane", "hare"],
+    theme: "snow",
+    map: p.rows(),
+    wind: gusts([[100, 124, 0.5]], { power: 22 }),
+    signs: {
+      1: { text: ["Snow bridges crumble under you.", "Keep moving! They pack back after a while."] },
+      2: { text: ["Something glints under that bridge.", "Let it drop you."] },
+      3: { text: ["Gusts on a snow bridge:", "dig in only for a moment."] },
+    },
+  };
+}
+
+function steamCaves() {
+  const p = page(204, 28);
+  p.ground(0, 18, 4).block(0, 11, 38, 28, "R").at(3, 4, "P").at(7, 4, "1").arc(10, 6, 15, 6, 2, 0.5);
+  p.ground(18, 34, 4).at(22, 10, "i").at(28, 10, "i").at(31, 4, "f").arc(20, 5, 30, 5, 4, 0.5);
+  // the first vent: steam carries the Crane up a shaft to the upper gallery
+  p.ground(34, 38, 4).ink(38, 44, 3).draft(38, 44, 3, 20).block(44, 0, 46, 17, "R").ground(46, 80, 17);
+  p.block(46, 23, 120, 28, "R").at(41, 14, "g").at(41, 19, "g");
+  p.at(48, 17, "K").at(51, 17, "2").at(58, 17, "n").at(64, 22, "i").at(70, 22, "i").arc(60, 18, 74, 18, 4, 0.5);
+  // ice walls across the gallery, and a crack to the lower cave with the lost page
+  p.block(76, 17, 78, 23, "X").ground(80, 104, 17).at(84, 17, "f").clear(90, 10, 98, 17).block(90, 16, 98, 17, "C");
+  p.ground(90, 98, 10).at(94, 10, "L").arc(91, 11, 97, 11, 3, 0.5).block(98, 10, 100, 17, "X");
+  p.clear(100, 10, 104, 17).at(102, 10, "3");
+  // down a vent field: steam columns between ink to ride and glide
+  p.ground(104, 108, 10).ink(108, 114, 8).draft(108, 114, 8, 16).ground(114, 120, 10);
+  p.ink(120, 128, 8).draft(120, 128, 8, 18);
+  p.ground(128, 134, 10).arc(109, 14, 126, 16, 5, 1.5).at(131, 10, "K");
+  // the last cave: icicles, puffs, and a cracked floor down to the way out
+  p.block(128, 18, 204, 28, "R").ground(134, 160, 10).at(138, 17, "i").at(146, 17, "i").at(154, 17, "i");
+  p.at(150, 10, "n").at(142, 10, "f").arc(136, 11, 158, 11, 6, 0.5);
+  p.clear(160, 4, 172, 10).block(160, 8, 172, 10, "C").ground(160, 172, 4).at(166, 4, "g").at(162, 4, "f");
+  p.ground(172, 204, 4).block(176, 4, 178, 10, "X").at(184, 4, "s").at(192, 4, "f").at(198, 4, "F");
+  p.arc(180, 6, 196, 6, 4, 1);
+  return {
+    id: "2-5",
+    chapter: 2,
+    name: "Steam Caves",
+    forms: ["fox", "crane", "hare"],
+    theme: "snow",
+    map: p.rows(),
+    signs: {
+      1: { text: ["Steam vents rise from the ink.", "Glide as the Crane to ride them up."] },
+      2: { text: ["Ice and cracked paper ahead:", "the Fox dashes, the Hare stomps."] },
+      3: { text: ["Steam all the way down.", "Glide from one column to the next."] },
+    },
+  };
+}
+
+function summitNight() {
+  const p = page(220, 26);
+  p.ground(0, 16, 5).at(3, 5, "P").at(7, 5, "1").arc(9, 7, 14, 7, 3, 1);
+  // a windy crossing on snow bridges
+  p.ink(16, 34).row(16, 22, 4, "S").row(25, 34, 4, "S").at(26, 12, "r").arc(17, 8, 33, 8, 4, 1.5);
+  p.ground(34, 48, 5).at(38, 5, "f").at(44, 5, "K");
+  // a frost wall to stomp down from above: the Hare's leap, then a stomp through the ice
+  p.ground(48, 56, 5).ground(56, 64, 11).clear(56, 5, 64, 11).block(56, 10, 64, 11, "X").ground(56, 64, 5);
+  p.at(60, 5, "L").at(52, 5, "2").arc(57, 6, 63, 6, 3, 0.5).at(60, 14, "g");
+  p.ground(64, 80, 5).at(68, 5, "n").at(74, 5, "f");
+  // ice pillars over the ink: dash through them, chain a dash off each
+  p.ink(80, 94).block(84, 5, 85, 9, "X").block(89, 5, 90, 9, "X").ledge(86, 88, 6).ledge(91, 93, 6);
+  p.arc(82, 9, 92, 9, 3, 1).ground(94, 110, 5).at(98, 5, "K").at(104, 5, "s");
+  // steam up a cliff, then the summit path in the wind
+  p.ink(110, 116).draft(110, 116, 2, 20).ground(116, 150, 15).at(113, 12, "g").at(113, 17, "g");
+  p.at(120, 15, "3").at(126, 15, "f").at(134, 15, "v").at(140, 19, "r").arc(124, 17, 146, 17, 5, 1);
+  p.ground(150, 160, 15).at(154, 15, "K");
+  // the last bridges in the gusts, an ice gate under the crag, and the Guardian's path
+  p.ink(160, 180).row(160, 166, 14, "S").row(169, 174, 14, "S").row(177, 180, 14, "S").arc(161, 17, 179, 17, 4, 1.5);
+  p.ground(180, 220, 15).block(190, 20, 200, 26, "R").block(194, 15, 196, 20, "X").at(186, 15, "f");
+  p.arc(197, 16, 206, 17, 3, 1).at(210, 15, "f").at(214, 15, "F");
+  return {
+    id: "2-6",
+    chapter: 2,
+    name: "Summit Night",
+    forms: ["fox", "crane", "hare"],
+    theme: "snow",
+    dusk: true,
+    map: p.rows(),
+    wind: gusts(
+      [
+        [16, 34, 0],
+        [116, 160, 1.2],
+        [160, 180, 2.1],
+      ],
+      { power: 26 },
+    ),
+    signs: {
+      1: { text: ["The summit, at night.", "Everything you know, all at once."] },
+      2: { text: ["Ice on top of that wall.", "Leap up as the Hare, then stomp."] },
+      3: { text: ["The Owl's summit is close.", "Watch the wind."] },
+    },
+  };
+}
+
 function icicleCliffs() {
   const p = page(206, 30);
   // a high start: the crane glides down the long drops
@@ -107,7 +270,7 @@ function icicleCliffs() {
     .at(201, 16, "F")
     .arc(178, 19, 188, 19, 4, 1);
   return {
-    id: "2-2",
+    id: "2-3",
     chapter: 2,
     name: "Icicle Cliffs",
     forms: ["fox", "crane", "hare"],
@@ -123,7 +286,7 @@ function icicleCliffs() {
     signs: {
       1: { text: ["Use every fold now.", "Refold mid-jump: it catches your fall."] },
       2: { text: ["Three cracked shelves below.", "Stomp through each one."] },
-      3: { text: ["A dash: in the air as the Fox, Act.", "A dash that hits can dash again."] },
+      3: { text: ["Remember the dash:", "in the air as the Fox, Act."] },
     },
   };
 }
@@ -158,4 +321,8 @@ function owlSummit() {
   };
 }
 
-export const CHAPTER2 = { id: 2, name: "Snow Ridge", levels: [windySteps(), icicleCliffs(), owlSummit()] };
+export const CHAPTER2 = {
+  id: 2,
+  name: "Snow Ridge",
+  levels: [windySteps(), frozenBrook(), icicleCliffs(), crumblingDrifts(), steamCaves(), summitNight(), owlSummit()],
+};

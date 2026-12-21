@@ -10,6 +10,14 @@ offline after the first load. Nothing is ever sent anywhere: progress stays on t
 
 [Play Papertale](https://anton037.github.io/Papertale/)
 
+## Version 10.1
+
+10.1 does the same for Snow Ridge: six pages before the Frost Owl. Two new snow things: **ice blocks** that the Fox's
+air dash (or the Hare's stomp) shatters, and **snow bridges** that crumble a moment after you stand on them and pack
+back together later. The new pages are Frozen Brook (2-2), Crumbling Drifts (2-4), Steam Caves (2-5) and Summit Night
+(2-6); Icicle Cliffs is 2-3 now and old saves carry over. Freeing the Heron also gives Kit a new look: deeper colours
+and a teal paper scarf that streams behind every fold.
+
 ## Version 10.0
 
 10.0 makes Lantern Pond a full chapter: six pages before the Ink Heron instead of two, each teaching one new thing and
@@ -17,7 +25,7 @@ then mixing it with the rest. New on the pond: **spring reeds** that fling Kit h
 their lantern is struck, **reed walls** the Fox clings to and kicks off (a new Fox move), and **ink frogs** that leap
 at you. Every page now builds itself as it opens: the paper stands up out of the book in a quick wave from Kit
 outward. A Guardian struck into its second half no longer folds over mid-rise. Old saves carry over (The Ink Pond is
-page 1-4 now). Snow Ridge gets the same treatment next.
+page 1-4 now). Snow Ridge got the same treatment in 10.1.
 
 ## The game
 

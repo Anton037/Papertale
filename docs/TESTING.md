@@ -91,7 +91,7 @@ Pictures go to `work/shots/<page>/` and the findings to `work/shots/report.json`
 ## Looking at the game
 
 For a visual check, build, run `npm run serve` and open the game, or use `?lv=<page id>&skip&unlock=all` to start
-straight on a page (ids `1-1` to `1-6`, `1-B`, `2-1`, `2-2`, `2-B`). Check a desktop window and a phone and a tablet
+straight on a page (ids `1-1` to `1-6`, `1-B`, `2-1` to `2-6`, `2-B`). Check a desktop window and a phone and a tablet
 held sideways (landscape), with touch, and listen. Screenshots belong in the ignored `work/` folder.
 
 ## The sound listen-through

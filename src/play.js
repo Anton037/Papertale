@@ -370,6 +370,32 @@ export function createPlay(app, def, { unlocks, forms, practice = false, backdro
             life: 1,
           });
         break;
+      case "iceBreak":
+        for (let x = e.x0; x < e.x1; x += 0.5)
+          for (let y = e.y0; y < e.y1; y += 1)
+            fx.scraps(x + 0.25, y + 0.5, {
+              n: 2,
+              colors: ["#e9fbff", "#bfe3f2", "#8fc6dd"],
+              speed: 5,
+              up: 2,
+              size: 0.16,
+              life: 0.9,
+            });
+        fx.ring((e.x0 + e.x1) / 2, (e.y0 + e.y1) / 2, { color: "#e9fbff", r1: 1.6, life: 0.25 });
+        level.nudge((e.x0 + e.x1) / 2, e.y0 + 1, 3, 1);
+        shake(0.35);
+        break;
+      case "crumble":
+        for (let x = e.x0; x < e.x1; x += 0.5)
+          fx.scraps(x + 0.25, e.y + 0.7, {
+            n: 2,
+            colors: ["#ffffff", "#e6eef8"],
+            speed: 1.5,
+            up: 0.5,
+            size: 0.14,
+            life: 1.1,
+          });
+        break;
       case "frogLand":
         fx.scraps(e.x, e.y + 0.05, { n: 4, colors: INK_BITS, speed: 2, up: 1, size: 0.08, life: 0.4, grav: 8 });
         break;

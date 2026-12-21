@@ -266,6 +266,71 @@ export function createGame(def, { unlocks = {}, forms = null, practice = false }
       }
     }
   }
+  /** An ice block shattered (by a dash or a stomp): the whole connected block of ice goes at once. */
+  G.shatter = (cx, cy) => {
+    if (cellAt(L, cx, cy) !== "X") return false;
+    const seen = new Set([cy * L.w + cx]),
+      todo = [[cx, cy]];
+    let x0 = cx,
+      x1 = cx,
+      y0 = cy,
+      y1 = cy;
+    while (todo.length) {
+      const [x, y] = todo.pop();
+      L.broken.add(y * L.w + x);
+      x0 = Math.min(x0, x);
+      x1 = Math.max(x1, x);
+      y0 = Math.min(y0, y);
+      y1 = Math.max(y1, y);
+      for (const [dx, dy] of [
+        [1, 0],
+        [-1, 0],
+        [0, 1],
+        [0, -1],
+      ]) {
+        const k = (y + dy) * L.w + x + dx;
+        if (!seen.has(k) && cellAt(L, x + dx, y + dy) === "X") {
+          seen.add(k);
+          todo.push([x + dx, y + dy]);
+        }
+      }
+    }
+    G.hitstop = Math.max(G.hitstop, 0.04);
+    G.emit("iceBreak", { x0, x1: x1 + 1, y0, y1: y1 + 1 });
+    return true;
+  };
+  /**
+   * Snow bridges: each S cell stood on shivers for a moment, then crumbles away (so a bridge falls in behind a
+   * runner, and drops one who stands still), and packs back together a few seconds later once nobody is in it.
+   */
+  G.crumbles = [];
+  const CRUMBLE = 0.45,
+    REGROW = 3.2;
+  G.crumbleAt = (cx, cy) => {
+    if (cellAt(L, cx, cy) !== "S" || G.crumbles.some((c) => c.y === cy && c.x0 === cx)) return;
+    G.crumbles.push({ x0: cx, x1: cx + 1, y: cy, t: 0, down: false });
+    G.emit("shiver", { x0: cx, x1: cx + 1, y: cy });
+  };
+  function crumbles(dt) {
+    const h = G.hero;
+    for (let i = G.crumbles.length - 1; i >= 0; i--) {
+      const c = G.crumbles[i];
+      c.t += dt;
+      if (!c.down && c.t >= CRUMBLE) {
+        c.down = true;
+        for (let x = c.x0; x < c.x1; x++) L.broken.add(c.y * L.w + x);
+        G.emit("crumble", { x0: c.x0, x1: c.x1, y: c.y });
+      } else if (c.down && c.t >= CRUMBLE + REGROW) {
+        // never packs back round the hero (or a foe): it waits until the space is clear
+        const inside = (b) => b.x + b.w / 2 > c.x0 && b.x - b.w / 2 < c.x1 && b.y < c.y + 1 && b.y + b.h > c.y;
+        if (inside(h) || G.foes.some((e) => !e.dead && e.w && inside(e))) continue;
+        for (let x = c.x0; x < c.x1; x++) L.broken.delete(c.y * L.w + x);
+        G.crumbles.splice(i, 1);
+        G.emit("regrow", { x0: c.x0, x1: c.x1, y: c.y });
+      }
+    }
+  }
+
   /** Spring reeds fling whoever comes down on them (or walks onto them) high into the air. */
   function springs(h) {
     for (const s of G.springs) {
@@ -291,6 +356,10 @@ export function createGame(def, { unlocks = {}, forms = null, practice = false }
     const y = Math.floor(h.y - 0.5);
     let broke = false;
     for (const cx of [Math.floor(h.x - h.w / 2 + 0.05), Math.floor(h.x), Math.floor(h.x + h.w / 2 - 0.05)]) {
+      if (G.shatter(cx, y)) {
+        broke = true;
+        continue;
+      }
       if (cellAt(L, cx, y) !== "C") continue;
       // the whole crack run breaks together
       let a = cx,
@@ -381,6 +450,7 @@ export function createGame(def, { unlocks = {}, forms = null, practice = false }
       )
         h.y = p.y;
     springs(h);
+    crumbles(dt);
     for (const l of G.lanterns) if (!l.lit) heroHits(G, l, () => lightLantern(l));
     updateFoes(G, dt);
     updateShots(G, dt);

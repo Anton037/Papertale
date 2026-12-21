@@ -8,7 +8,7 @@ import { C } from "../game/hero.js";
 import { cellAt } from "../game/world.js";
 
 const TAU = Math.PI * 2;
-const PAL = {
+const PLAIN = {
   fox: {
     l: "#f39a4a",
     m: "#de7430",
@@ -30,6 +30,83 @@ const PAL = {
   },
   hare: { l: "#d9c8ea", m: "#bba5d3", d: "#9580b1", cream: "#fbf3ff", pink: "#f3b3c4", ink: "#2b2238" },
 };
+// Kit's look after freeing the Heron (10.1): deeper ember fur, a dusk-blue crane, and the lantern-keeper's teal
+// scarf on every form, so the three puppets still read as one hero.
+const SCARF = { scarf: "#3fb4a8", scarfD: "#2a857f", scarfL: "#7fd8cc" };
+const LOOKS = {
+  plain: PLAIN,
+  lantern: {
+    fox: {
+      ...PLAIN.fox,
+      l: "#ec7a3c",
+      m: "#c9532b",
+      d: "#93361d",
+      cream: "#fff6e4",
+      creamD: "#efd9b8",
+      ear: "#4a1f18",
+      ...SCARF,
+    },
+    crane: { ...PLAIN.crane, l: "#a9c9ec", m: "#7aa5d6", d: "#4f78ad", crest: "#f2b33d", ...SCARF },
+    hare: { ...PLAIN.hare, l: "#cdb6ea", m: "#a98fd0", d: "#7f66ad", cream: "#fff7ff", pink: "#f7a6bd", ...SCARF },
+  },
+};
+let PAL = PLAIN;
+
+/** The scarf knotted at a puppet's neck (only in a look that has one): a band and a flap that streams behind. */
+function scarf(P, mat, parent, x, y, s = 1) {
+  if (!P.scarf) return null;
+  const k = (pts) => pts.map(([a, b]) => [a * s, b * s]);
+  const band = part(
+    [
+      {
+        p: k([
+          [-0.13, -0.05],
+          [0.15, -0.09],
+          [0.17, 0.02],
+          [-0.11, 0.06],
+        ]),
+        c: P.scarf,
+      },
+      {
+        p: k([
+          [-0.11, 0.06],
+          [0.17, 0.02],
+          [0.14, 0.05],
+          [-0.1, 0.08],
+        ]),
+        c: P.scarfL,
+      },
+    ],
+    mat,
+    { px: x, py: y, pz: 0.075 * s },
+  );
+  const flap = part(
+    [
+      {
+        p: k([
+          [0, 0.02],
+          [-0.3, -0.05],
+          [-0.26, 0.05],
+        ]),
+        c: P.scarfD,
+      },
+      {
+        p: k([
+          [0, 0.02],
+          [-0.26, 0.05],
+          [-0.4, 0.12],
+          [-0.06, 0.07],
+        ]),
+        c: P.scarf,
+      },
+    ],
+    mat,
+    { px: -0.11 * s, py: 0, pz: -0.03 * s },
+  );
+  band.add(flap);
+  parent.add(band);
+  return flap;
+}
 
 // ---------- Fox: a small upright fox with a big plume tail ----------
 function buildFox(mat) {
@@ -255,7 +332,8 @@ function buildFox(mat) {
   const shine = new THREE.Mesh(new THREE.CircleGeometry(0.013, 6), paperMat("#ffffff", { bump: 0 }));
   shine.position.set(0.128, 0.19, 0.062);
   head.add(shine);
-  return { root, body, head, tail, legs, eye, ears: [earN, earF], spark: [0.18, 0.5] };
+  const flap = scarf(P, mat, body, 0.06, 0.43, 1.25);
+  return { root, body, head, tail, legs, eye, ears: [earN, earF], spark: [0.18, 0.5], scarf: flap };
 }
 
 // ---------- Crane: a folded crane with a long neck and two big wings ----------
@@ -441,7 +519,8 @@ function buildCrane(mat) {
   const wingN = wing(false),
     wingF = wing(true);
   body.add(wingN, wingF);
-  return { root, body, head, neck, tail, legs, eye, wings: [wingN, wingF], spark: [0.08, 0.6] };
+  const flap = scarf(P, mat, body, 0.15, 0.15, 0.9);
+  return { root, body, head, neck, tail, legs, eye, wings: [wingN, wingF], spark: [0.08, 0.6], scarf: flap };
 }
 
 // ---------- Hare: a sturdy hare with long ears and a big hind foot ----------
@@ -643,11 +722,13 @@ function buildHare(mat) {
   const shine = new THREE.Mesh(new THREE.CircleGeometry(0.012, 6), paperMat("#ffffff", { bump: 0 }));
   shine.position.set(0.108, 0.17, 0.062);
   head.add(shine);
+  const flap = scarf(P, mat, body, 0.08, 0.41, 1.1);
   return {
     root,
     body,
     head,
     tail,
+    scarf: flap,
     feet: [footN, footF],
     paws: [pawN, pawF],
     legs: [],
@@ -848,7 +929,7 @@ export function createHeroView(stage) {
     const cx = Math.floor(x);
     for (let cy = Math.floor(y); cy >= Math.max(0, Math.floor(y) - 14); cy--) {
       const ch = cellAt(L, cx, cy);
-      if ("#CIR=".includes(ch) && ch !== " ") return cy + 1;
+      if ("#CIR=YH".includes(ch) && ch !== " ") return cy + 1;
     }
     return null;
   }
@@ -1202,6 +1283,14 @@ export function createHeroView(stage) {
     );
     spark.rotation.y = t * 2;
 
+    // the scarf flap streams back with speed and in the air, and flutters in the wind of a run
+    if (R.scarf) {
+      const sp = Math.min(1, Math.abs(h.vx || 0) / 7);
+      const air = h.ground ? 0 : h.vy < 0 ? 0.5 : 0.25;
+      const want = -0.12 - sp * 0.75 - air * 0.6 + Math.sin(t * (6 + sp * 10)) * (0.05 + sp * 0.12);
+      R.scarf.rotation.z = damp(R.scarf.rotation.z, want, 10, dt);
+    }
+
     // the fan: snaps open in the perfect window, then folds away. Charged by three perfect parries in a row, it
     // hangs half open over the hero's shoulder, glowing (flickering as the charge runs out), until the Counter-fold
     // snaps it shut and throws.
@@ -1314,6 +1403,8 @@ export function createHeroView(stage) {
       // the puppet sinks into the ink where it fell, and unfolds again on the safe spot
       ghost(e.x, e.y, 0, "#2b2140", { life: 0.32, op: 0.85, sink: true });
       st.popIn = st.popLen = 0.2;
+    } else if (e.type === "newLook") {
+      st.popIn = st.popLen = 0.35;
     } else if (e.type === "respawn") {
       // after the ink drains (0.5 s), the hero unfolds onto the page
       st.popLen = 0.22;
@@ -1322,5 +1413,27 @@ export function createHeroView(stage) {
     }
   }
 
-  return { root, update, onEvent, rigs };
+  /** Dress the hero in a look ("plain", or "lantern" once the Heron is freed): the puppets are rebuilt in it. */
+  function setLook(name) {
+    const next = LOOKS[name] || PLAIN;
+    if (next === PAL) return;
+    PAL = next;
+    const built = Object.keys(rigs);
+    for (const k of built) {
+      lean.remove(rigs[k].root);
+      rigs[k].root.traverse((n) => n.isMesh && n.geometry.dispose()); // the afterimage copies share these
+      for (const gh of ghosts) {
+        gh.gl.remove(gh.forms[k].root);
+        delete gh.forms[k];
+      }
+      delete rigs[k];
+      delete liveNodes[k];
+    }
+    const shown = st.shown;
+    st.shown = null;
+    for (const k of built) rig(k);
+    if (shown) show(shown);
+  }
+
+  return { root, update, onEvent, rigs, setLook };
 }
