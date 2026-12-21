@@ -20,7 +20,8 @@ The code is layered so the game can be played without a browser:
   turns calls into the text grid the game reads; `ch1.js` and `ch2.js` draw the pages. Grid legend: `#` ground,
   `C` cracked paper (the Hare's stomp breaks it), `I` ice, `R` rock, `=` one-way ledge, `w` ink, `x` brambles or frost
   spikes, `^` warm air (updrafts), `Y` reed wall (the Fox clings to it), `H` lantern gate (opens when the nearest `l`
-  lantern is struck); entities: `*` spring reed, `l` lantern, `P` start, `F` finish lantern, `D` the arena gate, `g` glimmer, `L` lost
+  lantern is struck), `X` ice block (a dash or a stomp shatters it), `S` snow bridge (crumbles when stood on, packs
+  back); entities: `*` spring reed, `l` lantern, `P` start, `F` finish lantern, `D` the arena gate, `g` glimmer, `L` lost
   page, `K` page mark (checkpoint), `o` lily pad, and the creatures `b` blot, `f` frost blot, `s` / `v` gold / violet
   spitter, `r` crow, `i` icicle, `n` puff, `j` ink frog. A level def also carries its `forms`, `theme` (`pond` or `snow`), `dusk`,
   signs, wind gusts and, for a boss page, the `arena`.

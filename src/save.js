@@ -3,7 +3,7 @@ const KEY = "papertale.save.v1";
 // This game's own save from when it was called Lanternfolk (8.0 and 8.1): carried over whole, once.
 const RENAMED_KEY = "lanternfolk.pages.v1";
 const DEFAULT = {
-  layout: 10, // which book the page ids are from (see fromBook9)
+  layout: 11, // which book the page ids are from (see fromBook9, fromBook10)
   unlocked: ["1-1"],
   seen: {},
   best: {},
@@ -81,6 +81,19 @@ function fromBook9(s) {
   return s;
 }
 /**
+ * 10.1 grew Snow Ridge the same way: the old 2-2 (Icicle Cliffs) is 2-3 now, and the new 2-2 (Frozen Brook) is the
+ * page after Windy Steps.
+ */
+function fromBook10(s) {
+  for (const o of [s.best, s.feats])
+    if (o["2-2"] !== undefined) {
+      o["2-3"] = o["2-2"];
+      delete o["2-2"];
+    }
+  if (s.resume?.id === "2-2") s.resume.id = "2-3";
+  return s;
+}
+/**
  * A saved game, checked field by field against the defaults: an edited, truncated or older save with a null, a list
  * where a map belongs, or a word where a number belongs keeps everything that is right and loses only what is not.
  */
@@ -109,8 +122,10 @@ function sanitize(raw) {
       fullscreen: bool(set.fullscreen, base.settings.fullscreen),
     },
   };
-  if (raw.layout !== 10) fromBook9(s);
-  s.layout = 10;
+  const layout = Number.isFinite(raw.layout) ? raw.layout : 9;
+  if (layout < 10) fromBook9(s);
+  if (layout < 11) fromBook10(s);
+  s.layout = 11;
   if (!s.unlocked.includes("1-1")) s.unlocked.unshift("1-1");
   if (raw.version !== undefined && typeof raw.version !== "string") delete s.version;
   return s;

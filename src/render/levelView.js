@@ -780,6 +780,119 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false }
       cracks.push({ x0: x, x1, y, g });
     }
 
+  // ---------- ice blocks: clear, faceted blocks a dash or a stomp shatters ----------
+  const iceGeo = new THREE.BoxGeometry(0.98, 0.98, Z.front - Z.back - 0.1);
+  const iceMat = new THREE.MeshStandardMaterial({
+    color: "#cdeefa",
+    roughness: 0.15,
+    metalness: 0.05,
+    transparent: true,
+    opacity: 0.78,
+    emissive: new THREE.Color("#5fb6dc"),
+    emissiveIntensity: 0.22,
+  });
+  const iceCells = [];
+  for (let y = 0; y < L.h; y++)
+    for (let x = 0; x < L.w; x++) {
+      if (L.cells[y * L.w + x] !== "X") continue;
+      const g = new THREE.Group();
+      const m = new THREE.Mesh(iceGeo, iceMat);
+      m.castShadow = m.receiveShadow = true;
+      g.add(m);
+      // a bright facet and a frost crack on the front, a little different on every block
+      const f = sheet(
+        [
+          [-0.4, 0.42 - r() * 0.2],
+          [0.1 + r() * 0.2, 0.42],
+          [-0.4, -0.1 - r() * 0.2],
+        ],
+        "#f4fcff",
+        { amp: 0, cast: false },
+      );
+      f.position.z = (Z.front - Z.back) / 2 - 0.03;
+      g.add(f);
+      const cx0 = -0.3 + r() * 0.2;
+      const cr = sheet(
+        [
+          [cx0, -0.45],
+          [cx0 + 0.05, -0.45],
+          [cx0 + 0.25, 0.05],
+          [cx0 + 0.12, 0.3],
+          [cx0 + 0.2, 0.05],
+        ],
+        "#8fc6dd",
+        { amp: 0, cast: false },
+      );
+      cr.position.z = (Z.front - Z.back) / 2 - 0.02;
+      g.add(cr);
+      g.position.set(x + 0.5, y + 0.5, (Z.front + Z.back) / 2);
+      root.add(g);
+      iceCells.push({ k: y * L.w + x, g });
+    }
+
+  // ---------- snow bridges: packed snow on a paper strip, that shivers, crumbles and packs back ----------
+  const snowGeo = new THREE.BoxGeometry(0.99, 0.55, Z.front - Z.back - 0.3);
+  const snowMat = paperMat("#f7fbff");
+  const snowUnder = paperMat("#c9d8ea");
+  const snowCells = [];
+  for (let y = 0; y < L.h; y++)
+    for (let x = 0; x < L.w; x++) {
+      if (L.cells[y * L.w + x] !== "S") continue;
+      const g = new THREE.Group();
+      const m = new THREE.Mesh(snowGeo, [snowMat, snowMat, snowMat, snowUnder, snowMat, snowMat]);
+      m.position.y = 0.72;
+      m.castShadow = m.receiveShadow = true;
+      g.add(m);
+      // a drippy front edge and a paper strip under it
+      const pts = [[-0.5, 0.6]];
+      for (let i = 0; i <= 4; i++) pts.push([-0.5 + i * 0.25, 0.42 - (i % 2 ? 0.1 + r() * 0.1 : 0)]);
+      pts.push([0.5, 0.6]);
+      const drip = sheet(pts, "#ffffff", { amp: 0, cast: false });
+      drip.position.z = (Z.front - Z.back) / 2 - 0.14;
+      g.add(drip);
+      g.position.set(x + 0.5, y, (Z.front + Z.back) / 2);
+      root.add(g);
+      snowCells.push({ x, y, k: y * L.w + x, g, s: 1, drop: 0 });
+    }
+  // a run of snow with nothing at either end hangs on two threads, like the ledges
+  const threadMat = new THREE.MeshBasicMaterial({ color: "#6a5540" });
+  const threadGeo = new THREE.CylinderGeometry(0.012, 0.012, 14, 3);
+  for (let y = 0; y < L.h; y++)
+    for (let x = 0; x < L.w; x++) {
+      if (L.cells[y * L.w + x] !== "S" || (x > 0 && L.cells[y * L.w + x - 1] === "S")) continue;
+      let x1 = x;
+      while (x1 < L.w && L.cells[y * L.w + x1] === "S") x1++;
+      const held = (c) => c !== " " && c !== "w" && c !== "^";
+      if (!held(cellAt(L, x - 1, y)) && !held(cellAt(L, x1, y)))
+        for (const px of [x + 0.3, x1 - 0.3]) {
+          const th = new THREE.Mesh(threadGeo, threadMat);
+          th.position.set(px, y + 1 + 7, -0.4);
+          root.add(th);
+        }
+      x = x1;
+    }
+  function syncBreakables(dt, t) {
+    for (const c of iceCells) c.g.visible = !L.broken.has(c.k);
+    for (const c of snowCells) {
+      const gone = L.broken.has(c.k);
+      const cr = G.crumbles?.find((q) => q.y === c.y && c.x >= q.x0 && c.x < q.x1);
+      if (gone) {
+        // falls away in clumps, then waits hidden
+        c.drop += dt;
+        c.g.position.y = c.y - c.drop * c.drop * 9;
+        c.s = Math.max(0, 1 - c.drop * 2.2);
+      } else {
+        c.drop = 0;
+        c.g.position.y = c.y;
+        c.s = Math.min(1, c.s + dt * 5); // packs back together
+      }
+      c.g.visible = c.s > 0.01;
+      c.g.scale.set(c.s, c.s, 1);
+      // a shiver before it goes
+      c.g.position.x = c.x + 0.5 + (cr && !cr.down ? Math.sin(t * 60 + c.x) * 0.05 * (0.4 + cr.t * 2) : 0);
+    }
+  }
+
   // ---------- ink pools: glossy marbled ink with a paper lip, and little things floating on it ----------
   const inkTex = marbledInk(snow);
   const inkMat = new THREE.MeshStandardMaterial({
@@ -1930,6 +2043,7 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false }
     lastHx = G.state === "play" ? G.hero.x : null;
     for (const a of anims) a(t, dt);
     for (const c of cracks) c.g.visible = !L.broken.has(c.y * L.w + c.x0);
+    syncBreakables(dt, t);
     syncBossPlats(dt);
   }
   function dispose() {

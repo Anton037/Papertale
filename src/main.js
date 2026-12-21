@@ -106,6 +106,7 @@ async function boot() {
     play?.dispose();
     const forms = def.forms;
     play = createPlay(app, def, { unlocks: { dash: save.dash }, forms, practice, backdrop, resume });
+    views.hero.setLook(save.dash ? "lantern" : "plain");
     lastCp = play.G.checkpoint;
     stage.setMood(moodFor(def));
     app.hud.reset(play.G);
@@ -373,6 +374,11 @@ async function boot() {
       // the freed boss drains back to paper, then the page comes back to life
       await wait(practice ? 1.6 : 2.4);
       sfx.play("restore");
+      // freeing the Heron gives Kit a teal paper scarf: the puppet pops into its new look right here
+      if (def.boss === "heron" && !practice) {
+        views.hero.setLook("lantern");
+        views.hero.onEvent({ type: "newLook" });
+      }
       const from = moodFor(def),
         to = def.theme === "snow" ? "snowDay" : "pondDay";
       await tween(3, (k) => stage.blendMood(from, to, k));
@@ -576,13 +582,16 @@ async function boot() {
     return;
   }
   // a returning player is told once that the book was updated, so they know they are on the newest version
+  const NEWS = {
+    "10.0":
+      "Papertale 10.0: Lantern Pond has four new pages, with spring reeds, lantern gates, reed walls to climb and ink frogs",
+    10.1: "Papertale 10.1: Lantern Pond and Snow Ridge are six pages each now: spring reeds, reed walls, ink frogs, ice to dash through and crumbling snow bridges",
+  };
   if (save.version !== __PT_VERSION__) {
     if (save.seen.prologue)
       note(
-        __PT_VERSION__.startsWith("10.0")
-          ? "Papertale 10.0: Lantern Pond has four new pages, with spring reeds, lantern gates, reed walls to climb and ink frogs"
-          : `Papertale was updated to version ${__PT_VERSION__}`,
-        __PT_VERSION__.startsWith("10.0") ? 8 : 6,
+        NEWS[__PT_VERSION__.slice(0, 4)] || `Papertale was updated to version ${__PT_VERSION__}`,
+        NEWS[__PT_VERSION__.slice(0, 4)] ? 8 : 6,
       );
     save.version = __PT_VERSION__;
     writeSave(save);

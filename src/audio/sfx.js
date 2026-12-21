@@ -218,6 +218,21 @@ export function createSfx(A) {
       A.noise({ when: A.now + 0.12, dur: 0.5, freq: 1500, sweep: 0.5, q: 0.7, gain: 0.16, type: "bandpass" });
       A.foley("clay_thump", { when: A.now + 0.45, gain: 0.22, rate: 0.8 });
     },
+    // an ice block shattered by a dash or a stomp: a bright crack and a tinkle of falling shards
+    iceBreak: () => {
+      A.foley("ceramic_knock_000", { gain: 0.34, rate: r(1.7, 0.2) });
+      A.noise({ dur: 0.22, freq: 5200, sweep: 0.4, q: 1.4, gain: 0.2, type: "bandpass" });
+      [88, 91, 95, 93].forEach((m, i) =>
+        A.note("celesta", m, { when: A.now + 0.04 + i * 0.045, dur: 0.25, gain: 0.04 }),
+      );
+    },
+    // a snow bridge: a creak as it shivers, a soft hush as it drops, a pat as it packs back
+    shiver: () => A.noise({ dur: 0.3, freq: 900, sweep: 1.4, q: 3, gain: 0.06, type: "bandpass" }),
+    crumble: () => {
+      A.noise({ dur: 0.45, freq: 2400, sweep: 0.3, q: 0.6, gain: 0.2 });
+      A.foley("clay_thump", { gain: 0.14, rate: r(1.3, 0.2) });
+    },
+    regrow: () => A.noise({ dur: 0.18, freq: 1800, sweep: 1.6, q: 0.8, gain: 0.06 }),
     // ink frogs: a wet croak as it squats, a plop when it lands
     frogCroak: () =>
       A.chirp({

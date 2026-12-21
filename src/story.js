@@ -45,6 +45,10 @@ export const STORY = {
       who: "The Heron",
       text: "You fold well, little fox. Take this: in the air, strike as the Fox to dash through the air. A dash that hits can dash again.",
     },
+    {
+      who: "Old Moth",
+      text: "A teal paper scarf was knotted round Kit's neck, warm as a lantern. The road up to the snow is long and cold.",
+    },
   ],
   ch2: [
     {

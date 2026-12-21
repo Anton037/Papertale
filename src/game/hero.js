@@ -361,6 +361,10 @@ export function updateHero(G, dt, inp) {
     h.dash.t += dt;
     h.vx = h.face * C.dashSpeed;
     h.vy = 0;
+    // ice in the dash's path shatters, and the dash carries on through (and can be chained, like a hit)
+    const ax = Math.floor(h.x + h.face * (h.w / 2 + C.dashSpeed * dt + 0.05));
+    for (let cy = Math.floor(h.y + 0.05); cy <= Math.floor(h.y + h.h - 0.05); cy++)
+      if (G.shatter?.(ax, cy)) h.dashUsed = false;
     if (h.dash.t > C.dashLen) {
       h.dash = null;
       h.vx = h.face * f.run;
@@ -478,6 +482,11 @@ export function updateHero(G, dt, inp) {
   h.groundCell = hit.groundCell;
   h.platform = hit.platform || null;
   h.onIce = hit.ground === "I";
+  if (hit.ground === "S" && hit.groundCell && G.crumbleAt) {
+    const fy = hit.groundCell[1];
+    G.crumbleAt(Math.floor(h.x - h.w / 2 + 0.05), fy);
+    G.crumbleAt(Math.floor(h.x + h.w / 2 - 0.05), fy);
+  }
   if (hit.platform) {
     hit.platform.load = 0.25;
     h.x += hit.platform.dx || 0;
@@ -497,9 +506,9 @@ export function updateHero(G, dt, inp) {
     }
     // the spot a fall into ink puts you back on: firm ground under both feet, so you never come back teetering
     // on a ledge's lip (and straight back into the pool if the direction is still held)
-    if (h.ground !== "C" && h.ground !== "=" && !hit.platform && !G.boss) {
+    if (h.ground !== "C" && h.ground !== "S" && h.ground !== "=" && !hit.platform && !G.boss) {
       const fy = Math.floor(h.y - 0.5);
-      const firm = (x) => isSolid(L, Math.floor(x), fy);
+      const firm = (x) => isSolid(L, Math.floor(x), fy) && cellAt(L, Math.floor(x), fy) !== "S";
       if (firm(h.x - h.w / 2 - 0.1) && firm(h.x + h.w / 2 + 0.1)) {
         h.safe.x = h.x;
         h.safe.y = h.y;

@@ -260,7 +260,7 @@ export function updateFoes(G, dt) {
           e.y += e.vy * dt;
           if (overlap(hb, boxOf(e))) hurtHero(G, 1, e);
           const c = cellAt(L, Math.floor(e.x), Math.floor(e.y));
-          if (c === "#" || c === "I" || c === "R" || c === "C" || c === "=" || e.y < -2) {
+          if ("#IRCXS=".includes(c) || e.y < -2) {
             e.mode = "gone";
             e.mt = 0;
             G.emit("shatter", { x: e.x, y: Math.ceil(e.y) });
@@ -438,7 +438,7 @@ export function updateShots(G, dt) {
     }
     // ink splashes against the scenery
     const c = cellAt(L, Math.floor(s.x), Math.floor(s.y));
-    if ((c === "#" || c === "R" || c === "I" || c === "C") && !s.ghost) {
+    if ("#RICXSYH".includes(c) && !s.ghost) {
       s.life = 0;
       G.emit("splat", { x: s.x, y: s.y, kind: s.kind });
     }
