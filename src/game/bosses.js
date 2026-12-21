@@ -587,9 +587,10 @@ export function owl(G) {
         // it keeps its eyes on you through the wind-up and only commits at the last moment
         if (b.mt < wind - 0.26) b.diveP.tx = Math.max(A.x0 + 2, Math.min(A.x1 - 2, hc.x));
         b.glint = b.mt < wind ? "violet" : null;
-        if (b.mt >= wind && b.mt < wind + 0.3) {
-          // glide over to above the spot it picked...
-          const k = (b.mt - wind) / 0.3;
+        if (b.mt >= wind - 0.15 && b.mt < wind + 0.3) {
+          // glide over to above the spot it picked (setting off a moment before the glint ends, so the flight reads as
+          // a flight and not a jump across the arena; it still drops at the same moment)...
+          const k = (b.mt - wind + 0.15) / 0.45;
           b.x = lerp(b.diveP.fx, b.diveP.tx, ease(k));
           b.y = lerp(b.diveP.fy, b.diveP.ty + 4.5, k);
           b.flying = true;

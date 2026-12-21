@@ -284,7 +284,7 @@ function buildHeron() {
   const wingN = wing(false),
     wingF = wing(true);
   body.add(wingN, wingF);
-  const neck = makeNeck(mat, 7, 0.62, C.l, C.m);
+  const neck = makeNeck(mat, 11, 0.72, C.l, C.m);
   root.add(neck.g);
   const head = new THREE.Group();
   root.add(head);
@@ -814,13 +814,26 @@ export function createBossView(stage, fx) {
   /** Build a Guardian's puppet ahead of its fight (on the page's open, behind the page turn), hidden until it comes. */
   function prepare(id) {
     ensure({ id });
+    st.lastX = undefined;
+    st.lunge = st.walk = 0;
     R.root.visible = false;
     if (R.wave) R.wave.visible = false;
   }
 
   function heronPose(b, G, dt, t, intro) {
     const f = b.face;
-    R.root.position.set(b.rx ?? b.x, (b.ry ?? b.y) - (1 - intro) * 7, -0.6);
+    // the jab: the whole bird lunges into it (a stride forward, the body thrown low), so the neck doesn't have to
+    // stretch the whole way across the pond on its own
+    const jabOut = b.mode === "jab" && b.mt > 0.6 && b.head;
+    const reachX = jabOut ? Math.max(0, (b.head.x - b.x) * f - 2) : 0;
+    st.lunge = damp(st.lunge || 0, Math.min(3.2, reachX * 0.35), jabOut ? 16 : 7, dt);
+    const bx = (b.rx ?? b.x) + f * st.lunge;
+    // walking: the legs stride with the ground it covers instead of the bird sliding along
+    const vx = st.lastX === undefined || dt <= 0 ? 0 : ((b.rx ?? b.x) - st.lastX) / dt;
+    st.lastX = b.rx ?? b.x;
+    st.walk = damp(st.walk || 0, b.mode === "idle" && Math.abs(vx) > 0.2 ? 1 : 0, 8, dt);
+    st.walkPh = (st.walkPh || 0) + Math.min(Math.abs(vx), 6) * dt * 2.4;
+    R.root.position.set(bx, (b.ry ?? b.y) - (1 - intro) * 7, -0.6);
     // turning round, the Heron flips like a card on its hinge (as the hero and the ink creatures do)
     const want = f > 0 ? 0 : Math.PI;
     st.turn = intro < 1 || st.turn === undefined ? want : damp(st.turn, want, 12, dt);
@@ -833,23 +846,31 @@ export function createBossView(stage, fx) {
     st.bob = Math.sin(t * 2) * 0.06;
     const lean = folded
       ? -0.75
-      : b.mode === "recoil"
-        ? 0.25
-        : b.mode === "jab"
-          ? jabK > 0
-            ? -0.18
-            : 0.1
-          : b.mode === "rain"
-            ? 0.15
-            : 0;
+      : st.lunge > 0.2
+        ? -0.18 - st.lunge * 0.14
+        : b.mode === "recoil"
+          ? 0.25
+          : b.mode === "jab"
+            ? jabK > 0
+              ? -0.18
+              : 0.1
+            : b.mode === "rain"
+              ? 0.15
+              : 0;
     R.body.rotation.z = damp(R.body.rotation.z, lean, 10, dt);
     R.body.position.y = 3.0 + st.bob - (folded ? 1.1 : 0) + lift * 0.6;
     // legs: knees bend when folded or crouching for the dive
     const bend = folded ? 1.2 : b.mode === "dive" && b.mt < 0.85 ? 0.6 * Math.sin(lift * Math.PI) : 0;
     R.legs.forEach((L, i) => {
-      L.upper.rotation.z = damp(L.upper.rotation.z, bend * 0.9 + (b.mode === "dive" && b.mt > 0.85 ? -1.2 : 0), 10, dt);
-      L.lower.rotation.z = damp(L.lower.rotation.z, -bend * 1.6 + (b.mode === "dive" && b.mt > 0.85 ? 1.0 : 0), 10, dt);
+      L.bu = damp(L.bu ?? 0, bend * 0.9 + (b.mode === "dive" && b.mt > 0.85 ? -1.2 : 0), 10, dt);
+      L.bl = damp(L.bl ?? 0, -bend * 1.6 + (b.mode === "dive" && b.mt > 0.85 ? 1.0 : 0), 10, dt);
+      L.upper.rotation.z = L.bu;
+      L.lower.rotation.z = L.bl;
       L.upper.position.y = 2.95 - (folded ? 1.1 : 0) + lift * 0.6;
+      // a stride: in the lunge the near leg reaches forward and the far one pushes back; walking, they swing in turn
+      const sw = Math.sin(st.walkPh + i * Math.PI);
+      L.upper.rotation.z += (i ? -0.22 : 0.2) * st.lunge + sw * 0.32 * st.walk;
+      L.lower.rotation.z += Math.max(0, -sw) * 0.55 * st.walk;
     });
     // the stamp: the near foot lifts high with a violet glint, then slams
     if (b.mode === "stamp") {
@@ -879,7 +900,7 @@ export function createBossView(stage, fx) {
     R.wingN.rotation.x = damp(R.wingN.rotation.x, spread * 0.9, 10, dt);
     R.wingF.rotation.x = damp(R.wingF.rotation.x, -spread * 0.9, 10, dt);
     // neck and head follow the game's head point (in local, face-relative space)
-    const hx = (b.head.x - b.x) * f,
+    const hx = (b.head.x - b.x) * f - st.lunge,
       hy = b.head.y - b.y;
     const base = { x: 0.85 - (folded ? 0.6 : 0), y: R.body.position.y + 1.6 + lift * 0.0 };
     const head = { x: hx, y: hy };

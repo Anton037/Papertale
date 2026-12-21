@@ -8,7 +8,6 @@ import { isSolid } from "../src/game/world.js";
 import { page } from "../src/levels/build.js";
 import { CHAPTER1 } from "../src/levels/ch1.js";
 import { CHAPTER2 } from "../src/levels/ch2.js";
-import { loadSave, openUpTo } from "../src/save.js";
 
 const idle = { x: 0, down: false, jumpHeld: false, jump: false, act: false, parry: false, dodge: false, form: null };
 function run(G, sec, inp = () => ({})) {
@@ -94,27 +93,6 @@ test("an ink frog leaps at the hero, but never into ink", () => {
   const f2 = H.foes.find((e) => e.kind === "frog");
   run(H, 4, (G) => ((G.hero.x = 33), (G.hero.inv = 9), {}));
   assert.ok(!f2.dead && f2.x < 23, `on its bank at ${f2.x}`);
-});
-
-test("a save from before 10.0 keeps its Ink Pond results under the Ink Pond's new id", () => {
-  const old = {
-    unlocked: ["1-1", "1-2", "1-B"],
-    best: { "1-2": { time: 80, glimmers: 20, total: 27 } },
-    feats: { "1-2": ["page"] },
-    resume: { id: "1-2", mark: 1, taken: [] },
-  };
-  const s = loadSave({ getItem: () => JSON.stringify(old), setItem() {}, removeItem() {} });
-  assert.deepEqual(s.best["1-4"], old.best["1-2"]);
-  assert.equal(s.best["1-2"], undefined);
-  assert.deepEqual(s.feats["1-4"], ["page"]);
-  assert.equal(s.resume.id, "1-4");
-  // read again (now a 10.0 save), nothing moves twice
-  const again = loadSave({ getItem: () => JSON.stringify(s), setItem() {}, removeItem() {} });
-  assert.deepEqual(again.best, s.best);
-  const ids = [...CHAPTER1.levels, ...CHAPTER2.levels].map((d) => d.id);
-  openUpTo(s, ids);
-  for (const id of ["1-2", "1-3", "1-4", "1-5", "1-6", "1-B"]) assert.ok(s.unlocked.includes(id), id);
-  assert.ok(!s.unlocked.includes("2-1"), "nothing ahead opens");
 });
 
 test("the blow that starts a Guardian's second half doesn't also fold it over (10.0)", () => {

@@ -34,7 +34,7 @@ async function open(context, query = "") {
   // quiet: the test never needs to hear the game
   await page.addInitScript(() => {
     if (!localStorage.getItem("papertale.save.v1"))
-      localStorage.setItem("papertale.save.v1", JSON.stringify({ settings: { music: 0, sfx: 0 } }));
+      localStorage.setItem("papertale.save.v1", JSON.stringify({ layout: 12, settings: { music: 0, sfx: 0 } }));
   });
   await page.goto(url + query);
   return { page, errors };

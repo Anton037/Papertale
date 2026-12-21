@@ -10,6 +10,14 @@ offline after the first load. Nothing is ever sent anywhere: progress stays on t
 
 [Play Papertale](https://anton037.github.io/Papertale/)
 
+## Version 10.2
+
+10.2 starts everyone on a clean book: any save from before it is cleared once, and the game opens at the prologue.
+The Guardians move better: the Ink Heron lunges into its jab with a stride instead of stretching its neck across the
+pond, and walks instead of sliding; the Frost Owl visibly glides over before its dive (it still lands at the same
+moment). Ice blocks and snow bridges draw in half the draw calls, and the Guardian balance check now gives the same
+answer on every run.
+
 ## Version 10.1
 
 10.1 does the same for Snow Ridge: six pages before the Frost Owl. Two new snow things: **ice blocks** that the Fox's

@@ -443,40 +443,31 @@ const store = (items = {}) => ({
   removeItem: (k) => delete items[k],
 });
 
-test("a player of the old card game keeps their sound settings once, and the old saves are removed", () => {
-  const old = { settings: { master: 0.5, music: 0.8, sfx: 1, muted: false, performanceOverlay: true }, meta: {} };
-  const s = store({ "lanternfolk.save.v1": JSON.stringify(old), "riftline.save.v1": "{}" });
-  const save = loadSave(s);
-  assert.deepEqual(save.settings, { music: 0.4, sfx: 0.5, vibrate: true, perf: true, fullscreen: true });
-  assert.deepEqual(save.unlocked, ["1-1"]);
-  assert.deepEqual(Object.keys(s.items), []);
-  // a muted old game stays quiet; a broken old save carries nothing
-  assert.equal(
-    loadSave(store({ "lanternfolk.save.v1": JSON.stringify({ settings: { muted: true } }) })).settings.music,
-    0,
-  );
-  assert.equal(loadSave(store({ "riftline.save.v1": "{oops" })).settings.music, 0.7);
-});
-
-test("a save from when the game was called Lanternfolk carries over whole, once", () => {
-  const mine = { unlocked: ["1-1", "1-2"], seen: { prologue: true }, best: { "1-1": { time: 61 } }, dash: false };
-  const s = store({ "lanternfolk.pages.v1": JSON.stringify(mine) });
-  const save = loadSave(s);
-  assert.deepEqual(save.unlocked, ["1-1", "1-2"]);
-  assert.equal(save.best["1-1"].time, 61);
-  assert.equal(save.settings.fullscreen, true);
-  assert.deepEqual(Object.keys(s.items), ["papertale.save.v1"]);
-  // the new save wins over a leftover old one
-  const both = store({
-    "papertale.save.v1": JSON.stringify({ unlocked: ["1-1"] }),
-    "lanternfolk.pages.v1": JSON.stringify(mine),
+test("10.2 starts everyone on a clean book: an older save, and the old games' saves, are cleared", () => {
+  const old = { layout: 11, unlocked: ["1-1", "1-2", "2-B"], best: { "1-1": { time: 61 } }, dash: true };
+  const s = store({
+    "papertale.save.v1": JSON.stringify(old),
+    "lanternfolk.pages.v1": "{}",
+    "lanternfolk.save.v1": "{}",
+    "riftline.save.v1": "{}",
   });
-  assert.deepEqual(loadSave(both).unlocked, ["1-1"]);
-  assert.deepEqual(Object.keys(both.items), ["papertale.save.v1"]);
+  const save = loadSave(s);
+  assert.deepEqual(save.unlocked, ["1-1"]);
+  assert.deepEqual(save.best, {});
+  assert.equal(save.dash, false);
+  assert.equal(save.layout, 12);
+  assert.deepEqual(Object.keys(s.items), []);
+  // a save with no layout at all (from before 10.0) starts over too; a current one is kept
+  assert.deepEqual(loadSave(store({ "papertale.save.v1": JSON.stringify({ unlocked: ["1-1", "1-2"] }) })).unlocked, [
+    "1-1",
+  ]);
+  const now = loadSave(store({ "papertale.save.v1": JSON.stringify({ layout: 12, unlocked: ["1-1", "1-2"] }) }));
+  assert.deepEqual(now.unlocked, ["1-1", "1-2"]);
 });
 
 test("a save with a null or mistyped field loads with defaults for just those fields", () => {
-  const load = (v) => loadSave(store({ "papertale.save.v1": JSON.stringify(v) }));
+  const load = (v) =>
+    loadSave(store({ "papertale.save.v1": JSON.stringify(v && !Array.isArray(v) ? { layout: 12, ...v } : v) }));
   assert.deepEqual(load({ unlocked: null }).unlocked, ["1-1"]);
   assert.deepEqual(load({ unlocked: ["1-2", 3] }).unlocked, ["1-1", "1-2"]);
   for (const k of ["seen", "best", "feats", "lows"]) {

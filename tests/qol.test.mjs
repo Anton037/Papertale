@@ -39,7 +39,7 @@ test("a page mark reached is kept, and the page carries on from there with what 
   assert.equal(G.marks[place.mark], first);
   assert.deepEqual(place.taken, [0]);
   // it survives the save
-  const st = mem({ "papertale.save.v1": JSON.stringify({ unlocked: ["1-1"], resume: place }) });
+  const st = mem({ "papertale.save.v1": JSON.stringify({ layout: 12, unlocked: ["1-1"], resume: place }) });
   const back = loadSave(st).resume;
   assert.deepEqual(back, place);
   // a new visit carries on from it
@@ -62,7 +62,7 @@ test("a broken resume in a save is dropped, never thrown on", () => {
     { id: "1-1", mark: -1, taken: [] },
     { id: "1-1", mark: 0, taken: ["a"] },
   ]) {
-    const st = mem({ "papertale.save.v1": JSON.stringify({ unlocked: ["1-1"], resume }) });
+    const st = mem({ "papertale.save.v1": JSON.stringify({ layout: 12, unlocked: ["1-1"], resume }) });
     assert.equal(loadSave(st).resume, null, JSON.stringify(resume));
   }
 });

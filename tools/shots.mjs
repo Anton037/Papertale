@@ -44,7 +44,7 @@ const context = await browser.newContext({
   hasTouch: true,
 });
 await context.addInitScript(() => {
-  localStorage.setItem("papertale.save.v1", JSON.stringify({ settings: { music: 0, sfx: 0 } }));
+  localStorage.setItem("papertale.save.v1", JSON.stringify({ layout: 12, settings: { music: 0, sfx: 0 } }));
 });
 
 /** Runs in the page: put the hero at (x, y), let the camera settle, and measure what covers what. */
