@@ -2012,6 +2012,23 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false }
   }
   // Props answer the hero: grass, flowers and reeds part and spring back as it runs through them, and a blow or a
   // heavy landing nearby rocks them (see nudge). A spring per prop, tipping it on its base like a pop-up piece.
+  // the light of the finish lantern runs out over the page, rocking everything it passes
+  let waveX = 0,
+    waveT = Infinity;
+  function wave(x) {
+    waveX = x;
+    waveT = 0;
+  }
+  function runWave(dt) {
+    if (waveT > 1.6) return;
+    const was = waveT * 22;
+    waveT += dt;
+    const now = waveT * 22;
+    for (const p of pops) {
+      const d = Math.abs(p.x - waveX);
+      if (d >= was && d < now && p.flex) p.swv += Math.sign(waveX - p.x || 1) * p.flex * 5;
+    }
+  }
   let lastHx = null;
   function brush(p, dt) {
     const h = G.hero;
@@ -2075,6 +2092,7 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false }
     if (G.state === "play") reached = Math.max(reached, G.hero.x);
     back.update(dt, t, woken);
     syncNear(dt);
+    runWave(dt);
     for (const a of anims) a(t, dt);
     for (const c of cracks) c.g.visible = !L.broken.has(c.y * L.w + c.x0);
     syncBreakables(dt, t);
@@ -2091,6 +2109,7 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false }
     dispose,
     splashRing,
     nudge,
+    wave,
     onBrush: null,
     onSnowFall: null,
     onLamp: null,

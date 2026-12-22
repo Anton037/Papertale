@@ -384,7 +384,7 @@ async function boot() {
       await tween(3, (k) => stage.blendMood(from, to, k));
       music.play(def.theme === "snow" ? "snow" : "pond");
       if (!practice) await screens.story(def.boss === "heron" ? STORY.heronFreed : STORY.owlFreed);
-    } else await wait(1.2);
+    } else await wait(1.9); // (the lanterns go up from the finish)
     app.hud.show(false);
     touch.show(false);
     busy = false;
@@ -430,6 +430,10 @@ async function boot() {
   const bugReport = () => report.text({ mode, play, stage, save });
 
   // ---------- the frame loop ----------
+  // a moment in slow motion (a Guardian's last blow): `sec` of real time, easing back to full speed
+  let slowT = 0,
+    slowLen = 1;
+  app.slow = (sec) => (slowT = slowLen = sec);
   let last = performance.now(),
     t = 0,
     holdR = 0,
@@ -437,8 +441,13 @@ async function boot() {
   function frame(now) {
     const raw = (now - last) / 1000;
     // a slow phone (down to 15 frames a second) still plays at full speed; a longer hitch is cut short
-    const dt = Math.min(1 / 15, raw);
+    let dt = Math.min(1 / 15, raw);
     last = now;
+    if (slowT > 0 && mode !== "paused") {
+      slowT -= dt;
+      const k = Math.min(1, Math.max(0, 1 - slowT / slowLen));
+      dt *= 0.22 + 0.78 * k * k * k;
+    }
     if (warming) {
       // shaders are compiling behind the page turn: the page holds (and nothing shown for the warm-up moves)
       requestAnimationFrame(frame);
@@ -511,7 +520,7 @@ async function boot() {
       stage.render();
     }
     // only play frames judge the device: the menu and a paused page say nothing about how the game runs
-    stage.adapt(dt, mode === "play" && !busy);
+    stage.adapt(raw < 1 / 15 ? raw : 1 / 15, mode === "play" && !busy);
     const perfOn = !!save.settings.perf;
     app.hud.perf(perfOn, dt, perfOn ? `${stage.ratio.toFixed(2)}x · ${stage.renderer.info.render.calls} draws` : "");
     requestAnimationFrame(frame);

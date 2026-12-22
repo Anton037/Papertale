@@ -127,6 +127,9 @@ const MIX = {
   frogLeap: -3.5,
   frogLand: -2.5,
   build: -10,
+  lamp: -6,
+  freed: -6,
+  chain: -2,
 };
 // close and dry (no room reverb): the hero's own movement and the menu
 const DRY = new Set([
@@ -539,6 +542,41 @@ export function createSfx(A) {
         A.drum("taikoHand", { gain: 0.4 });
         A.note("celesta", 91, { dur: 0.4, gain: 0.12 });
       }
+    },
+    // the paper creature inside the ink shakes itself off: a flutter and a chirp, or a couple of soft hops
+    freed: ({ how }) => {
+      const m = ladder(A, 84, Math.floor(r(1, 0.5) * 2));
+      if (how === "bloom") {
+        rec("leaves", 0.3, { rate: 1.3, at: 0.3 });
+        [0, 1, 2].forEach((i) =>
+          A.note("harp", ladder(A, 76, i), { when: A.now + 0.35 + i * 0.07, dur: 0.6, gain: 0.08 }),
+        );
+        return;
+      }
+      if (how === "fly") {
+        rec("wings", 0.24, { rate: 1.45, at: 0.45 });
+        [0, 0.09].forEach((at, i) => A.note("flute", m + i * 5, { when: A.now + 0.4 + at, dur: 0.09, gain: 0.09 }));
+      } else {
+        for (let i = 0; i < 3; i++) rec("foot_paper", 0.26, { rate: 1.5, at: 0.6 + i * 0.42 });
+        A.note("kalimba", m, { when: A.now + 0.4, dur: 0.2, gain: 0.1 });
+      }
+    },
+    // a roadside lantern catches: a breath of flame and one note of the song's chord
+    lamp: () => {
+      rec("flare", 0.2, { rate: 1.35 });
+      A.note("celesta", ladder(A, 76, Math.floor(r(1, 1) * 2)), { when: A.now + 0.05, dur: 0.9, gain: 0.09 });
+      A.note("harp", ladder(A, 64, 0), { when: A.now + 0.02, dur: 0.9, gain: 0.09 });
+    },
+    // bouncing from head to head: up the chord a step a time
+    chain: ({ n = 2 }) => {
+      [0, 1].forEach((i) =>
+        A.note(i ? "celesta" : "marimba", ladder(A, 67, Math.min(8, n + i)), {
+          when: A.now + i * 0.05,
+          dur: 0.35,
+          gain: 0.14,
+        }),
+      );
+      if (n > 2) A.drum("triangle", { gain: 0.08 });
     },
     // a creature comes apart into scraps, on three rising notes
     foeDown: ({ kind }) => {
