@@ -10,6 +10,16 @@ offline after the first load. Nothing is ever sent anywhere: progress stays on t
 
 [Play Papertale](https://anton037.github.io/Papertale/)
 
+## Version 11.1
+
+11.1 is a fixing pass over every page. **Icicles** in Windy Steps, Crumbling Drifts and the Steam Caves hung so high
+that many never fell; the cave roofs come down to where they can be seen, and drop on whoever walks under them. The
+**Guardians** fit the picture on a phone, head and all, with their ribbon over the ground instead of over them, and a
+freed Guardian no longer floats out of the frame. The two lanterns that open Glowworm Banks' gates now sit up on
+ledges under fire. **Crows** can be bounced on like every other creature, snowballs roll through warm air instead of on
+top of it, a page mark touched on the way back no longer takes you back to it, and a fall never puts you down on ice
+that is gone. Glimmers no longer cover the signs, and the book shows every seal.
+
 ## Version 11.0
 
 11.0 is the big sound and detail release. Nearly every **effect is built from natural sounds now**, most of them

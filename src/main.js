@@ -17,7 +17,7 @@ import { makePostcard } from "./ui/postcard.js";
 import { createPlay } from "./play.js";
 import { unfoldFrom, unfoldTick } from "./render/unfold.js";
 import { createReport } from "./report.js";
-import { isSolid } from "./game/world.js";
+import { cellAt, isSolid } from "./game/world.js";
 import { loadSave, writeSave, record, grade, openUpTo } from "./save.js";
 import { earnFeats, featsNow, featsOf } from "./feats.js";
 import { STORY } from "./story.js";
@@ -86,6 +86,7 @@ async function boot() {
     busy = false,
     pan = 0,
     menuTy = null,
+    menuGround = 3,
     lastCp = null;
   const idle = () => ({
     x: 0,
@@ -372,6 +373,9 @@ async function boot() {
     }
     if (def.boss) {
       // the freed boss drains back to paper, then the page comes back to life
+      // (nothing left to fight: its ribbon and the buttons make way for the scene)
+      app.hud.show(false);
+      touch.show(false);
       await wait(practice ? 1.6 : 2.4);
       sfx.play("restore");
       // freeing the Heron gives Kit a teal paper scarf: the puppet pops into its new look right here
@@ -487,8 +491,9 @@ async function boot() {
         for (let dx = -6; dx <= 6; dx += 2) {
           let y = L.h - 1;
           const cx = Math.max(0, Math.min(L.w - 1, Math.round(pan + dx)));
-          while (y > 0 && !isSolid(L, cx, y)) y--;
-          sum += y + 1;
+          // (rock is a cave's roof or a cliff: the ground under it is what to follow, or the picture was all stone)
+          while (y > 0 && (!isSolid(L, cx, y) || cellAt(L, cx, y) === "R")) y--;
+          sum += y > 0 ? (menuGround = y + 1) : menuGround;
         }
         menuTy = menuTy === null ? sum / 7 + 3.2 : menuTy + (sum / 7 + 3.2 - menuTy) * Math.min(1, dt * 1.5);
         stage.view.ty = menuTy;

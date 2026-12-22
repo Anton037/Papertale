@@ -493,7 +493,8 @@ export function createGame(def, { unlocks = {}, forms = null, practice = false }
     for (const m of G.marks)
       if (!m.on && hx > m.x - 0.3 && Math.abs(h.y - m.y) < 4) {
         m.on = true;
-        G.checkpoint = { x: m.x, y: m.y };
+        // (a mark flown over earlier and lit on the way back never takes the hero back behind a later one)
+        if (m.x > G.checkpoint.x) G.checkpoint = { x: m.x, y: m.y };
         h.hp = h.maxHp;
         G.emit("mark", { x: m.x, y: m.y });
       }

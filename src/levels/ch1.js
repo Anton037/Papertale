@@ -58,14 +58,14 @@ function reedPath() {
 /** 1-2: the parry against gold ink, and lantern gates that open when their lantern is struck. */
 function glowwormBanks() {
   const p = page(204, 20);
-  p.ground(0, 24, 3).at(3, 3, "P").at(8, 3, "1").at(19, 3, "s").arc(10, 5, 15, 5, 3, 1);
+  p.ground(0, 24, 3).at(3, 3, "P").at(8, 3, "1").at(19, 3, "s").arc(13, 5, 17, 5, 3, 1);
   p.ground(24, 40, 4).at(30, 4, "b").at(36, 4, "K").arc(26, 7, 34, 7, 3, 1);
-  // the first gate: the lantern stands right beside it
-  p.ground(40, 52, 4).at(42, 4, "2").at(46, 4, "l").block(49, 4, 50, 20, "H");
+  // the first gate: its lantern stands in plain sight, a hop up onto a ledge over a blot
+  p.ground(40, 52, 4).at(40, 4, "2").at(45, 4, "b").ledge(44, 48, 6).at(46, 7, "l").block(49, 4, 50, 20, "H");
   p.ink(52, 57).arc(52, 7, 56, 7, 2, 1);
-  p.ground(57, 72, 4).at(61, 4, "b").at(67, 4, "s").arc(58, 7, 63, 7, 3, 1);
-  // the second gate's lantern waits up on a ledge: climb to it and strike
-  p.ground(72, 82, 6).at(73, 6, "3").ledge(75, 80, 8).at(77, 9, "l").at(78, 11, "g");
+  p.ground(57, 72, 4).at(61, 4, "b").at(66, 4, "s").arc(58, 7, 63, 7, 3, 1);
+  // the second gate's lantern waits up two ledges, and a blot walks round and round it: time the climb
+  p.at(69, 4, "3").ground(72, 82, 6).ledge(73, 76, 8).ledge(76, 82, 11).at(80, 12, "l").at(78, 12, "b").at(74, 11, "g");
   p.block(82, 6, 83, 20, "H");
   p.ground(83, 102, 6).at(85, 6, "K").at(90, 6, "b").at(96, 6, "s").ledge(94, 100, 8).arc(95, 9, 99, 9, 3, 0.5);
   p.ink(102, 114).at(104, 2, "o").at(109, 2, "o").arc(103, 7, 112, 7, 4, 1.2);

@@ -12,6 +12,8 @@ const C_GOLD = new THREE.Color(GOLD),
   C_VIOLET = new THREE.Color(VIOLET),
   HERON_EYE = [new THREE.Color("#ffd36a"), new THREE.Color("#b277ff")],
   OWL_EYE = [new THREE.Color("#ffb21f"), new THREE.Color("#c58aff")];
+// how far a freed Guardian floats up off the page (the camera makes room for it)
+export const FREED_LIFT = { heron: 3.2, owl: 3.6 };
 // lift-off: starts gently (no jump in speed) and eases out into a hover
 const liftOff = (u) => u * u * (3 - 2 * u);
 
@@ -786,7 +788,7 @@ export function createBossView(stage, fx) {
     // freed: lifts off the page and eases out into a gentle hover, wings still moving
     if (b.dead && st.drain > 0.6) {
       const u = liftOff(clamp((st.drain - 0.6) / 0.4, 0, 1));
-      R.root.position.y += u * (kind === "heron" ? 3.2 : 3.6) + Math.sin(t * 1.6) * 0.08 * u;
+      R.root.position.y += u * FREED_LIFT[kind] + Math.sin(t * 1.6) * 0.08 * u;
     }
     // risen and whole again, it bows once to Kit, and the page's colour comes back in what falls from its wings:
     // pale petals over the pond, glittering snow over the summit

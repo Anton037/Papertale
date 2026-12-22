@@ -24,7 +24,7 @@ function windySteps() {
   const p = page(222, 22);
   p.ground(0, 22, 3).at(3, 3, "P").at(8, 3, "1").arc(12, 5, 18, 5, 3, 1);
   // the first wall only the Hare's charged leap clears
-  p.ground(22, 58, 8).at(24, 8, "2").arc(22, 10, 26, 13, 3, 1.5);
+  p.ground(22, 58, 8).at(27, 8, "2").arc(22, 10, 26, 13, 3, 1.5);
   p.at(33, 8, "f");
   // a crack over a hidden pocket: stomp through for the lost page
   p.clear(44, 3, 52, 8).block(44, 6, 52, 8, "C").ground(44, 52, 3);
@@ -37,8 +37,9 @@ function windySteps() {
   p.ink(92, 96).ground(96, 104, 8).arc(92, 11, 95, 11, 2, 1);
   // down into the icicle cave
   p.ground(104, 108, 6).ground(108, 136, 4).row(108, 136, 3, "I");
-  p.block(110, 10, 134, 22, "R").at(112, 9, "i").at(118, 9, "i").at(124, 9, "i").at(130, 9, "i");
-  p.at(106, 6, "K").at(109, 4, "4").at(121, 4, "f").arc(113, 5, 131, 5, 6, 0.5);
+  // (the roof hangs low enough that the icicles show, and fall, on a phone's closer view)
+  p.block(110, 9, 134, 22, "R").at(116, 8, "i").at(121, 8, "i").at(126, 8, "i").at(131, 8, "i");
+  p.at(106, 6, "K").at(111, 4, "4").at(122, 4, "f").arc(113, 5, 131, 5, 6, 0.5);
   // snow puffs roll snowballs along the flat
   p.ground(136, 150, 4).at(147, 4, "n").at(140, 7, "g");
   // the second snowfield, gusting harder
@@ -79,7 +80,7 @@ function windySteps() {
 
 function frozenBrook() {
   const p = page(206, 24);
-  p.ground(0, 20, 4).at(3, 4, "P").at(7, 4, "1").arc(10, 6, 16, 6, 3, 1);
+  p.ground(0, 20, 4).at(3, 4, "P").at(7, 4, "1").arc(12, 6, 17, 6, 3, 1);
   // an ice wall under a rock shelf: a short hop and a dash shatter it
   p.ground(20, 36, 4).block(18, 9, 34, 24, "R").block(24, 4, 26, 9, "X");
   p.at(21, 4, "g").at(29, 5, "g").at(32, 4, "f");
@@ -88,7 +89,7 @@ function frozenBrook() {
   p.at(54, 4, "K").at(57, 4, "2").at(62, 4, "n");
   // up the bank: an ice lid over a hollow, the Hare's stomp breaks it for the lost page
   p.ground(66, 74, 7).ground(74, 92, 10).clear(78, 7, 86, 10).block(78, 9, 86, 10, "X");
-  p.at(82, 7, "L").arc(79, 8, 85, 8, 2, 0).at(76, 10, "3").at(89, 10, "f").arc(70, 9, 74, 12, 2, 1);
+  p.at(82, 7, "L").arc(79, 8, 85, 8, 2, 0).at(76, 10, "3").at(89, 10, "f").arc(68, 9, 72, 12, 2, 1);
   // down into the ice corridor: two walls with a frost blot between
   p.ground(92, 130, 6).block(98, 10, 126, 24, "R").block(102, 6, 103, 10, "X").block(118, 6, 119, 10, "X");
   p.at(110, 6, "f").arc(105, 7, 115, 7, 3, 0.5).at(100, 9, "i").at(122, 9, "i").at(121, 7, "g");
@@ -120,7 +121,7 @@ function frozenBrook() {
 
 function crumblingDrifts() {
   const p = page(212, 24);
-  p.ground(0, 16, 5).at(3, 5, "P").at(7, 5, "1").arc(9, 7, 14, 7, 3, 1);
+  p.ground(0, 16, 5).at(3, 5, "P").at(7, 5, "1").arc(12, 7, 15, 7, 3, 1);
   // the first snow bridge over the ink: it falls in behind you, so keep going
   p.ink(16, 30).row(16, 30, 4, "S").arc(18, 7, 28, 7, 4, 1);
   p.ground(30, 42, 5).at(32, 5, "K").at(38, 5, "f");
@@ -134,8 +135,9 @@ function crumblingDrifts() {
   // the long bridge in the wind: the Hare digs in, but the snow won't wait
   p.ink(100, 124).row(100, 124, 5, "S").at(112, 12, "r").arc(102, 8, 122, 8, 5, 1);
   p.ground(124, 136, 6).at(127, 6, "3").at(133, 6, "f");
-  // a climb of short bridges, up past icicles to a rock shelf
-  p.ground(136, 150, 6).block(140, 18, 160, 24, "R").at(144, 17, "i").at(152, 17, "i");
+  // a climb of short bridges to a rock shelf, under a stepped roof with an icicle over each of them
+  p.ground(136, 150, 6).block(140, 14, 145, 24, "R").block(145, 16, 150, 24, "R").block(150, 18, 160, 24, "R");
+  p.at(142, 13, "i").at(147, 15, "i").at(152, 17, "i");
   p.row(140, 144, 8, "S").row(145, 149, 10, "S").row(150, 154, 12, "S");
   p.ground(150, 170, 6).ground(154, 170, 12).at(158, 12, "K").arc(141, 11, 152, 15, 3, 0.5);
   p.at(160, 12, "s").at(166, 12, "f");
@@ -160,22 +162,22 @@ function crumblingDrifts() {
 
 function steamCaves() {
   const p = page(204, 28);
-  p.ground(0, 18, 4).block(0, 11, 38, 28, "R").at(3, 4, "P").at(7, 4, "1").arc(10, 6, 15, 6, 2, 0.5);
-  p.ground(18, 34, 4).at(22, 10, "i").at(28, 10, "i").at(31, 4, "f").arc(20, 5, 30, 5, 4, 0.5);
+  p.ground(0, 18, 4).block(0, 9, 38, 28, "R").at(3, 4, "P").at(7, 4, "1").arc(11, 6, 16, 6, 2, 0.5);
+  p.ground(18, 34, 4).at(22, 8, "i").at(28, 8, "i").at(31, 4, "f").arc(20, 5, 30, 5, 4, 0.5);
   // the first vent: steam carries the Crane up a shaft to the upper gallery
   p.ground(34, 38, 4).ink(38, 44, 3).draft(38, 44, 3, 20).block(44, 0, 46, 17, "R").ground(46, 80, 17);
-  p.block(46, 23, 120, 28, "R").at(41, 14, "g").at(41, 19, "g");
-  p.at(48, 17, "K").at(51, 17, "2").at(58, 17, "n").at(64, 22, "i").at(70, 22, "i").arc(60, 18, 74, 18, 4, 0.5);
+  p.block(46, 22, 120, 28, "R").at(41, 14, "g").at(41, 19, "g");
+  p.at(48, 17, "K").at(51, 17, "2").at(58, 17, "n").at(64, 21, "i").at(70, 21, "i").arc(60, 18, 74, 18, 4, 0.5);
   // ice walls across the gallery, and a crack to the lower cave with the lost page
-  p.block(76, 17, 78, 23, "X").ground(80, 104, 17).at(84, 17, "f").clear(90, 10, 98, 17).block(90, 16, 98, 17, "C");
+  p.block(76, 17, 78, 22, "X").ground(80, 104, 17).at(84, 17, "f").clear(90, 10, 98, 17).block(90, 16, 98, 17, "C");
   p.ground(90, 98, 10).at(94, 10, "L").arc(91, 11, 97, 11, 3, 0.5).block(98, 10, 100, 17, "X");
-  p.clear(100, 10, 104, 17).at(102, 10, "3");
+  p.clear(100, 10, 104, 17).at(104, 10, "3");
   // down a vent field: steam columns between ink to ride and glide
   p.ground(104, 108, 10).ink(108, 114, 8).draft(108, 114, 8, 16).ground(114, 120, 10);
   p.ink(120, 128, 8).draft(120, 128, 8, 18);
   p.ground(128, 134, 10).arc(109, 14, 126, 16, 5, 1.5).at(131, 10, "K");
   // the last cave: icicles, puffs, and a cracked floor down to the way out
-  p.block(128, 18, 204, 28, "R").ground(134, 160, 10).at(138, 17, "i").at(146, 17, "i").at(154, 17, "i");
+  p.block(128, 15, 204, 28, "R").ground(134, 160, 10).at(138, 14, "i").at(146, 14, "i").at(154, 14, "i");
   p.at(150, 10, "n").at(142, 10, "f").arc(136, 11, 158, 11, 6, 0.5);
   p.clear(160, 4, 172, 10).block(160, 8, 172, 10, "C").ground(160, 172, 4).at(166, 4, "g").at(162, 4, "f");
   p.ground(172, 204, 4).block(176, 4, 178, 10, "X").at(182, 4, "s").at(198, 4, "F");
@@ -197,7 +199,7 @@ function steamCaves() {
 
 function summitNight() {
   const p = page(220, 26);
-  p.ground(0, 16, 5).at(3, 5, "P").at(7, 5, "1").arc(9, 7, 14, 7, 3, 1);
+  p.ground(0, 16, 5).at(3, 5, "P").at(7, 5, "1").arc(11, 7, 15, 7, 3, 1);
   // a windy crossing on snow bridges
   p.ink(16, 34).row(16, 22, 4, "S").row(25, 34, 4, "S").at(26, 12, "r").arc(17, 8, 33, 8, 4, 1.5);
   p.ground(34, 48, 5).at(38, 5, "f").at(44, 5, "K");
