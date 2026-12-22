@@ -1,5 +1,6 @@
 // One page being played: the game, its diorama, the camera, and the feedback every game event gets (effects,
 // sound, shake, vibration and the HUD).
+import { FREED_LIFT } from "./render/bosses.js";
 import { createGame, STEP } from "./game/game.js";
 import { createLevelView } from "./render/levelView.js";
 import { createLife } from "./render/life.js";
@@ -807,16 +808,17 @@ export function createPlay(app, def, { unlocks, forms, practice = false, backdro
       // a boss fight: frame the hero and the whole boss (a perched owl too) with a margin, zooming out as needed
       const A = G.def.arena;
       const bx = b.rx ?? b.x; // drawn (interpolated) positions, as the hero's
-      const top = (b.ry ?? b.y) + (b.id === "owl" ? 3.4 : 5.8);
+      // its head: the Heron's stands high over its body, and a freed Guardian floats up off the page
+      const top = (b.ry ?? b.y) + (b.id === "owl" ? 3.4 : 7) + (b.dead ? FREED_LIFT[b.id] : 0);
       const x0 = Math.min(h.x, bx) - 4.5,
         x1 = Math.max(h.x, bx) + 4.5;
       const y1 = Math.max(top, h.y + 2.4) + 1.3;
       const VH = stage.viewH,
         aspect = stage.camera.aspect;
       if (touchPlay()) {
-        // touch: the floor sits a little over a third of the way up, above the buttons, and the top keeps room
-        // for the Guardian's ribbon; the frame zooms out as far as both need
-        const hh = clamp(Math.max((y1 + 1.4 - A.floor) / 1.26, (x1 - x0) / (2 * aspect)), VH / 2 / 0.92, VH / 2 / 0.5);
+        // touch: the floor sits a little over a third of the way up, above the buttons (the Guardian's ribbon lies
+        // over the ground there, so nothing covers its head); the frame zooms out as far as both need
+        const hh = clamp(Math.max((y1 - A.floor) / 1.26, (x1 - x0) / (2 * aspect)), VH / 2 / 0.92, VH / 2 / 0.5);
         cam.zoom = damp(cam.zoom, VH / 2 / hh, 3, dt);
         v.zoom = cam.zoom;
         // the hero stands clear of the thumbs: between the stick (left fifth) and the buttons (right quarter)

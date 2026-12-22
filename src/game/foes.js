@@ -106,9 +106,26 @@ export function updateFoes(G, dt) {
   const hc = heroCentre(h);
   // an ink creature only starts an attack where the player can see it: on screen and not under a button or the HUD
   const seen = (e) => !G.canSee || (G.canSee(e.x, e.y + 0.15) && G.canSee(e.x, e.y + e.h));
+  // (an icicle's point is what threatens: its root may well be above the frame, where the cave's ceiling is)
+  const seenTip = (e) => !G.canSee || G.canSee(e.x, e.y + 0.15);
+  // coming down on a creature's head, in any fold, bounces off it and squashes it
+  const onHead = (e) => !h.stomp && h.vy < -0.5 && h.y > e.y + e.h * 0.45 && h.hurtT <= 0 && overlap(hb, e.box);
+  const bounce = (e) => {
+    hurtFoe(G, e, 2, "bounce");
+    h.vy = C.headBounce;
+    h.airDodge = true;
+    h.dashUsed = false;
+    h.dive = null;
+    h.inv = Math.max(h.inv, 0.12);
+    G.emit("pogo", { x: h.x, y: h.y });
+  };
   for (const e of G.foes) {
     e.box = boxOf(e);
     if (e.dead) continue;
+    if (e.kind === "crow" && onHead(e)) {
+      bounce(e);
+      continue;
+    }
     e.t += dt;
     const dx = hc.x - e.x,
       dy = hc.y - (e.y + e.h / 2);
@@ -244,7 +261,7 @@ export function updateFoes(G, dt) {
       }
       case "icicle": {
         if (e.mode === "hang") {
-          if (Math.abs(dx) < 1.6 && hc.y < e.y && e.y - hc.y < 12 && seen(e)) {
+          if (Math.abs(dx) < 1.6 && hc.y < e.y && e.y - hc.y < 12 && seenTip(e)) {
             e.mode = "shake";
             e.mt = 0;
             G.emit("icicleShake", { x: e.x, y: e.y });
@@ -357,18 +374,12 @@ export function updateFoes(G, dt) {
     e.box = boxOf(e);
     // hero attacks
     heroHits(G, e, (dmg, how) => hurtFoe(G, e, dmg, how));
-    // touching an ink creature hurts (a slip passes under it), but coming down on top of one, in any fold, bounces
-    // off its head and squashes it: a jump that only just reaches a creature is never punished for it
+    // touching an ink creature hurts (a slip passes under it), but coming down on top of one never does: a jump that
+    // only just reaches a creature is not punished for it
     if (!e.dead && e.kind !== "crow" && overlap(hb, e.box)) {
       if (h.stomp) continue;
-      if (e.kind !== "icicle" && h.vy < -0.5 && h.y > e.y + e.h * 0.45 && h.hurtT <= 0) {
-        hurtFoe(G, e, 2, "bounce");
-        h.vy = C.headBounce;
-        h.airDodge = true;
-        h.dashUsed = false;
-        h.dive = null;
-        h.inv = Math.max(h.inv, 0.12);
-        G.emit("pogo", { x: h.x, y: h.y });
+      if (onHead(e)) {
+        bounce(e);
         continue;
       }
       hurtHero(G, 1, e);
@@ -396,7 +407,7 @@ export function updateShots(G, dt) {
     if (s.roll) {
       // a rolling snowball follows the ground
       const below = cellAt(L, Math.floor(s.x), Math.floor(s.y - s.r - 0.05));
-      if (below === " " || below === "w") s.vy -= C.G * 0.7 * dt;
+      if (" w^".includes(below)) s.vy -= C.G * 0.7 * dt;
       else {
         s.vy = 0;
         s.y = Math.floor(s.y - s.r - 0.05) + 1 + s.r;

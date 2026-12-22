@@ -38,6 +38,9 @@ It stops the whole process tree on timeout.
   some form, found by `tools/reach.mjs` (a search over standing spots that tries walks, jumps, glides, charged leaps,
   stomps, dashes and refolds in the air through the real physics); every page has one start, one finish lantern or
   an arena with its gate, and an even grid.
+- **11.1 fixes** (`tests/fixes111.test.mjs`): every icicle hangs low enough over the way to be seen on a phone (and so
+  to fall), nothing covers a sign's words, a page mark never moves the checkpoint back, snowballs fall through warm
+  air, a fall never puts the hero back on shattered ice, and a crow can be bounced on.
 - **Bug sweep** (`tests/sweep.test.mjs`, `tools/sweep.mjs`): four bots (a masher, a refolder that refolds every few
   frames, a runner that plays towards the finish, and a chaos bot that presses everything every step, turns every step
   or holds everything at once) play every page for 40 runs of 25 s from spots all along it, and every Guardian from the

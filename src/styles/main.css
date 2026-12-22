@@ -81,8 +81,6 @@ button { font: inherit; color: inherit; }
   #pageTitle .pt-nm { font-size: 34px; }
   #pageTitle .pt-nm::after { margin-top: 3px; }
 }
-/* a Guardian's name on touch sits under its ribbon, which runs along the top there */
-body.touch-play #pageTitle.guardian { top: calc(58px + var(--safe-t)); }
 #toast { position: absolute; left: 50%; top: 22%; transform: translateX(-50%); background: var(--paper); padding: 10px 20px; border-radius: 12px; font-weight: 600; box-shadow: 0 3px 0 var(--paper-d), 0 8px 20px rgba(0,0,0,.35); animation: toastIn .3s; text-align: center; max-width: 80vw; }
 /* a note over the book and the title: the version just installed, or a newer one ready to open */
 #note { position: fixed; left: 50%; top: calc(12px + var(--safe-t)); transform: translateX(-50%); z-index: 40; display: flex; align-items: center; gap: 14px; background: var(--paper); padding: 8px 10px 8px 18px; border-radius: 12px; font-weight: 600; font-size: 15px; box-shadow: 0 3px 0 var(--paper-d), 0 8px 20px rgba(0,0,0,.35); animation: toastIn .3s; max-width: 90vw; pointer-events: auto; }
@@ -164,8 +162,9 @@ body.touch-play #hud .hud-left #forms { display: none; }
   #tforms { transform: scale(1.2); transform-origin: 100% 100%; right: calc(320px + var(--safe-r)); bottom: calc(42px + var(--safe-b)); }
   body:has(#tforms .form-chip) #stickZone { width: min(42%, calc(100% - 540px - var(--safe-r))); }
 }
-/* touch: the Guardian's ribbon goes to the top, clear of the buttons */
-body.touch-play #bossBar { top: calc(10px + var(--safe-t)); bottom: auto; }
+/* on touch the Guardian's ribbon lies over the ground, between the stick and the buttons: along the top it hid the
+   Guardian's head, and with it the glint that says what is coming */
+body.touch-play #bossBar { top: 66%; bottom: auto; }
 
 /* ---------- screens: paper cards over the book ---------- */
 #screens { display: grid; place-items: center; }
@@ -180,9 +179,10 @@ body.touch-play #bossBar { top: calc(10px + var(--safe-t)); bottom: auto; }
 .card .who { font-family: "IM Fell English", serif; font-style: italic; color: var(--ink-soft); font-size: 17px; }
 .btns { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; margin-top: 18px; }
 .btns.stack { flex-direction: column; }
-/* a card taller than the screen scrolls under its buttons, which stay in view; a soft shadow says there is more */
-.card > .btns { position: sticky; bottom: -26px; margin: 18px -32px -26px; padding: 10px 32px 26px; background: var(--paper); background-image: radial-gradient(rgba(120,90,50,.06) 1px, transparent 1px); background-size: 6px 6px; transition: box-shadow .2s; z-index: 1; }
-.card.more > .btns { box-shadow: 0 -12px 12px -10px rgba(60,40,30,.45); }
+/* a card taller than the screen scrolls under its buttons, which stay in view; a soft shadow says there is more
+   (the save-code card has a row in its middle too, which scrolls with the rest) */
+.card:not(.savecode) > .btns, .card > .btns:last-child { position: sticky; bottom: -26px; margin: 18px -32px -26px; padding: 10px 32px 26px; background: var(--paper); background-image: radial-gradient(rgba(120,90,50,.06) 1px, transparent 1px); background-size: 6px 6px; transition: box-shadow .2s; z-index: 1; }
+.card.more:not(.savecode) > .btns, .card.more > .btns:last-child { box-shadow: 0 -12px 12px -10px rgba(60,40,30,.45); }
 .btn { pointer-events: auto; cursor: pointer; border: 0; border-radius: 12px; min-height: 44px; padding: 11px 22px; font-weight: 600; font-size: 17px; background: #fff8e8; box-shadow: 0 3px 0 var(--paper-d), 0 5px 10px rgba(0,0,0,.18); transition: transform .1s; }
 .btn:hover, .btn:focus-visible { transform: translateY(-2px) rotate(-1deg); outline: none; box-shadow: 0 0 0 3px var(--gold), 0 3px 0 var(--paper-d); }
 .btn.primary { background: var(--gold); }
@@ -212,6 +212,7 @@ body.touch-play #bossBar { top: calc(10px + var(--safe-t)); bottom: auto; }
 /* the lost page on a book row: a dashed outline while it is still hidden, a gold page once found */
 .lpg { display: inline-block; width: 9px; height: 11px; margin-left: 6px; vertical-align: -1px; border: 1.5px dashed rgba(90,70,40,.6); border-radius: 1px; clip-path: polygon(0 0, 65% 0, 100% 28%, 100% 100%, 0 100%); }
 .lpg.on { border: 1.5px solid #8a6416; background: linear-gradient(#fff6dc, #f1d99a); box-shadow: 0 0 4px rgba(255,200,90,.6); }
+.lv .tm { margin-left: 6px; }
 .lv .cont { color: #8a6416; font-weight: 700; }
 /* a chapter's pages two to a row (six pages and the Guardian's, across the whole row, at the foot) */
 .pages { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; margin-top: 6px; }
@@ -302,7 +303,7 @@ body.touch-play #bossBar { top: calc(10px + var(--safe-t)); bottom: auto; }
   #bossBar { width: 40vw; }
   .chapter { width: min(44vw, calc((100vw - 50px - var(--safe-l) - var(--safe-r)) / 2)); }
   .btn { padding: 8px 16px; font-size: 15px; }
-  .card > .btns { bottom: -16px; margin: 10px -22px -16px; padding: 8px 22px 16px; }
+  .card:not(.savecode) > .btns, .card > .btns:last-child { bottom: -16px; margin: 10px -22px -16px; padding: 8px 22px 16px; }
   /* the version note sits at the foot of the page here, clear of the chapter names and the title */
   #note { top: auto; bottom: calc(10px + var(--safe-b)); }
   .fcols { gap: 2px 18px; }

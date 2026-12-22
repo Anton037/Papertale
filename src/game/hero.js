@@ -511,7 +511,8 @@ export function updateHero(G, dt, inp) {
     // on a ledge's lip (and straight back into the pool if the direction is still held)
     if (h.ground !== "C" && h.ground !== "S" && h.ground !== "=" && !hit.platform && !G.boss) {
       const fy = Math.floor(h.y - 0.5);
-      const firm = (x) => isSolid(L, Math.floor(x), fy) && cellAt(L, Math.floor(x), fy) !== "S";
+      // (never on something that can give way later: an ice block shattered since left the spot hanging over the ink)
+      const firm = (x) => isSolid(L, Math.floor(x), fy) && !"SXCH".includes(cellAt(L, Math.floor(x), fy));
       if (firm(h.x - h.w / 2 - 0.1) && firm(h.x + h.w / 2 + 0.1)) {
         h.safe.x = h.x;
         h.safe.y = h.y;
