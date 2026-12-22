@@ -99,17 +99,13 @@ async function boot() {
     form: null,
   });
 
-  function moodFor(def) {
-    const snow = def.theme === "snow";
-    return def.dusk ? (snow ? "snowNight" : "pondDusk") : snow ? "snowDay" : "pondDay";
-  }
   function open(def, { backdrop = false, practice = false, resume = null } = {}) {
     play?.dispose();
     const forms = def.forms;
     play = createPlay(app, def, { unlocks: { dash: save.dash }, forms, practice, backdrop, resume });
     views.hero.setLook(save.dash ? "lantern" : "plain");
     lastCp = play.G.checkpoint;
-    stage.setMood(moodFor(def));
+    stage.setMood(def.id);
     app.hud.reset(play.G);
     if (backdrop) {
       // the book's backdrop: a page of the newest chapter, drifting past
@@ -383,7 +379,7 @@ async function boot() {
         views.hero.setLook("lantern");
         views.hero.onEvent({ type: "newLook" });
       }
-      const from = moodFor(def),
+      const from = def.id,
         to = def.theme === "snow" ? "snowDay" : "pondDay";
       await tween(3, (k) => stage.blendMood(from, to, k));
       music.play(def.theme === "snow" ? "snow" : "pond");

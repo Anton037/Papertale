@@ -890,6 +890,7 @@ export function createPlay(app, def, { unlocks, forms, practice = false, backdro
     for (let i = n; i < marks.length; i++) marks[i].style.display = "none";
   }
 
+  let gloom = 0;
   function ambient(dt) {
     ambT += dt;
     const v = stage.view,
@@ -899,6 +900,7 @@ export function createPlay(app, def, { unlocks, forms, practice = false, backdro
     while (ambT > 1 / rate) {
       ambT -= 1 / rate;
       const x = v.x + (Math.random() * 2 - 1) * (hw + 2);
+      if (level.caves.has(Math.floor(x), Math.floor(v.y - 1))) continue; // (no snow falls through a cave's roof)
       if (snow)
         fx.scraps(x, v.y + 7, {
           n: 1,
@@ -1095,6 +1097,10 @@ export function createPlay(app, def, { unlocks, forms, practice = false, backdro
     views.foes.update(G, dt, t);
     views.boss.update(G, dt, t);
     level.update(dt, t);
+    // a cave is dim, and brightens again toward its mouth
+    const under = level.caves.has(Math.floor(G.hero.x), Math.floor(G.hero.y + 0.5)) ? level.caves.depth(G.hero.x) : 0;
+    gloom += (under - gloom) * (1 - Math.exp(-3 * dt));
+    stage.setShade(gloom);
     life.update(dt, t, G, stage.view, stage.halfW());
     hud.tick(G, dt);
   }
