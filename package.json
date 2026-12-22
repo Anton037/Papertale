@@ -1,6 +1,6 @@
 {
   "name": "papertale",
-  "version": "11.1.0",
+  "version": "12.0.0",
   "private": true,
   "type": "module",
   "description": "Papertale: a folded-paper platformer in a pop-up storybook. Refold between Fox, Crane and Hare, parry gold ink, slip past violet and free the inked Guardians (three.js diorama, live chamber-instrument score).",
@@ -48,6 +48,6 @@
     }
   },
   "papertale": {
-    "build": "r1110a1222a-r1"
+    "build": "r1200a1222a-r1"
   }
 }

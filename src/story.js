@@ -1,79 +1,148 @@
 // The story, told by Old Moth between pages: short cards, a few lines each.
 export const STORY = {
+  /**
+   * The lost pages: a diary torn out of the book, a page of it hidden on every page but the Guardians'. Together they
+   * tell where the Hush came from, and who folded Kit.
+   */
+  lost: {
+    "1-1": [
+      "Wick's diary, page one",
+      "My name is Wick. I am the youngest of the Lanternfolk, so I hold the ladder while the others light the lamps. One day I will be allowed to read to the book. I have been practising on the ducks.",
+    ],
+    "1-2": [
+      "What the book is for",
+      "Nobody writes in the great book. We only read to it. A page that is read to stays awake: its ponds ripple, its mushrooms glow. Grandmother says a page nobody reads to goes quiet, and that quiet is the only thing to be afraid of.",
+    ],
+    "1-3": [
+      "The long bridge",
+      "Today I counted the crows. Forty-one. They carry the news from page to page and get all of it wrong. They told me the book has a last page, and that it is blank. I laughed. Then I couldn't sleep.",
+    ],
+    "1-4": [
+      "I went to look",
+      "I took the paper boat, the one folded from an old letter, and I sailed to the back of the book. The crows were right. There is a last page, and nobody has ever written on it. It was so white. It felt like it was waiting.",
+    ],
+    "1-5": [
+      "The Frog King's advice",
+      "I asked the Frog King if a story should have an ending. He thought about it all afternoon. Then he said: a story without an ending is only holding its breath. I don't think he meant it as advice. I took it as advice.",
+    ],
+    "1-6": [
+      "The night I didn't sleep",
+      "I wrote seven endings and tore up all seven. In one, everybody left. In one, nobody did, and that was worse. The lamps burned low, and I had so much ink left, and the page was still so white.",
+    ],
+    "2-1": [
+      "The ink",
+      "I fell asleep with the pot in my lap. When I woke, the ink was on the page, and it wasn't an ending. It was only dark. I said sorry to it. I think that was the first thing anybody ever said to it.",
+    ],
+    "2-2": [
+      "It grew",
+      "It learned one word from me, and the word was hush. It crept from page to page looking for its story, and everything it held on to forgot its own. It wasn't angry. It was lost, the way I was lost.",
+    ],
+    "2-3": [
+      "The lamps go out",
+      "The grown-ups took the ladders and the lanterns and led everyone over the rope bridge, up and out of the book. They counted heads at the top. They counted wrong. I had gone back.",
+    ],
+    "2-4": [
+      "Two who stayed",
+      "The Heron and the Owl wouldn't leave. They stood in front of the ink and let it take them, so that it would stop there for a while. If you meet them, please be gentle. They are holding a door shut.",
+    ],
+    "2-5": [
+      "One clean sheet",
+      "Down here it is dark, but the steam keeps the paper dry. I found one clean corner of the last page. It was too small to write on. So I folded it: two ears, a nose, a tail like a flame.",
+    ],
+    "2-6": [
+      "For Kit",
+      "It needed a light, so I gave it mine. It doesn't hurt. If you are reading this, little fox, you found all my pages, and you are the ending I couldn't write. Go and find the Hush. Don't fight it for me. Read to it.",
+    ],
+  },
   prologue: [
     {
+      art: "lamplight",
       who: "Old Moth",
       text: "Every night the Lanternfolk read the great pop-up book by lamplight. Every night its pages unfolded: ponds, ridges, forests, all of paper.",
     },
     {
+      art: "hush",
       who: "Old Moth",
       text: "Tonight the Hush crept in. It spilled its ink across the pages, and where the ink ran, the paper creatures forgot themselves.",
     },
     {
+      art: "slip",
       who: "Old Moth",
       text: "So you slipped into the book, little Kit: a paper fox with a lantern spark in your chest. Fold true, and bring the pages back.",
     },
     {
+      art: "inks",
       who: "Old Moth",
       text: "Remember: gold ink glints, and your fan can turn it back. Violet ink can't be turned. Get out of its way.",
     },
   ],
   ch1: [
     {
+      art: "pond",
       who: "Chapter One: Lantern Pond",
       text: "Lanterns used to float on this pond. Now it lies dark and still, and something tall stalks the reeds.",
     },
   ],
   crane: [
     {
+      art: "crane",
       who: "Old Moth",
       text: "A folded crane drifted down from the reeds and showed you its creases. Now you can refold into a Crane: light, and it glides.",
     },
   ],
   heronIntro: [
     {
+      art: "heron",
       who: "Old Moth",
       text: "The Ink Heron. Watch its beak: when it glints gold, open your fan right before the jab.",
     },
   ],
   heronFreed: [
     {
+      art: "heronFree",
       who: "Old Moth",
       text: "The ink ran out of the Heron's feathers, and under it was white paper again. The pond's lanterns flickered back to life.",
     },
     {
+      art: "heronGift",
       who: "The Heron",
       text: "You fold well, little fox. Take this: in the air, strike as the Fox to dash through the air. A dash that hits can dash again.",
     },
     {
+      art: "scarf",
       who: "Old Moth",
       text: "A teal paper scarf was knotted round Kit's neck, warm as a lantern. The road up to the snow is long and cold.",
     },
   ],
   ch2: [
     {
+      art: "ridge",
       who: "Chapter Two: Snow Ridge",
       text: "Higher up the book, the Hush has got into the wind itself. It gusts down the ridge in long cold breaths.",
     },
   ],
   hare: [
     {
+      art: "hare",
       who: "Old Moth",
       text: "A snow hare taught you its fold: heavy feet that dig into the wind, a leap that clears cliffs, and a stomp that breaks cracked paper.",
     },
   ],
   owlIntro: [
     {
+      art: "owl",
       who: "Old Moth",
       text: "The Frost Owl rides the gusts. Its feathers glint gold, but the wind changes how fast they fly. Watch the air.",
     },
   ],
   owlFreed: [
     {
+      art: "owlFree",
       who: "Old Moth",
       text: "The Owl shook the frost and the ink from its wings. The wind turned soft and the ridge's lights came on one by one.",
     },
     {
+      art: "sleep",
       who: "Old Moth",
       text: "Two pages bright again. The rest of the book still sleeps under the Hush... but that's a story for another night.",
     },

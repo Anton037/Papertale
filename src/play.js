@@ -25,7 +25,7 @@ export function createPlay(app, def, { unlocks, forms, practice = false, backdro
     G.signs.length = 0;
     G.foes.length = 0;
   }
-  const level = createLevelView(stage, G, def.theme || "pond", { unfold: !backdrop });
+  const level = createLevelView(stage, G, def.theme || "pond", { unfold: !backdrop, scenery: backdrop });
   stage.scene.add(level.root);
   const life = createLife(level.root, def);
   const freed = createFreed(level.root, {
@@ -890,7 +890,7 @@ export function createPlay(app, def, { unlocks, forms, practice = false, backdro
     // and the frame may run past the page's end so the finish never hides under them
     const touch = touchPlay();
     const lift = touch ? 1.0 : 0;
-    v.bounds = { x0: 0, x1: G.L.w + (touch ? 5 : 0), y0: -1.4, y1: G.L.h + 5 };
+    v.bounds = { x0: 0, x1: G.L.w + (touch ? 8 : 0), y0: -1.4, y1: G.L.h + 5 };
     // look ahead the way the hero is moving (a standing turn only nudges the frame), eased in
     cam.look = damp(cam.look, clamp(h.vx * LOOK_VX, -LOOK_MAX, LOOK_MAX) + h.face * LOOK_FACE, 2.2, dt);
     v.tx = h.x + cam.look;

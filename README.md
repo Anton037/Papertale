@@ -10,6 +10,18 @@ offline after the first load. Nothing is ever sent anywhere: progress stays on t
 
 [Play Papertale](https://anton037.github.io/Papertale/)
 
+## Version 12.0
+
+12.0 goes over the whole game: how it looks, what it tells, what it sounds like and why you would look in every corner.
+**Every page is its own place now**, with its own light and something to see behind it (a windmill over the Reed Path,
+a dead wood full of crows in Crow Marsh, the Frog King over Frog Hollow, a frozen waterfall, an observatory on the summit), layers
+in the earth and dark, glowing caves. **The page comes back to life as you go**: lanterns light along the way behind
+Kit, a freed creature turns back into the butterfly, frog or bird it was, and the finish lantern sends a wave of colour
+and paper lanterns over the page. **The book is a storybook**: a picture for every page and every story card, and the
+twelve **lost pages** can be read, a diary that tells where the Hush came from and who folded Kit. **Kit's papers** are
+what glimmers are for: nine papers to fold Kit from. Four new songs (the marsh, the dusk, the caves and the summit), a
+rising chime for bouncing from head to head, and a slow last blow on a Guardian.
+
 ## Version 11.1
 
 11.1 is a fixing pass over every page. **Icicles** in Windy Steps, Crumbling Drifts and the Steam Caves hung so high
@@ -87,6 +99,8 @@ page 1-4 now). Snow Ridge got the same treatment in 10.1.
   and the Heron's Pond) and Snow Ridge (Windy Steps, Icicle Cliffs, the Owl's Summit), each with its own ink
   creatures, music, ambience and light. Every page hides glimmers
   and one lost page.
+- **Lost pages and papers.** The lost pages are a diary to read from the book. Glimmers kept (the best of every page
+  added up) open papers Kit can be folded from; one more asks for all twelve lost pages. They only change the look.
 - **Grades.** Pages keep your best time, glimmers and lost page. A Guardian fight is graded Perfect Fold, Crisp Edge,
   Creased or Crumpled from the hits you took, your deaths and your time, and you can save a paper postcard of it to
   share. A lost Guardian fight keeps your best try (how little of its ink was left).

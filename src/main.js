@@ -20,6 +20,8 @@ import { createReport } from "./report.js";
 import { cellAt, isSolid } from "./game/world.js";
 import { loadSave, writeSave, record, grade, openUpTo } from "./save.js";
 import { earnFeats, featsNow, featsOf } from "./feats.js";
+import { newPapers, paperOf, treasure } from "./papers.js";
+import { setKit } from "./ui/art.js";
 import { STORY } from "./story.js";
 import { CHAPTER1 } from "./levels/ch1.js";
 import { CHAPTER2 } from "./levels/ch2.js";
@@ -111,11 +113,13 @@ async function boot() {
     form: null,
   });
 
+  /** Kit in the paper and the scarf this save has. */
+  const dress = () => setKit(views.hero.setLook(save.dash ? "lantern" : "plain", paperOf(save, LEVELS)).fox);
   function open(def, { backdrop = false, practice = false, resume = null } = {}) {
     play?.dispose();
     const forms = def.forms;
     play = createPlay(app, def, { unlocks: { dash: save.dash }, forms, practice, backdrop, resume });
-    views.hero.setLook(save.dash ? "lantern" : "plain");
+    dress();
     lastCp = play.G.checkpoint;
     stage.setMood(def.id);
     app.hud.reset(play.G);
@@ -265,6 +269,15 @@ async function boot() {
       if (v === "settings") await settings();
       else if (v === "install") await device.install();
       else if (v === "story") await screens.story(STORY.prologue);
+      else if (v === "papers") {
+        for (;;) {
+          const p = await screens.papers(save, LEVELS);
+          if (p === "back") break;
+          save.paper = p;
+          writeSave(save);
+          dress();
+        }
+      } else if (v === "lost") await screens.lost(LEVELS, save);
       else if (v === "feats") await screens.feats(CHAPTERS, save);
       else {
         const def = LEVELS.find((l) => l.id === v);
@@ -358,7 +371,10 @@ async function boot() {
       best: s.best,
       hits: s.hits,
       deaths: s.deaths,
+      foes: s.foes,
     };
+    const before = treasure(save, LEVELS),
+      hadPage = !!save.best[def.id]?.page;
     if (def.boss) r.grade = grade({ hits: s.hits, deaths: s.deaths, time: s.time, par: BOSS_PAR[def.boss] });
     const i = LEVELS.indexOf(def);
     const next = LEVELS[i + 1];
@@ -388,7 +404,7 @@ async function boot() {
       sfx.play("restore");
       // freeing the Heron gives Kit a teal paper scarf: the puppet pops into its new look right here
       if (def.boss === "heron" && !practice) {
-        views.hero.setLook("lantern");
+        dress();
         views.hero.onEvent({ type: "newLook" });
       }
       const from = def.id,
@@ -404,7 +420,18 @@ async function boot() {
       const row = practice
         ? []
         : featsOf(def).map((f) => ({ f, got: save.feats[def.id]?.includes(f.id), fresh: feats.includes(f) }));
-      const v = await screens.results(def, r, fresh, { last: !next, practice, feats: row });
+      const v = await screens.results(def, r, fresh, {
+        last: !next,
+        practice,
+        feats: row,
+        papers: practice ? [] : newPapers(before, treasure(save, LEVELS)),
+        tale: !practice && r.page && !hadPage,
+      });
+      if (v === "tale") {
+        const tales = LEVELS.filter((l) => STORY.lost[l.id]);
+        await screens.lost(LEVELS, save, tales.indexOf(def), true);
+        continue;
+      }
       if (v === "postcard") {
         await makePostcard(stage, def, r);
         continue;
@@ -605,6 +632,8 @@ async function boot() {
   }
   // a returning player is told once that the book was updated, so they know they are on the newest version
   const NEWS = {
+    "12.0":
+      "Papertale 12.0: every page is its own place, freed creatures come back to life, the lost pages can be read, and glimmers open new papers for Kit",
     "10.0":
       "Papertale 10.0: Lantern Pond has four new pages, with spring reeds, lantern gates, reed walls to climb and ink frogs",
     10.1: "Papertale 10.1: Lantern Pond and Snow Ridge are six pages each now: spring reeds, reed walls, ink frogs, ice to dash through and crumbling snow bridges",

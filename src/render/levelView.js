@@ -660,7 +660,7 @@ function makeFloe(r) {
 
 const STRIP = 2; // the page stands up out of the book in strips this many cells wide (see unfold.js)
 
-export function createLevelView(stage, G, themeName = "pond", { unfold = false } = {}) {
+export function createLevelView(stage, G, themeName = "pond", { unfold = false, scenery = false } = {}) {
   const T = THEMES[themeName];
   const L = G.L;
   const root = new THREE.Group();
@@ -1424,7 +1424,7 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false }
   const yref = grounds.reduce((a, t) => a + t.y * (t.x1 - t.x0), 0) / wide + 1.8 || 6;
   const back = createBackdrop({ root, stage, G, snow, r, anims, id: G.def.id, yref });
   // the page wakes as Kit passes: windows, lamps and roadside lanterns light behind the farthest point reached
-  let reached = -Infinity;
+  let reached = scenery ? Infinity : -Infinity;
   const woken = (x) => reached > x - 2 || G.state === "done" || (G.boss ? G.boss.dead : false);
 
   // ---------- props along the surfaces ----------
@@ -1548,6 +1548,7 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false }
     const gl = glow("#ffd36a", 1.1, 0.5);
     g.add(gl);
     g.position.set(gm.x, gm.y, 0);
+    if (scenery) return g; // (no treasure to pick up behind the title and the book)
     root.add(g);
     anims.push((t) => {
       if (gm.taken) {
@@ -2089,7 +2090,7 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false }
       if (inView) brush(p, dt);
     }
     lastHx = G.state === "play" ? G.hero.x : null;
-    if (G.state === "play") reached = Math.max(reached, G.hero.x);
+    if (G.state === "play" && !scenery) reached = Math.max(reached, G.hero.x);
     back.update(dt, t, woken);
     syncNear(dt);
     runWave(dt);
