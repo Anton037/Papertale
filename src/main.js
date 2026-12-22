@@ -27,6 +27,18 @@ import { CHAPTER2 } from "./levels/ch2.js";
 const CHAPTERS = [CHAPTER1, CHAPTER2];
 const LEVELS = CHAPTERS.flatMap((c) => c.levels);
 const BOSS_PAR = { heron: 75, owl: 90 };
+// the pages that have a song of their own; the rest play their land's
+const PAGE_SONG = {
+  "1-3": "marsh",
+  "1-5": "marsh",
+  "1-6": "dusk",
+  "1-B": "dusk",
+  "2-5": "cave",
+  "2-6": "summit",
+  "2-B": "summit",
+};
+const landSong = (def) => (def.theme === "snow" ? "snow" : "pond");
+const songOf = (def) => PAGE_SONG[def.id] || landSong(def);
 const BOSS_SONG = { heron: "boss_heron", owl: "boss_owl" };
 const q = new URLSearchParams(location.search);
 
@@ -179,7 +191,7 @@ async function boot() {
     if (G.def.boss && !G.boss) {
       app.hud.boss(G);
       // the Guardian's song (and its second-half layers) fades back to the land's until the next try begins
-      music.play(G.def.theme === "snow" ? "snow" : "pond");
+      music.play(songOf(G.def));
     }
   };
 
@@ -214,7 +226,7 @@ async function boot() {
     if (opened || !q.get("lv")) await screens.turn(swap, folio);
     else await swap();
     opened = true;
-    music.play(def.theme === "snow" ? "snow" : "pond");
+    music.play(songOf(def));
     music.setPhase(1);
     app.hud.show(true);
     touch.show(touchUI);
@@ -382,7 +394,7 @@ async function boot() {
       const from = def.id,
         to = def.theme === "snow" ? "snowDay" : "pondDay";
       await tween(3, (k) => stage.blendMood(from, to, k));
-      music.play(def.theme === "snow" ? "snow" : "pond");
+      music.play(landSong(def));
       if (!practice) await screens.story(def.boss === "heron" ? STORY.heronFreed : STORY.owlFreed);
     } else await wait(1.9); // (the lanterns go up from the finish)
     app.hud.show(false);

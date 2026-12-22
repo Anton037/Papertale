@@ -26,6 +26,8 @@ const LIST = [
   ...["fox", "crane", "hare"].map((form) => S("refold", { form }, `refold ${form}`)),
   ...[1, 3].map((n) => S("slash", { n }, `slash ${n}`)),
   S("foeDown", { kind: "blot" }),
+  ...["fly", "hop", "bloom"].map((how) => S("freed", { how }, `freed ${how}`)),
+  S("chain", { n: 3 }),
   S("crease", { n: 2 }),
   S("glint", { kind: "gold" }, "glint gold"),
   S("glint", { kind: "violet" }, "glint violet"),
@@ -42,7 +44,7 @@ const LIST = [
     .concat(" frogCroak frogLeap frogLand stompStart stomp crack fan parry counterReady counter counterLost settle")
     .concat(" slip slipPast hurt die respawn pit glimmer allGlimmers lostPage mark finish unfold heartbeat glide")
     .concat(" chargeFull spot crowCaw swoop icicleShake shatter icicleGrow puffThrow splat foldOver bossStart")
-    .concat(" bossFight bossPhase bossDown rain feathers gustSlow gustFast owlScreech page build restore")
+    .concat(" bossFight bossPhase bossDown rain feathers gustSlow gustFast owlScreech page build restore lamp")
     .split(" ")
     .map((n) => S(n)),
 ].filter(([label, name]) => !only || only.includes(name) || only.includes(label));
