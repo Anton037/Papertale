@@ -236,7 +236,9 @@ function lanternNight() {
   p.ground(72, 84, 4).block(80, 7, 81, 24, "Y").ground(84, 96, 16).block(84, 4, 85, 16, "Y");
   p.at(88, 16, "l").at(91, 16, "j").arc(82, 9, 82, 15, 3, 0);
   p.ground(96, 104, 16).ground(104, 112, 10).ground(112, 124, 4).block(117, 4, 118, 24, "H");
-  p.at(99, 16, "K").at(107, 10, "b").at(114, 4, "g");
+  // ledges back up both drops: whoever jumps down without striking the lantern has to be able to climb back to it
+  p.ledge(104, 107, 12).ledge(112, 115, 6);
+  p.at(99, 16, "K").at(109, 10, "b").at(115, 4, "g");
   p.ground(118, 138, 4).at(122, 4, "j").at(128, 4, "s").at(134, 4, "j").arc(120, 7, 136, 7, 5, 1);
   // warm air and a high crossing
   p.ink(138, 160).draft(141, 143, 2, 16).ledge(146, 152, 15).ledge(154, 158, 13).at(149, 16, "v");
