@@ -1,0 +1,584 @@
+// What lies behind the page: a sky with a paper sun or moon, clouds on threads, and four layers of cut-paper hills
+// with trees and the page's own sights on them (landmarks.js). It is built like a papercut light box: every layer has
+// a pale cut edge and throws a soft shadow on the layer behind it, and the farther a layer is, the more it takes on
+// the colour of the air. Each layer is one mesh, unlit and coloured by the light of the hour (stage.js moods), so the
+// whole view costs less to draw than the lit hills it replaced.
+import * as THREE from "three";
+import { card, ellipsePts, glow, glowTexture, grain, keep, shapeOf, wobble } from "./paper.js";
+import { SIGHTS, buildSight } from "./landmarks.js";
+
+const TAU = Math.PI * 2;
+
+/** Gathers flat pieces of coloured paper into one geometry. */
+export class Cut {
+  constructor(seed = 1) {
+    this.pos = [];
+    this.col = [];
+    this.seed = seed;
+  }
+  add(pts, color, z = 0, wob = 0.035) {
+    const c = new THREE.Color(color);
+    const g = new THREE.ShapeGeometry(shapeOf(wob ? wobble(pts, { seed: this.seed++, amp: wob, step: 0.9 }) : pts), 1);
+    const p = g.attributes.position,
+      ix = g.index;
+    for (let i = 0; i < ix.count; i++) {
+      const v = ix.getX(i);
+      this.pos.push(p.getX(v), p.getY(v), z);
+      this.col.push(c.r, c.g, c.b);
+    }
+    g.dispose();
+  }
+  geometry() {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute("position", new THREE.Float32BufferAttribute(this.pos, 3));
+    g.setAttribute("color", new THREE.Float32BufferAttribute(this.col, 3));
+    return g;
+  }
+}
+
+/** Unlit paper seen through air: its own colour under the hour's light, fading into mist with distance and low down. */
+function airMat(haze, y0, y1) {
+  return new THREE.ShaderMaterial({
+    uniforms: {
+      map: { value: grain() },
+      light: { value: new THREE.Color("#ffffff") },
+      mist: { value: new THREE.Color("#ffffff") },
+      haze: { value: haze },
+      yr: { value: new THREE.Vector2(y0, y1) },
+    },
+    side: THREE.DoubleSide,
+    vertexShader: `
+      attribute vec3 color; varying vec3 vC; varying vec2 vP;
+      void main(){ vC = color; vP = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+    fragmentShader: `
+      uniform sampler2D map; uniform vec3 light; uniform vec3 mist; uniform float haze; uniform vec2 yr;
+      varying vec3 vC; varying vec2 vP;
+      void main(){
+        float g = texture2D(map, vP * 0.09).r;
+        vec3 c = vC * light * (0.72 + 0.32 * g);
+        float low = 1.0 - smoothstep(yr.x, yr.y, vP.y);
+        gl_FragColor = vec4(mix(c, mist, haze + (1.0 - haze) * 0.5 * low), 1.0);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }`,
+  });
+}
+
+// the hills, near to far: depth, where the ridge runs on screen (-1 bottom .. 1 top), how it rolls, and how much air
+// lies in front of it
+const LAYERS = [
+  { z: -9, s: 0.02, roll: 0.11, f: 0.085, haze: 0.1 },
+  { z: -17, s: 0.2, roll: 0.13, f: 0.055, haze: 0.26 },
+  { z: -29, s: 0.36, roll: 0.15, f: 0.036, haze: 0.48 },
+  { z: -47, s: 0.5, roll: 0.24, f: 0.024, haze: 0.7 },
+];
+const HILLS = {
+  pond: ["#8dae78", "#93b08e", "#9db3a8", "#b3b5cc"],
+  snow: ["#dfe8f3", "#c4d2e6", "#a9bad6", "#94a6c8"],
+};
+const TREES = {
+  pond: ["#7a9d63", "#86a86c", "#6c8f5a", "#93b07a", "#a3b16a"],
+  snow: ["#5f8478", "#6b8f84", "#54786e", "#7a9a90"],
+};
+
+function tree(cut, x, y, s, snow, r) {
+  const pal = TREES[snow ? "snow" : "pond"],
+    c = pal[Math.floor(r() * pal.length)];
+  const P = (pts) => pts.map(([a, b]) => [x + a * s, y + b * s]);
+  if (snow) {
+    cut.add(
+      P([
+        [-0.1, -0.5],
+        [0.1, -0.5],
+        [0.1, 0.6],
+        [-0.1, 0.6],
+      ]),
+      "#7a6256",
+      0,
+      0,
+    );
+    for (let i = 0; i < 3; i++) {
+      const w = 1 - i * 0.26,
+        yy = 0.35 + i * 0.75;
+      cut.add(
+        P([
+          [-w, yy],
+          [w, yy],
+          [0, yy + 1.25],
+        ]),
+        c,
+        0.01 + i * 0.01,
+      );
+      cut.add(
+        P([
+          [-w * 0.5, yy + 0.62],
+          [w * 0.5, yy + 0.62],
+          [0, yy + 1.27],
+        ]),
+        "#f4f8fd",
+        0.015 + i * 0.01,
+        0.02,
+      );
+    }
+  } else if (r() < 0.24) {
+    // a poplar, for a break in the skyline
+    cut.add(
+      P([
+        [-0.08, -0.5],
+        [0.08, -0.5],
+        [0.08, 0.6],
+        [-0.08, 0.6],
+      ]),
+      "#8a6a50",
+      0,
+      0,
+    );
+    cut.add(
+      P([
+        [-0.45, 0.4],
+        [0.45, 0.4],
+        [0.4, 1.7],
+        [0, 3.5],
+        [-0.4, 1.7],
+      ]),
+      c,
+      0.02,
+    );
+  } else {
+    cut.add(
+      P([
+        [-0.1, -0.5],
+        [0.1, -0.5],
+        [0.08, 1],
+        [-0.08, 1],
+      ]),
+      "#8a6a50",
+      0,
+      0,
+    );
+    cut.add(P(ellipsePts(0, 1.6, 0.95, 0.9, 14)), c, 0.02);
+    cut.add(P(ellipsePts(0.25, 1.85, 0.55, 0.5, 12)), pal[(pal.indexOf(c) + 1) % pal.length], 0.03);
+  }
+}
+
+export function createBackdrop({ root, stage, G, snow, r, anims, id, yref }) {
+  const W = G.L.w,
+    seed = [...(id || "x")].reduce((a, c) => a * 31 + c.charCodeAt(0), 7) % 997;
+  const D = stage.viewH / 2 / Math.tan((15 * Math.PI) / 180),
+    HH = stage.viewH / 2;
+  // where a height on screen lies at a depth, with the camera over the page's usual ground
+  const atScreen = (s, z) => yref - (2.3 * -z) / D + s * HH * (1 + -z / D);
+  const mats = []; // every air material, relit with the mood
+  const lights = []; // { x, m: material index, k } windows and lamps that come on as Kit passes
+  const layers = [];
+  const air = (haze, y0, y1) => {
+    const m = airMat(haze, y0, y1);
+    mats.push(m);
+    return m;
+  };
+  const colors = HILLS[snow ? "snow" : "pond"];
+  const lampMat = (z) => {
+    const m = new THREE.MeshBasicMaterial({ vertexColors: true, fog: false, side: THREE.DoubleSide });
+    m.color.setScalar(1 - Math.min(0.3, -z * 0.006));
+    return m;
+  };
+
+  LAYERS.forEach((L, li) => {
+    const g = new THREE.Group();
+    const scale = 1 + -L.z / D; // how much wider the view is at this depth
+    const reach = stage.viewH * 1.35 * scale + 6;
+    const x0 = -reach,
+      x1 = W + reach;
+    const unit = HH * scale;
+    const ph = (k) => (((seed * (k + 3) * 0.618) % 1) + 1) * TAU;
+    const base = atScreen(L.s, L.z);
+    const ridge = (x) => {
+      const u = x * L.f + ph(li);
+      let y = Math.sin(u) * 0.62 + Math.sin(u * 2.3 + ph(li + 4)) * 0.3;
+      if (li === 3) {
+        // the far range: peaks
+        const v = x * 0.05 + ph(9);
+        y += (1 - Math.abs((((v % 2) + 2) % 2) - 1)) * 1.1 + Math.abs(Math.sin(v * 2.7)) * 0.35 - 0.6;
+      }
+      return base + y * L.roll * unit;
+    };
+    const cut = new Cut(seed + li * 100);
+    const step = li === 3 ? 1.6 : 2.2;
+    const line = [];
+    for (let x = x0; x <= x1 + step; x += step) line.push([x, ridge(x)]);
+    const edge = wobble(line, { seed: seed + li, amp: 0.05 * scale, step: 0.8, closed: false });
+    const foot = base - unit * 3.4;
+    const strip = (lo, hi, color, z, op) => {
+      const c = new THREE.Color(color);
+      for (let i = 0; i < edge.length - 1; i++) {
+        const [ax, ay] = edge[i],
+          [bx, by] = edge[i + 1];
+        const q = [
+          [ax, lo(ay)],
+          [bx, lo(by)],
+          [bx, hi(by)],
+          [ax, lo(ay)],
+          [bx, hi(by)],
+          [ax, hi(ay)],
+        ];
+        for (let k = 0; k < 6; k++) {
+          op.pos.push(q[k][0], q[k][1], z);
+          op.col.push(c.r, c.g, c.b);
+          if (op.al) op.al.push([0.34, 0.34, 0, 0.34, 0, 0][k]);
+        }
+      }
+    };
+    const lip = 0.075 * scale;
+    strip(
+      () => foot,
+      (y) => y - lip,
+      colors[li],
+      0,
+      cut,
+    );
+    strip(
+      (y) => y - lip,
+      (y) => y,
+      "#fffaf0",
+      0,
+      cut,
+    );
+    // a second sheet a little down the slope, a shade darker: the hill is a stack of paper
+    if (li < 3) {
+      const c2 = "#" + new THREE.Color(colors[li]).multiplyScalar(snow ? 0.93 : 0.9).getHexString();
+      const l2 = [];
+      const drop = 0.17 * unit;
+      for (let x = x0; x <= x1 + step; x += step)
+        l2.push([x, ridge(x + 7) - drop - Math.sin(x * L.f * 3) * 0.04 * unit]);
+      cut.add([[x0, foot], ...l2, [x1 + step, foot]].reverse(), c2, 0.03, 0);
+    } else if (snow) {
+      for (let x = x0; x < x1; x += 1.6) {
+        // snow lies thick on the far peaks
+        const hi = ridge(x) - base;
+        if (hi > 0.2 * L.roll * unit)
+          cut.add(
+            [
+              [x - 1, ridge(x - 1) - lip],
+              [x, ridge(x) - lip],
+              [x + 1, ridge(x + 1) - lip],
+              [x + 0.9, ridge(x + 1) - 0.1 * unit],
+              [x, ridge(x) - 0.17 * unit],
+              [x - 0.9, ridge(x - 1) - 0.1 * unit],
+            ],
+            "#fbfdff",
+            0.02,
+            0.05,
+          );
+      }
+    }
+    // the sights that stand on this hill
+    const o = {
+      cut,
+      lights: [],
+      piece(px, py, pz) {
+        const p = { cut: new Cut(seed + px), x: px, y: py, z: pz, move: null };
+        moving.push(p);
+        return p;
+      },
+    };
+    const moving = [];
+    const taken = [];
+    for (const [name, at, layer, size] of SIGHTS[id] || []) {
+      if (layer !== li) continue;
+      const x = at * W;
+      const before = cut.pos.length;
+      buildSight(name, o, x, ridge(x) - 0.4 * size, size, r, snow);
+      // (in front of the hill's own paper)
+      for (let i = before + 2; i < cut.pos.length; i += 3) cut.pos[i] += 0.06;
+      taken.push([x, size * 7]);
+    }
+    // woods in clumps with open ground between them, and none in front of a sight
+    if (li < 3) {
+      let x = x0;
+      while (x < x1) {
+        const n = 2 + Math.floor(r() * 5);
+        for (let i = 0; i < n; i++) {
+          x += (0.7 + r() * 1.1) * (0.8 + li * 0.35);
+          if (taken.some(([tx, w]) => Math.abs(tx - x) < w)) continue;
+          tree(cut, x, ridge(x) - 0.25, (0.62 + r() * 0.42) * (0.8 + li * 0.35), snow, r);
+        }
+        x += (5 + r() * 11) * (0.8 + li * 0.3);
+      }
+    }
+    const mesh = new THREE.Mesh(cut.geometry(), air(L.haze, base - unit * 0.55, base + unit * 0.2));
+    g.add(mesh);
+    // its shadow on the layer behind
+    const sh = { pos: [], col: [], al: [] };
+    strip(
+      (y) => y - 0.2,
+      (y) => y + 0.13 * unit,
+      snow ? "#5a6c94" : "#6a5a62",
+      -0.4,
+      sh,
+    );
+    const sg = new THREE.BufferGeometry();
+    sg.setAttribute("position", new THREE.Float32BufferAttribute(sh.pos, 3));
+    const rgba = [];
+    for (let i = 0; i < sh.al.length; i++)
+      rgba.push(sh.col[i * 3], sh.col[i * 3 + 1], sh.col[i * 3 + 2], sh.al[i] * (1 - L.haze));
+    sg.setAttribute("color", new THREE.Float32BufferAttribute(rgba, 4));
+    if (li < 3)
+      g.add(
+        new THREE.Mesh(
+          sg,
+          new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, fog: false }),
+        ),
+      );
+    // moving pieces: sails and flags
+    for (const p of moving) {
+      const m = new THREE.Mesh(p.cut.geometry(), air(L.haze, base - unit * 9, base - unit * 8));
+      m.position.set(p.x, p.y, p.z + 0.1);
+      m.userData.x = p.x;
+      g.add(m);
+      if (p.move) anims.push((t) => m.visible && p.move(t, m));
+    }
+    // windows and lamps
+    if (o.lights.length) {
+      const lc = new Cut(seed);
+      const spans = [];
+      for (const l of o.lights) {
+        const from = lc.pos.length / 3;
+        lc.add(l.pts, "#ffffff", 0.2, 0);
+        spans.push({ x: l.x, from, to: lc.pos.length / 3, k: 0 });
+        const h = glow("#ffb85a", 2.6 * l.halo, 0);
+        h.material.fog = false;
+        h.position.set(l.x, l.y, 0.3);
+        h.visible = false;
+        g.add(h);
+        spans.at(-1).halo = h;
+      }
+      const lg = lc.geometry();
+      g.add(new THREE.Mesh(lg, lampMat(L.z)));
+      lights.push(...spans.map((s) => ({ ...s, attr: lg.attributes.color, seen: -1 })));
+    }
+    g.position.z = L.z;
+    root.add(g);
+    layers.push({ g, follow: [0.55, 0.74, 0.85, 0.94][li] });
+  });
+
+  // ---------- clouds on threads ----------
+  const threads = new THREE.MeshBasicMaterial({ color: snow ? "#8794ad" : "#a08c74", fog: false });
+  const sky = new THREE.Group();
+  root.add(sky);
+  layers.push({ g: sky, follow: 0.93 });
+  const n = Math.ceil((W + 60) / 17);
+  for (let i = 0; i < n; i++) {
+    const z = -20 - r() * 20,
+      sc = 1 + -z / D,
+      s = (0.7 + r() * 0.6) * sc * 0.55;
+    const c = new Cut(seed + i);
+    const back = snow ? "#dde6f2" : "#f0dfc4",
+      front = snow ? "#ffffff" : "#fffaf0";
+    const puff = (list, col, z2) => {
+      const pts = [];
+      for (let k = 0; k <= 30; k++) {
+        const x = 3.2 - (k / 30) * 6.4;
+        let y = 0;
+        for (const [cx, rr, h] of list) y = Math.max(y, h * Math.sqrt(Math.max(0, 1 - ((x - cx) / rr) ** 2)));
+        pts.push([x * s, y * s]);
+      }
+      c.add([[-3.2 * s, -0.12 * s], [3.2 * s, -0.12 * s], ...pts], col, z2, 0.02);
+    };
+    puff(
+      [
+        [-1.3, 1.5, 1.3],
+        [0.5, 1.5, 1.75],
+        [2, 1.2, 0.95],
+      ],
+      back,
+      0,
+    );
+    puff(
+      [
+        [-2, 1.2, 0.75],
+        [-0.4, 1.4, 1.15],
+        [1.5, 1.6, 0.9],
+      ],
+      front,
+      0.15,
+    );
+    const g = new THREE.Group();
+    g.add(new THREE.Mesh(c.geometry(), air(snow ? 0.15 : 0.12, -99, -98)));
+    const th = new THREE.Mesh(new THREE.PlaneGeometry(0.035 * sc, 40), threads);
+    th.position.set(0.4 * s, 20 + 1.6 * s, -0.1);
+    g.add(th);
+    const x = -26 + i * 17 + r() * 9,
+      y = atScreen(0.5 + r() * 0.42, z);
+    g.position.set(x, y, z);
+    const p = r() * 6;
+    anims.push((t) => {
+      g.position.y = y + Math.sin(t * 0.5 + p) * 0.22;
+      g.position.x = x + Math.sin(t * 0.045 + p) * 2.4;
+      g.rotation.z = Math.sin(t * 0.4 + p) * 0.012;
+    });
+    sky.add(g);
+  }
+
+  // ---------- the sun or moon: a paper disc in rings, with a soft halo ----------
+  const orb = new THREE.Group();
+  const orbMat = new THREE.MeshBasicMaterial({ color: "#ffffff", map: grain(), fog: false });
+  orb.add(
+    card(ellipsePts(0, 0, 4, 4, 40), "#ffffff", { depth: 0.2, cast: false, receive: false, mat: orbMat, edge: false }),
+  );
+  const ringMat = new THREE.MeshBasicMaterial({
+    color: "#ffffff",
+    transparent: true,
+    opacity: 0.2,
+    depthWrite: false,
+    fog: false,
+  });
+  for (const rr of [5.4, 7.2]) {
+    const m = new THREE.Mesh(new THREE.CircleGeometry(rr, 48), ringMat);
+    m.position.z = -0.4 - rr * 0.05;
+    orb.add(m);
+  }
+  const craterMat = new THREE.MeshBasicMaterial({
+    color: "#b9c4dc",
+    transparent: true,
+    opacity: 0,
+    depthWrite: false,
+    fog: false,
+  });
+  for (const [cx, cy, cr] of [
+    [-1.2, 1.1, 0.9],
+    [1.4, -0.6, 0.7],
+    [0.2, -1.8, 0.5],
+    [-1.8, -1, 0.4],
+  ]) {
+    const cm = new THREE.Mesh(new THREE.CircleGeometry(cr, 18), craterMat);
+    cm.position.set(cx, cy, 0.22);
+    orb.add(cm);
+  }
+  const orbGlow = glow("#ffffff", 26, 0.35);
+  orbGlow.position.z = 0.4;
+  orbGlow.material.fog = false;
+  orb.add(orbGlow);
+  root.add(orb);
+  const starMat = new THREE.PointsMaterial({
+    map: glowTexture(),
+    size: 1.5,
+    color: "#fff6dc",
+    transparent: true,
+    opacity: 0,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+    fog: false,
+  });
+  const starGeo = new THREE.BufferGeometry();
+  const sp = [];
+  for (let i = 0; i < 90; i++) sp.push((r() - 0.5) * 150, (r() - 0.35) * 46, 0);
+  starGeo.setAttribute("position", new THREE.Float32BufferAttribute(sp, 3));
+  const stars = new THREE.Points(starGeo, starMat);
+  stars.frustumCulled = false;
+  root.add(stars);
+
+  // ---------- shafts of light slanting through the page by day ----------
+  const shaftMat = new THREE.MeshBasicMaterial({
+    map: beamTexture(),
+    color: "#fff0c4",
+    transparent: true,
+    opacity: 0,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+    fog: false,
+  });
+  const beams = [0, 1, 2].map((i) => {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(2.6 + i * 1.3, 26), shaftMat);
+    m.rotation.z = -0.42;
+    root.add(m);
+    return m;
+  });
+
+  let lastMood = null,
+    orbS = 0.5;
+  const c = new THREE.Color();
+  function relight(M) {
+    lastMood = M;
+    for (const m of mats) {
+      m.uniforms.light.value.set(M.light);
+      m.uniforms.mist.value.set(M.mist);
+    }
+    ringMat.color.set(M.orb[0]);
+    ringMat.opacity = 0.1 + M.orb[1] * 0.08;
+    orbMat.color.set(M.orb[0]);
+    orbGlow.material.color.set(M.orb[0]);
+    orbGlow.material.opacity = 0.2 + M.orb[1] * 0.3;
+    craterMat.opacity = Math.max(0, (M.orb[2] - 0.6) / 0.4) * 0.5; // craters only on a night moon
+    starMat.opacity = M.orb[2];
+    orbS = M.orb[3];
+    shaftMat.opacity = M.beams ?? 0;
+    shaftMat.color.set(M.sun[0]);
+  }
+  /** `lit(x)`: how far the page has woken at x (0 or 1), for the windows. */
+  function update(dt, t, woken) {
+    const M = stage.mood,
+      v = stage.view;
+    if (M && M !== lastMood) relight(M);
+    const dy = v.y - yref;
+    for (const l of layers) l.g.position.y = dy * l.follow;
+    // the sky's own things keep their place in the frame, sliding a little as Kit crosses the page
+    const u = W > 1 ? v.x / W - 0.5 : 0;
+    const oz = -70,
+      hw = stage.halfW() * (1 + -oz / D);
+    orb.position.set(v.x + hw * (0.42 - u * 0.5), v.y - (2.3 * -oz) / D + orbS * HH * (1 + -oz / D), oz);
+    stars.position.set(v.x * 0.94 + W * 0.03, v.y + 4, -78);
+    starMat.size = 1.35 + Math.sin(t * 1.3) * 0.2;
+    beams.forEach((b, i) => {
+      b.visible = shaftMat.opacity > 0.005;
+      if (!b.visible) return;
+      const span = stage.halfW() * 2.4,
+        x = (((i * 0.37 * span + t * 0.12 - v.x * 0.35) % span) + span) % span;
+      b.position.set(v.x - span / 2 + x, v.y + 1.5, -4.2 - i * 2.2);
+    });
+    const dark = M ? 1.15 - c2.set(M.light).getHSL(hsl).l * 0.75 : 1; // lamps glow softly by day
+    // windows light up as Kit comes level with them, one after another
+    for (const l of lights) {
+      const to = woken(l.x) ? 1 : 0;
+      if (l.k !== to) l.k = to ? Math.min(1, l.k + dt * 1.4) : 0;
+      const near = Math.abs(l.x - v.x) < 70;
+      if (l.halo) {
+        l.halo.visible = near && l.k > 0.01;
+        l.halo.material.opacity = l.k * dark * (0.5 + Math.sin(t * 2.2 + l.x) * 0.06);
+      }
+      if (l.seen === l.k && l.mood === M) continue;
+      l.seen = l.k;
+      l.mood = M;
+      c.set("#5f5a66")
+        .multiply(c2.set(M?.light || "#ffffff"))
+        .lerp(c2.set("#ffd98a"), l.k);
+      for (let i = l.from; i < l.to; i++) l.attr.setXYZ(i, c.r, c.g, c.b);
+      l.attr.needsUpdate = true;
+    }
+  }
+  const c2 = new THREE.Color(),
+    hsl = {};
+  return { update, layers, lights };
+}
+
+let beamTex = null;
+/** A shaft of light: soft at its sides, fading out toward the ground. */
+function beamTexture() {
+  if (beamTex) return beamTex;
+  const c = document.createElement("canvas");
+  c.width = 64;
+  c.height = 128;
+  const g = c.getContext("2d");
+  const img = g.createImageData(64, 128);
+  for (let y = 0; y < 128; y++)
+    for (let x = 0; x < 64; x++) {
+      const u = Math.sin((x / 63) * Math.PI) ** 2,
+        v = Math.sin(Math.min(1, (y / 127) * 1.15) * Math.PI) ** 0.8 || 0,
+        i = (y * 64 + x) * 4;
+      img.data[i] = img.data[i + 1] = img.data[i + 2] = 255;
+      img.data[i + 3] = 255 * u * v;
+    }
+  g.putImageData(img, 0, 0);
+  beamTex = new THREE.CanvasTexture(c);
+  beamTex.colorSpace = THREE.SRGBColorSpace;
+  return keep(beamTex);
+}

@@ -9,7 +9,7 @@ import { SONGS } from "./songs.js";
 const LOOKAHEAD = 0.25;
 // each song's level (by id, then by its family), so moving from one to the next keeps the same loudness: the pond's
 // fuller arrangement sits back, and the boss songs a little under the calm ones so the hits and tells stay clear
-const LEVEL = { pond: 0.62, boss: 0.78 };
+const LEVEL = { pond: 0.62, marsh: 0.57, dusk: 1.1, summit: 0.84, boss: 0.78 };
 const level = (id) => LEVEL[id] ?? LEVEL[id.split("_")[0]] ?? 1;
 
 function degMidi(song, deg) {

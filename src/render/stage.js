@@ -2,48 +2,181 @@
 // per-land lighting moods. Picture quality adapts to keep the frame rate smooth on phones.
 import * as THREE from "three";
 
+/**
+ * The light of the hour. `light` colours the unlit paper of the backdrop, `mist` is the air between its layers, and
+ * `orb` is the sun or moon: its colour, glow, how much of the night sky shows (craters, stars), and its height on
+ * screen (-1 bottom .. 1 top). `beams`: how strongly shafts of light slant through the page.
+ */
 const MOODS = {
   pondDay: {
-    sky: ["#f6e7c8", "#f3d9a6"],
+    sky: ["#84bcd8", "#fdeac4"],
     fog: "#efdcb8",
     fogD: 0.0105,
     hemi: ["#fff4de", "#6d5a3c", 1.45],
     sun: ["#ffe1ad", 2.5],
     sunDir: [-0.55, 0.9, 0.65],
     exposure: 1.0,
-    orb: ["#f7d27a", 0.35, 0, 9],
+    light: "#ffffff",
+    mist: "#f8e8c9",
+    orb: ["#fbd98a", 0.6, 0, 0.62],
+    beams: 0.07,
   },
   pondDusk: {
-    sky: ["#3c2f5e", "#c9849a"],
+    sky: ["#3c2f5e", "#e59a86"],
     fog: "#6a4f78",
     fogD: 0.016,
     hemi: ["#b9a6e0", "#3a2a36", 1.05],
     sun: ["#ffb27a", 2.0],
     sunDir: [0.6, 0.55, 0.6],
     exposure: 1.0,
-    orb: ["#ff9c6b", 0.9, 0.35, 0.5],
+    light: "#8a7cb4",
+    mist: "#c98a94",
+    orb: ["#ffb27c", 1.0, 0.35, 0.3],
+    beams: 0,
   },
   snowDay: {
-    sky: ["#dfe8f3", "#f6efe2"],
+    sky: ["#a9c6e4", "#f7efe4"],
     fog: "#e6ecf2",
     fogD: 0.013,
     hemi: ["#f2f6ff", "#7e8ba0", 1.5],
     sun: ["#fff1dc", 2.3],
     sunDir: [-0.5, 0.85, 0.7],
     exposure: 1.0,
-    orb: ["#fff4d8", 0.35, 0, 10],
+    light: "#f2f5fb",
+    mist: "#eef1f5",
+    orb: ["#fff4d8", 0.6, 0, 0.62],
+    beams: 0.06,
   },
   snowNight: {
-    sky: ["#1f2a4a", "#5d6c96"],
+    sky: ["#141d3c", "#5d6c96"],
     fog: "#3a4668",
     fogD: 0.018,
     hemi: ["#a8bbe6", "#2a2f44", 1.0],
     sun: ["#cfe0ff", 1.7],
     sunDir: [0.5, 0.75, 0.6],
     exposure: 1.05,
-    orb: ["#eef3ff", 0.95, 1, 8],
+    light: "#5a6c9c",
+    mist: "#6c7dac",
+    orb: ["#eef3ff", 0.95, 1, 0.6],
+    beams: 0,
   },
 };
+/** Every page has its own hour and weather, so no two look alike. What a page leaves out comes from its land's mood. */
+const PAGE_MOODS = {
+  // early morning on the reed path
+  "1-1": ["pondDay", {}],
+  // the glowworm banks lie in green shade
+  "1-2": [
+    "pondDay",
+    {
+      sky: ["#6fb0b0", "#e6efc4"],
+      mist: "#dcebca",
+      light: "#eef7ea",
+      hemi: ["#eefadf", "#566048", 1.4],
+      sun: ["#fff0b8", 2.35],
+      orb: ["#fff0a8", 0.55, 0, 0.66],
+    },
+  ],
+  // the marsh is misty and the colour of old straw
+  "1-3": [
+    "pondDay",
+    {
+      sky: ["#c9bfa6", "#f5dfb4"],
+      mist: "#efdcb4",
+      light: "#efe2cc",
+      fog: "#ecd9b2",
+      fogD: 0.017,
+      sun: ["#ffd89a", 2.3],
+      hemi: ["#fbecd0", "#6a573e", 1.4],
+      orb: ["#fbe3b0", 0.8, 0, 0.5],
+      beams: 0.11,
+    },
+  ],
+  // clear noon over the ink pond
+  "1-4": [
+    "pondDay",
+    {
+      sky: ["#6fb2de", "#e9f3ea"],
+      mist: "#e3efe8",
+      light: "#ffffff",
+      sun: ["#fff0cf", 2.6],
+      hemi: ["#f6fbff", "#6b6048", 1.45],
+      orb: ["#fff0b4", 0.55, 0, 0.72],
+      beams: 0.08,
+    },
+  ],
+  // the hollow, late in the afternoon: gold on green
+  "1-5": [
+    "pondDay",
+    {
+      sky: ["#e8b878", "#fdeab8"],
+      mist: "#fbdfa2",
+      light: "#fff2d2",
+      sun: ["#ffcf86", 2.65],
+      hemi: ["#fff0cc", "#5c5a34", 1.4],
+      orb: ["#ffd070", 0.9, 0, 0.4],
+      beams: 0.11,
+    },
+  ],
+  "1-6": ["pondDusk", {}],
+  "1-B": [
+    "pondDusk",
+    { sky: ["#2c2a55", "#c0748c"], light: "#75689c", mist: "#a2708f", orb: ["#ffd9a8", 0.9, 0.55, 0.42] },
+  ],
+  "2-1": ["snowDay", {}],
+  // sunrise on the brook
+  "2-2": [
+    "snowDay",
+    {
+      sky: ["#9fb4dc", "#fbd9cc"],
+      mist: "#f9dfd6",
+      light: "#fdeff0",
+      sun: ["#ffe0cc", 2.35],
+      hemi: ["#fdf0f4", "#86869c", 1.45],
+      orb: ["#ffd8c0", 0.8, 0, 0.42],
+      beams: 0.08,
+    },
+  ],
+  // hard blue cold on the cliffs
+  "2-3": [
+    "snowDay",
+    {
+      sky: ["#5f9ad0", "#d9eef6"],
+      mist: "#dcedf5",
+      light: "#e8f3fc",
+      hemi: ["#e8f4ff", "#74889e", 1.5],
+      orb: ["#ffffff", 0.5, 0, 0.72],
+      beams: 0.06,
+    },
+  ],
+  // a storm coming in, amber under grey
+  "2-4": [
+    "snowDay",
+    {
+      sky: ["#8c93ac", "#f4d8ae"],
+      mist: "#ecdcc4",
+      light: "#e9e3e0",
+      fog: "#e6dccf",
+      sun: ["#ffdfae", 2.3],
+      hemi: ["#f4f0ee", "#7d7f8c", 1.42],
+      orb: ["#ffdca0", 0.8, 0, 0.45],
+      beams: 0.09,
+    },
+  ],
+  "2-5": [
+    "snowDay",
+    {
+      sky: ["#7fa3c8", "#e6eaf0"],
+      mist: "#d9e2ec",
+      light: "#dbe5f0",
+      hemi: ["#e6edf8", "#7a7484", 1.35],
+      sun: ["#ffe6c4", 2.1],
+    },
+  ],
+  "2-6": ["snowNight", { sky: ["#101a3a", "#4f7c9c"], mist: "#5f86a8" }],
+  "2-B": ["snowNight", {}],
+};
+for (const id in PAGE_MOODS) MOODS[id] = { ...MOODS[PAGE_MOODS[id][0]], ...PAGE_MOODS[id][1] };
 
 export function createStage(canvas) {
   const mobile = matchMedia("(pointer: coarse)").matches;
@@ -121,6 +254,7 @@ export function createStage(canvas) {
     hemi.intensity = M.hemi[2];
     sun.color.set(M.sun[0]);
     sun.intensity = M.sun[1];
+    shade = 0;
     renderer.toneMappingExposure = M.exposure;
   }
   /** Blend two moods: used while ink drains from a restored page. */
@@ -136,7 +270,9 @@ export function createStage(canvas) {
       sun: [mix(A.sun[0], B.sun[0]), A.sun[1] + (B.sun[1] - A.sun[1]) * k],
       sunDir: A.sunDir.map((v, i) => v + (B.sunDir[i] - v) * k),
       exposure: A.exposure + (B.exposure - A.exposure) * k,
-      // the sun or moon: colour, glow, how much of the night sky (moon craters, stars) shows, height above the page
+      light: mix(A.light, B.light),
+      mist: mix(A.mist, B.mist),
+      beams: A.beams + (B.beams - A.beams) * k,
       orb: [mix(A.orb[0], B.orb[0]), ...[1, 2, 3].map((i) => A.orb[i] + (B.orb[i] - A.orb[i]) * k)],
     });
   }
@@ -190,6 +326,14 @@ export function createStage(canvas) {
     sun.target.position.set(x, y, 0);
     sky.position.x = x * 0.9;
     sky.position.y = y + 30;
+  }
+  /** Dim the page's light: 0 is the open air, 1 deep inside a cave. */
+  let shade = 0;
+  function setShade(k) {
+    if (!mood || Math.abs(k - shade) < 0.002) return;
+    shade = k;
+    hemi.intensity = mood.hemi[2] * (1 - 0.42 * k);
+    sun.intensity = mood.sun[1] * (1 - 0.35 * k);
   }
   /** Half the width of the visible play plane, for culling and pop-ups. */
   const halfW = () => ((VIEW_H / 2) * camera.aspect) / view.zoom;
@@ -293,6 +437,7 @@ export function createStage(canvas) {
     mobile,
     setMood,
     blendMood,
+    setShade,
     place,
     /** Jump the camera straight to where it is heading (a respawn behind the ink fade). */
     snap: () => place(60),

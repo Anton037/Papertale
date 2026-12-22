@@ -22,6 +22,8 @@ import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { cellAt } from "../game/world.js";
 import { clamp } from "./origami.js";
 import { unfolding, unfoldAt } from "./unfold.js";
+import { createBackdrop } from "./backdrop.js";
+import { buryThings, caveTeeth, findCaves, foreground } from "./earth.js";
 
 const THEMES = {
   pond: {
@@ -31,19 +33,11 @@ const THEMES = {
     capDark: "#5e8c44",
     rock: "#9a8f86",
     ice: "#bfe3f2",
-    hills: [
-      ["#8fb873", -7],
-      ["#a9c88e", -15],
-      ["#c6cbe0", -28],
-      ["#d9d2e8", -46],
-    ],
     ledge: "#d8b479",
     ledgeSide: "#b08a52",
     ink: "#1d1628",
     bramble: "#5a2f3a",
     crack: "#d6b07c",
-    clouds: "#fbf5e6",
-    sun: "#f7d27a",
   },
   snow: {
     earth: "#a99a8a",
@@ -52,19 +46,11 @@ const THEMES = {
     capDark: "#dfe7f2",
     rock: "#8f96a6",
     ice: "#b9e2f4",
-    hills: [
-      ["#c9d6e6", -7],
-      ["#b2c3da", -15],
-      ["#9fb1cf", -28],
-      ["#c3cde2", -46],
-    ],
     ledge: "#c9b08a",
     ledgeSide: "#9f8662",
     ink: "#1b2133",
     bramble: "#7aa6c8",
     crack: "#d8ccbc",
-    clouds: "#ffffff",
-    sun: "#fff4d8",
   },
 };
 export const Z = { back: -2.2, front: 1.1 }; // the card ground's depth
@@ -264,6 +250,7 @@ function earthUV(geo, scale) {
 }
 
 // ---------- props: little pop-up pieces that stand on the ground ----------
+const GLOWCAP = () => paperMat("#8fe0d0", { emissive: "#3fc9b0", emissiveIntensity: 0.9 });
 function makeProp(kind, T, r, s = 1) {
   const g = new THREE.Group();
   const add = (m) => (g.add(m), m);
@@ -413,10 +400,11 @@ function makeProp(kind, T, r, s = 1) {
             [0.19, h - 0.42],
           ],
           "#ffd27a",
-          { depth: 0.12, mat: paperMat("#ffd27a", { emissive: "#ffb347", emissiveIntensity: 1.6 }) },
+          { depth: 0.12, mat: paperMat("#f2dcae", { emissive: "#ffb347", emissiveIntensity: 1.6 }).clone() },
         ),
       );
       lamp.castShadow = false;
+      g.userData.mat = lamp.material[0];
       const gl = glow("#ffc56b", 2.6, 0.55);
       gl.position.set(0.42, h - 0.48, 0.3);
       g.add(gl);
@@ -450,6 +438,26 @@ function makeProp(kind, T, r, s = 1) {
           ),
         ).position.z = i * 0.05;
       }
+      break;
+    }
+    case "shroom": {
+      // cave mushrooms with caps that glow a little
+      const n = 2 + Math.floor(r() * 3);
+      for (let i = 0; i < n; i++) {
+        const x = (i - (n - 1) / 2) * 0.34 + (r() - 0.5) * 0.1,
+          h = (0.35 + r() * 0.55) * s,
+          w = (0.17 + r() * 0.13) * s;
+        add(sheet(rectPts(x - 0.035, 0, 0.07, h), "#d9d2e6", { amp: 0 }));
+        const pts = [];
+        for (let k = 0; k <= 8; k++)
+          pts.push([x + Math.cos((k / 8) * Math.PI) * w, h + Math.sin((k / 8) * Math.PI) * w * 0.9]);
+        const cap = add(card(pts, "#8fe0d0", { depth: 0.05, amp: 0, mat: GLOWCAP() }));
+        cap.position.z = 0.02 + i * 0.03;
+        cap.castShadow = false;
+      }
+      const gl = glow("#66e0c8", 1.7 * s, 0.35);
+      gl.position.set(0, 0.5 * s, 0.2);
+      g.add(gl);
       break;
     }
     case "tuft": {
@@ -652,7 +660,7 @@ function makeFloe(r) {
 
 const STRIP = 2; // the page stands up out of the book in strips this many cells wide (see unfold.js)
 
-export function createLevelView(stage, G, themeName = "pond", { unfold = false } = {}) {
+export function createLevelView(stage, G, themeName = "pond", { unfold = false, scenery = false } = {}) {
   const T = THEMES[themeName];
   const L = G.L;
   const root = new THREE.Group();
@@ -665,7 +673,27 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false }
   // ---------- ground ----------
   const whole = [], // the page's whole pieces, shown once the strips have all stood up
     strips = []; // { obj, x }: the strip pieces (and everything else on the page, sorted into strips at the end)
+  // stacked sheets of darker paper show in the earth's cut face, following the lie of the land a few cells down
+  const deep = (c, x, y, n) => {
+    if (c !== "#") return false;
+    for (let k = 1; k <= n; k++) if (padCell(L, x, y + k) !== "#") return false;
+    const m = n > 2 ? 2 : 1;
+    for (let k = -m; k <= m; k++) if (padCell(L, x + k, y + 1) !== "#" || padCell(L, x + k, y) !== "#") return false;
+    return true;
+  };
+  const dim = (hex, k) => "#" + new THREE.Color(hex).multiplyScalar(k).getHexString();
+  // the open space under a rock roof has a back wall: a cave, not a gap with the hills showing through
+  const caves = findCaves(L, (x, y) => padCell(L, x, y));
   const groundGroups = [
+    { test: (c, x, y) => deep(c, x, y, 2), color: dim(T.earth, 0.76), side: T.crack, tex: "earth", layer: 1 },
+    {
+      test: (c, x, y) => deep(c, x, y, 4),
+      color: dim(T.earth, 0.56),
+      side: dim(T.crack, 0.86),
+      tex: "earth",
+      layer: 2,
+    },
+    { test: (c, x, y) => caves.has(x, y), color: "#6a7490", side: "#4c556b", tex: "rock", wall: true },
     // the page's card runs on under an ink pool too: the ink is a layer two rows deep lying in the cut, not a
     // column of ink standing on nothing
     {
@@ -683,7 +711,9 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false }
     const loops = traceLoops(L, gg.test);
     if (!loops.length) continue;
     const shapes = loopsToShapes(loops, gg.color.length * 7);
-    const geo = new THREE.ExtrudeGeometry(shapes, { depth: Z.front - Z.back, bevelEnabled: false, curveSegments: 2 });
+    const thick = gg.layer ? 0.05 : gg.wall ? 0.2 : Z.front - Z.back,
+      z0 = gg.layer ? Z.front + (gg.layer - 1) * 0.05 : gg.wall ? Z.back - 0.2 : Z.back;
+    const geo = new THREE.ExtrudeGeometry(shapes, { depth: thick, bevelEnabled: false, curveSegments: 2 });
     earthUV(geo, gg.tex === "ice" ? 0.2 : 0.125);
     const front = new THREE.MeshStandardMaterial({
       color: gg.color,
@@ -694,8 +724,9 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false }
     });
     if (gg.tex === "ice") ((front.emissive = new THREE.Color("#4aa0d0")), (front.emissiveIntensity = 0.12));
     const m = new THREE.Mesh(geo, [front, paperMat(gg.side)]);
-    m.position.z = Z.back;
-    m.castShadow = m.receiveShadow = true;
+    m.position.z = z0;
+    m.castShadow = !gg.layer && !gg.wall;
+    m.receiveShadow = true;
     root.add(m);
     // the same ground cut into strips that stand up one by one as the page opens; the whole piece (no seams)
     // takes over once they are all up
@@ -705,13 +736,13 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false }
         const sl = traceLoops(L, (c, x, y) => x >= x0 && x < x0 + STRIP && gg.test(c, x, y));
         if (!sl.length) continue;
         const sg = new THREE.ExtrudeGeometry(loopsToShapes(sl, gg.color.length * 7 + x0), {
-          depth: Z.front - Z.back,
+          depth: thick,
           bevelEnabled: false,
           curveSegments: 2,
         });
         earthUV(sg, gg.tex === "ice" ? 0.2 : 0.125);
         const sm = new THREE.Mesh(sg, m.material);
-        sm.position.z = Z.back;
+        sm.position.z = z0;
         sm.receiveShadow = true;
         strips.push({ obj: sm, x: x0 + STRIP / 2, cutPiece: true });
       }
@@ -774,6 +805,10 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false }
       if (unfold) whole.push(m);
     }
   }
+
+  for (const g of buryThings({ L, tops, r, snow, z: Z.front + 0.105, cell: (x, y) => padCell(L, x, y), anims }))
+    root.add(g);
+  for (const g of caveTeeth({ caves, r, z: Z.back + 0.04 })) root.add(g);
 
   // ---------- cracked paper: breakable runs ----------
   const cracks = [];
@@ -1383,152 +1418,21 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false }
     drafts.push({ x0: x, x1, y0, y1 });
   }
 
-  // ---------- the backdrop: layered hills and far mountains, clouds on threads, a paper sun or moon ----------
-  const span = [-60, L.w + 60];
-  T.hills.forEach(([col, z], li) => {
-    const base = -6;
-    const amp = [1.6, 2.6, 4.5, 7][li],
-      h = [5.5, 8, 11, 16][li],
-      freq = [0.09, 0.06, 0.035, 0.02][li];
-    const pts = [[span[0], base]];
-    for (let x = span[0]; x <= span[1]; x += 1.5) {
-      const y =
-        h +
-        Math.sin(x * freq + li * 2) * amp +
-        Math.sin(x * freq * 2.7 + li) * amp * 0.35 +
-        (li >= 2 ? Math.max(0, Math.sin(x * freq * 0.5 + li)) * amp : 0);
-      pts.push([x, y]);
-    }
-    pts.push([span[1], base]);
-    const m = card(pts, col, { depth: 0.3, seed: li + 1, amp: 0.05, step: 1.2, cast: false, receive: false });
-    m.position.z = z;
-    root.add(m);
-    // far mountains get snow caps in the snow land
-    if (snow && li >= 2) {
-      const caps = [];
-      for (let i = 1; i < pts.length - 1; i++) caps.push([pts[i][0], pts[i][1] - 1.2 - (li - 1)]);
-      const capPts = [...pts.slice(1, -1), ...caps.reverse()];
-      const cm = card(capPts, "#f4f7fb", { depth: 0.31, amp: 0.05, step: 1.2, cast: false });
-      cm.position.z = z + 0.01;
-      root.add(cm);
-    }
-    // a scatter of tiny trees on the nearer hills
-    if (li < 2) {
-      // all of one hill's trees are baked into a single mesh: they never move
-      const grove = new THREE.Group();
-      for (let x = span[0]; x < span[1]; x += 3 + r() * 5) {
-        const p = makeProp(snow ? "pine" : r() < 0.5 ? "tree" : "bush", T, r, 0.55 + li * 0.2);
-        const y = h + Math.sin(x * freq + li * 2) * amp + Math.sin(x * freq * 2.7 + li) * amp * 0.35 - 0.4;
-        p.position.set(x, y, z + 0.35);
-        p.traverse((o) => (o.castShadow = false));
-        grove.add(p);
-      }
-      root.add(bake(grove));
-    }
-  });
-  for (let i = 0; i < Math.floor(L.w / 14) + 6; i++) {
-    const x = -20 + i * 14 + r() * 8,
-      y = L.h + 2 + r() * 6,
-      z = -10 - r() * 14,
-      s = 1.4 + r() * 1.4;
-    const g = new THREE.Group();
-    const pts = [];
-    for (let k = 0; k <= 16; k++) {
-      const a = Math.PI * (k / 16);
-      pts.push([
-        -Math.cos(a) * 2.2 * s,
-        Math.sin(a) * (0.6 + 0.5 * Math.sin(k * 1.7 + i)) * s + (k > 3 && k < 13 ? 0.3 * s : 0),
-      ]);
-    }
-    const cl = card(pts, T.clouds, { depth: 0.12, seed: i, amp: 0.06 });
-    g.add(cl);
-    const th = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.02, 0.02, 30, 3),
-      new THREE.MeshBasicMaterial({ color: "#7a6a58" }),
-    );
-    th.position.set(0, 15 + 0.8 * s, 0);
-    g.add(th);
-    g.position.set(x, y, z);
-    const ph = r() * 6;
-    anims.push((t) => (g.position.y = y + Math.sin(t * 0.6 + ph) * 0.25));
-    root.add(g);
-  }
-  // the sun or moon follows the lighting mood: a paper sun by day, a low orange one at dusk, a cratered moon and
-  // twinkling paper stars at night
-  const orb = new THREE.Group();
-  const orbMat = new THREE.MeshStandardMaterial({
-    color: T.sun,
-    emissive: T.sun,
-    emissiveIntensity: 0.35,
-    roughness: 0.9,
-    map: grain(),
-    fog: false,
-  });
-  orb.add(card(ellipsePts(0, 0, 4, 4, 40), T.sun, { depth: 0.2, cast: false, receive: false, mat: orbMat }));
-  const craterMat = new THREE.MeshBasicMaterial({
-    color: "#b9c4dc",
-    transparent: true,
-    opacity: 0,
-    depthWrite: false,
-    fog: false,
-  });
-  for (const [cx, cy, cr] of [
-    [-1.2, 1.1, 0.9],
-    [1.4, -0.6, 0.7],
-    [0.2, -1.8, 0.5],
-    [-1.8, -1.0, 0.4],
-  ]) {
-    const cm = new THREE.Mesh(new THREE.CircleGeometry(cr, 18), craterMat);
-    cm.position.set(cx, cy, 0.22);
-    orb.add(cm);
-  }
-  const orbGlow = glow(T.sun, 22, 0.35);
-  orbGlow.position.z = -0.5;
-  orbGlow.material.fog = false;
-  orb.add(orbGlow);
-  orb.position.set(L.w * 0.6, L.h + 9, -60);
-  root.add(orb);
-  const starMatSky = new THREE.SpriteMaterial({
-    map: orbGlow.material.map,
-    color: "#fff6dc",
-    transparent: true,
-    opacity: 0,
-    depthWrite: false,
-    blending: THREE.AdditiveBlending,
-    fog: false,
-  });
-  const skyStars = [];
-  for (let i = 0; i < 70; i++) {
-    const st = new THREE.Sprite(starMatSky);
-    const sz = 0.5 + r() * 0.9;
-    st.scale.set(sz, sz, 1);
-    st.position.set(-40 + r() * (L.w + 80), L.h - 2 + r() * 26, -55 - r() * 4);
-    root.add(st);
-    skyStars.push({ st, ph: r() * 6, sz });
-  }
-  let lastMood = null;
-  anims.push((t) => {
-    const M = stage.mood;
-    if (M && M !== lastMood && M.orb) {
-      lastMood = M;
-      orbMat.color.set(M.orb[0]);
-      orbMat.emissive.set(M.orb[0]);
-      orbMat.emissiveIntensity = M.orb[1];
-      orbGlow.material.color.set(M.orb[0]);
-      orbGlow.material.opacity = 0.2 + M.orb[1] * 0.25;
-      craterMat.opacity = Math.max(0, (M.orb[2] - 0.6) / 0.4) * 0.55; // craters only on a night moon
-      starMatSky.opacity = M.orb[2];
-      orb.position.y = L.h + M.orb[3];
-    }
-    if (starMatSky.opacity > 0.01)
-      for (const s of skyStars) s.st.scale.setScalar(s.sz * (0.75 + 0.25 * Math.sin(t * 1.7 + s.ph)));
-  });
+  // ---------- the backdrop: hills, the page's sights, clouds, sun and stars (backdrop.js) ----------
+  const grounds = tops.filter((t) => t.x0 >= 0 && t.x1 <= L.w && t.y >= 1);
+  const wide = grounds.reduce((a, t) => a + t.x1 - t.x0, 0) || 1;
+  const yref = grounds.reduce((a, t) => a + t.y * (t.x1 - t.x0), 0) / wide + 1.8 || 6;
+  const back = createBackdrop({ root, stage, G, snow, r, anims, id: G.def.id, yref });
+  // the page wakes as Kit passes: windows, lamps and roadside lanterns light behind the farthest point reached
+  let reached = scenery ? Infinity : -Infinity;
+  const woken = (x) => reached > x - 2 || G.state === "done" || (G.boss ? G.boss.dead : false);
 
   // ---------- props along the surfaces ----------
   const kindsBack = snow
     ? ["pine", "pine", "rock", "bush", "crystal", "flowers"]
     : ["tree", "reeds", "bush", "flowers", "cattails", "reeds", "tree", "rock"];
   // the row in front of the play line stays low, so nothing ever hides the hero
+  const kindsCave = ["crystal", "rock", "crystal", "shroom", "rock", "shroom"];
   const kindsFront = snow ? ["rock", "flowers", "tuft"] : ["flowers", "flowers", "tuft", "rock"];
   const blocked = (x, y) => L.ents.some((e) => Math.abs(e.x - x) < 1.2 && Math.abs(e.y - y) < 1);
   const inArena = (x) => A && x > A.x0 - 2 && x < A.x1 + 2; // the fight's floor stays open: the boss needs the room
@@ -1537,18 +1441,39 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false }
   // and no roadside lantern stands near the finish to be mistaken for it
   const keys = [G.finish, ...G.marks].filter(Boolean);
   const nearKey = (x, y, d) => keys.some((e) => Math.abs(e.x - x) < d && Math.abs(e.y - y) < 3);
+  const roadside = [];
   function placeProp(kind, x, y, z, s) {
     const p = bake(makeProp(kind, T, r, s));
     if (NO_SHADOW.has(kind) || s < 0.8) p.traverse((o) => (o.castShadow = false));
     p.position.set(x, y, z);
     root.add(p);
     pops.push({ obj: p, x, y, p: 0, v: 0, s, flex: (FLEX[kind] ?? 0) / Math.max(0.6, s), sw: 0, swv: 0, kind });
+    if (kind === "lantern") {
+      const { glow: gl, mat } = p.userData;
+      const o = { x, y, lit: 0, on: false };
+      roadside.push(o);
+      anims.push((t, dt) => {
+        const on = woken(x + 1.2);
+        if (on !== o.on) {
+          o.on = on;
+          if (on && t > 1) view.onLamp?.(x, y);
+        }
+        // it catches with a flare, then settles
+        o.lit = on ? Math.min(1, o.lit + dt * 1.8) : 0;
+        const flare = Math.sin(Math.min(1, o.lit) * Math.PI) * 0.8;
+        mat.emissiveIntensity = o.lit * (1.6 + flare * 1.4);
+        gl.material.opacity = o.lit * (0.55 + flare * 0.4 + Math.sin(t * 3 + x) * 0.04);
+        gl.scale.setScalar(2.6 + flare * 1.6);
+      });
+    }
     return p;
   }
   for (const t of tops) {
     if (t.y < 1) continue;
     for (let x = t.x0 + 0.4; x < t.x1 - 0.4; x += 0.9 + r() * 1.6) {
-      const k = kindsBack[Math.floor(r() * kindsBack.length)];
+      const cave = caves.has(Math.floor(x), t.y);
+      const kinds = cave ? kindsCave : kindsBack;
+      const k = kinds[Math.floor(r() * kinds.length)];
       if ((k === "tree" || k === "pine") && (t.x1 - t.x0 < 4 || r() < 0.4 || nearSign(x, t.y, 4) || inArena(x)))
         continue;
       if ((k === "tree" || k === "pine") && nearKey(x, t.y, 4)) continue;
@@ -1556,7 +1481,7 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false }
       placeProp(k, x, t.y, Z.back + 0.3 + r() * 0.5, k === "tree" || k === "pine" ? 1 : 0.9 + r() * 0.3);
     }
     for (let x = t.x0 + 0.5; x < t.x1 - 0.5; x += 2.5 + r() * 4) {
-      if (blocked(x, t.y)) continue;
+      if (blocked(x, t.y) || caves.has(Math.floor(x), t.y)) continue;
       placeProp(kindsFront[Math.floor(r() * kindsFront.length)], x, t.y, Z.front - 0.15, 0.55 + r() * 0.2);
     }
     if (t.x1 - t.x0 > 10 && r() < 0.6) {
@@ -1623,6 +1548,7 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false }
     const gl = glow("#ffd36a", 1.1, 0.5);
     g.add(gl);
     g.position.set(gm.x, gm.y, 0);
+    if (scenery) return g; // (no treasure to pick up behind the title and the book)
     root.add(g);
     anims.push((t) => {
       if (gm.taken) {
@@ -2013,6 +1939,21 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false }
     }
   }
 
+  // near leaves along the foot of the frame, sinking away whenever Kit is low in it
+  const near = foreground({ tops, r, snow, L, caves });
+  let nearK = 0;
+  const NEAR_Z = 4.6;
+  function syncNear(dt) {
+    const v = stage.view,
+      hh = stage.viewH / 2 / v.zoom,
+      dist = hh / Math.tan((15 * Math.PI) / 180);
+    const low = clamp((v.y - hh * 0.62 - G.hero.y) / 0.5, 0, 1);
+    const show = opening || v.zoom < 0.95 || (G.boss && !G.boss.dead) ? 0 : 1 - low;
+    nearK += (show - nearK) * ease(0.05, dt);
+    near.visible = nearK > 0.02;
+    near.position.set(0, v.y + (2.3 * NEAR_Z) / dist - hh * (1 - NEAR_Z / dist) - (1 - nearK) * 1.6, NEAR_Z);
+  }
+
   // every pop-up starts folded flat; update() raises the ones in view
   for (const p of pops) p.obj.visible = false;
 
@@ -2046,6 +1987,7 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false }
     }
     for (const m of whole) m.visible = false;
   }
+  root.add(near);
   let opening = unfold;
   function standUp() {
     if (unfolding()) {
@@ -2071,6 +2013,23 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false }
   }
   // Props answer the hero: grass, flowers and reeds part and spring back as it runs through them, and a blow or a
   // heavy landing nearby rocks them (see nudge). A spring per prop, tipping it on its base like a pop-up piece.
+  // the light of the finish lantern runs out over the page, rocking everything it passes
+  let waveX = 0,
+    waveT = Infinity;
+  function wave(x) {
+    waveX = x;
+    waveT = 0;
+  }
+  function runWave(dt) {
+    if (waveT > 1.6) return;
+    const was = waveT * 22;
+    waveT += dt;
+    const now = waveT * 22;
+    for (const p of pops) {
+      const d = Math.abs(p.x - waveX);
+      if (d >= was && d < now && p.flex) p.swv += Math.sign(waveX - p.x || 1) * p.flex * 5;
+    }
+  }
   let lastHx = null;
   function brush(p, dt) {
     const h = G.hero;
@@ -2131,6 +2090,10 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false }
       if (inView) brush(p, dt);
     }
     lastHx = G.state === "play" ? G.hero.x : null;
+    if (G.state === "play" && !scenery) reached = Math.max(reached, G.hero.x);
+    back.update(dt, t, woken);
+    syncNear(dt);
+    runWave(dt);
     for (const a of anims) a(t, dt);
     for (const c of cracks) c.g.visible = !L.broken.has(c.y * L.w + c.x0);
     syncBreakables(dt, t);
@@ -2147,8 +2110,12 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false }
     dispose,
     splashRing,
     nudge,
+    wave,
     onBrush: null,
     onSnowFall: null,
+    onLamp: null,
+    caves,
+    roadside,
     cracks,
     pools,
     drafts,

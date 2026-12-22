@@ -165,6 +165,8 @@ body.touch-play #hud .hud-left #forms { display: none; }
 /* on touch the Guardian's ribbon lies over the ground, between the stick and the buttons: along the top it hid the
    Guardian's head, and with it the glint that says what is coming */
 body.touch-play #bossBar { top: 66%; bottom: auto; }
+/* in a Guardian fight a hint stays out of the middle, where the fight is */
+body.touch-play #hud:has(#bossBar:not(.hidden)) #toast { top: calc(8px + var(--safe-t)); max-width: 52vw; padding: 6px 14px; font-size: 13.5px; line-height: 1.25; }
 
 /* ---------- screens: paper cards over the book ---------- */
 #screens { display: grid; place-items: center; }
@@ -191,16 +193,25 @@ body.touch-play #bossBar { top: 66%; bottom: auto; }
 /* title */
 /* a soft dusk behind the words, so they read on the bright snow sky too */
 .title { text-align: center; color: var(--paper); padding: 40px 80px; border-radius: 50%; background: radial-gradient(closest-side, rgba(26,20,32,.5), rgba(26,20,32,.28) 60%, transparent); }
-.title h1 { font-family: "IM Fell English", serif; font-weight: 400; font-size: clamp(48px, 9vw, 104px); margin: 0; letter-spacing: .02em; text-shadow: 0 3px 0 rgba(60,30,40,.55), 0 10px 30px rgba(0,0,0,.5); }
+.title .kit { width: clamp(76px, 13vh, 130px); height: clamp(66px, 11.4vh, 114px); margin-bottom: -14px; filter: drop-shadow(0 5px 5px rgba(20,10,30,.5)); animation: nod 4.6s ease-in-out infinite; transform-origin: 50% 100%; }
+@keyframes nod { 0%, 100% { transform: rotate(0) scaleY(1); } 48% { transform: rotate(-1.5deg) scaleY(1.02); } 54% { transform: rotate(2deg) scaleY(.98); } }
+.title h1 { font-family: "IM Fell English", serif; font-weight: 400; font-size: clamp(48px, 9vw, 104px); margin: 0; letter-spacing: .02em; text-shadow: 0 1px 0 #e6d3ae, 0 2px 0 #d9c295, 0 3px 0 #c9ae7c, 0 5px 0 #a9543f, 0 6px 0 #8a4032, 0 12px 26px rgba(20,10,30,.6); }
 .title .sub { font-family: "IM Fell English", serif; font-style: italic; font-size: clamp(18px, 2.6vw, 26px); text-shadow: 0 0 2px #2c1f2e, 0 2px 8px rgba(0,0,0,.9); }
 .title .press { margin-top: 34px; font-weight: 600; font-size: 20px; animation: breathe 2.2s infinite; text-shadow: 0 0 2px #2c1f2e, 0 2px 8px rgba(0,0,0,.9); }
 @keyframes breathe { 50% { opacity: .6; } }
 
 /* the chapter book */
 .book { display: flex; gap: 18px; max-width: 94vw; }
-.chapter { width: min(400px, 44vw, calc((100vw - 50px - var(--safe-l) - var(--safe-r)) / 2)); }
-.chapter.locked { filter: grayscale(.8) brightness(.8); }
-.chapter h2 { margin-bottom: 2px; }
+.shelf { max-width: 100%; }
+/* one open book: two pages with a gutter between them, the block of pages under them and a red cloth cover round it */
+.book { position: relative; display: grid; grid-template-columns: 1fr 1fr; gap: 0; width: min(1180px, calc(100vw - 44px - var(--safe-l) - var(--safe-r))); max-width: none; background: var(--paper); border-radius: 8px; box-shadow: 0 0 0 1px #d8c6a0, 0 3px 0 #efe0c2, 0 5px 0 #d3bf97, 0 7px 0 #efe0c2, 0 9px 0 #d3bf97, 0 9px 0 9px #8f3b30, 0 12px 0 9px #6d2b24, 0 30px 50px rgba(0,0,0,.55); animation: cardIn .5s cubic-bezier(.2,1.3,.4,1); transform-origin: 50% 100%; }
+.book::before { content: ""; position: absolute; inset: 0; z-index: 2; pointer-events: none; border-radius: 8px; background: linear-gradient(90deg, rgba(120,80,40,.12), transparent 3%, transparent 40%, rgba(90,55,30,.08) 46%, rgba(80,45,25,.42) 50%, rgba(255,250,235,.35) 50.4%, rgba(90,55,30,.1) 54%, transparent 60%, transparent 97%, rgba(120,80,40,.14)); }
+.chapter { padding: 20px 28px 22px; min-width: 0; }
+.chapter + .chapter { padding-left: 34px; }
+.chapter:first-child { padding-right: 34px; }
+.chapter.locked { filter: grayscale(.75); }
+.chead { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 12px; }
+.chapter h2 { font: 400 30px "IM Fell English", serif; margin: 0; flex: 1; white-space: nowrap; }
 .chapter .num { font-family: "IM Fell English", serif; font-style: italic; color: var(--ink-soft); }
 .lv { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; margin-top: 8px; }
 .lv .nm { flex: 1; }
@@ -215,11 +226,56 @@ body.touch-play #bossBar { top: 66%; bottom: auto; }
 .lv .tm { margin-left: 6px; }
 .lv .cont { color: #8a6416; font-weight: 700; }
 /* a chapter's pages two to a row (six pages and the Guardian's, across the whole row, at the foot) */
-.pages { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; margin-top: 6px; }
-.pages .lv { margin-top: 0; flex-direction: column; align-items: flex-start; justify-content: center; gap: 1px; padding: 7px 11px; min-height: 48px; min-width: 0; }
-.pages .lv .nm { flex: none; font-size: 14.5px; line-height: 1.15; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.pages .lv .meta { font-size: 12px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+.pages { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 12px; }
+/* every page is a pop-up picture with its name on a paper label */
+.pages .lv { position: relative; display: flex; flex-direction: column; justify-content: flex-end; align-items: stretch; gap: 0; margin: 0; padding: 0; height: clamp(74px, 17vh, 142px); min-width: 0; overflow: hidden; border-radius: 6px; background: #d8c7a2; box-shadow: 0 0 0 2px #fffaf0, 0 3px 7px 1px rgba(70,40,25,.45); }
+.pages .lv .pic { position: absolute; inset: 0; }
+.art { display: block; width: 100%; height: 100%; }
+.pages .lv .art { filter: saturate(.55) brightness(1.04) sepia(.18); transition: filter .3s, transform .3s; }
+.pages .lv.done .art, .pages .lv.next .art { filter: none; }
+.pages .lv:disabled { opacity: 1; }
+.pages .lv:disabled .art { filter: grayscale(1) brightness(.42) contrast(.8); }
+.pages .lv:disabled::after { content: ""; position: absolute; inset: 0; background: linear-gradient(rgba(43,33,64,.25), rgba(43,33,64,.7)); }
+.pages .lv:disabled .nm, .pages .lv:disabled .meta { background: none; color: #d9cfe6; opacity: .85; z-index: 1; }
+.pages .lv .nm, .pages .lv .meta { position: relative; background: rgba(251,243,223,.94); padding: 3px 8px 0; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pages .lv .nm { flex: none; font-size: 15px; line-height: 1.2; }
+.pages .lv .meta { font-size: 12.5px; line-height: 1.25; padding: 0 8px 3px; opacity: 1; color: #6b5561; }
+.pages .lv .meta:empty { display: none; }
+.pages .lv .nm:has(+ .meta:empty) { padding-bottom: 4px; }
+.pages .lv.next { box-shadow: 0 0 0 3px var(--gold), 0 0 16px 3px rgba(255,190,70,.75); }
+.pages .lv:not(:disabled):hover, .pages .lv:focus-visible { transform: translateY(-3px) rotate(-.7deg); box-shadow: 0 0 0 3px var(--gold), 0 8px 14px rgba(70,40,25,.5); }
+.pages .lv:not(:disabled):hover .art, .pages .lv:focus-visible .art { filter: none; transform: scale(1.06); }
 .pages .lv.boss { grid-column: 1 / -1; }
+.shelf > .btns { margin-top: 26px; }
+
+/* a spread: a picture on the left page, the words on the right */
+.spread { display: grid; grid-template-columns: 1.12fr 1fr; padding: 0 !important; width: min(860px, 92vw); max-width: none; overflow: hidden; }
+.spread .pic { position: relative; min-height: 100%; background: #d8c7a2; }
+.spread .pic .art { position: absolute; inset: 0; }
+.spread .pic::after { content: ""; position: absolute; inset: 0; box-shadow: inset 0 0 0 10px var(--paper), inset 0 0 0 11px rgba(90,60,40,.25), inset 0 3px 14px 10px rgba(60,30,20,.22); pointer-events: none; }
+.spread::before { content: ""; position: absolute; z-index: 3; inset: 0; pointer-events: none; background: linear-gradient(90deg, transparent 46%, rgba(80,45,25,.3) 52.8%, rgba(255,250,235,.3) 53.1%, transparent 58%); }
+.spread .txt { padding: 26px 30px 24px 34px; overflow: auto; max-height: calc(100dvh - 32px); touch-action: pan-y; }
+.story .txt { min-height: min(400px, 74vh); display: flex; flex-direction: column; justify-content: center; }
+.story .txt p { font-size: 20px; line-height: 1.5; }
+.story .txt p::first-letter { font: 400 2.5em/.8 "IM Fell English", serif; float: left; margin: .07em .08em 0 0; color: #a9543f; }
+.story .txt .btns { margin-top: 20px; }
+.lostpage .txt p { font-size: 18px; }
+.lostpage .hand { font-family: "IM Fell English", serif; font-style: italic; }
+.lostpage .folio { align-self: center; font-weight: 600; font-size: 14px; color: var(--ink-soft); min-width: 48px; text-align: center; }
+.lostpage .blank { position: absolute; inset: 24px; display: grid; place-items: center; border: 2px dashed rgba(90,70,40,.45); border-radius: 6px; font: 400 90px "IM Fell English", serif; color: rgba(90,70,40,.4); }
+.results.spread .stats { margin: 8px 0; }
+
+/* Kit's papers */
+.papers { max-width: min(860px, 94vw); text-align: center; }
+.papers p { font-size: 16px; margin: 0 0 10px; }
+.plist { display: grid; grid-template-columns: repeat(auto-fit, minmax(138px, 1fr)); gap: 10px; }
+.paper { display: flex; flex-direction: column; align-items: center; padding: 10px 8px; font-size: 15px; }
+.paper .kit { width: 86px; height: 74px; filter: drop-shadow(0 3px 3px rgba(70,40,25,.35)); }
+.paper span { font-size: 12.5px; font-weight: 500; color: var(--ink-soft); }
+.paper.on { box-shadow: 0 0 0 3px var(--gold), 0 3px 0 var(--paper-d), 0 5px 10px rgba(0,0,0,.18); }
+.paper.shut .kit { filter: grayscale(1) brightness(.35) opacity(.4); }
+.newpaper { display: flex; align-items: center; justify-content: center; gap: 10px; margin-top: 6px; font-size: 15px; animation: cardIn .6s .9s both cubic-bezier(.2,1.4,.4,1); }
+.newpaper .kit { width: 44px; height: 38px; }
 .pmiss { color: #8a6416; font-weight: 600; }
 /* feat seals: little wax seals, gold once earned */
 .seals { display: inline-flex; gap: 3px; margin-left: 8px; vertical-align: -1px; }
@@ -265,7 +321,11 @@ body.touch-play #bossBar { top: 66%; bottom: auto; }
 .set { display: grid; grid-template-columns: 1fr 200px; align-items: center; gap: 2px 18px; margin: 14px 0; font-size: 17px; }
 /* every row is a full finger's height to tap: the label ticks its box too */
 .set label { min-height: 44px; display: flex; align-items: center; cursor: pointer; }
-.set input[type=range] { width: 100%; height: 32px; margin: 0; accent-color: #c48a1c; pointer-events: auto; }
+.set input[type=range] { width: 100%; height: 32px; margin: 0; background: none; -webkit-appearance: none; appearance: none; pointer-events: auto; cursor: pointer; --track: linear-gradient(90deg, #e2a52c var(--v, 50%), #d9c8a4 var(--v, 50%)); }
+.set input[type=range]::-webkit-slider-runnable-track { height: 12px; border-radius: 6px; background: var(--track); box-shadow: inset 0 1px 3px rgba(80,45,25,.45); }
+.set input[type=range]::-moz-range-track { height: 12px; border-radius: 6px; background: var(--track); box-shadow: inset 0 1px 3px rgba(80,45,25,.45); }
+.set input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 26px; height: 26px; margin-top: -7px; border: 0; border-radius: 50%; background: radial-gradient(circle at 40% 35%, #fff8e6 30%, #ffcf6b 75%); box-shadow: 0 0 0 2px #a9743a, 0 2px 6px rgba(60,30,20,.45); }
+.set input[type=range]::-moz-range-thumb { width: 26px; height: 26px; border: 0; border-radius: 50%; background: radial-gradient(circle at 40% 35%, #fff8e6 30%, #ffcf6b 75%); box-shadow: 0 0 0 2px #a9743a, 0 2px 6px rgba(60,30,20,.45); }
 .set input[type=checkbox] { width: 26px; height: 26px; margin: 0; accent-color: #c48a1c; pointer-events: auto; }
 .set input:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; border-radius: 6px; }
 .keys { font-size: 15px; line-height: 1.6; columns: 2; margin-top: 10px; }
@@ -301,7 +361,30 @@ body.touch-play #bossBar { top: 66%; bottom: auto; }
   .card p { font-size: 16px; }
   #bossName { font-size: 16px; }
   #bossBar { width: 40vw; }
-  .chapter { width: min(44vw, calc((100vw - 50px - var(--safe-l) - var(--safe-r)) / 2)); }
+  .chapter { padding: 10px 13px 12px; }
+  .chapter + .chapter { padding-left: 21px; }
+  .chapter:first-child { padding-right: 21px; }
+  .chapter h2 { font-size: 21px; }
+  .chapter .tally { font-size: 12px; margin: 0; }
+  .pages { gap: 6px; margin-top: 6px; }
+  .pages .lv .tm { display: none; }
+  .pages .lv { height: calc((100dvh - 168px) / 3); min-height: 62px; }
+  .pages .lv .nm { font-size: 11.2px; padding: 2px 5px 0; letter-spacing: -.1px; }
+  .pages .lv .meta { font-size: 10.5px; padding: 0 5px 2px; }
+  .shelf > .btns { margin-top: 19px; gap: 7px; }
+  .shelf > .btns .btn { padding: 6px 13px; font-size: 14px; min-height: 40px; }
+  .spread { width: min(760px, 94vw); }
+  .spread .txt { padding: 16px 20px 14px 26px; }
+  .story .txt { min-height: min(300px, 80vh); }
+  .story .txt p { font-size: 17px; line-height: 1.42; }
+  .lostpage .txt p { font-size: 16px; }
+  .results .txt .stats { font-size: 15px; gap: 1px 18px; margin: 4px 0; }
+  .results .txt h2 { margin-bottom: 2px; }
+  .plist { grid-template-columns: repeat(5, 1fr); gap: 8px; }
+  .paper { padding: 5px 4px; font-size: 13px; }
+  .paper .kit { width: 58px; height: 50px; }
+  .paper span { font-size: 11px; }
+  .papers p { font-size: 14px; margin-bottom: 6px; }
   .btn { padding: 8px 16px; font-size: 15px; }
   .card:not(.savecode) > .btns, .card > .btns:last-child { bottom: -16px; margin: 10px -22px -16px; padding: 8px 22px 16px; }
   /* the version note sits at the foot of the page here, clear of the chapter names and the title */
@@ -320,11 +403,6 @@ body.touch-play #bossBar { top: 66%; bottom: auto; }
   .card.settings .keys { display: none; }
   .screen { padding-top: calc(8px + var(--safe-t)); padding-bottom: calc(8px + var(--safe-b)); }
   .card { max-height: calc(100dvh - 16px - var(--safe-t) - var(--safe-b)); }
-  .chapter { padding-top: 12px; padding-bottom: 12px; }
-  .lv { margin-top: 6px; }
-  .pages { gap: 5px; margin-top: 4px; }
-  .pages .lv { margin-top: 0; min-height: 40px; padding: 5px 10px; }
-  .book + .btns { margin-top: 8px; }
 }
 /* big screens (1440p and up): the HUD grows with them */
 @media (min-height: 1100px) and (pointer: fine) {

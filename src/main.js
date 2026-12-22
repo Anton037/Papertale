@@ -20,6 +20,8 @@ import { createReport } from "./report.js";
 import { cellAt, isSolid } from "./game/world.js";
 import { loadSave, writeSave, record, grade, openUpTo } from "./save.js";
 import { earnFeats, featsNow, featsOf } from "./feats.js";
+import { newPapers, paperOf, treasure } from "./papers.js";
+import { setKit } from "./ui/art.js";
 import { STORY } from "./story.js";
 import { CHAPTER1 } from "./levels/ch1.js";
 import { CHAPTER2 } from "./levels/ch2.js";
@@ -27,6 +29,18 @@ import { CHAPTER2 } from "./levels/ch2.js";
 const CHAPTERS = [CHAPTER1, CHAPTER2];
 const LEVELS = CHAPTERS.flatMap((c) => c.levels);
 const BOSS_PAR = { heron: 75, owl: 90 };
+// the pages that have a song of their own; the rest play their land's
+const PAGE_SONG = {
+  "1-3": "marsh",
+  "1-5": "marsh",
+  "1-6": "dusk",
+  "1-B": "dusk",
+  "2-5": "cave",
+  "2-6": "summit",
+  "2-B": "summit",
+};
+const landSong = (def) => (def.theme === "snow" ? "snow" : "pond");
+const songOf = (def) => PAGE_SONG[def.id] || landSong(def);
 const BOSS_SONG = { heron: "boss_heron", owl: "boss_owl" };
 const q = new URLSearchParams(location.search);
 
@@ -99,17 +113,15 @@ async function boot() {
     form: null,
   });
 
-  function moodFor(def) {
-    const snow = def.theme === "snow";
-    return def.dusk ? (snow ? "snowNight" : "pondDusk") : snow ? "snowDay" : "pondDay";
-  }
+  /** Kit in the paper and the scarf this save has. */
+  const dress = () => setKit(views.hero.setLook(save.dash ? "lantern" : "plain", paperOf(save, LEVELS)).fox);
   function open(def, { backdrop = false, practice = false, resume = null } = {}) {
     play?.dispose();
     const forms = def.forms;
     play = createPlay(app, def, { unlocks: { dash: save.dash }, forms, practice, backdrop, resume });
-    views.hero.setLook(save.dash ? "lantern" : "plain");
+    dress();
     lastCp = play.G.checkpoint;
-    stage.setMood(moodFor(def));
+    stage.setMood(def.id);
     app.hud.reset(play.G);
     if (backdrop) {
       // the book's backdrop: a page of the newest chapter, drifting past
@@ -183,7 +195,7 @@ async function boot() {
     if (G.def.boss && !G.boss) {
       app.hud.boss(G);
       // the Guardian's song (and its second-half layers) fades back to the land's until the next try begins
-      music.play(G.def.theme === "snow" ? "snow" : "pond");
+      music.play(songOf(G.def));
     }
   };
 
@@ -218,7 +230,7 @@ async function boot() {
     if (opened || !q.get("lv")) await screens.turn(swap, folio);
     else await swap();
     opened = true;
-    music.play(def.theme === "snow" ? "snow" : "pond");
+    music.play(songOf(def));
     music.setPhase(1);
     app.hud.show(true);
     touch.show(touchUI);
@@ -257,6 +269,15 @@ async function boot() {
       if (v === "settings") await settings();
       else if (v === "install") await device.install();
       else if (v === "story") await screens.story(STORY.prologue);
+      else if (v === "papers") {
+        for (;;) {
+          const p = await screens.papers(save, LEVELS);
+          if (p === "back") break;
+          save.paper = p;
+          writeSave(save);
+          dress();
+        }
+      } else if (v === "lost") await screens.lost(LEVELS, save);
       else if (v === "feats") await screens.feats(CHAPTERS, save);
       else {
         const def = LEVELS.find((l) => l.id === v);
@@ -350,7 +371,10 @@ async function boot() {
       best: s.best,
       hits: s.hits,
       deaths: s.deaths,
+      foes: s.foes,
     };
+    const before = treasure(save, LEVELS),
+      hadPage = !!save.best[def.id]?.page;
     if (def.boss) r.grade = grade({ hits: s.hits, deaths: s.deaths, time: s.time, par: BOSS_PAR[def.boss] });
     const i = LEVELS.indexOf(def);
     const next = LEVELS[i + 1];
@@ -380,15 +404,15 @@ async function boot() {
       sfx.play("restore");
       // freeing the Heron gives Kit a teal paper scarf: the puppet pops into its new look right here
       if (def.boss === "heron" && !practice) {
-        views.hero.setLook("lantern");
+        dress();
         views.hero.onEvent({ type: "newLook" });
       }
-      const from = moodFor(def),
+      const from = def.id,
         to = def.theme === "snow" ? "snowDay" : "pondDay";
       await tween(3, (k) => stage.blendMood(from, to, k));
-      music.play(def.theme === "snow" ? "snow" : "pond");
+      music.play(landSong(def));
       if (!practice) await screens.story(def.boss === "heron" ? STORY.heronFreed : STORY.owlFreed);
-    } else await wait(1.2);
+    } else await wait(1.9); // (the lanterns go up from the finish)
     app.hud.show(false);
     touch.show(false);
     busy = false;
@@ -396,7 +420,18 @@ async function boot() {
       const row = practice
         ? []
         : featsOf(def).map((f) => ({ f, got: save.feats[def.id]?.includes(f.id), fresh: feats.includes(f) }));
-      const v = await screens.results(def, r, fresh, { last: !next, practice, feats: row });
+      const v = await screens.results(def, r, fresh, {
+        last: !next,
+        practice,
+        feats: row,
+        papers: practice ? [] : newPapers(before, treasure(save, LEVELS)),
+        tale: !practice && r.page && !hadPage,
+      });
+      if (v === "tale") {
+        const tales = LEVELS.filter((l) => STORY.lost[l.id]);
+        await screens.lost(LEVELS, save, tales.indexOf(def), true);
+        continue;
+      }
       if (v === "postcard") {
         await makePostcard(stage, def, r);
         continue;
@@ -434,6 +469,10 @@ async function boot() {
   const bugReport = () => report.text({ mode, play, stage, save });
 
   // ---------- the frame loop ----------
+  // a moment in slow motion (a Guardian's last blow): `sec` of real time, easing back to full speed
+  let slowT = 0,
+    slowLen = 1;
+  app.slow = (sec) => (slowT = slowLen = sec);
   let last = performance.now(),
     t = 0,
     holdR = 0,
@@ -441,8 +480,13 @@ async function boot() {
   function frame(now) {
     const raw = (now - last) / 1000;
     // a slow phone (down to 15 frames a second) still plays at full speed; a longer hitch is cut short
-    const dt = Math.min(1 / 15, raw);
+    let dt = Math.min(1 / 15, raw);
     last = now;
+    if (slowT > 0 && mode !== "paused") {
+      slowT -= dt;
+      const k = Math.min(1, Math.max(0, 1 - slowT / slowLen));
+      dt *= 0.22 + 0.78 * k * k * k;
+    }
     if (warming) {
       // shaders are compiling behind the page turn: the page holds (and nothing shown for the warm-up moves)
       requestAnimationFrame(frame);
@@ -515,7 +559,7 @@ async function boot() {
       stage.render();
     }
     // only play frames judge the device: the menu and a paused page say nothing about how the game runs
-    stage.adapt(dt, mode === "play" && !busy);
+    stage.adapt(raw < 1 / 15 ? raw : 1 / 15, mode === "play" && !busy);
     const perfOn = !!save.settings.perf;
     app.hud.perf(perfOn, dt, perfOn ? `${stage.ratio.toFixed(2)}x · ${stage.renderer.info.render.calls} draws` : "");
     requestAnimationFrame(frame);
@@ -588,6 +632,8 @@ async function boot() {
   }
   // a returning player is told once that the book was updated, so they know they are on the newest version
   const NEWS = {
+    "12.0":
+      "Papertale 12.0: every page is its own place, freed creatures come back to life, the lost pages can be read, and glimmers open new papers for Kit",
     "10.0":
       "Papertale 10.0: Lantern Pond has four new pages, with spring reeds, lantern gates, reed walls to climb and ink frogs",
     10.1: "Papertale 10.1: Lantern Pond and Snow Ridge are six pages each now: spring reeds, reed walls, ink frogs, ice to dash through and crumbling snow bridges",

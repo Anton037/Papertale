@@ -1413,11 +1413,18 @@ export function createHeroView(stage) {
     }
   }
 
+  let lookKey = "plain|";
   /** Dress the hero in a look ("plain", or "lantern" once the Heron is freed): the puppets are rebuilt in it. */
-  function setLook(name) {
-    const next = LOOKS[name] || PLAIN;
-    if (next === PAL) return;
-    PAL = next;
+  function setLook(name, paper = null) {
+    const key = name + "|" + (paper?.id || "");
+    if (key === lookKey) return PAL;
+    lookKey = key;
+    PAL = LOOKS[name] || PLAIN;
+    if (paper?.look) {
+      // a paper of the player's choosing, with the scarf over it once Kit has one
+      const own = PAL.fox.scarf ? SCARF : {};
+      PAL = Object.fromEntries(Object.entries(paper.look).map(([f, p]) => [f, { ...p, ...own }]));
+    }
     const built = Object.keys(rigs);
     for (const k of built) {
       lean.remove(rigs[k].root);
@@ -1433,6 +1440,7 @@ export function createHeroView(stage) {
     st.shown = null;
     for (const k of built) rig(k);
     if (shown) show(shown);
+    return PAL;
   }
 
   return { root, update, onEvent, rigs, setLook };

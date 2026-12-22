@@ -9,6 +9,7 @@ const DEFAULT = {
   dash: false,
   feats: {}, // page id -> feats earned there (src/feats.js)
   lows: {}, // Guardian page id -> the least of its ink left in a lost fight
+  paper: "own", // the paper Kit is folded from (src/papers.js)
   resume: null, // the page left part way: { id, mark, taken, page, form, time, deaths, hits, parries, best }
   settings: { music: 0.7, sfx: 0.9, vibrate: true, perf: false, fullscreen: true },
 };
@@ -55,6 +56,7 @@ function sanitize(raw) {
     seen: only(raw.seen, (x) => typeof x === "boolean"),
     best: only(raw.best, isObj),
     dash: raw.dash === true,
+    paper: typeof raw.paper === "string" ? raw.paper : base.paper,
     feats: Object.fromEntries(
       Object.entries(only(raw.feats, Array.isArray)).map(([k, l]) => [k, l.filter((x) => typeof x === "string")]),
     ),

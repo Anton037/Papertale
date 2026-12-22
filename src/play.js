@@ -4,6 +4,7 @@ import { FREED_LIFT } from "./render/bosses.js";
 import { createGame, STEP } from "./game/game.js";
 import { createLevelView } from "./render/levelView.js";
 import { createLife } from "./render/life.js";
+import { createFreed } from "./render/freed.js";
 import { damp, clamp } from "./render/origami.js";
 import { createCoach } from "./coach.js";
 import { unfoldAt } from "./render/unfold.js";
@@ -24,9 +25,29 @@ export function createPlay(app, def, { unlocks, forms, practice = false, backdro
     G.signs.length = 0;
     G.foes.length = 0;
   }
-  const level = createLevelView(stage, G, def.theme || "pond", { unfold: !backdrop });
+  const level = createLevelView(stage, G, def.theme || "pond", { unfold: !backdrop, scenery: backdrop });
   stage.scene.add(level.root);
   const life = createLife(level.root, def);
+  const freed = createFreed(level.root, {
+    snow: def.theme === "snow",
+    inkIsBack: (x) => G.foes.some((f) => !f.dead && f.kind.startsWith("spitter") && Math.abs(f.x - x) < 0.5),
+  });
+  if (!backdrop) {
+    freed.prepare(G.foes.map((f) => f.kind));
+    // a roadside lantern catches as Kit comes by
+    level.onLamp = (x, y) => {
+      sfx.play("lamp", { pan: panAt(x) });
+      fx.scraps(x + 0.4, y + 2, {
+        n: 5,
+        colors: ["#ffe2a0", "#ffc56b"],
+        speed: 1.4,
+        up: 1,
+        size: 0.06,
+        life: 0.9,
+        grav: 1,
+      });
+    };
+  }
   // running into grass, flowers or reeds: a soft rustle (frosted blades in the snow sound crisper)
   if (!backdrop) level.onBrush = (x, k) => sfx.play("rustle", { k, snow: def.theme === "snow", pan: panAt(x) });
   // a thump by a snowy pine: a little snow slides off its boughs and sifts down
@@ -147,6 +168,8 @@ export function createPlay(app, def, { unlocks, forms, practice = false, backdro
   // the Heron's arena floor is pond shallows (see the level view)
   const inShallows = (x, y) =>
     !snow && def.arena && x > def.arena.x0 - 1 && x < def.arena.x1 + 1 && Math.abs(y - def.arena.floor) < 0.3;
+  let bounces = 0,
+    punch = 0; // how far the frame pushes in for a moment
   let lastGlance = -9,
     lastSlipWord = -9;
   // sounds sit a little left or right by where they happen on screen (never further than 0.6 of the way out)
@@ -659,6 +682,11 @@ export function createPlay(app, def, { unlocks, forms, practice = false, backdro
           life: 1.6,
           grav: 6,
         });
+        // the light runs out over the page from the finish lantern, and paper lanterns go up from it
+        for (let i = 0; i < 3; i++)
+          fx.ring(e.x, e.y + 2.2, { color: "#ffd98a", r0: 0.4, r1: 5 + i * 5, life: 0.7 + i * 0.3 });
+        level.wave(e.x, e.y);
+        freed.lanterns(e.x, e.y + 1.4);
         break;
       case "spit":
         fx.scraps(e.x, e.y, {
@@ -687,11 +715,23 @@ export function createPlay(app, def, { unlocks, forms, practice = false, backdro
         fx.scraps(e.x, e.y, { n: 8, colors: INK_BITS, speed: 6, up: 2, size: 0.12, life: 0.6 });
         fx.burst(e.x, e.y, { color: "#ffffff", size: 1.6, life: 0.12 });
         shake(0.15);
+        // head after head without touching the ground: a chain that climbs in pitch
+        if (e.how === "bounce" && ++bounces > 1) {
+          fx.word(e.x, e.y + 1, `Bounce ×${bounces}`, bounces > 2 ? "big" : "gold");
+          fx.ring(e.x, e.y, { color: "#ffd76a", r1: 1.6 + bounces * 0.4, life: 0.35 });
+          sfx.play("chain", { n: bounces, pan: panAt(e.x) });
+        }
         break;
       case "foeDown":
         fx.scraps(e.x, e.y, { n: 18, colors: INK_BITS, speed: 7, up: 3, size: 0.15, life: 0.9 });
         fx.ring(e.x, e.y, { color: "#b277ff", r1: 1.8, life: 0.3, opacity: 0.6 });
         level.nudge(e.x, e.y - 0.6, 1.6, 0.8);
+        {
+          // the ink lets go of the paper creature it had: it shakes itself off and is away
+          const f = G.foes.find((q) => q.dead && q.kind === e.kind && Math.abs(q.x - e.x) < 0.1);
+          const how = freed.free(e.kind, e.x, e.y, f && f.kind !== "crow" ? f.y : G.hero.y, G.hero.x);
+          if (how) sfx.play("freed", { how, pan: panAt(e.x) });
+        }
         break;
       case "splat":
         if (Math.abs(e.x - stage.view.x) < stage.halfW() + 2)
@@ -752,6 +792,10 @@ export function createPlay(app, def, { unlocks, forms, practice = false, backdro
         hud.boss(G);
         break;
       case "bossDown":
+        app.slow?.(1.5); // the last blow hangs in the air
+        punch = 0.16;
+        for (let i = 0; i < 3; i++)
+          fx.ring(e.x, e.y + 3, { color: "#fff0c4", r0: 0.5, r1: 6 + i * 6, life: 0.8 + i * 0.35 });
         shake(1.2);
         vibrate(150);
         fx.burst(e.x, e.y + 3, { color: "#fff6dc", size: 14, life: 1.2 });
@@ -846,7 +890,7 @@ export function createPlay(app, def, { unlocks, forms, practice = false, backdro
     // and the frame may run past the page's end so the finish never hides under them
     const touch = touchPlay();
     const lift = touch ? 1.0 : 0;
-    v.bounds = { x0: 0, x1: G.L.w + (touch ? 5 : 0), y0: -1.4, y1: G.L.h + 5 };
+    v.bounds = { x0: 0, x1: G.L.w + (touch ? 8 : 0), y0: -1.4, y1: G.L.h + 5 };
     // look ahead the way the hero is moving (a standing turn only nudges the frame), eased in
     cam.look = damp(cam.look, clamp(h.vx * LOOK_VX, -LOOK_MAX, LOOK_MAX) + h.face * LOOK_FACE, 2.2, dt);
     v.tx = h.x + cam.look;
@@ -890,6 +934,7 @@ export function createPlay(app, def, { unlocks, forms, practice = false, backdro
     for (let i = n; i < marks.length; i++) marks[i].style.display = "none";
   }
 
+  let gloom = 0;
   function ambient(dt) {
     ambT += dt;
     const v = stage.view,
@@ -899,6 +944,7 @@ export function createPlay(app, def, { unlocks, forms, practice = false, backdro
     while (ambT > 1 / rate) {
       ambT -= 1 / rate;
       const x = v.x + (Math.random() * 2 - 1) * (hw + 2);
+      if (level.caves.has(Math.floor(x), Math.floor(v.y - 1))) continue; // (no snow falls through a cave's roof)
       if (snow)
         fx.scraps(x, v.y + 7, {
           n: 1,
@@ -1079,7 +1125,10 @@ export function createPlay(app, def, { unlocks, forms, practice = false, backdro
     }
     if (h.idleT > 12 && Math.floor(h.idleT / 1.7) !== Math.floor(was / 1.7))
       fx.word(h.x + h.face * 0.3, h.y + 1.3, "z", "zz");
+    if (h.ground || G.state !== "play") bounces = 0;
     camera(dt);
+    punch = damp(punch, 0, 1.6, dt);
+    if (punch > 0.002) stage.view.zoom *= 1 + punch;
     if (snapCam) {
       snapCam = false;
       stage.snap();
@@ -1095,6 +1144,11 @@ export function createPlay(app, def, { unlocks, forms, practice = false, backdro
     views.foes.update(G, dt, t);
     views.boss.update(G, dt, t);
     level.update(dt, t);
+    // a cave is dim, and brightens again toward its mouth
+    const under = level.caves.has(Math.floor(G.hero.x), Math.floor(G.hero.y + 0.5)) ? level.caves.depth(G.hero.x) : 0;
+    gloom += (under - gloom) * (1 - Math.exp(-3 * dt));
+    stage.setShade(gloom);
+    freed.update(dt, t);
     life.update(dt, t, G, stage.view, stage.halfW());
     hud.tick(G, dt);
   }
