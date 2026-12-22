@@ -1,13 +1,22 @@
 // Every page can be finished, and every glimmer and lost page can be reached, by a search over standing spots that
 // tries each form's moves through the real game physics (tools/reach.mjs). A level edit that strands a pickup or
-// blocks the way fails here.
+// blocks the way fails here, and so does one that lets the hero drop somewhere the finish can't be reached from.
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { execFile } from "node:child_process";
+import { availableParallelism } from "node:os";
+import { fileURLToPath } from "node:url";
+import { promisify } from "node:util";
 import { LEVELS, check } from "../tools/reach.mjs";
+import { page } from "../src/levels/build.js";
 
-for (const def of LEVELS)
-  test(`${def.id} ${def.name}: finishable, every glimmer and the lost page reachable`, () => {
-    const r = check(def);
+const REACH = fileURLToPath(new URL("../tools/reach.mjs", import.meta.url));
+
+// each page is searched in a process of its own, as many at once as there are cores
+test("pages", { concurrency: availableParallelism() }, async (t) => {
+  const search = async (def) => {
+    const { stdout } = await promisify(execFile)(process.execPath, [REACH, def.id]);
+    const r = JSON.parse(stdout);
     assert.deepEqual(r.missing, [], `unreachable: ${JSON.stringify(r.missing)}`);
     if (def.boss) assert.equal(r.finished, "boss");
     else {
@@ -15,8 +24,29 @@ for (const def of LEVELS)
       const [got, all] = r.glimmers.split("/").map(Number);
       assert.equal(got, all, `glimmers ${r.glimmers}`);
       assert.equal(r.page, true, "the lost page");
+      assert.deepEqual(r.stuck, [], "soft lock: the finish can't be reached any more from these spots");
     }
-  });
+  };
+  await Promise.all(
+    LEVELS.map((def) =>
+      t.test(`${def.id} ${def.name}: no soft locks, every glimmer and the lost page reachable`, () => search(def)),
+    ),
+  );
+});
+
+test("the search notices a drop past an unlit lantern with no way back up", () => {
+  // (11.0: Lantern Night's tower; a jump down past its lantern left the hero shut in at the foot of the gate)
+  const tower = (draw = () => {}) => {
+    const p = page(44, 20);
+    p.ground(0, 44, 3).ground(0, 14, 9).at(3, 9, "P").at(9, 9, "l").block(24, 3, 25, 20, "H").at(40, 3, "F");
+    draw(p);
+    return check({ id: "t", chapter: 1, name: "t", forms: ["fox"], theme: "pond", map: p.rows() });
+  };
+  const shut = tower();
+  assert.equal(shut.finished, true, "it can be finished by striking the lantern first");
+  assert.ok(shut.stuck.length > 0, "but not after jumping down without");
+  assert.deepEqual(tower((p) => p.ledge(14, 17, 5)).stuck, [], "a ledge to climb back by is enough");
+});
 
 test("every page has a name, forms, a finish or a boss, and the chapters run in order", () => {
   const ids = LEVELS.map((d) => d.id);
