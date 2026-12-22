@@ -10,6 +10,17 @@ offline after the first load. Nothing is ever sent anywhere: progress stays on t
 
 [Play Papertale](https://anton037.github.io/Papertale/)
 
+## Version 11.0
+
+11.0 is the big sound and detail release. Nearly every **effect is built from natural sounds now**, most of them
+recordings, instead of shaped noise: refolds crease
+and slide, blades cut like scissors through a sheet, hits crinkle, wounds tear, pages of the book really turn, and Kit's
+feet sound different on paper, grass, snow, ice, rock, card and in the shallows, never the same take twice running.
+Crows, frogs and the Frost Owl have real voices, and frogs, leaves, drips and an owl at dusk are heard in the
+background. The **page build** is smoother and has its own sound, leaves of paper standing up to both sides as the wave
+runs out. **Warm air** is drawn wherever its vent is (the Steam Caves' vents could not be seen at all), with a soft
+glowing column, and frogs, spitters, crows, icicles, snow bridges and the Owl got more effects.
+
 ## Version 10.3
 
 10.3 makes the pages more logical. A **slip** now cuts through the ink creatures it passes, so dodging a shot never
@@ -147,7 +158,7 @@ The server prints its address. `npm run dev` watches the sources, assets and pac
 | `src/render/` | The three.js paper diorama: stage and lighting moods, the level, origami puppets, effects                  |
 | `src/audio/`  | The sound engine, live chamber-instrument music, sound effects and land ambience                           |
 | `src/ui/`     | Screens (title, book, story, results, settings), the HUD, touch controls, full screen and the postcard     |
-| `public/`     | Fonts, the three CC0 sound banks, app icons and notices                                                    |
+| `public/`     | Fonts, the four sound banks (CC0 and MIT), app icons and notices                                                    |
 | `tests/`      | Node unit tests and the browser test                                                                       |
 | `tools/`      | Build support, the reachability search, the Guardian bot and asset scripts                                 |
 
@@ -167,5 +178,5 @@ explains how the game's earlier web addresses send players here.
 
 ## Asset credits
 
-[Third-party notices](public/THIRD-PARTY-NOTICES.txt) cover three.js, the bundled fonts and the CC0 recordings.
+[Third-party notices](public/THIRD-PARTY-NOTICES.txt) cover three.js, the bundled fonts and the sounds.
 [Audio sources](public/audio/SOURCES.md) list where every sound came from and how the banks are rebuilt.

@@ -1,0 +1,58 @@
+# Recordings behind the Earshot sounds in this folder
+
+Earshot (MIT, see LICENSE.md) renders these sounds from public-domain recordings. The recordings ask for no credit; it
+is kept here as Earshot keeps it. A sound not named below was made by Earshot without a recording.
+
+- "Pages that Turn #9" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/pages-that-turn-9-s2216.html>: `back-leaf`, `back-turn`, `flick-paper`, `next-page`, `page-turn`, `slide-paper`
+- "Pages that Turn #5" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/pages-that-turn-5-s2212.html>: `back-leaf`, `back-turn`, `flick-paper`, `next-page`, `page-turn`, `slide-paper`
+- "Pages that turn #6" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/pages-that-turn-6-s2213.html>: `back-leaf`, `back-turn`, `flick-paper`, `next-page`, `page-turn`, `slide-paper`
+- "Fast whoosh, bamboo swoosh through air, version 2" by zapsplat.com (CC0 1.0), <https://freesound.org/people/zapsplat.com/sounds/719637>: `swish-fast`
+- "swosh-08.flac - 'stick cutting air'" by qubodup (CC0 1.0), <https://freesound.org/people/qubodup/sounds/59995>: `swish-fast`
+- "Wooden drawer #2" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/wooden-drawer-2-s1268.html>: `back-turn`
+- "Wooden drawer #1" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/wooden-drawer-1-s1267.html>: `back-turn`
+- "Wooden drawer, closing" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/wooden-drawer-closing-s1500.html>: `back-turn`
+- "rpg-audio/dropLeather" by Kenney (kenney.nl) (CC0 1.0), <https://kenney.nl/assets/rpg-audio>: `cloth-rustle`
+- "Book Close (by xavierrrangel)" by xavierrrangel (CC0 1.0), <https://freesound.org/people/xavierrrangel/sounds/617410>: `book-shut`
+- "Slamming book closed rapidly, loud.wav (by mht23SD)" by mht23SD (CC0 1.0), <https://freesound.org/people/mht23SD/sounds/707336>: `book-shut`
+- "Closing a Book" by Kodack (CC0 1.0), <https://freesound.org/people/Kodack/sounds/256472>: `book-shut`
+- "book_snap_shut.wav" by j1987 (CC0 1.0), <https://freesound.org/people/j1987/sounds/573198/>: `book-shut`
+- "Book slamming shut 1" by zmobie (CC0 1.0), <https://freesound.org/people/zmobie/sounds/319809/>: `book-shut`
+- "Flag #6" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/flag-6-s1792.html>: `cloth-flag`, `whoosh-cloth`
+- "Flag #4" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/flag-4-s1790.html>: `cloth-flag`, `whoosh-cloth`
+- "Flag #2" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/flag-2-s1788.html>: `cloth-flag`, `whoosh-cloth`
+- "Swipe Whoosh" by qubodup (CC0 1.0), <https://freesound.org/people/qubodup/sounds/60007>: `swish-fast`
+- "Fast Swoosh.wav" by swidmark (CC0 1.0), <https://freesound.org/people/swidmark/sounds/171321>: `swish-fast`
+- "Footstep in the Snow #2" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/footstep-in-the-snow-2-s2890.html>: `step-powder`
+- "Steps on the Twigs" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/steps-on-the-twigs-s1301.html>: `step-twigs`
+- "Soft Cover Book Open 4.wav" by yossirafa100 (CC0 1.0), <https://freesound.org/people/yossirafa100/sounds/638379>: `book-open`
+- "Torn paper #2" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/torn-paper-2-s3239.html>: `paper-rip`
+- "Torn paper #4" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/torn-paper-4-s3241.html>: `paper-rip`
+- "Torn paper #3" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/torn-paper-3-s3240.html>: `paper-rip`
+- "Ball paper #1" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/ball-paper-1-s1220.html>: `paper-ball`
+- "Water Blop #1" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/water-blop-1-s3427.html>: `water-plop`
+- "Water Blop #2" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/water-blop-2-s3428.html>: `water-plop`
+- "Water Blop #3" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/water-blop-3-s3429.html>: `water-plop`
+- "Broken twigs #1" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/broken-twigs-1-s1299.html>: `twigs-snap`
+- "Broken twigs #2" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/broken-twigs-2-s1300.html>: `twigs-snap`
+- "Shoes in the Water" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/shoes-in-the-water-s0690.html>: `step-puddle`
+- "Feet in leaves #2" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/feet-in-leaves-2-s2889.html>: `step-leaves`
+- "Tearing an envelope.wav" by 16HPanskaTyllova_Terezie (CC0 1.0), <https://freesound.org/people/16HPanskaTyllova_Terezie/sounds/497337/>: `envelope-tear`
+- "Footsteps on Gravels #3" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/footsteps-on-gravels-3-s3202.html>: `step-pebbles`
+- "Footsteps on gravels #1" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/steps-on-gravels-s0510.html>: `step-pebbles`
+- "Footsteps on gravels #2" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/footsteps-on-gravels-2-s1117.html>: `step-pebbles`
+- "Footsteps on Gravels #4" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/footsteps-on-gravels-4-s3216.html>: `step-pebbles`
+- "Broken glass" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/broken-glass-s0771.html>: `glass-break`
+- "Glass breaking_northern87" by northern87 (CC0 1.0), <https://freesound.org/people/northern87/sounds/369987/>: `glass-break`
+- "Ice cubes in a glass #2" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/ice-cubes-in-a-glass-2-s2124.html>: `ice-cubes`
+- "Ice cubes in a glass #4" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/ice-cubes-in-a-glass-4-s2126.html>: `ice-cubes`
+- "Ice cubes in a glass #1" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/ice-cubes-in-a-glass-1-s2123.html>: `ice-cubes`
+- "Cracking ice #2" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/cracking-ice-2-s2206.html>: `ice-crack`
+- "Cracking ice #3" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/cracking-ice-3-s2207.html>: `ice-crack`
+- "Flight of a pigeon" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/flight-of-a-pigeon-s0476.html>: `wings-flap`
+- "Carrion Crow #2" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/carrion-crow-2-s3462.html>: `crow-caw`
+- "Crow #2" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/crow-2-s2765.html>: `crow-caw`
+- "Crow #1" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/crow-1-s2764.html>: `crow-caw`
+- "Tawny Owl #1" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/tawny-owl-1-s1763.html>: `owl-hoot`
+- "One frog" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/one-frog-s0819.html>: `frog-croak`
+- "Jumping on wooden pontoon #1" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/jumping-on-wooden-pontoon-1-s1841.html>: `land-wood`
+- "Jumping on wooden pontoon #2" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/jumping-on-wooden-pontoon-2-s1842.html>: `land-wood`

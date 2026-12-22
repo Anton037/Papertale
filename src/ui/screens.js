@@ -274,7 +274,7 @@ export function createScreens(sfx) {
       if (stamp)
         setTimeout(() => {
           stamp.classList.add("stamped");
-          sfx.play("land", { v: 14 });
+          sfx.play("stamp");
         }, delay + 150);
       // then each new feat's seal is pressed on, with a chime
       el.querySelectorAll(".rfeat.fresh").forEach((f, i) =>

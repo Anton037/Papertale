@@ -19,10 +19,13 @@ export function unfoldFrom(x, delay = 0.2, width = 200) {
   clock.far = Math.max(1, x, width - x) + 4;
   clock.t = -delay;
 }
+/** Runs the clock on; true on the tick the wave sets off (its sound starts with it). */
 export function unfoldTick(dt) {
-  if (clock.t === Infinity) return;
+  if (clock.t === Infinity) return false;
+  const was = clock.t;
   clock.t += dt;
   if (clock.t > UNFOLD.total + UNFOLD.len) clock.t = Infinity;
+  return was < 0 && clock.t >= 0;
 }
 export const unfolding = () => clock.t !== Infinity;
 /** When the strip at x starts to stand up, in seconds after the wave starts. */

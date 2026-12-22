@@ -30,18 +30,23 @@ version hidden. Retake it when the look of the title changes.
 
 | Bank                           | What it holds                                                | Rebuilt by                     |
 | ------------------------------ | ------------------------------------------------------------ | ------------------------------ |
-| `public/audio/foley.wav`       | 39 foley transients, 44,100 Hz mono                          | `python3 tools/build-foley.py` |
+| `public/audio/foley.wav`       | 17 foley transients, 44,100 Hz mono                          | `python3 tools/build-foley.py` |
+| `public/audio/paper.mp3`       | 96 takes of paper, feet, leaves, snow, ice, ink and wings    | `python3 tools/build-paper.py` |
 | `public/audio/instruments.mp3` | 16 sampled instruments and 14 percussion hits                | `node tools/pack-audio.mjs`    |
 | `public/audio/ambience.mp3`    | each land's ambience (layered loops and weather) and accents | `node tools/pack-audio.mjs`    |
 
-Each bank has a generated region table in `src/audio/` (`foley-bank.js`, `instrument-bank.js`, `ambience-bank.js`);
+Each bank has a generated region table in `src/audio/` (`foley-bank.js`, `paper-bank.js`, `instrument-bank.js`, `ambience-bank.js`);
 never edit those by hand. The banks hold what `src/audio/sfx.js`, `src/audio/music.js` and the land ambience play. Where
 every recording came from is in `public/audio/SOURCES.md`.
 
 - **Foley**: the clip list is `CLIP_NAMES` in `tools/build-foley.py` (with what each clip is used for); each clip is a
-  prepared WAV in `tools/audio-sources/`. The footsteps, menu ticks, blade snips and blow slaps are synthesized in
+  prepared WAV in `tools/audio-sources/`. The menu ticks and blow slaps are synthesized in
   several takes by `python3 tools/synth-foley.py` (run it before `build-foley.py` after changing a recipe); a name
   ending in `_0`, `_1`, ... is one sound to the game, which picks a different take each time it plays.
+- **Paper and nature**: `CLIPS` in `tools/build-paper.py` says which part of which file in
+  `tools/audio-sources/recordings/` each take is. Every take is brought to one loudness, so a gain in `sfx.js` means the
+  same for all of them. After changing a recipe, `node build.js --test && node tools/loudness.mjs` prints how loud every
+  effect comes out of the mix; the `MIX` table in `sfx.js` is set from it.
 - **Instruments and lands**: `tools/pack-audio.mjs` cuts the regions named in its `KEEP` list out of the current
   packs, lays them end to end and re-encodes both MP3s (so run it only when a pack's contents change: each run is
   another encoding). To add a sound, prepare it, append it to the pack with ffmpeg, add its region to the bank module

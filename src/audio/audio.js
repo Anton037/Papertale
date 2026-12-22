@@ -1,23 +1,34 @@
 // The sound engine: one AudioContext with music, effects and ambience buses, a soft room reverb, a bus
-// compressor and limiter, and three offline CC0 banks (foley, instruments, the land ambience). Effects are short
-// recipes built from recorded transients, tuned instrument notes and shaped noise (paper is mostly noise).
+// compressor and limiter, and four offline banks (foley, paper and nature, instruments, the land ambience). Effects are
+// short recipes built from recordings, tuned instrument notes and a little shaped noise (air).
 import { FOLEY_CLIPS } from "./foley-bank.js";
+import { PAPER_CLIPS } from "./paper-bank.js";
 import { INSTRUMENT_CLIPS, PERCUSSION_CLIPS } from "./instrument-bank.js";
 import { AMBIENCE, ACCENTS } from "./ambience-bank.js";
 
 // the banks' content-hashed URLs from build.js (so the clip tables bundled here always match the files they slice)
 const AUDIO = typeof __PT_AUDIO__ === "object" ? __PT_AUDIO__ : {};
 const bank = (f) => AUDIO[f] || `audio/${f}`;
-const BANKS = { foley: bank("foley.wav"), inst: bank("instruments.mp3"), ambience: bank("ambience.mp3") };
+const BANKS = {
+  foley: bank("foley.wav"),
+  paper: bank("paper.mp3"),
+  inst: bank("instruments.mp3"),
+  ambience: bank("ambience.mp3"),
+};
 const midiHz = (m) => 440 * 2 ** ((m - 69) / 12);
-// a sound recorded in several takes (`step_paper_0`, `step_paper_1`, ...) plays as one name, `step_paper`
-const FOLEY_TAKES = {};
-for (const k of Object.keys(FOLEY_CLIPS)) {
-  const m = /^(.*)_\d$/.exec(k); // (one digit: `stylus_tap_000` is a single recording)
-  if (m) (FOLEY_TAKES[m[1]] ||= []).push(FOLEY_CLIPS[k]);
-}
+// the one-shots by name, whichever bank they are in: name -> [[bank, region], ...], every take of it. A sound
+// recorded in several takes (`crinkle_0`, `crinkle_1`, ...) plays as one name, `crinkle`.
+const TAKES = {};
+for (const [from, clips] of Object.entries({ foley: FOLEY_CLIPS, paper: PAPER_CLIPS }))
+  for (const [k, region] of Object.entries(clips)) (TAKES[k.replace(/_\d$/, "")] ||= []).push([from, region]); // (one digit: `stylus_tap_001` is a single recording)
 const LAND_AMBIENCE = { pond: "lanternPond", snow: "snowRidge" };
-const LAND_ACCENT = { pond: "bird", snow: "gust" };
+// what is heard now and then in each land's air, near or far: the ambience bank's accents, and names from TAKES with
+// how loud they are (against an accent) and how fast they play
+const LAND_ACCENT = {
+  pond: ["bird", "bird", ["croak", 0.5, 0.95], ["leaves", 0.6, 0.8], ["drip", 0.5, 1]],
+  "pond-dusk": ["cricket", "cricket", ["croak", 0.6, 0.85], ["hoot", 0.6, 0.9], ["drip", 0.5, 0.9]],
+  snow: ["gust", "gust", ["ice", 0.4, 0.6], ["twig", 0.4, 0.8], ["foot_snow", 0.6, 0.7]],
+};
 // at most this many effect voices at once (a pile of hits, a long tear): past it, new effect voices are skipped
 const MAX_VOICES = 40;
 // music bus level for volumes.music = 1 (the songs sit a little under the effects' big moments)
@@ -35,17 +46,19 @@ function prefetch() {
 }
 
 /** Where each region's sound really starts in the decoded buffer: MP3 decoders differ by tens of milliseconds
- *  (encoder delay, padding), so the first audible sample is measured instead of trusted. */
-function measureOnset(buf, region, rel = 0.01, max = 0.12) {
+ *  (encoder delay, padding), so the first audible sample is measured instead of trusted. `before` looks that much
+ *  earlier too, for a decoder that dropped more than the encoder added (the bank needs silence there). */
+function measureOnset(buf, region, rel = 0.01, max = 0.12, before = 0) {
   const d = buf.getChannelData(0),
     sr = buf.sampleRate;
-  const a = Math.max(0, Math.round(region.start * sr)),
-    n = Math.min(d.length - a, Math.round(region.duration * sr));
+  const a = Math.max(0, Math.round((region.start - before) * sr)),
+    n = Math.min(d.length - a, Math.round((region.duration + before) * sr));
   let pk = 0;
   for (let i = a; i < a + n; i++) pk = Math.max(pk, Math.abs(d[i]));
   if (pk <= 0) return 0;
   const lim = Math.min(n, Math.round(max * sr));
-  for (let i = a; i < a + lim; i++) if (Math.abs(d[i]) > pk * rel) return Math.max(0, (i - a) / sr - 0.002); // keep 2 ms of the attack
+  for (let i = a; i < a + lim; i++)
+    if (Math.abs(d[i]) > pk * rel) return Math.max(-before, i / sr - region.start - 0.002); // keep 2 ms of the attack
   return 0;
 }
 
@@ -224,6 +237,8 @@ export class Audio {
     if (bank === "inst") {
       for (const zones of Object.values(INSTRUMENT_CLIPS)) for (const z of zones) z.onset = measureOnset(buf, z);
       for (const z of Object.values(PERCUSSION_CLIPS)) z.onset = measureOnset(buf, z);
+    } else if (bank === "paper") {
+      for (const z of Object.values(PAPER_CLIPS)) z.onset = measureOnset(buf, z, 0.03, 0.12, 0.05);
     } else if (bank === "ambience") {
       // each loop gets its own measured, crossfaded seam; the one-shot accents just need their start found
       buf.loops = new Map();
@@ -384,21 +399,23 @@ export class Audio {
     if (!dest) rate *= this._pitch();
     this.clip("inst", PERCUSSION_CLIPS[name], { when, gain, pan, rate, dest });
   }
-  /** A foley clip by name. A name with several takes picks one at random, never the one it played last, so a run of
-   *  footsteps or a flurry of blows never repeats the same sample twice in a row. The clips are trimmed to their
-   *  first transient, so they start at once (no fade-in to soften the click). */
+  /** One take of a recorded one-shot: a random one, never the one it played last, so a run of footsteps or a flurry of
+   *  blows never repeats the same sample twice in a row. Returns [bank, region]. */
+  take(name) {
+    const takes = TAKES[name];
+    if (!takes) return [];
+    this._lastTake ||= {};
+    let i = Math.floor(Math.random() * takes.length);
+    if (takes.length > 1 && i === this._lastTake[name])
+      i = (i + 1 + Math.floor(Math.random() * (takes.length - 1))) % takes.length;
+    this._lastTake[name] = i;
+    return takes[i];
+  }
+  /** A recorded one-shot by name, from the foley or the paper bank. The clips are trimmed to their first transient, so
+   *  they start at once (no fade-in to soften the click). */
   foley(name, opts = {}) {
-    let region = FOLEY_CLIPS[name];
-    const takes = !region && FOLEY_TAKES[name];
-    if (takes) {
-      this._lastTake ||= {};
-      let i = Math.floor(Math.random() * takes.length);
-      if (takes.length > 1 && i === this._lastTake[name])
-        i = (i + 1 + Math.floor(Math.random() * (takes.length - 1))) % takes.length;
-      this._lastTake[name] = i;
-      region = takes[i];
-    }
-    this.clip("foley", region, { attack: 0.0006, ...opts, rate: (opts.rate ?? 1) * this._pitch() });
+    const [bank, region] = this.take(name);
+    this.clip(bank, region, { attack: 0.0006, ...opts, rate: (opts.rate ?? 1) * this._pitch() });
   }
   noise({
     when,
@@ -640,21 +657,25 @@ export class Audio {
         else this.loopGain("amb-weather", weather, 2);
       }
       this.land = key;
-      const accent = ACCENTS[dusk && theme === "pond" ? "cricket" : LAND_ACCENT[theme]];
+      const accents = LAND_ACCENT[key] || LAND_ACCENT[theme];
       clearTimeout(this._accent);
       const next = () => {
         this._accent = setTimeout(
           () => {
-            if (this.ctx?.state === "running" && !this.paused)
-              this.clip("ambience", accent, {
+            if (this.ctx?.state === "running" && !this.paused) {
+              const a = accents[Math.floor(Math.random() * accents.length)];
+              const [name, level, rate] = Array.isArray(a) ? a : [a, 1, 1];
+              const [bank, region] = ACCENTS[name] ? ["ambience", ACCENTS[name]] : this.take(name);
+              this.clip(bank, region, {
                 dest: this.ambPause,
-                gain: 0.18 + Math.random() * 0.1,
+                gain: (0.18 + Math.random() * 0.1) * level,
                 pan: -0.7 + Math.random() * 1.4,
-                rate: 0.9 + Math.random() * 0.2,
+                rate: (0.9 + Math.random() * 0.2) * rate,
               });
+            }
             next();
           },
-          8000 + Math.random() * 12000,
+          6000 + Math.random() * 10000,
         );
       };
       next();
