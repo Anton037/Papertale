@@ -626,6 +626,7 @@ test("the game installs for offline play and opens without a network", async () 
   // the sound banks carry their content hash, so a page always gets the banks it was built with
   for (const f of [
     /audio\/foley-[0-9a-f]{16}\.wav$/,
+    /audio\/paper-[0-9a-f]{16}\.mp3$/,
     /audio\/instruments-[0-9a-f]{16}\.mp3$/,
     /audio\/ambience-[0-9a-f]{16}\.mp3$/,
   ])

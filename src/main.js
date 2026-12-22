@@ -445,7 +445,7 @@ async function boot() {
       return;
     }
     t += dt;
-    if (mode !== "paused" && !window.__hold) unfoldTick(dt);
+    if (mode !== "paused" && !window.__hold && unfoldTick(dt)) sfx.play("build", { snow: play.def?.theme === "snow" });
     if (play) {
       if (mode === "play" && !window.__hold && !busy) {
         // hold R for a moment to restart the page (feat hunting); a tap does nothing

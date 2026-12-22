@@ -25,19 +25,12 @@ CLIP_NAMES = (
     "clay_thump",  # blows landing on ink creatures and Guardians
     "felt_tap",  # landings and the Crane's dive bouncing off
     "wooden_resonator",  # a page mark lighting up
-    "frost_step",  # snow and ice underfoot, blades glancing off frozen feathers
     "reed_release",  # the arena's gate of reeds springing shut
     "spindle_strike",  # cracked paper giving way
     "foley_heavy",  # the Hare's stomp
     # crisp synthesized takes (tools/synth-foley.py), several of each so repeats vary
-    *(f"step_paper_{i}" for i in range(4)),  # footsteps on paper and cracked card
-    *(f"step_grass_{i}" for i in range(4)),  # footsteps through grass
-    *(f"step_snow_{i}" for i in range(4)),  # footsteps in snow and on ice
-    *(f"step_stone_{i}" for i in range(3)),  # footsteps on bare rock
-    *(f"step_card_{i}" for i in range(3)),  # footsteps on card planks
     *(f"tick_{i}" for i in range(3)),  # menu: a button pressed
     *(f"tick_low_{i}" for i in range(2)),  # menu: focus moving, tallies counting
-    *(f"snip_{i}" for i in range(3)),  # the paper blade's edge
     *(f"slap_{i}" for i in range(3)),  # a blow landing on a paper body
 )
 

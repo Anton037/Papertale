@@ -1,8 +1,8 @@
 """Synthesize Papertale's crisp foley takes (44,100 Hz mono 16-bit WAVs in tools/audio-sources/).
 
-Paper is mostly shaped noise, so the sounds that are heard most often (footsteps on each kind of ground, menu
-clicks, the blade's snip and the slap of a blow) are built here from noise grains and damped resonances, with
-several takes of each so repeats never sound stamped. They are original and CC0 like the rest of the bank.
+The menu's pencil ticks and the slap of a blow are built here from noise grains and damped resonances, with several
+takes of each so repeats never sound stamped (footsteps, paper and everything longer are recordings: see
+tools/build-paper.py). They are original and CC0 like the rest of the bank.
 The output is deterministic (fixed seeds); run it, then tools/build-foley.py:
 
     python3 tools/synth-foley.py && python3 tools/build-foley.py
@@ -97,56 +97,6 @@ def finish(y: np.ndarray, fade_ms: float = 6) -> np.ndarray:
 # ---------- the takes ----------
 
 
-def step_paper(rng):
-    """A paper sole on card: a dry heel scuff with a crisp edge and a soft body, then a lighter toe."""
-    y = np.zeros(int(RATE * 0.09))
-    for at, k in ((0.0, 1.0), (rng.uniform(0.016, 0.026), rng.uniform(0.35, 0.55))):
-        place(y, burst(rng, 40, "bp", rng.uniform(1700, 3000), 0.9, 0.25, rng.uniform(9, 14)), at, 0.9 * k)
-        place(y, burst(rng, 12, "hp", rng.uniform(5200, 7600), 0.7, 0.05, 2.2), at, 0.3 * k)
-        place(y, ring([rng.uniform(150, 190)], [16], [1], 50, rng), at, 0.28 * k)
-    return y
-
-
-def step_grass(rng):
-    """Through grass on card: a soft heel and a quick swish of blades with a few dry fibres."""
-    y = np.zeros(int(RATE * 0.12))
-    place(y, burst(rng, 40, "bp", rng.uniform(1300, 2100), 0.8, 0.4, 10), 0, 0.55)
-    place(y, ring([rng.uniform(120, 150)], [18], [1], 60, rng), 0, 0.3)
-    place(y, burst(rng, 90, "bp", rng.uniform(3600, 5200), 0.9, 4, 22), 0.004, 0.42)
-    grains(rng, y, 0.002, 0.075, 18, 3500, 9000, lambda u: 0.55 * (1 - u))
-    return y
-
-
-def step_snow(rng):
-    """Packed snow: a dense crunch that bites in and gives, over a muffled body."""
-    y = np.zeros(int(RATE * 0.13))
-    place(y, burst(rng, 90, "lp", 380, 0.7, 1.5, 24), 0, 0.5)
-    grains(rng, y, 0.0, 0.085, 70, 1300, 4800, lambda u: 0.45 * math.sin(math.pi * min(1, 0.25 + u)), (0.4, 1.4))
-    place(y, burst(rng, 10, "hp", rng.uniform(6000, 8000), 0.7, 0.05, 1.5), 0, 0.15)
-    return y
-
-
-def step_stone(rng):
-    """Bare rock: a hard, short tap with a little grit."""
-    y = np.zeros(int(RATE * 0.07))
-    base = rng.uniform(1700, 2300)
-    place(y, ring([base, base * 1.62, base * 2.41], [9, 6, 4], [0.5, 0.35, 0.25], 60, rng), 0, 0.6)
-    place(y, burst(rng, 10, "hp", 4200, 0.7, 0.05, 1.6), 0, 0.4)
-    place(y, burst(rng, 30, "lp", 600, 0.8, 0.3, 8), 0, 0.5)
-    grains(rng, y, 0.006, 0.04, 6, 3000, 8000, lambda u: 0.25 * (1 - u))
-    return y
-
-
-def step_card(rng):
-    """A card plank: a light hollow knock."""
-    y = np.zeros(int(RATE * 0.09))
-    base = rng.uniform(420, 520)
-    place(y, ring([base, base * 2.3, base * 4.1], [22, 12, 6], [0.6, 0.3, 0.15], 80, rng), 0, 0.75)
-    place(y, burst(rng, 20, "bp", rng.uniform(2500, 3500), 1.0, 0.1, 4), 0, 0.5)
-    place(y, burst(rng, 10, "hp", 6500, 0.7, 0.05, 1.2), 0, 0.3)
-    return y
-
-
 def tick(rng, low=False):
     """A menu tap: a pencil tip striking card. A sharp click, a bright tip ring and a tiny card body."""
     y = np.zeros(int(RATE * 0.07))
@@ -154,16 +104,6 @@ def tick(rng, low=False):
     place(y, burst(rng, 6, "hp", 5500, 0.7, 0.02, 0.6), 0, 1.0)
     place(y, ring([base, base * 1.47, base * 2.71], [7, 5, 3], [0.6, 0.35, 0.2], 50, rng), 0, 0.55)
     place(y, ring([rng.uniform(300, 360) * (0.8 if low else 1)], [10], [1], 40, rng), 0, 0.3)
-    return y
-
-
-def snip(rng):
-    """The paper blade: a fast, bright shear."""
-    y = np.zeros(int(RATE * 0.07))
-    place(y, burst(rng, 30, "bp", rng.uniform(6500, 8500), 1.2, 1.5, 7), 0, 0.8)
-    place(y, burst(rng, 8, "hp", 7000, 0.7, 0.03, 1.0), 0.0, 0.6)
-    base = rng.uniform(4600, 5600)
-    place(y, ring([base, base * 1.33], [8, 5], [0.4, 0.25], 40, rng), 0.002, 0.35)
     return y
 
 
@@ -177,16 +117,11 @@ def slap(rng):
     return y
 
 
+# name: how it is made, how many takes, and its seed
 TAKES = {
-    "step_paper": (step_paper, 4),
-    "step_grass": (step_grass, 4),
-    "step_snow": (step_snow, 4),
-    "step_stone": (step_stone, 3),
-    "step_card": (step_card, 3),
-    "tick": (tick, 3),
-    "tick_low": (lambda rng: tick(rng, low=True), 2),
-    "snip": (snip, 3),
-    "slap": (slap, 3),
+    "tick": (tick, 3, 6000),
+    "tick_low": (lambda rng: tick(rng, low=True), 2, 7000),
+    "slap": (slap, 3, 9000),
 }
 
 
@@ -198,11 +133,11 @@ def write(path: Path, y: np.ndarray) -> None:
 
 
 def main():
-    for name, (make, n) in TAKES.items():
+    for name, (make, n, seed) in TAKES.items():
         for i in range(n):
-            rng = np.random.default_rng(1000 * (list(TAKES).index(name) + 1) + i)
+            rng = np.random.default_rng(seed + i)
             write(OUT / f"{name}_{i}.wav", finish(make(rng)))
-    print(f"Wrote {sum(n for _, n in TAKES.values())} takes to {OUT}")
+    print(f"Wrote {sum(n for _, n, _ in TAKES.values())} takes to {OUT}")
 
 
 if __name__ == "__main__":

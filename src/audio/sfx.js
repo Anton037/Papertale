@@ -1,5 +1,6 @@
-// Every sound the game makes, as small recipes. Paper is mostly shaped noise (folds, slides, tears, flutters);
-// ink is low plops and splotches; the rewarding moments (parries, glimmers, creases, a freed boss) ring with tuned
+// Every sound the game makes, as small recipes. Paper is recorded paper (creases, pages, tears, sheets in the air), and
+// so are feet, leaves, snow, ice, wings and ink's wet plops (the paper bank, see tools/build-paper.py), a different
+// take and a slightly different speed each time; the rewarding moments (parries, glimmers, creases, a freed boss) ring with tuned
 // bells and harps from the instrument bank, climbing a pentatonic scale as a chain grows. The tuned notes follow
 // the song's key (see Audio.setKey), so a jingle never rubs against the music under it.
 import { C as HERO } from "../game/hero.js";
@@ -17,89 +18,115 @@ function ladder(A, from, n) {
   return out[n];
 }
 const FORM_NOTE = { fox: 72, crane: 76, hare: 79 };
-// footsteps by the ground underfoot (the cell under the hero, or "snow" anywhere in the snow lands)
-// footsteps by the ground underfoot (the cell under the hero, or "snow" anywhere in the snow lands), each level set
-// so every ground sits at about the same loudness, just under the old body-heavy step (the new takes are brighter)
-const STEP_TAKES = {
-  "#": ["step_grass", 0.17],
-  snow: ["step_snow", 0.21],
-  I: ["step_snow", 0.21],
-  R: ["step_stone", 0.3],
-  "=": ["step_card", 0.18],
+// footsteps by the ground underfoot (the cell under the hero, or "snow" anywhere in the snow lands): the recorded
+// layers of each, set so every ground sits at about the same loudness
+const GROUND = {
+  "#": [
+    ["foot_grass", 0.3],
+    ["leaves", 0.06],
+  ],
+  snow: [
+    ["foot_snow", 0.34],
+    ["crunch", 0.12],
+  ],
+  I: [
+    ["foot_snow", 0.3],
+    ["ice", 0.08],
+  ],
+  R: [["foot_stone", 0.34]],
+  "=": [
+    ["foot_wood", 0.42],
+    ["foot_paper", 0.12],
+  ],
+  water: [["foot_water", 0.25]],
 };
-const PAPER_STEP = ["step_paper", 0.24];
+const PAPER_GROUND = [["foot_paper", 0.42]];
 
 // The mix: each recipe's level in dB, set from offline renders through the master chain (BS.1770 short-term max):
 // footsteps about -25 LUFS, movement and attacks -24 to -20, hits -19 to -15, rewards and the Guardians' big moments
-// -15 to -12, with the music near -19 integrated. Re-measure with an offline render after changing a recipe.
+// -15 to -12, with the music near -19 integrated. Re-measure with tools/loudness.mjs after changing a recipe.
 const MIX = {
-  step: 3,
-  jump: 4,
-  bigJump: -1,
-  land: -1,
-  refold: 2,
-  refoldBlocked: 0,
-  slash: 0,
-  dash: 1,
-  dive: 2,
-  pogo: -2,
-  flap: 2,
-  kick: 1,
-  stompStart: 0,
-  stomp: 1,
-  crack: -1,
-  fan: 3,
+  step: -3.5,
+  jump: -3,
+  bigJump: -4.5,
+  land: -4,
+  refold: -6.5,
+  refoldBlocked: -5,
+  slash: -5,
+  dash: -5.5,
+  dive: -5,
+  pogo: -1,
+  flap: -5,
+  kick: 0,
+  stompStart: -3.5,
+  stomp: 0,
+  crack: -9.5,
+  fan: -4,
   parry: -2,
-  counterReady: 0,
-  counter: 3,
-  counterLost: 1,
-  settle: 0,
-  slip: 0,
-  slipPast: 0,
-  rustle: -2,
-  hurt: 1,
-  die: 3,
-  respawn: -2,
-  pit: 1,
+  counterReady: -1.5,
+  counter: -2.5,
+  counterLost: -3,
+  settle: -5.5,
+  slip: -10.5,
+  slipPast: -6.5,
+  rustle: -8.5,
+  hurt: -6.5,
+  die: -3.5,
+  respawn: -7.5,
+  pit: -5.5,
   glimmer: 1,
   allGlimmers: 2,
-  lostPage: 2,
-  mark: -1,
-  finish: 1,
+  lostPage: -1.5,
+  mark: -2.5,
+  finish: -1,
   windup: 3,
   glint: 3,
-  unfold: 1,
-  spit: 3,
-  crowCaw: 0,
-  spot: 1,
-  swoop: 0,
-  icicleShake: 3,
+  unfold: -5.5,
+  spit: -0.5,
+  crowCaw: -5,
+  spot: -2,
+  swoop: -6.5,
+  icicleShake: -5.5,
   shatter: -2,
   icicleGrow: -1,
-  puffThrow: 3,
-  splat: 9,
-  hitFoe: -1,
-  foeDown: 1,
-  hitBoss: 0,
-  crease: 3,
-  foldOver: -1,
+  puffThrow: -5,
+  splat: -6,
+  hitFoe: -4,
+  foeDown: -4.5,
+  hitBoss: -1.5,
+  crease: -2,
+  foldOver: -3.5,
   bossStart: 0,
   bossFight: 1,
-  bossPhase: 0,
+  bossPhase: -4.5,
   bossDown: -1,
   rain: 0,
-  bossLand: 2,
-  feathers: 2,
-  gustSlow: 1,
-  gustFast: 3,
-  owlScreech: -2,
-  ui: -1,
-  page: 4,
+  bossLand: -3,
+  feathers: -3.5,
+  gustSlow: -5,
+  gustFast: -6,
+  owlScreech: -1,
+  ui: -4,
+  page: -7,
   restore: 1,
   heartbeat: -4,
-  glide: -1,
+  glide: -4,
   chargeFull: 1,
   held: 0, // the glide's wind and the hare's charge tone
+  stamp: -3,
+  spring: -4,
+  cling: -6.5,
+  wallJump: -6.5,
+  lantern: -3,
+  gate: -7.5,
+  iceBreak: -3.5,
+  shiver: -7.5,
+  crumble: -7.5,
+  regrow: -7,
+  frogCroak: -2,
+  frogLeap: -3.5,
+  frogLand: -2.5,
+  build: -10,
 };
 // close and dry (no room reverb): the hero's own movement and the menu
 const DRY = new Set([
@@ -122,239 +149,256 @@ const dB = (x) => 10 ** (x / 20);
 
 export function createSfx(A) {
   const r = (a = 0.94, b = 0.12) => a + Math.random() * b;
+  /** One recorded clip (see paper-bank.js and foley-bank.js), a little different each time: `rate` is varied by
+   *  `vary` either way in all, `at` is seconds from now. */
+  const rec = (name, gain, { rate = 1, vary = 0.16, at = 0, pan = 0 } = {}) =>
+    A.foley(name, { gain, rate: rate * r(1 - vary / 2, vary), when: at ? A.now + at : 0, pan });
+  /** A run of takes, `gap` seconds apart (never quite evenly), fading a little as it goes. */
+  const flurry = (name, n, gap, gain, { at = 0, rate = 1, vary = 0.3 } = {}) => {
+    for (let i = 0; i < n; i++)
+      rec(name, gain * (1 - (0.5 * i) / n), { at: at + i * gap + Math.random() * gap * 0.5, rate, vary });
+  };
   let lastStep = 0;
+  /** Feet on whatever is underfoot: each ground is one or two layers (see GROUND). */
+  const feet = (kind, k = 1, rate = 1) => {
+    for (const [take, g] of GROUND[kind] || PAPER_GROUND) rec(take, g * k, { rate });
+  };
   const S = {
     step(kind) {
       const t = A.now;
       if (t - lastStep < 0.08) return;
       lastStep = t;
-      if (kind === "water") {
-        // a soft splash in the shallows: a wet low swish and a tiny bright droplet, on a soft heel
-        A.noise({ dur: 0.12, freq: 900 * r(), sweep: 0.5, q: 0.9, gain: 0.3, type: "bandpass", attack: 0.003 });
-        A.tone({ freq: 1400 * r(), glide: 1.6, dur: 0.05, gain: 0.06, type: "sine", attack: 0.002 });
-        A.foley("step_paper", { gain: 0.08, rate: r(0.7, 0.1) });
-        return;
-      }
-      // one of several takes for the ground underfoot (paper, grass, snow, rock or a card plank), never the same
-      // take twice running, and a touch slower or quicker each time
-      const [take, g] = STEP_TAKES[kind] || PAPER_STEP;
-      A.foley(take, { gain: g, rate: r(0.92, 0.16) });
+      feet(kind);
+      // it is all paper underneath: now and then the page itself gives a little
+      if (kind !== "water" && Math.random() < 0.3) rec("crinkle", 0.1, { rate: 1.15 });
     },
+    // up off the page: the sheet snaps after the feet, and a breath of air
     jump: () => {
-      A.noise({ dur: 0.14, freq: 900 * r(), sweep: 2.6, q: 1.5, gain: 0.3 });
-      A.foley("felt_tap", { gain: 0.12, rate: r(1.4, 0.2) });
+      rec("sheet", 0.42, { rate: 1.2 });
+      rec("crinkle", 0.2, { rate: 1.3 });
+      A.noise({ dur: 0.14, freq: 900 * r(), sweep: 2.6, q: 1.5, gain: 0.12 });
     },
     bigJump: ({ k = 1 }) => {
-      A.noise({ dur: 0.25, freq: 600, sweep: 4, q: 2, gain: 0.2 });
-      A.note("reed", 67 + Math.round(k * 7), { dur: 0.3, gain: 0.12 });
-      A.tone({ freq: 220, glide: 2.6, dur: 0.22, gain: 0.05, type: "triangle" });
-      A.foley("felt_tap", { gain: 0.2, rate: r(1.1, 0.2) });
+      rec("flutter", 0.4, { rate: 1.25 });
+      rec("sheet", 0.5, { rate: 0.95 });
+      A.note("reed", 67 + Math.round(k * 7), { dur: 0.3, gain: 0.1 });
+      A.tone({ freq: 220, glide: 2.6, dur: 0.22, gain: 0.04, type: "triangle" });
     },
+    // both feet meet the ground: its own sound over a soft body, and a hard landing creases the paper
     land: ({ v = 10, kind }) => {
       const g = Math.min(1, v / 25);
-      A.foley(kind === "I" ? "frost_step" : "felt_tap", { gain: 0.08 + g * 0.4, rate: r(0.85, 0.2) });
-      // both feet meet the ground: a crisp take of whatever is underfoot over the soft body
-      const [take, tg] = STEP_TAKES[kind] || PAPER_STEP;
-      A.foley(take, { gain: tg * (0.7 + g * 0.6), rate: r(0.8, 0.14) });
-      if (v > 18) A.noise({ dur: 0.18, freq: 300, q: 0.7, gain: 0.16 * g, type: "lowpass" });
+      A.foley("felt_tap", { gain: 0.06 + g * 0.3, rate: r(0.85, 0.2) });
+      feet(kind, 0.8 + g * 0.8, 0.88);
+      if (v > 12) rec("crinkle", 0.14 + 0.2 * g, { rate: 0.95, at: 0.012 });
+      if (v > 18) rec("pat", 0.4 * g, { rate: 0.85 });
     },
+    // a refold: two or three quick creases, a sheet pulled through, and the new shape's own note
     refold: ({ form }) => {
-      A.noise({ dur: 0.05, freq: 4200, q: 2, gain: 0.08 });
-      A.noise({ when: A.now + 0.05, dur: 0.07, freq: 3000, q: 2, gain: 0.09 });
-      A.note("kalimba", FORM_NOTE[form] || 72, { dur: 0.35, gain: form === "hare" ? 0.1 : 0.16 });
+      const rate = form === "crane" ? 1.25 : form === "hare" ? 0.9 : 1.05;
+      rec("crinkle", 0.4, { rate });
+      rec("crinkle", 0.34, { rate: rate * 1.1, at: 0.05 });
+      rec("slide", 0.22, { rate: rate * 1.4, at: 0.02 });
+      if (form === "crane") rec("wing", 0.24, { at: 0.09, rate: 1.1 });
+      if (form === "hare") rec("pat", 0.2, { at: 0.09, rate: 1.1 });
+      A.note("kalimba", FORM_NOTE[form] || 72, { dur: 0.35, gain: form === "hare" ? 0.09 : 0.14 });
     },
-    // no room to refold here: a dull, cramped crinkle
+    // no room to refold here: a dull, cramped crumple
     refoldBlocked: () => {
-      A.noise({ dur: 0.08, freq: 900, q: 1.2, gain: 0.13, type: "bandpass" });
+      rec("crinkle", 0.4, { rate: 0.72 });
       A.foley("felt_tap", { gain: 0.2, rate: 0.7 });
     },
-    // a paper blade: a bright cut that opens up a little with each swing of the chain, on a crisp snip of its edge
+    // a paper blade: a cut through the air on a snip of its edge; the third swing of the chain rips
     slash: ({ n = 1 }) => {
-      A.noise({ dur: 0.12 + n * 0.02, freq: (5200 + n * 600) * r(0.9, 0.2), sweep: 0.3, q: 1.4, gain: 0.2 + n * 0.04 });
-      A.foley("snip", { gain: 0.16 + n * 0.04, rate: r(0.9, 0.2) });
-      if (n === 3) A.note("celesta", 88, { dur: 0.3, gain: 0.08 });
+      rec("cut", 0.34 + n * 0.05, { rate: 1.05 + n * 0.08 });
+      rec("scissors", 0.2 + n * 0.03, { rate: 1.05 });
+      A.noise({ dur: 0.1, freq: (4600 + n * 500) * r(0.9, 0.2), sweep: 0.35, q: 1.4, gain: 0.07 });
+      if (n === 3) {
+        rec("tear", 0.24, { rate: 1.7 });
+        A.note("celesta", 88, { dur: 0.3, gain: 0.08 });
+      }
     },
     dash: () => {
-      A.noise({ dur: 0.2, freq: 6000, sweep: 0.2, q: 1, gain: 0.15 });
+      rec("cut", 0.42, { rate: 1.2 });
+      rec("flutter", 0.3, { rate: 1.6 });
       A.note("harp", 79, { dur: 0.25, gain: 0.1 });
     },
     dive: () => {
-      A.tone({ freq: 1400, glide: 0.35, dur: 0.3, gain: 0.05, type: "sine" });
-      A.noise({ dur: 0.3, freq: 3000, sweep: 0.3, q: 1, gain: 0.1 });
+      rec("flutter", 0.32, { rate: 1.45 });
+      rec("cut", 0.3, { rate: 0.85, at: 0.03 });
+      A.tone({ freq: 1400, glide: 0.35, dur: 0.3, gain: 0.04, type: "sine" });
     },
     pogo: () => {
-      A.note("reed", 79, { dur: 0.2, gain: 0.12 });
-      A.foley("felt_tap", { gain: 0.3, rate: r(1.2, 0.2) });
+      A.note("reed", 79, { dur: 0.2, gain: 0.1 });
+      rec("pat", 0.4, { rate: 1.25 });
+      rec("crinkle", 0.24, { rate: 1.2 });
     },
     flap: () => {
-      A.noise({ dur: 0.09, freq: 700, q: 0.9, gain: 0.5, type: "lowpass" });
-      A.noise({ when: A.now + 0.11, dur: 0.08, freq: 650, q: 0.9, gain: 0.36, type: "lowpass" });
+      rec("wing", 0.5);
+      rec("wing", 0.34, { at: 0.11 });
+      A.noise({ dur: 0.09, freq: 700, q: 0.9, gain: 0.16, type: "lowpass" });
     },
     kick: () => {
-      A.noise({ dur: 0.1, freq: 2600, sweep: 0.4, q: 1, gain: 0.1 });
-      A.foley("clay_thump", { gain: 0.25, rate: r(1.2, 0.2) });
-      A.foley("slap", { gain: 0.14, rate: r(1.1, 0.2) });
+      rec("sheet", 0.3, { rate: 1.3 });
+      A.foley("clay_thump", { gain: 0.22, rate: r(1.2, 0.2) });
+      rec("foot_wood", 0.18, { rate: 1.1 });
     },
-    // a spring reed lets go: a twang that bends up, and a whoosh of air
+    // a spring reed lets go: a twang that bends up, the reeds shaking after it and a whoosh of air
     spring: () => {
-      A.tone({ freq: 180, glide: 3.2, dur: 0.32, gain: 0.1, type: "triangle" });
-      A.note("reed", 74, { dur: 0.25, gain: 0.1 });
-      A.noise({ dur: 0.3, freq: 800, sweep: 3, q: 1.2, gain: 0.18 });
-      A.foley("felt_tap", { gain: 0.22, rate: r(0.8, 0.1) });
+      A.tone({ freq: 180, glide: 3.2, dur: 0.32, gain: 0.09, type: "triangle" });
+      A.note("reed", 74, { dur: 0.25, gain: 0.09 });
+      rec("sheet", 0.4, { rate: 0.9 });
+      flurry("leaves", 3, 0.07, 0.26, { rate: 1.1 });
+      A.foley("felt_tap", { gain: 0.2, rate: r(0.8, 0.1) });
     },
-    // the Fox grabs a reed wall (a dry rustle), and kicks off it (a crisp tap and a lift)
-    cling: () => A.noise({ dur: 0.12, freq: 3000 * r(), q: 1.1, gain: 0.12, type: "bandpass" }),
+    // the Fox grabs a reed wall (dry stalks giving), and kicks off it
+    cling: () => {
+      rec("leaves", 0.24);
+      if (Math.random() < 0.4) rec("twig", 0.1, { rate: 1.2 });
+    },
     wallJump: () => {
-      A.noise({ dur: 0.16, freq: 1200 * r(), sweep: 2.4, q: 1.5, gain: 0.26 });
-      A.foley("felt_tap", { gain: 0.18, rate: r(1.5, 0.2) });
+      rec("leaves", 0.36, { rate: 1.1 });
+      rec("sheet", 0.34, { rate: 1.25 });
+      A.foley("felt_tap", { gain: 0.16, rate: r(1.5, 0.2) });
       A.note("kalimba", 79, { dur: 0.15, gain: 0.05 });
     },
-    // a lantern struck alight: a bell rising, and its gate folding away with a rustle of paper
+    // a lantern struck alight: the wick flares like a match, and a bell rises
     lantern: () => {
+      rec("flare", 0.4, { rate: 1.15 });
       [72, 76, 79, 84].forEach((m, i) => A.note("celesta", m, { when: A.now + i * 0.06, dur: 0.6, gain: 0.1 }));
-      A.foley("ceramic_knock_000", { gain: 0.18, rate: 1.2 });
     },
+    // its gate folds away: card creasing down in a clatter
     gate: () => {
-      A.noise({ when: A.now + 0.12, dur: 0.5, freq: 1500, sweep: 0.5, q: 0.7, gain: 0.16, type: "bandpass" });
-      A.foley("clay_thump", { when: A.now + 0.45, gain: 0.22, rate: 0.8 });
+      rec("slide", 0.4, { at: 0.1, rate: 0.75 });
+      flurry("crinkle", 4, 0.08, 0.3, { at: 0.14, rate: 0.85 });
+      rec("foot_wood", 0.3, { at: 0.3, rate: 0.8 });
+      rec("pat", 0.45, { at: 0.46, rate: 0.8 });
     },
-    // an ice block shattered by a dash or a stomp: a bright crack and a tinkle of falling shards
+    // an ice block shattered by a dash or a stomp: it cracks through, and the shards fall
     iceBreak: () => {
-      A.foley("ceramic_knock_000", { gain: 0.34, rate: r(1.7, 0.2) });
-      A.noise({ dur: 0.22, freq: 5200, sweep: 0.4, q: 1.4, gain: 0.2, type: "bandpass" });
-      [88, 91, 95, 93].forEach((m, i) =>
-        A.note("celesta", m, { when: A.now + 0.04 + i * 0.045, dur: 0.25, gain: 0.04 }),
-      );
+      rec("ice", 0.5, { rate: 0.85 });
+      rec("shards", 0.42, { at: 0.02 });
+      A.foley("ceramic_knock_000", { gain: 0.2, rate: r(1.7, 0.2) });
+      flurry("ice", 3, 0.09, 0.16, { at: 0.18, rate: 1.4 });
+      [88, 91, 95].forEach((m, i) => A.note("celesta", m, { when: A.now + 0.04 + i * 0.045, dur: 0.25, gain: 0.03 }));
     },
-    // a snow bridge: a creak as it shivers, a soft hush as it drops, a pat as it packs back
-    shiver: () => A.noise({ dur: 0.3, freq: 900, sweep: 1.4, q: 3, gain: 0.06, type: "bandpass" }),
+    // a snow bridge: it creaks as it shivers, goes with a crunch and a hush of falling snow, and packs back softly
+    shiver: () => rec("crunch", 0.2, { rate: 0.7 }),
     crumble: () => {
-      A.noise({ dur: 0.45, freq: 2400, sweep: 0.3, q: 0.6, gain: 0.2 });
-      A.foley("clay_thump", { gain: 0.14, rate: r(1.3, 0.2) });
+      rec("crunch", 0.4, { rate: 0.85 });
+      rec("foot_snow", 0.45, { rate: 0.7 });
+      flurry("crunch", 3, 0.1, 0.18, { at: 0.1, rate: 1.1 });
+      A.noise({ dur: 0.45, freq: 2400, sweep: 0.3, q: 0.6, gain: 0.07 });
     },
-    regrow: () => A.noise({ dur: 0.18, freq: 1800, sweep: 1.6, q: 0.8, gain: 0.06 }),
-    // ink frogs: a wet croak as it squats, a plop when it lands
-    frogCroak: () =>
-      A.chirp({
-        steps: [
-          [0, 150],
-          [0.08, 110],
-          [0.16, 140],
-        ],
-        dur: 0.2,
-        gain: 0.08,
-        type: "sawtooth",
-        filter: 700,
-        wobble: 0.08,
-        wobbleHz: 30,
-      }),
-    frogLeap: () => A.noise({ dur: 0.12, freq: 700, sweep: 2, q: 1.2, gain: 0.12 }),
-    frogLand: () => A.noise({ dur: 0.09, freq: 420, q: 1, gain: 0.22, type: "lowpass" }),
-    stompStart: () => A.tone({ freq: 500, glide: 2.2, dur: 0.18, gain: 0.12, type: "triangle" }),
+    regrow: () => rec("foot_snow", 0.2, { rate: 0.9 }),
+    // ink frogs: a croak as it squats, a wet leap, a plop when it lands
+    frogCroak: () => rec("croak", 0.3, { rate: 0.85 }),
+    frogLeap: () => {
+      rec("plop", 0.2, { rate: 1.3 });
+      rec("sheet", 0.12, { rate: 1.3 });
+    },
+    frogLand: () => {
+      rec("plop", 0.24, { rate: 0.8 });
+      rec("splash", 0.1, { rate: 1.1 });
+    },
+    stompStart: () => {
+      A.tone({ freq: 500, glide: 2.2, dur: 0.18, gain: 0.1, type: "triangle" });
+      rec("crinkle", 0.24, { rate: 0.9 });
+    },
     stomp: () => {
-      A.drum("taiko", { gain: 0.5 });
-      A.foley("foley_heavy", { gain: 0.4, rate: r(0.85, 0.1) });
-      A.noise({ dur: 0.35, freq: 220, q: 0.7, gain: 0.18, type: "lowpass" });
+      A.drum("taiko", { gain: 0.45 });
+      A.foley("foley_heavy", { gain: 0.36, rate: r(0.85, 0.1) });
+      rec("rubble", 0.3, { rate: 0.95 });
+      rec("crinkle", 0.3, { rate: 0.75, at: 0.02 });
       A.duck(3, 0.5);
     },
+    // the cracked paper gives: one long tear, and the scraps drop
     crack: () => {
-      // a long paper tear: a ragged run of little rips
-      for (let i = 0; i < 9; i++)
-        A.noise({
-          when: A.now + i * 0.025 + Math.random() * 0.01,
-          dur: 0.05,
-          freq: 1400 + Math.random() * 2400,
-          q: 2.5,
-          gain: 0.12,
-        });
-      A.foley("spindle_strike", { gain: 0.15, rate: 0.7 });
+      rec("tear", 0.5, { rate: 0.95 });
+      A.foley("spindle_strike", { gain: 0.12, rate: 0.7 });
+      flurry("crinkle", 3, 0.11, 0.16, { at: 0.25, rate: 1.1 });
     },
-    // the fan flicks open: a crisp ripple of folds on a pencil tick
+    // the fan flicks open: a quick ripple of folds on a pencil tick
     fan: () => {
-      for (let i = 0; i < 4; i++)
-        A.noise({ when: A.now + i * 0.012, dur: 0.025, freq: 3600 + i * 500, q: 3, gain: 0.12 });
-      A.foley("stylus_tap_001", { gain: 0.15, rate: r(1.6, 0.2) });
+      rec("leaf", 0.3, { rate: 1.9 });
+      flurry("crinkle", 3, 0.022, 0.24, { rate: 1.6 });
+      A.foley("stylus_tap_001", { gain: 0.14, rate: r(1.6, 0.2) });
     },
     parry: ({ chain = 1 }) => {
       const k = Math.min(9, chain - 1);
       const m = ladder(A, 84, k);
       A.note("celesta", m, { dur: 0.8, gain: 0.22 });
       A.note("harp", m - 12, { dur: 0.6, gain: 0.14 });
-      A.foley("brass_plate", { gain: 0.32, rate: r(1.1, 0.1) });
+      A.foley("brass_plate", { gain: 0.3, rate: r(1.1, 0.1) });
+      rec("sheet", 0.3, { rate: 1.4 }); // the fan's own snap under the ring
       A.drum("triangle", { gain: 0.14 });
       A.duck(3, 0.6);
     },
-    // the fan charges: a rising shimmer over a paper rustle
+    // the fan charges: a rising shimmer as its folds draw tight
     counterReady: () => {
       [79, 84, 88, 91].forEach((m, i) => A.note("celesta", m, { when: A.now + 0.12 + i * 0.05, dur: 0.7, gain: 0.1 }));
-      for (let i = 0; i < 5; i++)
-        A.noise({ when: A.now + 0.1 + i * 0.02, dur: 0.03, freq: 4200 + i * 400, q: 3, gain: 0.05 });
+      flurry("crinkle", 4, 0.05, 0.14, { at: 0.05, rate: 1.4 });
     },
-    // the fan snaps shut and the dart flies: a crisp fold, a whoosh, a bright bell
+    // the fan snaps shut and the dart flies: a crisp fold, paper cutting the air, a bright bell
     counter: () => {
-      A.noise({ dur: 0.04, freq: 5200, q: 2.5, gain: 0.16 });
-      A.noise({ when: A.now + 0.03, dur: 0.3, freq: 3600, sweep: 0.35, q: 1.1, gain: 0.13 });
+      rec("crinkle", 0.4, { rate: 1.4 });
+      rec("cut", 0.4, { rate: 0.9, at: 0.03 });
+      rec("flutter", 0.24, { rate: 1.8, at: 0.05 });
       A.note("celesta", 91, { dur: 0.6, gain: 0.16 });
       A.note("harp", 79, { dur: 0.5, gain: 0.12 });
     },
-    // the charge runs out (or a hit shakes it loose): two soft falling notes
+    // the charge runs out (or a hit shakes it loose): the folds go slack on two soft falling notes
     counterLost: () => {
+      rec("slide", 0.16, { rate: 0.8 });
       A.note("harp", 76, { dur: 0.3, gain: 0.1 });
       A.note("harp", 71, { when: A.now + 0.09, dur: 0.4, gain: 0.08 });
     },
-    // the hero settles down to rest: a soft paper rustle and a felt tap
+    // the hero settles down to rest: the paper folds in on itself, softly
     settle: () => {
-      A.noise({ dur: 0.22, freq: 1800, sweep: 0.6, q: 0.8, gain: 0.06, type: "bandpass" });
-      A.foley("felt_tap", { gain: 0.16, rate: 0.8 });
+      rec("slide", 0.22, { rate: 0.75 });
+      rec("crinkle", 0.14, { rate: 0.8, at: 0.2 });
+      rec("pat", 0.24, { rate: 0.8, at: 0.3 });
     },
+    // into the page: a sheet slid under another
     slip: () => {
-      A.noise({ dur: 0.26, freq: 1400, sweep: 0.35, q: 0.8, gain: 0.24, type: "bandpass" });
-      A.noise({ dur: 0.18, freq: 5000, sweep: 0.5, q: 1, gain: 0.08 });
+      rec("slide", 0.5, { rate: 1.15 });
+      A.noise({ dur: 0.26, freq: 1400, sweep: 0.35, q: 0.8, gain: 0.1, type: "bandpass" });
     },
-    // brushing through grass, flowers or reeds: a quick soft swish of blades (crisper for frosted ones)
+    // brushing through grass, flowers or reeds (crisper for frosted ones)
     rustle: ({ k = 0.6, snow = false }) => {
-      A.noise({
-        dur: 0.16,
-        freq: (snow ? 4200 : 2600) * r(),
-        sweep: 0.7,
-        q: 0.9,
-        gain: 0.06 + 0.06 * k,
-        type: "bandpass",
-        attack: 0.03,
-      });
-      A.noise({ when: A.now + 0.05, dur: 0.1, freq: (snow ? 5600 : 3400) * r(), q: 1.4, gain: 0.03 + 0.03 * k });
+      rec("leaves", 0.14 + 0.16 * k, { rate: snow ? 1.25 : 0.95, vary: 0.3 });
+      if (snow) rec("crunch", 0.05 + 0.06 * k, { rate: 1.3, at: 0.03 });
     },
-    // violet ink went straight through a slip: a hushed rush and two soft high notes, a quiet "well read"
+    // violet ink went straight through a slip: a page sighing past and two soft high notes, a quiet "well read"
     slipPast: () => {
-      A.noise({ dur: 0.3, freq: 2200, sweep: 0.5, q: 0.9, gain: 0.1, type: "bandpass", attack: 0.06 });
+      rec("slide", 0.2, { rate: 0.9 });
       A.note("harp", 88, { dur: 0.5, gain: 0.08 });
       A.note("celesta", 95, { when: A.now + 0.07, dur: 0.6, gain: 0.06 });
     },
+    // a blow to Kit: the paper tears a little
     hurt: () => {
-      for (let i = 0; i < 6; i++)
-        A.noise({ when: A.now + i * 0.018, dur: 0.05, freq: 900 + Math.random() * 2200, q: 1.8, gain: 0.12 });
+      rec("tear", 0.42, { rate: 1.35 });
+      rec("crinkle", 0.4, { rate: 0.85 });
       A.note("bassoon", 50, { dur: 0.35, gain: 0.14 });
       A.duck(4, 0.7);
     },
+    // ...and the last one crumples the whole sheet
     die: () => {
-      for (let i = 0; i < 12; i++)
-        A.noise({
-          when: A.now + i * 0.03,
-          dur: 0.06,
-          freq: 700 + Math.random() * 1800,
-          q: 1.6,
-          gain: 0.12 * (1 - i / 14),
-        });
+      rec("crumple", 0.6, { rate: 0.9 });
+      rec("crinkle", 0.3, { rate: 0.7, at: 0.35 });
       [67, 64, 60, 55].forEach((m, i) => A.note("harp", m, { when: A.now + 0.1 + i * 0.08, dur: 0.5, gain: 0.12 }));
       A.duck(8, 1.5);
     },
+    // smoothed out and folded again
     respawn: () => {
+      rec("slide", 0.3, { rate: 0.9 });
+      flurry("crinkle", 3, 0.08, 0.24, { at: 0.12, rate: 1.15 });
       [60, 64, 67, 72].forEach((m, i) => A.note("harp", m, { when: A.now + i * 0.05, dur: 0.5, gain: 0.1 }));
-      A.noise({ dur: 0.2, freq: 2400, sweep: 1.8, q: 1.2, gain: 0.06 });
     },
+    // into the ink: a thick splash, and it closes over
     pit: () => {
-      A.tone({ freq: 320, glide: 0.35, dur: 0.3, gain: 0.12, type: "sine" });
-      A.noise({ dur: 0.4, freq: 500, q: 0.8, gain: 0.15, type: "lowpass" });
+      rec("splash", 0.5, { rate: 0.75 });
+      rec("bubbles", 0.34, { rate: 0.8, at: 0.22 });
+      A.tone({ freq: 320, glide: 0.35, dur: 0.3, gain: 0.08, type: "sine" });
     },
     glimmer: ({ n = 1 }) => A.note("celesta", ladder(A, 84, (n - 1) % 7), { dur: 0.5, gain: 0.14 }),
     // the last glimmer on the page: a bright little run up the scale
@@ -363,17 +407,27 @@ export function createSfx(A) {
         A.note(i % 2 ? "harp" : "celesta", m, { when: A.now + 0.12 + i * 0.05, dur: 0.7, gain: 0.1 }),
       );
     },
+    // a lost page flutters back into the book
     lostPage: () => {
+      rec("flutter", 0.3, { rate: 1.3 });
+      rec("leaf", 0.4, { at: 0.3 });
       [72, 76, 79, 84, 88].forEach((m, i) => A.note("harp", m, { when: A.now + i * 0.06, dur: 0.8, gain: 0.13 }));
       A.note("celesta", 96, { when: A.now + 0.32, dur: 1, gain: 0.1 });
       A.duck(5, 1.5);
     },
+    // a page mark: its corner is folded down, its little lantern lit and the place written in
     mark: () => {
-      A.foley("wooden_resonator", { gain: 0.2, rate: r(1.1, 0.1) });
+      rec("crinkle", 0.3, { rate: 1.1 });
+      rec("flare", 0.16, { rate: 1.4, at: 0.05 });
+      rec("scribble", 0.12, { at: 0.35, rate: 1.2 });
+      A.foley("wooden_resonator", { gain: 0.18, rate: r(1.1, 0.1) });
       [64, 67, 72].forEach((m) => A.note("kalimba", m, { dur: 0.7, gain: 0.12 }));
       A.drum("triangle", { gain: 0.12 });
     },
+    // the finish lantern catches, and the page is ready to turn
     finish: () => {
+      rec("flare", 0.4);
+      rec("page", 0.3, { at: 0.7, rate: 0.95 });
       [60, 64, 67, 72, 76, 79, 84].forEach((m, i) =>
         A.note(i < 4 ? "harp" : "flute", m, { when: A.now + i * 0.07, dur: 0.6, gain: 0.14 }),
       );
@@ -394,201 +448,210 @@ export function createSfx(A) {
       }
     },
     windup: ({ kind }) => S.glint({ kind: kind === "gold" ? "gold" : "violet", long: true }),
-    // a folded Guardian shakes itself open again: a paper crumple and a low horn, the fight is back on
+    // a folded Guardian shakes itself open again: a big sheet uncrumpling and a low horn, the fight is back on
     unfold: () => {
-      for (let i = 0; i < 6; i++)
-        A.noise({
-          when: A.now + i * 0.035 + Math.random() * 0.012,
-          dur: 0.07,
-          freq: 900 + Math.random() * 1600,
-          q: 1.6,
-          gain: 0.1,
-        });
+      rec("crumple", 0.5, { rate: 0.75 });
+      rec("flutter", 0.3, { rate: 0.8, at: 0.25 });
       A.note("brass", 50, { when: A.now + 0.1, dur: 0.6, gain: 0.14 });
-      A.foley("reed_release", { gain: 0.2, rate: 0.8 });
     },
     // the last heart: a soft, low heartbeat under everything
     heartbeat: () => {
       A.drum("tumba", { gain: 0.16, rate: 0.62 });
       A.drum("tumba", { when: A.now + 0.17, gain: 0.1, rate: 0.58 });
     },
-    // the crane spreads its wings: a soft rush of air (the glide itself holds a quiet wind, see watch)
-    glide: () => A.noise({ dur: 0.35, freq: 700, sweep: 1.8, q: 0.8, gain: 0.2, type: "bandpass", attack: 0.12 }),
+    // the crane spreads its wings: paper catching the air (the glide itself holds a quiet wind, see watch)
+    glide: () => {
+      rec("flutter", 0.3, { rate: 0.95 });
+      A.noise({ dur: 0.35, freq: 700, sweep: 1.8, q: 0.8, gain: 0.1, type: "bandpass", attack: 0.12 });
+    },
     // the hare's charge is full: a bright little ping
     chargeFull: () => A.note("kalimba", 84, { dur: 0.3, gain: 0.08 }),
     spit: ({ kind, big, shard }) => {
-      if (shard) A.noise({ dur: 0.12, freq: 7000, sweep: 0.5, q: 2, gain: 0.1 });
-      A.tone({ freq: big ? 300 : 420, glide: 0.45, dur: 0.14, gain: 0.1, type: "sine" });
-      A.noise({ dur: 0.08, freq: kind === "gold" ? 2500 : 900, q: 1, gain: 0.08 });
+      if (shard) rec("ice", 0.3, { rate: 1.3 });
+      else rec("plop", big ? 0.5 : 0.42, { rate: big ? 0.8 : 1.1 });
+      A.tone({ freq: big ? 300 : 420, glide: 0.45, dur: 0.14, gain: 0.05, type: "sine" });
       if (kind === "gold") A.note("celesta", 91, { dur: 0.2, gain: 0.05 });
     },
     // an ink creature notices the hero: a small wet gulp up the scale (frost creatures crunch instead)
     spot: ({ kind }) => {
-      A.tone({ freq: 260, glide: 1.9, dur: 0.11, gain: 0.09, type: "sine" });
-      A.noise({ dur: 0.07, freq: kind === "frostblot" ? 4200 : 1100, q: 1.4, gain: 0.07 });
+      if (kind === "frostblot") rec("crunch", 0.3, { rate: 1.3 });
+      else rec("plop", 0.34, { rate: 1.35 });
+      A.tone({ freq: 260, glide: 1.9, dur: 0.11, gain: 0.05, type: "sine" });
     },
-    crowCaw: () =>
-      A.chirp({
-        steps: [
-          [0, 620],
-          [0.12, 420],
-          [0.22, 380],
-        ],
-        dur: 0.26,
-        gain: 0.07,
-        type: "sawtooth",
-        filter: 1800,
-        wobble: 0.04,
-        wobbleHz: 40,
-      }),
+    crowCaw: () => rec("caw", 0.24, { vary: 0.2 }),
     swoop: () => {
-      A.noise({ dur: 0.35, freq: 2000, sweep: 0.5, q: 1, gain: 0.2 });
+      rec("wings", 0.36, { rate: 1.1 });
+      rec("cut", 0.24, { rate: 0.8, at: 0.05 });
       A.note("celesta", 93, { dur: 0.2, gain: 0.1 });
     },
-    icicleShake: () => {
-      for (let i = 0; i < 5; i++) A.noise({ when: A.now + i * 0.06, dur: 0.04, freq: 6500, q: 4, gain: 0.15 });
-    },
+    icicleShake: () => flurry("ice", 3, 0.1, 0.26, { rate: 1.6 }),
     shatter: () => {
-      A.foley("ceramic_knock_000", { gain: 0.3, rate: 1.4 });
-      [96, 100, 103].forEach((m, i) => A.note("celesta", m, { when: A.now + i * 0.03, dur: 0.3, gain: 0.07 }));
-      A.noise({ dur: 0.3, freq: 7000, q: 0.8, gain: 0.08, type: "highpass" });
+      rec("shards", 0.46, { rate: 1.1 });
+      rec("ice", 0.3, { rate: 1.1 });
+      [96, 100, 103].forEach((m, i) => A.note("celesta", m, { when: A.now + i * 0.03, dur: 0.3, gain: 0.05 }));
     },
-    icicleGrow: () => A.tone({ freq: 1800, glide: 1.4, dur: 0.3, gain: 0.05 }),
-    puffThrow: () => A.noise({ dur: 0.2, freq: 900, q: 0.6, gain: 0.4, type: "lowpass" }),
-    splat: () => A.noise({ dur: 0.1, freq: 600, q: 1, gain: 0.3, type: "lowpass" }),
+    icicleGrow: () => {
+      rec("ice", 0.16, { rate: 0.75 });
+      rec("drip", 0.12, { rate: 1.4, at: 0.16 });
+    },
+    puffThrow: () => {
+      rec("sheet", 0.26, { rate: 0.85 });
+      rec("foot_snow", 0.3, { rate: 1.15 });
+    },
+    splat: () => {
+      rec("plop", 0.4, { rate: 0.75 });
+      rec("splash", 0.2, { rate: 1.3 });
+    },
     // a blow lands: each kind of foe has its own body (ink plops, frost crunches, a crow's feathers burst, ice
-    // clinks, a puff thumps softly); a Counter-fold dart hits hardest
+    // cracks, a puff thumps softly) over the crinkle of paper; a Counter-fold dart hits hardest
     hitFoe: ({ chain = 0, kind, how }) => {
       const m = 67 + PENTA[Math.min(6, chain)];
       switch (kind) {
         case "crow":
-          for (let i = 0; i < 4; i++)
-            A.noise({ when: A.now + i * 0.02, dur: 0.05, freq: 2200 + Math.random() * 1400, q: 1.2, gain: 0.16 });
-          A.chirp({
-            steps: [
-              [0, 760],
-              [0.08, 540],
-            ],
-            dur: 0.1,
-            gain: 0.08,
-            type: "sawtooth",
-            filter: 2000,
-          });
-          A.note("marimba", m + 5, { dur: 0.2, gain: 0.13 });
+          flurry("wing", 3, 0.05, 0.36, { rate: 1.2 });
+          rec("caw", 0.2, { rate: 1.35 });
+          A.note("marimba", m + 5, { dur: 0.2, gain: 0.12 });
           break;
         case "icicle":
-          A.foley("ceramic_knock_000", { gain: 0.34, rate: r(1.5, 0.2) });
+          rec("ice", 0.5, { rate: 1.1 });
+          A.foley("ceramic_knock_000", { gain: 0.2, rate: r(1.5, 0.2) });
           A.note("celesta", m + 12, { dur: 0.25, gain: 0.07 });
           break;
         case "puff":
-          A.foley("felt_tap", { gain: 0.35, rate: r(0.7, 0.15) });
-          A.noise({ dur: 0.16, freq: 600, q: 0.7, gain: 0.14, type: "lowpass" });
+          rec("foot_snow", 0.5, { rate: 0.85 });
+          A.foley("felt_tap", { gain: 0.28, rate: r(0.7, 0.15) });
           A.note("marimba", m - 5, { dur: 0.25, gain: 0.09 });
           break;
         case "frostblot":
-          A.foley("frost_step", { gain: 0.26, rate: r(0.9, 0.2) });
+          rec("crunch", 0.42, { rate: 0.95 });
           A.foley("clay_thump", { gain: 0.22, rate: r(0.85, 0.15) });
           A.note("marimba", m, { dur: 0.25, gain: 0.09 });
           break;
         default:
-          // ink: a wet clay thump
-          A.foley("clay_thump", { gain: 0.3, rate: r(kind === "spitter" || kind === "spitterV" ? 1.05 : 0.9, 0.2) });
-          A.noise({ dur: 0.12, freq: 800, q: 0.8, gain: 0.12, type: "lowpass" });
+          A.foley("clay_thump", { gain: 0.32, rate: r(kind === "spitter" || kind === "spitterV" ? 1.05 : 0.9, 0.2) });
+          rec("plop", 0.36, { rate: 0.9 });
           A.note("marimba", m, { dur: 0.25, gain: 0.1 });
       }
       // the blow's own crack on top, a different take each time so a flurry of hits never sounds stamped
-      A.foley("slap", { gain: kind === "icicle" ? 0.1 : 0.2, rate: r(kind === "puff" ? 0.8 : 1, 0.2) });
+      A.foley("slap", { gain: kind === "icicle" ? 0.06 : 0.12, rate: r(kind === "puff" ? 0.8 : 1, 0.2) });
+      rec("crinkle", 0.24, { rate: 1.05 });
       if (how === "counter") {
         A.drum("taikoHand", { gain: 0.4 });
         A.note("celesta", 91, { dur: 0.4, gain: 0.12 });
       }
     },
+    // a creature comes apart into scraps, on three rising notes
     foeDown: ({ kind }) => {
       const run = [72, 76, 79];
       if (kind === "icicle") {
-        A.noise({ dur: 0.25, freq: 6000, q: 0.8, gain: 0.08, type: "highpass" });
+        rec("shards", 0.36, { rate: 1.25 });
         run.forEach((m, i) => A.note("celesta", m + 12, { when: A.now + 0.04 + i * 0.05, dur: 0.35, gain: 0.07 }));
         return;
       }
       if (kind === "crow") {
-        for (let i = 0; i < 6; i++)
-          A.noise({ when: A.now + i * 0.03, dur: 0.06, freq: 1800 + Math.random() * 1500, q: 1.2, gain: 0.08 });
+        rec("wings", 0.4, { rate: 1.2 });
         run.forEach((m, i) => A.note("harp", m, { when: A.now + 0.06 + i * 0.05, dur: 0.4, gain: 0.1 }));
         return;
       }
-      A.noise({ dur: 0.35, freq: kind === "puff" ? 700 : 400, q: 0.6, gain: 0.16, type: "lowpass" });
-      if (kind === "frostblot") A.foley("frost_step", { gain: 0.2, rate: 0.8 });
+      if (kind === "frostblot") rec("crunch", 0.36, { rate: 0.85 });
+      else if (kind === "puff") rec("foot_snow", 0.4, { rate: 0.75 });
+      else rec("splash", 0.3, { rate: 0.9 });
+      flurry("crinkle", 3, 0.06, 0.24, { at: 0.03, rate: 1.1 });
       run.forEach((m, i) => A.note("kalimba", m, { when: A.now + 0.04 + i * 0.05, dur: 0.4, gain: 0.1 }));
     },
     hitBoss: ({ how, folded, glance }) => {
       if (glance) {
         // a blade skating off frozen feathers: thin and bright, no weight behind it
-        A.foley("frost_step", { gain: 0.3, rate: r(1.4, 0.2) });
+        rec("ice", 0.34, { rate: 1.4 });
         A.note("celesta", 91, { dur: 0.2, gain: 0.06 });
         return;
       }
       if (how === "counter") {
-        // the Counter-fold strikes home (the longest hitstop in the game): a deep drum, a ringing anvil, a bright
-        // fold, and the music dips under it
+        // the Counter-fold strikes home (the longest hitstop in the game): a deep drum, a ringing anvil, a big
+        // crease, and the music dips under it
         A.drum("taiko", { gain: 0.55 });
         A.drum("anvil", { gain: 0.2 });
         A.foley("clay_thump", { gain: 0.3, rate: 0.7 });
-        A.noise({ dur: 0.05, freq: 5200, q: 2.5, gain: 0.12 });
+        rec("crumple", 0.4, { rate: 1.1 });
         A.note("celesta", 96, { when: A.now + 0.04, dur: 0.7, gain: 0.1 });
         A.duck(5, 0.8);
         return;
       }
       A.drum(folded ? "anvil" : "taikoHand", { gain: folded ? 0.2 : 0.35 });
-      A.foley("clay_thump", { gain: 0.35, rate: r(0.75, 0.15) });
-      A.foley("slap", { gain: 0.2, rate: r(0.8, 0.15) });
+      A.foley("clay_thump", { gain: 0.3, rate: r(0.75, 0.15) });
+      A.foley("slap", { gain: 0.12, rate: r(0.8, 0.15) });
+      rec("crinkle", 0.36, { rate: 0.8 });
       if (how === "reflect") A.note("brass", 62, { dur: 0.4, gain: 0.12 });
     },
+    // a gold crease pressed into a Guardian: a thumbnail run along a fold
     crease: ({ n = 1 }) => {
+      rec("slide", 0.36, { rate: 1.3 });
+      rec("crinkle", 0.36, { rate: 0.9, at: 0.05 });
       A.note("brass", 55 + PENTA[n], { dur: 0.6, gain: 0.14 });
       A.drum("anvil", { gain: 0.12 });
-      A.noise({ dur: 0.1, freq: 3200, q: 2, gain: 0.1 });
     },
     foldOver: () => {
       A.drum("gong", { gain: 0.3 });
       [55, 59, 62, 67].forEach((m) => A.note("brass", m, { dur: 1.2, gain: 0.1 }));
-      for (let i = 0; i < 3; i++)
-        A.noise({ when: A.now + i * 0.06, dur: 0.1, freq: 2600 - i * 500, q: 1.5, gain: 0.14 });
+      rec("crumple", 0.6, { rate: 0.7 });
+      rec("sheet", 0.4, { rate: 0.6, at: 0.1 });
       A.duck(6, 1.4);
     },
     bossStart: () => {
       // the arena's gate of reeds (or ice) springs shut behind you
-      A.foley("reed_release", { gain: 0.35, rate: r(0.9, 0.1) });
+      flurry("twig", 3, 0.06, 0.34, { rate: 0.85 });
+      rec("leaves", 0.36, { rate: 0.8 });
+      A.foley("reed_release", { gain: 0.24, rate: r(0.9, 0.1) });
       A.drum("swell", { gain: 0.25 });
       A.drum("taiko", { when: A.now + 1.2, gain: 0.5 });
     },
     bossFight: () => A.drum("taiko", { gain: 0.45 }),
     bossPhase: () => {
+      rec("tear", 0.5, { rate: 0.6 });
       A.drum("gong", { gain: 0.35 });
       A.drum("swell", { gain: 0.25 });
       A.duck(8, 2);
     },
-    // the Guardian is freed: the boss song drops right back so the run rings clear
+    // the Guardian is freed: the boss song drops right back so the run rings clear over its paper opening out
     bossDown: () => {
       A.drum("gong", { gain: 0.4 });
       A.drum("swell", { gain: 0.3 });
+      rec("crumple", 0.4, { rate: 0.7, at: 0.1 });
+      rec("wings", 0.3, { rate: 0.8, at: 0.9 });
       [60, 64, 67, 72, 76, 79, 84, 88].forEach((m, i) =>
         A.note(i % 2 ? "harp" : "celesta", m, { when: A.now + 0.4 + i * 0.09, dur: 1.2, gain: 0.13 }),
       );
       A.duck(12, 2.5);
     },
-    // ink rain gathering: a soft wash in the mids, not a hiss over everything
-    rain: () => A.noise({ dur: 1.2, freq: 2600, q: 0.6, gain: 0.07, type: "bandpass", attack: 0.6 }),
+    // ink rain gathering: a soft wash in the mids, with the first drops in it
+    rain: () => {
+      A.noise({ dur: 1.2, freq: 2600, q: 0.6, gain: 0.05, type: "bandpass", attack: 0.6 });
+      flurry("drip", 6, 0.16, 0.2, { rate: 1 });
+    },
     bossLand: ({ snow }) => {
-      A.drum("taiko", { gain: 0.45 });
-      A.noise({ dur: 0.5, freq: snow ? 1200 : 250, q: 0.6, gain: 0.18, type: "lowpass" });
+      A.drum("taiko", { gain: 0.42 });
+      if (snow) {
+        rec("foot_snow", 0.6, { rate: 0.6 });
+        rec("crunch", 0.34, { rate: 0.7, at: 0.03 });
+      } else rec("splash", 0.46, { rate: 0.7 });
+      rec("crinkle", 0.24, { rate: 0.7 });
     },
     feathers: () => {
-      for (let i = 0; i < 6; i++)
-        A.noise({ when: A.now + i * 0.03, dur: 0.06, freq: 2000 + Math.random() * 1500, q: 1.2, gain: 0.12 });
+      rec("wings", 0.3, { rate: 1.15 });
+      flurry("sheet", 3, 0.05, 0.18, { rate: 1.5 });
     },
-    gustSlow: () => A.noise({ dur: 0.6, freq: 900, sweep: 0.4, q: 0.6, gain: 0.3, type: "lowpass" }),
-    gustFast: () => A.noise({ dur: 0.9, freq: 500, sweep: 4, q: 0.7, gain: 0.2, type: "bandpass", attack: 0.1 }),
-    owlScreech: () =>
+    gustSlow: () => {
+      rec("gust", 0.4, { rate: 0.8 });
+      rec("flutter", 0.16, { rate: 0.7, at: 0.15 });
+    },
+    gustFast: () => {
+      rec("gust", 0.5, { rate: 1.1 });
+      rec("flutter", 0.28, { rate: 1.1, at: 0.1 });
+      A.noise({ dur: 0.9, freq: 500, sweep: 4, q: 0.7, gain: 0.08, type: "bandpass", attack: 0.1 });
+    },
+    // the Frost Owl: its own call, sharpened by a thin screech over it
+    owlScreech: () => {
+      rec("hoot", 0.4, { rate: 1.45, vary: 0.08 });
       A.chirp({
         steps: [
           [0, 1500],
@@ -596,20 +659,47 @@ export function createSfx(A) {
           [0.4, 800],
         ],
         dur: 0.45,
-        gain: 0.07,
+        gain: 0.025,
         type: "sawtooth",
         filter: 3200,
         wobble: 0.05,
         wobbleHz: 30,
-      }),
-    // the menu: a crisp pencil tap on card for a press, a softer, lower tick as focus moves or a tally counts
-    ui: ({ press = false }) =>
-      press
-        ? A.foley("tick", { gain: 0.36, rate: r(0.97, 0.06) })
-        : A.foley("tick_low", { gain: 0.22, rate: r(0.95, 0.1) }),
+      });
+    },
+    // the menu: a pencil touched to paper for a press, a softer, lower tick as focus moves or a tally counts
+    ui: ({ press = false }) => {
+      if (press) {
+        rec("foot_paper", 0.4, { rate: 1.3, vary: 0.08 });
+        A.foley("tick", { gain: 0.2, rate: r(0.97, 0.06) });
+      } else {
+        rec("pencil", 0.1, { rate: 1.5 });
+        A.foley("tick_low", { gain: 0.3, rate: r(0.95, 0.1) });
+      }
+    },
+    // a page of the book turns over and settles on the pile
     page: () => {
-      A.noise({ dur: 0.5, freq: 1200, sweep: 2.5, q: 0.7, gain: 0.12 });
-      A.noise({ when: A.now + 0.25, dur: 0.15, freq: 600, q: 0.7, gain: 0.08, type: "lowpass" });
+      rec("page", 0.5, { vary: 0.1 });
+      rec("pat", 0.16, { rate: 0.75, at: 0.42 });
+    },
+    // the grade stamped onto the page: the book jumps under it
+    stamp: () => {
+      rec("book_shut", 0.6, { vary: 0.08 });
+      A.foley("felt_tap", { gain: 0.3, rate: 0.75 });
+      rec("crinkle", 0.14, { at: 0.03 });
+    },
+    // the page builds itself (render/unfold.js): the book opens, then its paper stands up leaf by leaf, spreading out
+    // to both sides and thinning as the wave runs off the screen
+    build: ({ snow = false }) => {
+      rec("book_open", 0.4, { vary: 0.08 });
+      const N = 11;
+      for (let i = 0; i < N; i++) {
+        const k = i / (N - 1);
+        const at = 0.12 + 1.9 * k + Math.random() * 0.06;
+        const pan = (i % 2 ? 1 : -1) * (0.1 + 0.6 * k);
+        const name = i % 4 === 3 ? "foot_wood" : i % 2 ? "crinkle" : "leaf";
+        rec(name, (name === "leaf" ? 0.3 : 0.2) * (1 - 0.6 * k), { at, pan, rate: 0.95 + 0.3 * k, vary: 0.24 });
+      }
+      rec(snow ? "crunch" : "leaves", 0.12, { at: 1.5, rate: 0.9 });
     },
     restore: () => {
       [60, 67, 72, 76, 79, 84, 88, 91].forEach((m, i) =>

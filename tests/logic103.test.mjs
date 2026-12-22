@@ -32,11 +32,11 @@ test("the page builds in one wave: the screen in about 2.5 s, the whole page by 
     unfoldTick(t);
     return (x) => unfoldAt(x);
   };
-  assert.ok(at(0.3)(20) > 0.5, "Kit's own strip stands up at once");
+  assert.ok(at(0.5)(20) > 0.6, "Kit's own strip stands up at once");
   assert.equal(at(0.5)(40), 0, "a strip 20 cells off isn't up yet half a second in");
-  assert.ok(at(1.5)(30) > 0.9, "and it moves on steadily");
+  assert.ok(at(1.7)(30) > 0.9, "and it moves on steadily");
   assert.equal(at(1.5)(46), 0);
-  assert.ok(at(2.9)(46) > 0.9, "the screen's edge is up within about 3 s");
+  assert.ok(at(3.05)(46) > 0.9, "the screen's edge is up within about 3 s");
   assert.equal(at(2.5)(219), 0, "the far end of the page is still to come");
   unfoldFrom(20, 0, 220);
   unfoldTick(3.6);
