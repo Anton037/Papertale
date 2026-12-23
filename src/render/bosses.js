@@ -361,11 +361,11 @@ function buildHeron() {
     { depth: 0.14 },
   );
   head.add(billTop, billBot);
-  const eyeM = paperMat("#fff1c2", { emissive: "#ffd36a", emissiveIntensity: 0.5, bump: 0 });
+  const eyeM = paperMat("#fff1c2", { emissive: "#ffd36a", emissiveIntensity: 0.5 });
   const eye = new THREE.Mesh(new THREE.CircleGeometry(0.085, 12), eyeM);
   eye.position.set(0.02, 0.07, 0.2);
   head.add(eye);
-  const pupil = new THREE.Mesh(new THREE.CircleGeometry(0.04, 10), paperMat("#140f22", { bump: 0 }));
+  const pupil = new THREE.Mesh(new THREE.CircleGeometry(0.04, 10), paperMat("#140f22"));
   pupil.position.set(0.035, 0.07, 0.205);
   head.add(pupil);
   const glint = glow(GOLD, 2.2, 0);
@@ -606,10 +606,10 @@ function buildOwl() {
   const eyes = [-0.42, 0.42].map((x) => {
     const iris = new THREE.Mesh(
       new THREE.CircleGeometry(0.2, 14),
-      paperMat("#ffd65a", { emissive: "#ffb21f", emissiveIntensity: 0.4, bump: 0 }),
+      paperMat("#ffd65a", { emissive: "#ffb21f", emissiveIntensity: 0.4 }),
     );
     iris.position.set(x, 0.05, 0.42);
-    const pupil = new THREE.Mesh(new THREE.CircleGeometry(0.1, 12), paperMat("#140f22", { bump: 0 }));
+    const pupil = new THREE.Mesh(new THREE.CircleGeometry(0.1, 12), paperMat("#140f22"));
     pupil.position.z = 0.005;
     iris.add(pupil);
     head.add(iris);

@@ -325,11 +325,11 @@ function buildFox(mat) {
     { pz: -0.05 },
   );
   head.add(earN, earF);
-  const eye = new THREE.Mesh(new THREE.CircleGeometry(0.042, 10), paperMat(P.ink, { bump: 0 }));
+  const eye = new THREE.Mesh(new THREE.CircleGeometry(0.042, 10), paperMat(P.ink));
   eye.scale.y = 1.25;
   eye.position.set(0.12, 0.17, 0.06);
   head.add(eye);
-  const shine = new THREE.Mesh(new THREE.CircleGeometry(0.013, 6), paperMat("#ffffff", { bump: 0 }));
+  const shine = new THREE.Mesh(new THREE.CircleGeometry(0.013, 6), paperMat("#ffffff"));
   shine.position.set(0.128, 0.19, 0.062);
   head.add(shine);
   const flap = scarf(P, mat, body, 0.06, 0.43, 1.25);
@@ -482,7 +482,7 @@ function buildCrane(mat) {
     { px: 0.23, py: 0.47, pz: 0.01 },
   );
   neck.add(head);
-  const eye = new THREE.Mesh(new THREE.CircleGeometry(0.025, 8), paperMat(P.ink, { bump: 0 }));
+  const eye = new THREE.Mesh(new THREE.CircleGeometry(0.025, 8), paperMat(P.ink));
   eye.position.set(0.03, 0.025, 0.05);
   head.add(eye);
   const wing = (far) =>
@@ -715,11 +715,11 @@ function buildHare(mat) {
   const earN = ear(false),
     earF = ear(true);
   head.add(earN, earF);
-  const eye = new THREE.Mesh(new THREE.CircleGeometry(0.04, 10), paperMat(P.ink, { bump: 0 }));
+  const eye = new THREE.Mesh(new THREE.CircleGeometry(0.04, 10), paperMat(P.ink));
   eye.scale.y = 1.2;
   eye.position.set(0.1, 0.15, 0.06);
   head.add(eye);
-  const shine = new THREE.Mesh(new THREE.CircleGeometry(0.012, 6), paperMat("#ffffff", { bump: 0 }));
+  const shine = new THREE.Mesh(new THREE.CircleGeometry(0.012, 6), paperMat("#ffffff"));
   shine.position.set(0.108, 0.17, 0.062);
   head.add(shine);
   const flap = scarf(P, mat, body, 0.08, 0.41, 1.1);

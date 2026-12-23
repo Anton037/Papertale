@@ -4,7 +4,7 @@
 // the colour of the air. Each layer is one mesh, unlit and coloured by the light of the hour (stage.js moods), so the
 // whole view costs less to draw than the lit hills it replaced.
 import * as THREE from "three";
-import { card, ellipsePts, glow, glowTexture, grain, keep, shapeOf, wobble } from "./paper.js";
+import { card, ellipsePts, glow, glowTexture, grain, keep, rectPts, shapeOf, wobble } from "./paper.js";
 import { SIGHTS, buildSight } from "./landmarks.js";
 
 const TAU = Math.PI * 2;
@@ -362,7 +362,6 @@ export function createBackdrop({ root, stage, G, snow, r, anims, id, yref }) {
   });
 
   // ---------- clouds on threads ----------
-  const threads = new THREE.MeshBasicMaterial({ color: snow ? "#8794ad" : "#a08c74", fog: false });
   const sky = new THREE.Group();
   root.add(sky);
   layers.push({ g: sky, follow: 0.93 });
@@ -403,10 +402,9 @@ export function createBackdrop({ root, stage, G, snow, r, anims, id, yref }) {
       0.15,
     );
     const g = new THREE.Group();
+    // (its thread is part of the same sheet)
+    c.add(rectPts((0.4 - 0.0175 / 0.55) * s, 1.6 * s, 0.035 * sc, 40), snow ? "#8794ad" : "#a08c74", -0.1, 0);
     g.add(new THREE.Mesh(c.geometry(), air(snow ? 0.15 : 0.12, -99, -98)));
-    const th = new THREE.Mesh(new THREE.PlaneGeometry(0.035 * sc, 40), threads);
-    th.position.set(0.4 * s, 20 + 1.6 * s, -0.1);
-    g.add(th);
     const x = -26 + i * 17 + r() * 9,
       y = atScreen(0.5 + r() * 0.42, z);
     g.position.set(x, y, z);
@@ -444,6 +442,7 @@ export function createBackdrop({ root, stage, G, snow, r, anims, id, yref }) {
     depthWrite: false,
     fog: false,
   });
+  const craters = [];
   for (const [cx, cy, cr] of [
     [-1.2, 1.1, 0.9],
     [1.4, -0.6, 0.7],
@@ -452,6 +451,7 @@ export function createBackdrop({ root, stage, G, snow, r, anims, id, yref }) {
   ]) {
     const cm = new THREE.Mesh(new THREE.CircleGeometry(cr, 18), craterMat);
     cm.position.set(cx, cy, 0.22);
+    craters.push(cm);
     orb.add(cm);
   }
   const orbGlow = glow("#ffffff", 26, 0.35);
@@ -508,8 +508,11 @@ export function createBackdrop({ root, stage, G, snow, r, anims, id, yref }) {
     orbMat.color.set(M.orb[0]);
     orbGlow.material.color.set(M.orb[0]);
     orbGlow.material.opacity = 0.2 + M.orb[1] * 0.3;
+    // (what the hour doesn't show isn't drawn at all)
     craterMat.opacity = Math.max(0, (M.orb[2] - 0.6) / 0.4) * 0.5; // craters only on a night moon
     starMat.opacity = M.orb[2];
+    for (const m of craters) m.visible = craterMat.opacity > 0.005;
+    stars.visible = starMat.opacity > 0.005;
     orbS = M.orb[3];
     shaftMat.opacity = M.beams ?? 0;
     shaftMat.color.set(M.sun[0]);

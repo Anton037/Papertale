@@ -17,6 +17,7 @@ import { makePostcard } from "./ui/postcard.js";
 import { createPlay } from "./play.js";
 import { unfoldFrom, unfoldTick } from "./render/unfold.js";
 import { createReport } from "./report.js";
+import { createClock } from "./clock.js";
 import { cellAt, isSolid } from "./game/world.js";
 import { loadSave, writeSave, record, grade, openUpTo } from "./save.js";
 import { earnFeats, featsNow, featsOf } from "./feats.js";
@@ -473,6 +474,7 @@ async function boot() {
   let slowT = 0,
     slowLen = 1;
   app.slow = (sec) => (slowT = slowLen = sec);
+  const clock = createClock();
   let last = performance.now(),
     t = 0,
     holdR = 0,
@@ -480,7 +482,7 @@ async function boot() {
   function frame(now) {
     const raw = (now - last) / 1000;
     // a slow phone (down to 15 frames a second) still plays at full speed; a longer hitch is cut short
-    let dt = Math.min(1 / 15, raw);
+    let dt = Math.min(1 / 15, clock.tick(raw));
     last = now;
     if (slowT > 0 && mode !== "paused") {
       slowT -= dt;
@@ -632,6 +634,7 @@ async function boot() {
   }
   // a returning player is told once that the book was updated, so they know they are on the newest version
   const NEWS = {
+    12.1: "Papertale 12.1: the same pages drawn with less than half the work, for a smoother, steadier frame rate",
     "12.0":
       "Papertale 12.0: every page is its own place, freed creatures come back to life, the lost pages can be read, and glimmers open new papers for Kit",
     "10.0":

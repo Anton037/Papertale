@@ -321,6 +321,7 @@ export function createFx(stage, layer) {
       c.visible = true;
       c.traverse((n) => {
         n.visible = true;
+        n.layers.set(0); // (the star itself is drawn in the page's batch)
         if (n.material) {
           n.material = n.material.clone();
           n.material.transparent = true;
