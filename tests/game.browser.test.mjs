@@ -384,6 +384,50 @@ test("every page's finish lantern and page marks stand up and draw once the hero
   await context.close();
 });
 
+test("every page keeps to its budget of draw calls, as it builds itself and all along it", async () => {
+  const context = await browser.newContext({ viewport: { width: 780, height: 390 }, hasTouch: true, isMobile: true });
+  const { page, errors } = await open(context, "?lv=1-1&skip&unlock=all");
+  await page.waitForFunction(() => window.__papertale?.mode === "play", null, { timeout: 60000 });
+  const ids = await game(page, () => window.__papertale.LEVELS.map((l) => l.id));
+  for (const id of ids) {
+    if (id !== "1-1") {
+      await game(page, (id) => window.__papertale.start(id), id);
+      await page.waitForFunction((id) => window.__papertale?.play?.def?.id === id, id, { timeout: 30000 });
+    }
+    const r = await game(page, () => {
+      window.__hold = true;
+      const P = window.__papertale,
+        G = P.play.G,
+        S = P.app.stage,
+        out = { most: 0, empty: [] };
+      const draw = () => {
+        S.render();
+        out.most = Math.max(out.most, S.renderer.info.render.calls);
+      };
+      P.unfold(0);
+      P.advance(1.2);
+      draw();
+      P.advance(3);
+      const { chunks, nodes } = P.play.level.batch;
+      for (let k = 0.1; k < 1; k += 0.2) {
+        G.hero.x = S.view.x = G.L.w * k;
+        P.advance(0.5);
+        draw();
+        if (!chunks.some((c) => c.m.visible)) out.empty.push(k);
+      }
+      out.opening = chunks.filter((c) => c.set === "opening").length;
+      out.nodes = nodes.length;
+      return out;
+    });
+    assert.ok(r.most <= 150, `page ${id}: ${r.most} draw calls`);
+    assert.deepEqual(r.empty, [], `page ${id}: nothing of the page drawn`);
+    assert.equal(r.opening, 0, `page ${id}: the opening's strips are still there`);
+    assert.ok(r.nodes > 10, `page ${id}: ${r.nodes} moving pieces in the batches`);
+  }
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
 test("held upright, the game asks to be turned sideways", async () => {
   const context = await browser.newContext({ viewport: { width: 390, height: 780 }, hasTouch: true, isMobile: true });
   const { page, errors } = await open(context);

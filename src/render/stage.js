@@ -1,6 +1,7 @@
 // The stage: renderer, the camera that looks into the pop-up page, the sun or moon's light and shadows, and the
 // per-land lighting moods. Picture quality adapts to keep the frame rate smooth on phones.
 import * as THREE from "three";
+import { createGlows, walkScene } from "./batch.js";
 
 /**
  * The light of the hour. `light` colours the unlit paper of the backdrop, `mist` is the air between its layers, and
@@ -216,6 +217,11 @@ export function createStage(canvas) {
   sun.shadow.radius = 3;
   scene.add(sun, sun.target);
   scene.fog = new THREE.FogExp2(0xefdcb8, 0.01);
+  // the matrices are kept by walkScene, which passes over what is hidden; the page's paper is drawn in batches
+  scene.matrixWorldAutoUpdate = false;
+  const glows = createGlows();
+  scene.add(glows.mesh);
+  let batch = null;
 
   // the sky: a big painted sheet far behind the page
   const skyCanvas = document.createElement("canvas");
@@ -340,7 +346,9 @@ export function createStage(canvas) {
 
   // Adaptive quality: watch the frame interval of play frames (never the menu's or a paused page's) and lower the
   // pixel ratio, then the shadows, when the device falls behind its own refresh rate.
-  //  - each 2 s window is judged by its median interval (one hitch doesn't count);
+  //  - each 2 s window is judged by its median interval (one hitch doesn't count) and by how many frames came late:
+  //    a fast screen that misses one beat in eight looks unsteady however high its average is;
+  //  - a drop made for late frames that doesn't make them fewer is taken back (the picture wasn't what cost the time);
   //  - a drop that doesn't help means the screen itself runs slowly (a 30 Hz cap: iOS Low Power Mode, battery
   //    savers): the picture goes back as it was, and from then on that rate counts as smooth;
   //  - the picture only gets sharper again after three smooth windows in a row, at least 10 s after the last drop,
@@ -356,6 +364,8 @@ export function createStage(canvas) {
     lastDrop = -Infinity,
     lastRaise = -Infinity,
     backoff = 10,
+    noLate = 0, // until when late frames are left alone: a smaller picture didn't help them
+    late0 = null, // { from, late }: the same for a drop made because of late frames
     probe = null, // { from, median }: a drop whose effect the next window shows
     shadowTier = 0;
   function adapt(dt, active = true) {
@@ -371,6 +381,9 @@ export function createStage(canvas) {
     const win = ivals.subarray(0, n).sort();
     const median = win[n >> 1],
       fast = win[Math.floor(n * 0.1)];
+    let late = 0;
+    for (let i = 0; i < n; i++) if (win[i] > best * 1.4) late++;
+    late /= n;
     n = 0;
     acc = 0;
     if (capped && fast < best * 0.75) capped = false; // the cap is gone (Low Power Mode off): judge afresh
@@ -386,8 +399,18 @@ export function createStage(canvas) {
         return;
       }
     }
+    if (late0) {
+      const p = late0;
+      late0 = null;
+      if (late > p.late * 0.8) {
+        noLate = clock + 60;
+        setRatio(p.from);
+        return;
+      }
+    }
     // behind: under 45 fps, or well under a fast screen's own rate (a capped screen: well under its cap)
     const slow = capped ? median > best * 1.3 : median > Math.min(1 / 45, best * 1.5);
+    const unsteady = !slow && !capped && best < 1 / 70 && late > 0.12 && clock > noLate;
     const floor = capped ? Math.min(maxRatio, 1.25) : 1;
     if (slow) {
       good = 0;
@@ -409,7 +432,13 @@ export function createStage(canvas) {
         sun.castShadow = false;
         lastDrop = clock;
       }
-    } else if (median <= best * 1.12 && ratio < maxRatio) {
+    } else if (unsteady && ratio > floor) {
+      good = 0;
+      if (clock - lastRaise < WIN * 3) backoff = Math.min(120, backoff * 2);
+      late0 = { from: ratio, late };
+      setRatio(Math.max(floor, ratio - 0.25));
+      lastDrop = clock;
+    } else if (median <= best * 1.12 && late < 0.04 && ratio < maxRatio) {
       if (++good >= 3 && clock - lastDrop >= backoff) {
         good = 0;
         lastRaise = clock;
@@ -466,7 +495,10 @@ export function createStage(canvas) {
     warm() {
       return renderer.compileAsync(scene, camera);
     },
+    /** The batches of the page being shown (levelView.js). */
+    setBatch: (b) => (batch = b),
     render() {
+      walkScene(scene, glows, batch);
       renderer.render(scene, camera);
     },
   };

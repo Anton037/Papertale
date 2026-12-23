@@ -10,6 +10,14 @@ offline after the first load. Nothing is ever sent anywhere: progress stays on t
 
 [Play Papertale](https://anton037.github.io/Papertale/)
 
+## Version 12.1
+
+12.1 is about speed; the pages look the same. The pieces of a page are **drawn in a few big batches** instead of one by
+one (about 90 draw calls where 12.0 needed 180 to 260, and 100 instead of 380 while a page builds itself), what is out
+of view costs nothing, and a bump effect nobody could see is gone from every material. The **frame clock** follows the
+screen's even beat instead of the browser's rounded times, so motion no longer trembles on fast screens, and the
+**automatic picture quality** now also steps in when frames come late, not only when the average is low.
+
 ## Version 12.0
 
 12.0 goes over the whole game: how it looks, what it tells, what it sounds like and why you would look in every corner.

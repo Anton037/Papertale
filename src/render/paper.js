@@ -1,6 +1,5 @@
 // Paper: the grain texture every surface shares, cached paper materials, and helpers that cut shapes out of card.
 import * as THREE from "three";
-import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 
 // ---------- a seeded random, so every cut edge wobbles the same way each time a level is built ----------
 export function rng(seed = 1) {
@@ -15,7 +14,7 @@ export function rng(seed = 1) {
   };
 }
 
-// ---------- grain: one tile of paper fibre, used as both the colour map (near white) and the bump map ----------
+// ---------- grain: one tile of paper fibre, the colour map (near white) of every surface ----------
 let grainTex = null;
 export function grain() {
   if (grainTex) return grainTex;
@@ -90,7 +89,9 @@ export function keep(o) {
   SHARED.add(o);
   return o;
 }
-const TEX_SLOTS = ["map", "bumpMap", "emissiveMap", "alphaMap", "normalMap", "roughnessMap"];
+const TEX_SLOTS = ["map", "emissiveMap", "alphaMap", "normalMap", "roughnessMap"];
+/** Is it shared between pages (so nothing on one page may change it)? */
+export const isShared = (o) => SHARED.has(o);
 /** Free the GPU side of everything under `root` that is not shared (geometries, materials, their own textures). */
 export function disposeTree(root) {
   const done = new Set();
@@ -125,21 +126,18 @@ export function paperMat(
     emissiveIntensity = 1,
     side = THREE.FrontSide,
     rough = 0.92,
-    bump = 1,
     flat = false,
     transparent = false,
     opacity = 1,
   } = {},
 ) {
-  const key = [color, emissive, emissiveIntensity, side, rough, bump, flat, transparent, opacity].join("|");
+  const key = [color, emissive, emissiveIntensity, side, rough, flat, transparent, opacity].join("|");
   let m = mats.get(key);
   if (m) return m;
   const t = grain();
   m = new THREE.MeshStandardMaterial({
     color: new THREE.Color(color),
     map: t,
-    bumpMap: bump ? t : null,
-    bumpScale: bump * 0.9,
     roughness: rough,
     metalness: 0,
     side,
@@ -155,7 +153,7 @@ export function paperMat(
   return m;
 }
 /** The pale core you see on the cut edge of card. */
-const edgeMat = () => paperMat("#efe4cc", { bump: 0.4 });
+const edgeMat = () => paperMat("#efe4cc");
 
 // ---------- UVs: world-scale planar mapping so grain looks the same size on every piece ----------
 export function planarUV(geo, scale = 0.45) {
@@ -304,6 +302,7 @@ export function glow(color, size = 1, opacity = 0.8) {
     }),
   );
   s.scale.set(size, size, 1);
+  s.userData.glow = true; // (drawn with all the other glows: see batch.js)
   return s;
 }
 
@@ -335,102 +334,4 @@ export function textTexture(
   t.colorSpace = THREE.SRGBColorSpace;
   t.anisotropy = 4;
   return { tex: t, aspect: c.width / c.height };
-}
-
-// ---------- baking: a pop-up prop cut from many cards becomes a few meshes (one per kind of paper finish) ----------
-const bakedMats = new Map();
-function bakedMat(src) {
-  const key = [src.side, src.roughness, src.flatShading, src.bumpScale].join("|");
-  let m = bakedMats.get(key);
-  if (m) return m;
-  const t = grain();
-  m = new THREE.MeshStandardMaterial({
-    vertexColors: true,
-    map: t,
-    bumpMap: src.bumpMap ? t : null,
-    bumpScale: src.bumpScale,
-    roughness: src.roughness,
-    metalness: 0,
-    side: src.side,
-    flatShading: src.flatShading,
-  });
-  bakedMats.set(key, keep(m));
-  return m;
-}
-const bakeable = (m) =>
-  m && m.isMeshStandardMaterial && !m.vertexColors && !m.transparent && m.emissive.getHex() === 0 && m.map === grain();
-
-/**
- * Merge every plain paper card inside `group` (glowing, see-through or named parts stay as they are) into one mesh
- * per paper finish, with the card colours kept as vertex colours. A prop that drew 10 to 30 times draws 2 or 3 times.
- */
-export function bake(group) {
-  group.updateMatrixWorld(true);
-  const inv = new THREE.Matrix4().copy(group.matrixWorld).invert();
-  const buckets = new Map();
-  const gone = [];
-  const col = new THREE.Color();
-  group.traverse((o) => {
-    if (!o.isMesh || o.name || o.userData.keep) return;
-    const mats = Array.isArray(o.material) ? o.material : [o.material];
-    if (!mats.every(bakeable)) return;
-    const local = new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld);
-    const src = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone();
-    for (const k of Object.keys(src.attributes)) if (!["position", "normal", "uv"].includes(k)) src.deleteAttribute(k);
-    if (!src.attributes.normal) src.computeVertexNormals();
-    if (!src.attributes.uv)
-      src.setAttribute("uv", new THREE.BufferAttribute(new Float32Array(src.attributes.position.count * 2), 2));
-    src.applyMatrix4(local);
-    const n = src.attributes.position.count;
-    const groups =
-      Array.isArray(o.material) && src.groups.length ? src.groups : [{ start: 0, count: n, materialIndex: 0 }];
-    for (const gr of groups) {
-      const mat = mats[gr.materialIndex] || mats[0];
-      const part = new THREE.BufferGeometry();
-      for (const a of ["position", "normal", "uv"]) {
-        const at = src.attributes[a];
-        part.setAttribute(
-          a,
-          new THREE.BufferAttribute(
-            at.array.slice(gr.start * at.itemSize, (gr.start + gr.count) * at.itemSize),
-            at.itemSize,
-          ),
-        );
-      }
-      const c = new Float32Array(gr.count * 3);
-      col.copy(mat.color);
-      for (let v = 0; v < gr.count; v++) c.set([col.r, col.g, col.b], v * 3);
-      part.setAttribute("color", new THREE.BufferAttribute(c, 3));
-      const key = [
-        mat.side,
-        mat.roughness,
-        mat.flatShading,
-        mat.bumpScale,
-        !!mat.bumpMap,
-        o.castShadow,
-        o.receiveShadow,
-      ].join("|");
-      if (!buckets.has(key)) buckets.set(key, { mat, cast: o.castShadow, receive: o.receiveShadow, geos: [] });
-      buckets.get(key).geos.push(part);
-    }
-    src.dispose();
-    gone.push(o);
-  });
-  if (gone.length < 2) {
-    buckets.forEach((b) => b.geos.forEach((g) => g.dispose()));
-    return group;
-  }
-  for (const o of gone) {
-    o.parent.remove(o);
-    if (!o.geometry.userData?.shared && !o.geometry.userData?.cached) o.geometry.dispose();
-  }
-  for (const b of buckets.values()) {
-    const geo = mergeGeometries(b.geos, false);
-    b.geos.forEach((g) => g.dispose());
-    const m = new THREE.Mesh(geo, bakedMat(b.mat));
-    m.castShadow = b.cast;
-    m.receiveShadow = b.receive;
-    group.add(m);
-  }
-  return group;
 }

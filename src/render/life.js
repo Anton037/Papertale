@@ -27,6 +27,7 @@ export function createLife(root, def) {
         blending: additive ? THREE.AdditiveBlending : THREE.NormalBlending,
       }),
     );
+    s.userData.glow = additive; // (fireflies and motes are drawn with the other glows: see batch.js)
     root.add(s);
     return s;
   };
@@ -56,15 +57,29 @@ export function createLife(root, def) {
   const wingGeo = new THREE.ShapeGeometry(wingShape);
   const flutters = [];
   for (let i = 0; !snow && !def.dusk && !def.arena && i < BUTTERFLIES; i++) {
-    const mat = new THREE.MeshLambertMaterial({ color: WING_COLORS[i % WING_COLORS.length], side: THREE.DoubleSide });
     const g = new THREE.Group();
-    const wl = new THREE.Mesh(wingGeo, mat),
-      wr = new THREE.Mesh(wingGeo, mat);
+    const wl = new THREE.Object3D(),
+      wr = new THREE.Object3D();
     wr.scale.x = -1;
     g.add(wl, wr);
     g.visible = false;
-    root.add(g);
     flutters.push({ g, wl, wr, hx: 0, hy: 0, ph: Math.random() * 100, fly: 0, vx: 0, vy: 0, placed: false });
+  }
+  // all their wings in one draw
+  let wings = null;
+  if (flutters.length) {
+    wings = new THREE.InstancedMesh(
+      wingGeo,
+      new THREE.MeshLambertMaterial({ side: THREE.DoubleSide }),
+      flutters.length * 2,
+    );
+    wings.frustumCulled = false;
+    flutters.forEach((b, i) => {
+      const c = new THREE.Color(WING_COLORS[i % WING_COLORS.length]);
+      wings.setColorAt(i * 2, c);
+      wings.setColorAt(i * 2 + 1, c);
+    });
+    root.add(wings);
   }
   /** The top of the ground in column x, at or below y (null if there is none within reach). */
   const groundTop = (L, x, y) => {
@@ -84,16 +99,26 @@ export function createLife(root, def) {
   const printGeo = new THREE.CircleGeometry(0.075, 10);
   printGeo.scale(1.35, 1, 1);
   const prints = [];
-  for (let i = 0; i < (snow ? PRINTS : 12); i++) {
-    const m = new THREE.Mesh(
-      printGeo,
-      new THREE.MeshBasicMaterial({ color: "#8ea6c4", transparent: true, opacity: 0, depthWrite: false }),
-    );
-    m.rotation.x = -Math.PI / 2;
-    m.visible = false;
-    root.add(m);
-    prints.push({ m, t: 0 });
+  const nPrints = snow ? PRINTS : 12;
+  // (one mesh for all of them: each print's colour and fading are in its corners)
+  const corners = printGeo.attributes.position.count,
+    printPos = new THREE.BufferAttribute(new Float32Array(nPrints * corners * 3), 3),
+    printCol = new THREE.BufferAttribute(new Float32Array(nPrints * corners * 4), 4);
+  const printIx = [];
+  for (let i = 0; i < nPrints; i++) {
+    for (let k = 0; k < printGeo.index.count; k++) printIx.push(i * corners + printGeo.index.getX(k));
+    prints.push({ on: false, t: 0 });
   }
+  const trail = new THREE.Mesh(
+    new THREE.BufferGeometry(),
+    new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false }),
+  );
+  trail.geometry.setAttribute("position", printPos).setAttribute("color", printCol).setIndex(printIx);
+  trail.frustumCulled = false;
+  trail.visible = false;
+  root.add(trail);
+  const SNOW_PRINT = new THREE.Color("#8ea6c4"),
+    INK_PRINT = new THREE.Color("#2b2140");
   let printI = 0,
     foot = 0,
     lastX = null,
@@ -101,15 +126,24 @@ export function createLife(root, def) {
 
   /** Press a paw print at (x, y), alternating near and far paw. */
   function press(x, y, face) {
-    const p = prints[printI++ % prints.length];
+    const i = printI++ % prints.length,
+      p = prints[i];
     p.ink = inky > 0;
-    p.m.material.color.set(p.ink ? "#2b2140" : "#8ea6c4");
     if (inky > 0) inky--;
     foot ^= 1;
-    p.m.position.set(x - face * 0.1, y + 0.112, foot ? 0.16 : -0.12); // the snow cap's top is 0.1 above the cell
-    p.m.rotation.z = face > 0 ? 0 : Math.PI;
-    p.m.visible = true;
+    // the snow cap's top is 0.1 above the cell
+    const px = x - face * 0.1,
+      pz = foot ? 0.16 : -0.12,
+      at = printGeo.attributes.position,
+      c = p.ink ? INK_PRINT : SNOW_PRINT;
+    for (let k = 0; k < corners; k++) {
+      printPos.setXYZ(i * corners + k, px + at.getX(k) * face, y + 0.112, pz - at.getY(k) * face);
+      printCol.setXYZW(i * corners + k, c.r, c.g, c.b, 0);
+    }
+    printPos.needsUpdate = true;
+    p.on = true;
     p.t = 0;
+    p.o = -1;
   }
 
   function update(dt, t, G, view, halfW) {
@@ -168,6 +202,17 @@ export function createLife(root, def) {
       b.g.rotation.z = Math.sin(b.ph * 0.8 + 1.5) * 0.3;
     }
 
+    if (wings) {
+      let n = 0;
+      for (const b of flutters) {
+        b.g.scale.setScalar(b.g.visible ? 1 : 0);
+        b.g.updateMatrixWorld();
+        wings.setMatrixAt(n++, b.wl.matrixWorld);
+        wings.setMatrixAt(n++, b.wr.matrixWorld);
+      }
+      wings.instanceMatrix.needsUpdate = true;
+    }
+
     // breath: a little puff every couple of seconds while the hero is out on the page
     const h = G.hero;
     if (puffs.length && G.state === "play" && !h.dodge) {
@@ -209,14 +254,22 @@ export function createLife(root, def) {
       } else lastX = null;
     }
     // prints soften away
-    for (const p of prints) {
-      if (!p.m.visible) continue;
+    let any = false;
+    for (let i = 0; i < prints.length; i++) {
+      const p = prints[i];
+      if (!p.on) continue;
       p.t += dt;
       // ink prints start darker and fade a little sooner than prints in the snow
       const o = p.ink ? (p.t < 3 ? 0.7 : 0.7 * (1 - (p.t - 3) / 2.5)) : p.t < 6 ? 0.55 : 0.55 * (1 - (p.t - 6) / 3);
-      if (o <= 0) p.m.visible = false;
-      else p.m.material.opacity = o;
+      if (o <= 0) p.on = false;
+      if (p.o !== o) {
+        p.o = o;
+        for (let k = 0; k < corners; k++) printCol.setW(i * corners + k, Math.max(0, o));
+        printCol.needsUpdate = true;
+      }
+      any ||= p.on;
     }
+    trail.visible = any;
   }
 
   return {

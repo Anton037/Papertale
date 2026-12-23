@@ -42,8 +42,8 @@ function dome(rx, ry, cols, { y0 = 0, n = 6 } = {}) {
 
 /** A pair of paper eyes that look toward a point. */
 function eyes(parent, positions, size = 0.085) {
-  const white = paperMat("#fbf5e8", { bump: 0.2 });
-  const pupilM = paperMat("#1a1222", { bump: 0 });
+  const white = paperMat("#fbf5e8");
+  const pupilM = paperMat("#1a1222");
   const list = positions.map(([x, y, z = 0.12]) => {
     const g = new THREE.Group();
     const w = new THREE.Mesh(new THREE.CircleGeometry(size, 12), white);
@@ -66,7 +66,7 @@ function eyes(parent, positions, size = 0.085) {
       }
     },
     tint(hex) {
-      for (const e of list) e.p.material = paperMat(hex, { bump: 0, emissive: hex, emissiveIntensity: 0.9 });
+      for (const e of list) e.p.material = paperMat(hex, { emissive: hex, emissiveIntensity: 0.9 });
     },
   };
 }
@@ -225,7 +225,7 @@ function buildSpitter(violet) {
   lip.position.set(0.36, -0.02, 0.0);
   lip.rotation.y = Math.PI / 2;
   head.add(lip);
-  const mouth = new THREE.Mesh(new THREE.CircleGeometry(0.14, 12), paperMat("#0b0712", { bump: 0 }));
+  const mouth = new THREE.Mesh(new THREE.CircleGeometry(0.14, 12), paperMat("#0b0712"));
   mouth.position.set(0.38, -0.02, 0);
   mouth.rotation.y = Math.PI / 2;
   head.add(mouth);
@@ -302,7 +302,7 @@ function buildCrow() {
     { px: 0.26, py: 0.22, pz: 0.02 },
   );
   body.add(head);
-  const eyeM = paperMat("#ffd86b", { emissive: "#ffb21f", emissiveIntensity: 0.4, bump: 0 });
+  const eyeM = paperMat("#ffd86b", { emissive: "#ffb21f", emissiveIntensity: 0.4 });
   const eye = new THREE.Mesh(new THREE.CircleGeometry(0.035, 8), eyeM);
   eye.position.set(0.08, 0.05, 0.06);
   head.add(eye);

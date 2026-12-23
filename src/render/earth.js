@@ -2,7 +2,7 @@
 // a mole asleep in its burrow), the rock teeth and glowing crystals of the caves, and the dark cut-out leaves that
 // slide past in front as the camera moves.
 import * as THREE from "three";
-import { bake, ellipsePts, glow, paperMat, rectPts, sheet } from "./paper.js";
+import { ellipsePts, glow, paperMat, rectPts, sheet } from "./paper.js";
 
 const TAU = Math.PI * 2;
 
@@ -281,7 +281,6 @@ export function buryThings({ L, tops, r, snow, z, cell, anims }) {
         if (y - h < -1.2 || !free(x, y, w, h)) continue;
         const g = buried(kind, C, r);
         g.rotation.z = kind === "mole" ? 0 : (r() - 0.5) * 0.7;
-        bake(g);
         g.position.set(x, y, z);
         g.userData.sleep = kind === "mole";
         if (g.userData.sleeper) {
@@ -317,7 +316,6 @@ export function buryThings({ L, tops, r, snow, z, cell, anims }) {
         m.position.z = i * 0.004;
         g.add(m);
       }
-      bake(g);
       g.position.set(x, t.y - 0.3, z - 0.02);
       out.push(g);
     }
@@ -402,7 +400,7 @@ export function caveTeeth({ caves, r, z }) {
         m.position.z = z + i * 0.03;
         g.add(m);
       }
-      if (g.children.length) out.push(bake(g));
+      if (g.children.length) out.push(g);
     }
   return out;
 }

@@ -56,8 +56,6 @@ export function creatureMat({ rough = 0.86, emissive = "#000000" } = {}) {
   return new THREE.MeshStandardMaterial({
     vertexColors: true,
     map: t,
-    bumpMap: t,
-    bumpScale: 0.6,
     roughness: rough,
     metalness: 0,
     emissive: new THREE.Color(emissive),

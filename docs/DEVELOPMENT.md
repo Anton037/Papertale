@@ -27,7 +27,10 @@ The code is layered so the game can be played without a browser:
   signs, wind gusts and, for a boss page, the `arena`.
 - **`src/render/`**: the paper diorama in three.js. `stage.js` owns the renderer, the camera that looks into the
   page (`view`: follow, zoom, bounds, shake), the sun or moon light with shadows and the lighting `MOODS` (day and dusk or
-  night per land, each with its sun or moon); it adapts the resolution to hold the frame rate on phones. `paper.js`
+  night per land, each with its sun or moon); it adapts the resolution to hold a steady frame rate on phones. `batch.js`
+  draws a page's paper in a few big meshes: in `levelView.js`, add a piece that never changes with `still()`, and mark
+  one that moves or hides with `hinge()`; a piece that is neither costs draw calls of its own (the browser test keeps a
+  budget). `paper.js`
   holds the paper materials and helpers (`card`, `sheet`, cut-paper outlines, glow sprites, sign text);
   `levelView.js` builds a page: card ground extruded from the grid with grass or snow folded over its edges, marbled
   ink pools with floating lanterns or ice, ledges, hills, clouds on threads, the sky orb and stars, props that fold up
@@ -51,7 +54,8 @@ The code is layered so the game can be played without a browser:
   shareable grade card).
 - **`src/play.js`** plays one page: the fixed-step loop (the hero and the camera are drawn between the last two
   steps, so motion is smooth at any refresh rate), the ink fade over a fall and respawn, the camera rules (look-ahead, falls, boss framing), weather
-  and petals, and the feedback for every game event (effects, sound, shake, hit-stop and vibration). **`src/main.js`**
+  and petals, and the feedback for every game event (effects, sound, shake, hit-stop and vibration). **`src/clock.js`** turns
+  the browser's uneven frame times into the screen's even beat. **`src/main.js`**
   runs the title, the book, the story, the pages (practice fights included) and the results, and keeps the save
   (`src/save.js`, local only). `src/feats.js` defines every page's three feats and marks the ones a finished page
   earned.
