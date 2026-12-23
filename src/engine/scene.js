@@ -193,7 +193,7 @@ export class Scene extends Object3D {
       position: new Vector3(0, 1, 0),
       target: new Vector3(),
       castShadow: true,
-      shadow: { size: 1024, width: 52, height: 32, near: 1, far: 90, bias: -0.0006, normalBias: 0.025, radius: 3 },
+      shadow: { size: 1024, width: 52, height: 32, near: 1, far: 90, bias: -0.0006, normalBias: 0.025, radius: 0.75 },
     };
     this.fog = { color: new Color(), density: 0 };
     /** The light on the unlit paper of the backdrop, and the air between its layers. */

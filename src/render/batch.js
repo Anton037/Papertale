@@ -10,7 +10,7 @@
 import { Bucket, Matrix4, groupOf, pour, sheetOf } from "../engine/index.js";
 import { isShared } from "./paper.js";
 
-const CHUNK = 16; // cells
+const CHUNK = 8; // cells
 
 /** Can its paper be poured? Only if nothing animates it (it is shared, or listed) and it needs no picture of its own. */
 const pourable = (m, others) => (isShared(m) || others.has(m)) && sheetOf(m) >= 0 && (others.has(m) || !m.transparent);
@@ -113,27 +113,34 @@ export function createBatch(renderer) {
     }
   }
 
-  /** All pieces are in: lay the chunks out in one buffer, those that are drawn together side by side. */
+  /**
+   * All pieces are in: lay the chunks out in one buffer, those that are drawn together side by side. What throws no
+   * shadow comes first: that is what is glued onto the cards, and drawn before them it hides them, so a pixel is
+   * seldom painted twice.
+   */
   function build() {
     const list = [...chunks.values()].sort(
-      (a, b) => a.group - b.group || (a.set < b.set ? -1 : a.set > b.set ? 1 : 0) || b.cast - a.cast || a.at - b.at,
+      (a, b) => a.group - b.group || (a.set < b.set ? -1 : a.set > b.set ? 1 : 0) || a.cast - b.cast || a.at - b.at,
     );
     page.bucket = new Bucket(
       list.reduce((n, k) => n + k.bucket.n, 1),
       list.reduce((n, k) => n + k.bucket.ni, 1),
     );
     for (const { bucket, ...k } of list) {
-      page.pieces.push({ ...k, start: page.bucket.append(bucket), count: bucket.ni, shown: true });
+      page.pieces.push({ ...k, start: page.bucket.append(bucket), count: bucket.ni, shown: true, shades: k.cast });
       page.has[k.group] = true;
     }
     chunks.clear();
   }
 
-  /** Show the chunks that reach into x0..x1 of the page; those that throw no shadow only `less` nearer to its middle. */
-  function cull(x0, x1, less = 0) {
+  /**
+   * Show the chunks that reach into x0..x1 of the page. Those up to `beside` cells further out are drawn only as the sun
+   * sees them, for the shadows they throw into the picture.
+   */
+  function cull(x0, x1, beside = 0) {
     for (const c of page.pieces) {
-      const d = c.cast ? 0 : less;
-      c.shown = c.x1 > x0 + d && c.x0 < x1 - d;
+      c.shown = c.x1 > x0 && c.x0 < x1;
+      c.shades = c.cast && c.x1 > x0 - beside && c.x0 < x1 + beside;
     }
   }
   /** Leave out a set of pieces that is no longer needed. */

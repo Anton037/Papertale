@@ -187,16 +187,38 @@ const PAGE_MOODS = {
 };
 for (const id in PAGE_MOODS) MOODS[id] = { ...MOODS[PAGE_MOODS[id][0]], ...PAGE_MOODS[id][1] };
 
+// The sharpness this device settled on is kept, so a slower phone doesn't start every visit with a few unsteady seconds.
+const RATIO_KEY = "papertale.sharpness";
+function keptRatio(max) {
+  try {
+    const r = Number(localStorage.getItem(RATIO_KEY));
+    // (one step above it: it may have been a hot day)
+    if (r >= 1) return Math.min(max, r + 0.25);
+  } catch {
+    // storage is blocked: start sharp
+  }
+  return max;
+}
+function keepRatio(r) {
+  try {
+    localStorage.setItem(RATIO_KEY, String(r));
+  } catch {
+    // it is found again next time
+  }
+}
+
 export function createStage(canvas) {
   const mobile = matchMedia("(pointer: coarse)").matches;
   const dpr = window.devicePixelRatio || 1;
-  // phones: a dense screen hides jaggies, so no MSAA there, and the browser picks the GPU (battery first)
+  // Cut paper is all edges, so they are smoothed everywhere, phones too: a phone's graphics chip smooths them while it
+  // draws, which costs it far less than drawing as many more pixels would. (Phones: the browser picks the GPU,
+  // battery first.)
   const renderer = new GFX.Renderer(canvas, {
-    antialias: !mobile || dpr < 1.5,
+    antialias: true,
     powerPreference: mobile ? "default" : "high-performance",
   });
-  const maxRatio = Math.min(dpr, mobile ? 1.5 : 2);
-  let ratio = maxRatio;
+  const maxRatio = Math.min(dpr, 2);
+  let ratio = keptRatio(maxRatio);
 
   const scene = new GFX.Scene();
   const camera = new GFX.Camera(30, 16 / 9, 0.5, 400);
@@ -398,7 +420,8 @@ export function createStage(canvas) {
     // behind: under 45 fps, or well under a fast screen's own rate (a capped screen: well under its cap)
     const slow = capped ? median > best * 1.3 : median > Math.min(1 / 45, best * 1.5);
     const unsteady = !slow && !capped && best < 1 / 70 && late > 0.12 && clock > noLate;
-    const floor = capped ? Math.min(maxRatio, 1.25) : 1;
+    // (a few late frames are no reason for a blurred picture: only a truly slow one goes below 1.25)
+    const floor = slow && !capped ? 1 : Math.min(maxRatio, 1.25);
     if (slow) {
       good = 0;
       if (clock - lastRaise < WIN * 3) backoff = Math.min(120, backoff * 2); // the last step up was too much
@@ -434,6 +457,7 @@ export function createStage(canvas) {
   function setRatio(r) {
     if (r === ratio) return;
     ratio = r;
+    keepRatio(r);
     resize();
   }
 

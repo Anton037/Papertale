@@ -16,7 +16,7 @@ layout(std140) uniform Frame {
   vec4 uAhead;       // depth in front of the camera = dot(uAhead, vec4(place, 1))
   vec4 uSun;         // towards the sun; w: 1 if it throws shadows
   vec4 uSunLight;    // its light; w: how far a shadow is looked up off the surface
-  vec4 uSky;         // light from above; w: width of a shadow's soft edge, in the map
+  vec4 uSky;         // light from above; w: how far from its place a shadow is looked up, in the map
   vec4 uGround;      // light from below; w: shadow bias
   vec4 uFog;         // the mist's colour on screen; w: density
   vec4 uLight;       // light on the backdrop
@@ -43,7 +43,7 @@ vec4 slot(int k) { return texelFetch(uSlots, ivec2(int(aSlot % ${PER_ROW}u) * ${
  * a cloud over the sun, more is lamplight.
  */
 const LAMPS = `
-uniform mediump sampler2D uLamps;
+uniform highp sampler2D uLamps;
 mediump vec3 lamps(highp vec3 at) { return (texture(uLamps, at.xy).rgb * 4.0 - 1.0) * at.z; }`;
 
 /** Sun and sky on paper of roughness r: light that takes the paper's colour, and the sheen, which doesn't. */
@@ -85,15 +85,12 @@ const SHADOW = `
 uniform highp sampler2DShadow uShadow;
 float shadow(vec3 p) {
   if (uSun.w == 0.0 || any(lessThan(p, vec3(0.0))) || any(greaterThan(p, vec3(1.0)))) return 1.0;
-  // four soft looks round the place, turned differently at each pixel so their steps don't show
-  float a = 6.2831853 * fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
-  vec2 q = vec2(cos(a), sin(a)) * uSky.w;
-  mat2 m = mat2(q.x, q.y, -q.y, q.x);
+  // four looks a step and a half of the map apart. The card blends each between its neighbours, so together they make
+  // one smooth soft edge, with no grain in it.
+  vec2 q = vec2(uSky.w, -uSky.w);
   float z = p.z + uGround.w;
-  return 0.25 * (texture(uShadow, vec3(p.xy + m * vec2(0.35355, 0.0), z)) +
-    texture(uShadow, vec3(p.xy + m * vec2(-0.45155, 0.41367), z)) +
-    texture(uShadow, vec3(p.xy + m * vec2(0.06913, -0.78754), z)) +
-    texture(uShadow, vec3(p.xy + m * vec2(0.56914, 0.74235), z)));
+  return 0.25 * (texture(uShadow, vec3(p.xy + q.xx, z)) + texture(uShadow, vec3(p.xy + q.xy, z)) +
+    texture(uShadow, vec3(p.xy + q.yx, z)) + texture(uShadow, vec3(p.xy + q.yy, z)));
 }`;
 
 /**

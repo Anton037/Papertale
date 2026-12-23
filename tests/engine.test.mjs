@@ -172,3 +172,39 @@ test("the game stands on its own engine: nothing brings another one in", () => {
   const pkg = JSON.parse(fs.readFileSync(new URL("../package.json", import.meta.url), "utf8"));
   assert.deepEqual(Object.keys(pkg.dependencies), ["earcut"]);
 });
+
+test("snipped paper faces the reader, shares its corners and keeps the light of its folds when pressed flat", async () => {
+  // (its paper is drawn on a canvas, which there is none of here)
+  const context = new Proxy(
+    { createImageData: (w, h) => ({ data: new Uint8ClampedArray(w * h * 4) }) },
+    {
+      get: (o, k) => o[k] ?? (() => {}),
+      set: () => true,
+    },
+  );
+  globalThis.document ??= { createElement: () => ({ getContext: () => context }) };
+  const { Snip } = await import("../src/render/snip.js");
+  const quad = [
+    [0, 0],
+    [1, 0],
+    [1, 1],
+    [0, 1],
+  ];
+  const s = new Snip().flat(quad, "#ffffff").flat([...quad].reverse(), "#ffffff", 0.1);
+  assert.equal(s.count, 8);
+  assert.equal(s.ix.length, 12);
+  s.leaf(0, 0, 1, 2, "#40a040").cut(quad, "#ffffff", 0.2);
+  s.lump(quad, "#808080", 0.3, 0.5, () => 0.5, 0.5, 0.5, 0.01);
+  const g = s.mesh().geometry,
+    p = g.attributes.position.array,
+    n = g.attributes.normal.array;
+  for (let i = 0; i < g.index.length; i += 3) {
+    const [a, b, c] = [g.index[i] * 3, g.index[i + 1] * 3, g.index[i + 2] * 3];
+    const up = (p[b] - p[a]) * (p[c + 1] - p[a + 1]) - (p[b + 1] - p[a + 1]) * (p[c] - p[a]);
+    assert.ok(up > 0, `triangle ${i / 3} shows its back`);
+    near(Math.hypot(n[a], n[a + 1], n[a + 2]), 1, 1e-5);
+  }
+  const last = p.length - 3;
+  assert.ok(p[last + 2] < 0.31, "pressed flat");
+  assert.ok(n[last + 2] < 0.8, "but lit as a fold");
+});

@@ -22,6 +22,8 @@ import { clamp } from "./origami.js";
 import { unfolding, unfoldAt } from "./unfold.js";
 import { createBackdrop } from "./backdrop.js";
 import { createBatch, hinge } from "./batch.js";
+import { grainPost, lanternFrame, makeProp } from "./props.js";
+import { Snip, fringe, shade } from "./snip.js";
 import { buryThings, caveTeeth, findCaves, foreground } from "./earth.js";
 
 const THEMES = {
@@ -53,6 +55,21 @@ const THEMES = {
   },
 };
 export const Z = { back: -2.2, front: 1.1 }; // the card ground's depth
+// the bodies of the finish lantern and of a gate's lantern: foot, widest and top corners
+const FINISH_LAMP = [
+    [0.4, 2.0],
+    [1.0, 2.0],
+    [1.12, 2.5],
+    [0.7, 2.95],
+    [0.28, 2.5],
+  ],
+  GATE_LAMP = [
+    [0.08, 1.25],
+    [0.62, 1.25],
+    [0.72, 1.7],
+    [0.35, 2.12],
+    [-0.02, 1.7],
+  ];
 const RIBBON_ON = new GFX.Color("#e0a93a"),
   RIBBON_OFF = new GFX.Color("#b04a4a");
 /** A per-frame easing factor tuned at 60 fps (x += (target - x) * f), made the same at any frame rate. */
@@ -66,11 +83,13 @@ const NO_SHADOW = new Set(["flowers", "tuft", "reeds", "cattails"]);
 const earthTexes = {};
 function earthTexture(kind) {
   if (earthTexes[kind]) return earthTexes[kind];
-  const N = 512;
+  const N = 512, // (it is laid out on 512 and drawn twice as fine)
+    FINE = 2;
   const c = document.createElement("canvas");
-  c.width = c.height = N;
+  c.width = c.height = N * FINE;
   const g = c.getContext("2d");
-  g.drawImage(grain().image, 0, 0, N, N);
+  g.scale(FINE, FINE);
+  for (const x of [0, N / 2]) for (const y of [0, N / 2]) g.drawImage(grain().image, x, y, N / 2, N / 2);
   const r = rng(kind === "snow" ? 11 : 5);
   // Everything is drawn nine times, shifted by a whole tile, so the texture repeats without seams.
   const wrapped = (draw) => {
@@ -98,6 +117,20 @@ function earthTexture(kind) {
       for (let x = N; x >= 0; x -= 8) g.lineTo(x, y0 + th + Math.sin((x / N) * TAU * k2 + i * 2) * 8);
       g.closePath();
       g.fill();
+      // (the band's upper edge is torn paper: a pale fibre line over a thin shadow)
+      for (const [dy, w, c2] of [
+        [1.6, 2.2, "rgba(60,38,18,.08)"],
+        [0, 1.1, "rgba(255,240,214,.3)"],
+      ]) {
+        g.strokeStyle = c2;
+        g.lineWidth = w;
+        g.beginPath();
+        for (let x = 0; x <= N; x += 4) {
+          const y = y0 + dy + Math.sin((x / N) * TAU * k1 + i) * 6 + Math.sin((x / N) * TAU * 37 + i * 5) * 0.8;
+          x ? g.lineTo(x, y) : g.moveTo(x, y);
+        }
+        g.stroke();
+      }
     });
   }
   // pebbles
@@ -111,12 +144,24 @@ function earthTexture(kind) {
     wrapped(() => {
       g.fillStyle = `rgba(${kind === "snow" ? "70,80,100" : "80,55,30"},${a})`;
       g.beginPath();
-      g.ellipse(x, y, rx, ry, rot, 0, Math.PI * 2);
+      // a little folded stone: seven corners, its upper left faces in the light
+      const at = (k, m) => [
+        x + Math.cos((k / 7) * TAU + rot) * rx * m,
+        y + Math.sin((k / 7) * TAU + rot) * ry * m * (k % 2 ? 1 : 0.86),
+      ];
+      for (let k = 0; k < 7; k++) g.lineTo(...at(k, 1));
       g.fill();
-      g.fillStyle = "rgba(255,255,255,.12)";
-      g.beginPath();
-      g.ellipse(x - rx * 0.25, y - rx * 0.2, rx * 0.4, rx * 0.25, 0, 0, Math.PI * 2);
-      g.fill();
+      for (let k = 0; k < 7; k++) {
+        const [ax, ay] = at(k, 0.86),
+          [bx, by] = at(k + 1, 0.86);
+        const lit = (x - (ax + bx) / 2) / rx + (y - (ay + by) / 2) / ry;
+        g.fillStyle = lit > 0 ? `rgba(255,246,226,${0.2 * lit})` : `rgba(40,24,10,${-0.1 * lit})`;
+        g.beginPath();
+        g.moveTo(ax, ay);
+        g.lineTo(bx, by);
+        g.lineTo(x - rx * 0.1, y - ry * 0.12);
+        g.fill();
+      }
     });
   }
   // roots
@@ -129,6 +174,21 @@ function earthTexture(kind) {
       g.lineWidth = w;
       g.beginPath();
       pts.forEach(([x, y], k) => (k ? g.lineTo(x, y) : g.moveTo(x, y)));
+      g.stroke();
+    });
+  }
+  // flecks of other papers pressed into the pulp
+  for (let i = 0; i < 90; i++) {
+    const x = r() * N,
+      y = r() * N,
+      a = r() * TAU,
+      l = 1.2 + r() * 2.6;
+    wrapped(() => {
+      g.strokeStyle = i % 3 ? "rgba(255,244,220,.3)" : "rgba(60,36,16,.24)";
+      g.lineWidth = 0.7;
+      g.beginPath();
+      g.moveTo(x, y);
+      g.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l);
       g.stroke();
     });
   }
@@ -243,265 +303,6 @@ function loopsToShapes(loops, seed) {
 function earthUV(geo, scale) {
   planarUV(geo, scale);
   return geo;
-}
-
-// ---------- props: little pop-up pieces that stand on the ground ----------
-const GLOWCAP = () => paperMat("#8fe0d0", { emissive: "#3fc9b0", emissiveIntensity: 0.9 });
-function makeProp(kind, T, r, s = 1) {
-  const g = new GFX.Group();
-  const add = (m) => (g.add(m), m);
-  const shade = (hex, k) => "#" + new GFX.Color(hex).multiplyScalar(k).getHexString();
-  switch (kind) {
-    case "tree": {
-      const h = (2.6 + r() * 1.6) * s;
-      add(card(rectPts(-0.12, 0, 0.24, h * 0.55), "#7a5232", { depth: 0.05, seed: r() * 99 }));
-      const cols = ["#5f9148", "#6fa354", "#4f8040", "#7aa95a"];
-      const n = 2 + Math.floor(r() * 2);
-      for (let i = 0; i < n; i++) {
-        const rr = (0.9 + r() * 0.5) * s;
-        const m = add(
-          card(
-            ellipsePts((r() - 0.5) * 0.7, h * 0.55 + rr * 0.6 + i * 0.35, rr, rr * 0.85, 18),
-            cols[Math.floor(r() * cols.length)],
-            { depth: 0.05, seed: r() * 99, amp: 0.06 },
-          ),
-        );
-        m.position.z = 0.06 * (i + 1);
-      }
-      break;
-    }
-    case "pine": {
-      const h = (2.4 + r() * 1.8) * s;
-      add(card(rectPts(-0.1, 0, 0.2, h * 0.3), "#6a4a30", { depth: 0.05, seed: r() * 99 }));
-      for (let i = 0; i < 3; i++) {
-        const w = (1.1 - i * 0.28) * s,
-          y = h * 0.22 + i * h * 0.24;
-        const m = add(
-          card(
-            [
-              [-w, y],
-              [w, y],
-              [0, y + h * 0.42],
-            ],
-            i % 2 ? "#4d7a64" : "#3f6b58",
-            { depth: 0.05, seed: r() * 99 },
-          ),
-        );
-        m.position.z = 0.06 * i;
-        const cap = add(
-          card(
-            [
-              [-w * 0.55, y + h * 0.18],
-              [w * 0.55, y + h * 0.18],
-              [0, y + h * 0.42],
-            ],
-            T.cap,
-            { depth: 0.05, seed: r() * 99 },
-          ),
-        );
-        cap.position.z = 0.06 * i + 0.05;
-      }
-      break;
-    }
-    case "reeds": {
-      const n = 3 + Math.floor(r() * 4);
-      for (let i = 0; i < n; i++) {
-        const x = (r() - 0.5) * 0.8,
-          h = (0.9 + r() * 1.4) * s,
-          lean = (r() - 0.5) * 0.35;
-        add(
-          sheet(
-            [
-              [x - 0.05, 0],
-              [x + 0.05, 0],
-              [x + lean + 0.01, h],
-            ],
-            r() < 0.5 ? "#557d3c" : "#6a8f45",
-            { amp: 0 },
-          ),
-        ).position.z = r() * 0.1;
-        if (r() < 0.45)
-          add(
-            card(rectPts(x + lean * 0.8 - 0.07, h * 0.7, 0.14, 0.42), "#6b4126", { depth: 0.05, amp: 0.01 }),
-          ).position.z = 0.06;
-      }
-      break;
-    }
-    case "flowers": {
-      const n = 2 + Math.floor(r() * 3);
-      const pal =
-        T.cap === "#f6f8fc" ? ["#c9d8f0", "#e9eef8", "#a9c2e8"] : ["#f3c34a", "#e88aa0", "#fbf5e6", "#c9a8ff"];
-      for (let i = 0; i < n; i++) {
-        const x = (r() - 0.5) * 0.9,
-          h = (0.35 + r() * 0.45) * s;
-        add(sheet(rectPts(x - 0.02, 0, 0.04, h), "#4f7a3a", { amp: 0 }));
-        const col = pal[Math.floor(r() * pal.length)];
-        const pet = add(sheet(ellipsePts(x, h, 0.13 * s, 0.13 * s, 10), col, { amp: 0.015 }));
-        pet.position.z = 0.02;
-        add(sheet(ellipsePts(x, h, 0.05 * s, 0.05 * s, 8), "#f6d36b", { amp: 0 })).position.z = 0.03;
-      }
-      break;
-    }
-    case "bush": {
-      const w = (0.7 + r() * 0.5) * s;
-      const col = T.cap === "#f6f8fc" ? "#7f9fa8" : "#6c9c50";
-      add(card(ellipsePts(0, w * 0.55, w, w * 0.6, 16), shade(col, 0.85), { depth: 0.05, seed: r() * 99, amp: 0.05 }));
-      add(
-        card(ellipsePts(w * 0.35, w * 0.6, w * 0.6, w * 0.5, 14), col, { depth: 0.05, seed: r() * 99, amp: 0.05 }),
-      ).position.z = 0.06;
-      if (T.cap === "#f6f8fc")
-        add(card(ellipsePts(0.1, w * 0.95, w * 0.7, w * 0.22, 14), T.cap, { depth: 0.05, amp: 0.03 })).position.z = 0.1;
-      break;
-    }
-    case "rock": {
-      const w = (0.4 + r() * 0.4) * s;
-      add(
-        card(
-          [
-            [-w, 0],
-            [w, 0],
-            [w * 0.7, w * 0.8],
-            [-w * 0.2, w * 1.05],
-            [-w * 0.8, w * 0.6],
-          ],
-          T.rock,
-          { depth: 0.12, seed: r() * 99 },
-        ),
-      );
-      if (T.cap === "#f6f8fc")
-        add(
-          card(
-            [
-              [-w * 0.55, w * 0.85],
-              [w * 0.6, w * 0.82],
-              [-w * 0.15, w * 1.1],
-            ],
-            T.cap,
-            { depth: 0.05 },
-          ),
-        ).position.z = 0.13;
-      break;
-    }
-    case "lantern": {
-      const h = 2.4 * s;
-      add(card(rectPts(-0.06, 0, 0.12, h), "#5a3a26", { depth: 0.08 }));
-      add(card(rectPts(-0.06, h - 0.1, 0.55, 0.1), "#5a3a26", { depth: 0.08 }));
-      const lamp = add(
-        card(
-          [
-            [0.25, h - 0.75],
-            [0.6, h - 0.75],
-            [0.66, h - 0.42],
-            [0.42, h - 0.18],
-            [0.19, h - 0.42],
-          ],
-          "#ffd27a",
-          { depth: 0.12, mat: paperMat("#f2dcae", { emissive: "#ffb347", emissiveIntensity: 1.6 }).clone() },
-        ),
-      );
-      lamp.castShadow = false;
-      g.userData.mat = lamp.material[0];
-      const gl = glow("#ffc56b", 2.6, 0.55);
-      gl.position.set(0.42, h - 0.48, 0.3);
-      g.add(gl);
-      g.userData.glow = gl;
-      break;
-    }
-    case "crystal": {
-      const n = 2 + Math.floor(r() * 2);
-      for (let i = 0; i < n; i++) {
-        const x = (r() - 0.5) * 0.6,
-          h = (0.5 + r() * 0.7) * s,
-          w = 0.14 + r() * 0.1;
-        add(
-          card(
-            [
-              [x - w, 0],
-              [x + w, 0],
-              [x + w * 0.6, h * 0.8],
-              [x, h],
-              [x - w * 0.6, h * 0.8],
-            ],
-            i % 2 ? "#cdeefc" : "#a9daf2",
-            {
-              depth: 0.05,
-              mat: paperMat(i % 2 ? "#cdeefc" : "#a9daf2", {
-                emissive: "#7fc8ef",
-                emissiveIntensity: 0.25,
-                rough: 0.5,
-              }),
-            },
-          ),
-        ).position.z = i * 0.05;
-      }
-      break;
-    }
-    case "shroom": {
-      // cave mushrooms with caps that glow a little
-      const n = 2 + Math.floor(r() * 3);
-      for (let i = 0; i < n; i++) {
-        const x = (i - (n - 1) / 2) * 0.34 + (r() - 0.5) * 0.1,
-          h = (0.35 + r() * 0.55) * s,
-          w = (0.17 + r() * 0.13) * s;
-        add(sheet(rectPts(x - 0.035, 0, 0.07, h), "#d9d2e6", { amp: 0 }));
-        const pts = [];
-        for (let k = 0; k <= 8; k++)
-          pts.push([x + Math.cos((k / 8) * Math.PI) * w, h + Math.sin((k / 8) * Math.PI) * w * 0.9]);
-        const cap = add(card(pts, "#8fe0d0", { depth: 0.05, amp: 0, mat: GLOWCAP() }));
-        cap.position.z = 0.02 + i * 0.03;
-        cap.castShadow = false;
-      }
-      const gl = glow("#66e0c8", 1.7 * s, 0.35);
-      gl.position.set(0, 0.5 * s, 0.2);
-      g.add(gl);
-      break;
-    }
-    case "tuft": {
-      // a low fan of cut grass blades (or frosted blades in the snow)
-      const snowy = T.cap === "#f6f8fc";
-      const n = 4 + Math.floor(r() * 3);
-      for (let i = 0; i < n; i++) {
-        const a = (i / (n - 1) - 0.5) * 1.1,
-          h = (0.32 + r() * 0.28) * s;
-        const x = Math.sin(a) * h,
-          y = Math.cos(a) * h;
-        const col = snowy ? (i % 2 ? "#9fb6b0" : "#c9d9de") : i % 2 ? "#6a9a48" : "#86b55c";
-        add(
-          sheet(
-            [
-              [-0.05, 0],
-              [0.05, 0],
-              [x, y],
-            ],
-            col,
-            { amp: 0 },
-          ),
-        ).position.z = (i % 3) * 0.02;
-      }
-      break;
-    }
-    case "cattails": {
-      for (let i = 0; i < 2; i++) {
-        const x = (i - 0.5) * 0.35,
-          h = (1.6 + r() * 0.8) * s;
-        add(
-          sheet(
-            [
-              [x - 0.035, 0],
-              [x + 0.035, 0],
-              [x + 0.02, h + 0.4],
-              [x - 0.02, h + 0.4],
-            ],
-            "#4f6d38",
-            { amp: 0 },
-          ),
-        );
-        add(card(rectPts(x - 0.09, h - 0.2, 0.18, 0.55), "#5c3a24", { depth: 0.08, amp: 0.012 })).position.z = 0.02;
-      }
-      break;
-    }
-  }
-  return g;
 }
 
 // ---------- ink: marbled swirls drawn once into a tile that repeats without seams ----------
@@ -664,6 +465,7 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
 
   // Everything made of plain paper is drawn in a few batches (batch.js), poured at the end of this function. A piece
   // is either still(), or marked with hinge() if anything ever moves or hides it; what is neither draws by itself.
+  const D = Z.front - Z.back;
   const stills = new Set();
   const still = (o) => (stills.add(o), root.add(o), o);
   // finishes besides plain paper that never change, batched too
@@ -684,7 +486,7 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
   // the open space under a rock roof has a back wall: a cave, not a gap with the hills showing through
   const caves = findCaves(L, (x, y) => padCell(L, x, y));
   const groundGroups = [
-    { test: (c, x, y) => deep(c, x, y, 2), color: dim(T.earth, 0.76), side: T.crack, tex: "earth", layer: 1 },
+    // (front to back, so that a pixel is painted once)
     {
       test: (c, x, y) => deep(c, x, y, 4),
       color: dim(T.earth, 0.56),
@@ -692,6 +494,7 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
       tex: "earth",
       layer: 2,
     },
+    { test: (c, x, y) => deep(c, x, y, 2), color: dim(T.earth, 0.76), side: T.crack, tex: "earth", layer: 1 },
     // (it runs on a cell up behind the roof: cut along the same line, the two left slits of daylight between them)
     {
       test: (c, x, y) => caves.has(x, y) || (c === "R" && caves.has(x, y - 1)),
@@ -816,6 +619,149 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
     else whole.push(m);
   }
 
+  // the turf's fine work: blades hanging over the edge and tufts standing on it, or drifts and drips of snow. One
+  // piece for every strip of the page, so it stands up with the ground it grows on.
+  for (const t of tops) {
+    const q = rng(t.x0 * 3.7 + t.y * 11.3 + 50),
+      zf = Z.front + 0.082; // just before the cap's face
+    for (let x0 = Math.floor(t.x0 / STRIP) * STRIP; x0 < t.x1; x0 += STRIP) {
+      const a = Math.max(t.x0, x0),
+        b = Math.min(t.x1, x0 + STRIP),
+        s = new Snip();
+      if (snow) {
+        // a lower, bluer sheet of snow, a bright rolled rim, and mounds behind
+        for (let x = a; x < b - 0.01; x += 0.5) {
+          const e = Math.min(b, x + 0.5),
+            m = (x + e) / 2;
+          s.flat(
+            [
+              [x, t.y + 0.1],
+              [x, t.y + 0.02],
+              [m, t.y - 0.03 - q() * 0.03],
+              [e, t.y + 0.02],
+              [e, t.y + 0.1],
+            ],
+            "#ffffff",
+            zf,
+            -0.1,
+            0.5,
+          );
+          if (q() < 0.3) {
+            // (icicles hang from behind the snow)
+            const zi = zf - 0.03,
+              l = 0.3 + q() * 0.3,
+              ix = x + q() * 0.4;
+            s.flat(
+              [
+                [ix - 0.045, t.y],
+                [ix, t.y],
+                [ix, t.y - l],
+              ],
+              "#eaf6fd",
+              zi,
+              -0.4,
+            );
+            s.flat(
+              [
+                [ix, t.y],
+                [ix + 0.045, t.y],
+                [ix, t.y - l],
+              ],
+              "#a9cfe6",
+              zi,
+              0.4,
+            );
+          }
+          if (q() < 0.22) {
+            const w = 0.2 + q() * 0.3,
+              cx = Math.max(a + w, Math.min(b - w, x)),
+              z = Z.back + 0.2 + q() * (D - 0.5);
+            const hump = [];
+            for (let k = 0; k <= 6; k++)
+              hump.push([cx + Math.cos((k / 6) * Math.PI) * w, t.y + 0.1 + Math.sin((k / 6) * Math.PI) * w * 0.28]);
+            if (b - a > w * 2) s.flat(hump, "#eef4fb", z, 0, 0.5);
+          }
+        }
+      } else {
+        for (let x = a + 0.04; x < b; x += 0.13) {
+          // blades of two greens over the zigzag edge
+          const l = 0.16 + q() * 0.27,
+            lean = (q() - 0.5) * 0.12,
+            c = q() < 0.45 ? "#98c56c" : q() < 0.6 ? "#89b85f" : "#6c9c4a";
+          s.flat(
+            [
+              [x - 0.05, t.y + 0.05],
+              [x, t.y + 0.05],
+              [x + lean, t.y - l],
+            ],
+            c,
+            zf + 0.002 + (q() < 0.5 ? 0.002 : 0),
+            -0.35,
+            0.2,
+          );
+          s.flat(
+            [
+              [x, t.y + 0.05],
+              [x + 0.05, t.y + 0.05],
+              [x + lean, t.y - l],
+            ],
+            shade(c, 0.82),
+            zf + 0.003,
+            0.35,
+          );
+        }
+        s.flat(rectPts(a, t.y + 0.035, b - a, 0.066), "#a5cf78", zf + 0.006, 0, 0.5);
+        for (let x = a + q() * 0.3; x < b - 0.1; x += 0.3 + q() * 0.55) {
+          // small tufts all over the turf, low enough to hide nothing
+          const z = Z.back + 0.1 + q() * (D - 0.15),
+            h = 0.09 + q() * 0.13,
+            c = q() < 0.5 ? "#8fbd62" : "#6b9b49";
+          for (const k of [-1, 0, 1])
+            s.flat(
+              [
+                [x + k * 0.035 - 0.022, t.y + 0.1],
+                [x + k * 0.035 + 0.022, t.y + 0.1],
+                [x + k * 0.085, t.y + 0.1 + h * (k ? 0.75 : 1)],
+              ],
+              k > 0 ? shade(c, 0.85) : c,
+              z,
+              k * 0.3,
+              0.2,
+            );
+          if (q() < 0.12) s.dot(x + 0.12, t.y + 0.15, 0.035, q() < 0.5 ? "#fbf3dc" : "#f3c34a", z + 0.01, 0.035, 6);
+        }
+      }
+      // folded stones and scraps of other papers lying in the earth below
+      for (let k = 0; k < (b - a) * 1.6; k++) {
+        const px = a + q() * (b - a),
+          py = t.y - 0.9 - q() * q() * 7,
+          w = 0.07 + q() * 0.15;
+        if ([-1, 0, 1].some((i) => padCell(L, Math.floor(px + i * 0.4), Math.floor(py + i * 0.4)) !== "#")) continue;
+        const zf2 = Z.front + 0.101,
+          deepness = clamp((t.y - py) * 0.12, 0, 0.45);
+        const c = shade(
+          snow ? ["#a39a90", "#8d8782", "#b8aea2"][k % 3] : ["#b98f5e", "#a47a4c", "#cba777"][k % 3],
+          1 - deepness,
+        );
+        const n = 6,
+          turn = q() * 6;
+        const pts = [];
+        for (let j = 0; j < n; j++) {
+          const an = turn + (j / n) * Math.PI * 2,
+            e = 0.8 + q() * 0.35;
+          pts.push([px + Math.cos(an) * w * e, py + Math.sin(an) * w * e * 0.72]);
+        }
+        s.flat(
+          pts.map(([x, y]) => [x + 0.012, y - 0.025]),
+          shade(c, 0.55),
+          zf2,
+        );
+        s.lump(pts, c, zf2 + 0.001, w * 0.45, q, px, py, 0.02);
+      }
+      if (!s.empty) still(s.mesh());
+    }
+  }
+
   for (const g of buryThings({ L, tops, r, snow, z: Z.front + 0.105, cell: (x, y) => padCell(L, x, y), anims }))
     still(g);
   for (const g of caveTeeth({ caves, r, z: Z.back + 0.04 })) still(g);
@@ -870,7 +816,6 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
     g.translate(0, 0, z);
     return tint(g, color);
   };
-  const D = Z.front - Z.back;
   // ice: a clear block, and one opaque piece for its bright facet and frost crack
   const iceGeo = new GFX.BoxGeometry(0.98, 0.98, D - 0.1);
   const iceMat = new GFX.LitMaterial({
@@ -926,7 +871,7 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
   const snowMat = new GFX.LitMaterial({
     vertexColors: true,
     roughness: 0.95,
-    map: earthTexture("snow"),
+    map: grain(),
   });
   const snowGeos = [0, 1, 2].map(() => {
     const box = tint(new GFX.BoxGeometry(0.99, 0.55, D - 0.3), "#f7fbff", "#c9d8ea");
@@ -934,7 +879,7 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
     const pts = [[-0.5, 0.6]];
     for (let i = 0; i <= 4; i++) pts.push([-0.5 + i * 0.25, 0.42 - (i % 2 ? 0.1 + r() * 0.1 : 0)]);
     pts.push([0.5, 0.6]);
-    return GFX.mergeGeometries([box, flat(pts, "#ffffff", (D - 0.3) / 2 + 0.01)]);
+    return planarUV(GFX.mergeGeometries([box, flat(pts, "#ffffff", (D - 0.3) / 2 + 0.01)]), 0.5);
   });
   finishes.add(snowMat);
   const snowCells = [];
@@ -1010,6 +955,41 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
     const body = new GFX.Mesh(new GFX.BoxGeometry(w, ty - floor + 0.05, d), inkMat);
     body.position.set((x + x1) / 2, (ty + floor - 0.05) / 2, (Z.front + Z.back) / 2);
     still(body);
+    // sheets of ink lie in it one behind the other, each cut in waves, with bubbles caught between them
+    {
+      const s = new Snip(),
+        q = rng(x * 5.1 + 9),
+        zf = Z.front - 0.045,
+        cols = snow ? ["#2b4478", "#21365f", "#19294a"] : ["#43287a", "#331d5e", "#271648"];
+      cols.forEach((c, i) => {
+        const hi = ty - 0.3 - i * 0.42,
+          n = Math.ceil(w * 2.5);
+        for (let k = 0; k < n; k++) {
+          const at = (j) => [x - 0.1 + (j / n) * w, Math.max(floor, hi + Math.sin(j * 1.1 + i * 2 + x) * 0.07)];
+          const [ax, ay] = at(k),
+            [bx, by] = at(k + 1);
+          s.flat(
+            [
+              [ax, floor],
+              [bx, floor],
+              [bx, by],
+              [ax, ay],
+            ],
+            c,
+            zf + i * 0.004,
+          );
+          s.strip(ax, ay, bx, by, 0.022, shade(c, 1.6), zf + 0.002 + i * 0.004);
+        }
+      });
+      for (let i = 0; i < w * 1.6; i++) {
+        const bx = x + 0.2 + q() * (w - 0.6),
+          by = floor + 0.2 + q() * (ty - floor - 0.75),
+          b = 0.03 + q() * 0.06;
+        s.dot(bx, by, b, cols[0], zf + 0.014);
+        s.dot(bx - b * 0.3, by + b * 0.3, b * 0.35, shade(cols[0], 2.2), zf + 0.016, b * 0.35, 6);
+      }
+      still(s.mesh());
+    }
     // the surface: marbled swirls that drift slowly, with a soft sheen from the sky
     const tex = inkTex.clone();
     tex.repeat.set(w / 5, d / 5);
@@ -1088,7 +1068,9 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
 
   // an old pine whose long bough is the owl's perch: the trunk stands at the arena's outer side
   function perchTree(x0, x1, y, side) {
-    const g = new GFX.Group();
+    const g = new GFX.Group(),
+      fine = new Snip(),
+      q = rng(x0 * 2.3 + 1);
     const floor = G.def.arena.floor;
     const tx = side < 0 ? x0 - 0.2 : x1 + 0.2;
     const bark = "#5e4634",
@@ -1108,6 +1090,17 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
         { depth: 0.5, amp: 0 },
       ),
     ).position.z = -1.5;
+    grainPost(fine, tx, 0.72, floor, y + 4, bark, -0.996, q);
+    for (const o of [-1, 1])
+      fine.flat(
+        [
+          [tx + o * 0.4, floor],
+          [tx + o * 0.95, floor],
+          [tx + o * 0.36, floor + 0.9],
+        ],
+        o < 0 ? bark : barkDark,
+        -0.99,
+      );
     // the bough: a tapering beam with a ridge of snow, wide enough to stand on
     const far = side < 0 ? x1 + 0.1 : x0 - 0.1;
     const bough = card(
@@ -1147,26 +1140,56 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
         by = y + 1.6 + i * 1.1;
       g.add(
         card(
-          [
-            [tx - w, by],
-            [tx + w, by],
-            [tx, by + 1.7],
-          ],
+          [[tx - w, by], ...fringe(tx - w, tx + w, by, 9 - i, 0.16, q), [tx + w, by], [tx, by + 1.7]],
           i % 2 ? "#3f6b58" : "#36604f",
-          { depth: 0.08, seed: i + x0 },
+          { depth: 0.08, amp: 0 },
         ),
       ).position.z = -1.9 - i * 0.02;
       g.add(
         card(
           [
             [tx - w * 0.55, by + 0.7],
+            ...fringe(tx - w * 0.55, tx + w * 0.55, by + 0.7, 5, 0.13, q),
             [tx + w * 0.55, by + 0.7],
             [tx, by + 1.7],
           ],
           T.cap,
-          { depth: 0.05, seed: i },
+          { depth: 0.05, amp: 0 },
         ),
       ).position.z = -1.82 - i * 0.02;
+      const zf = -1.815 - i * 0.02;
+      fine.flat(
+        [
+          [tx + 0.03, by + 0.06],
+          [tx + w * 0.93, by + 0.05],
+          [tx + 0.02, by + 0.75],
+        ],
+        "#2b4f41",
+        zf,
+        0.35,
+      );
+      fine.flat(
+        [
+          [tx + 0.03, by + 0.76],
+          [tx + w * 0.48, by + 0.74],
+          [tx + 0.02, by + 1.62],
+        ],
+        "#cfdcec",
+        zf + 0.05,
+        0.35,
+      );
+      for (let k = 0; k < 12; k++) {
+        const u = (q() - 0.5) * 1.6;
+        fine.leaf(
+          tx + u * w * 0.85,
+          by + 0.38 + q() * 0.2,
+          0.26,
+          -Math.PI / 2 + u * 0.6,
+          q() < 0.5 ? "#4f8370" : "#274839",
+          zf + 0.004,
+          0.15,
+        );
+      }
     }
     // a couple of twigs with icicles under the bough
     for (let k = 0; k < 3; k++) {
@@ -1183,6 +1206,7 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
       ic.position.z = -0.2;
       g.add(ic);
     }
+    g.add(fine.mesh());
     return g;
   }
   // the Heron's arena floor is pond shallows: a skin of water over the page that rings when anything steps in it
@@ -1287,6 +1311,47 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
       plank.material = [paperMat(T.ledge), paperMat(T.ledgeSide)];
       plank.position.z = -0.9;
       still(plank);
+      // its front: boards with their grain and nails, a light edge on top, snow or moss lying on it
+      const fine = new Snip(),
+        q = rng(x * 3.3 + y * 7.7);
+      {
+        const w0 = x - 0.05,
+          w1 = x1 + 0.05,
+          zf = 0.902;
+        fine.flat(rectPts(w0, y + 0.93, w1 - w0, 0.05), shade(T.ledge, 1.18), zf, 0, 0.5);
+        fine.flat(rectPts(w0, y + 0.64, w1 - w0, 0.09), shade(T.ledge, 0.8), zf);
+        for (let bx = x; bx <= x1; bx++) {
+          if (bx > x && bx < x1) fine.strip(bx, y + 0.65, bx + 0.02, y + 0.98, 0.028, shade(T.ledge, 0.55), zf + 0.003);
+          for (const nx of [bx + 0.1, bx - 0.1])
+            if (nx > w0 && nx < w1) fine.dot(nx, y + 0.84, 0.024, "#6d5334", zf + 0.004, 0.024, 6);
+        }
+        for (let k = 0; k < (x1 - x) * 3; k++) {
+          const gx = x + 0.15 + q() * (x1 - x - 0.6),
+            gy = y + 0.74 + q() * 0.17;
+          fine.strip(
+            gx,
+            gy,
+            gx + 0.15 + q() * 0.25,
+            gy + (q() - 0.5) * 0.02,
+            0.018,
+            shade(T.ledge, 0.74),
+            zf + 0.002,
+            0.004,
+          );
+        }
+        for (let k = 0; k < (x1 - x) * 1.4; k++) {
+          const w = 0.14 + q() * 0.24,
+            mx = Math.max(w0 + w, Math.min(w1 - w, x + q() * (x1 - x)));
+          const drop = [[mx + w, y + 1.0]];
+          for (let j = 1; j < 6; j++)
+            drop.push([mx + w - (j / 6) * w * 2, y + 0.98 - Math.sin((j / 6) * Math.PI) * (0.07 + q() * 0.07)]);
+          fine.cut(
+            [...drop, [mx - w, y + 1.0]],
+            snow ? "#f3f7fc" : k % 2 ? "#7fae58" : "#93bf68",
+            zf + 0.006 + k * 0.0005,
+          );
+        }
+      }
       // supports: posts down to the ground if it is close, threads up otherwise
       let below = 0;
       while (below < 9 && cellAt(L, x, y - below - 1) === " ") below++;
@@ -1296,12 +1361,27 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
           const post = card(rectPts(px - 0.07, y - below, 0.14, below + 0.65), "#8b6a3e", { depth: 0.1 });
           post.position.z = -0.75;
           still(post);
+          grainPost(fine, px, 0.14, y - below, y + 0.6, "#8b6a3e", -0.648, q);
+          const o = px < (x + x1) / 2 ? 1 : -1;
+          if (x1 - x > 1.6) fine.strip(px, y + 0.12, px + o * 0.45, y + 0.62, 0.085, "#7a5c35", -0.644);
+          // a rope wound round it
+          for (let k = 0; k < 3; k++)
+            fine.strip(
+              px - 0.1,
+              y + 0.08 + k * 0.055,
+              px + 0.1,
+              y + 0.1 + k * 0.055,
+              0.045,
+              k % 2 ? "#c9ab74" : "#e0c68f",
+              -0.64,
+            );
         } else {
           const th = new GFX.Mesh(threadGeo, threadMat);
           th.position.set(px, y + 1 + 7, -0.4);
           still(th);
         }
       }
+      still(fine.mesh());
       x = x1;
     }
 
@@ -1310,22 +1390,65 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
     for (let x = 0; x < L.w; x++) {
       if (cellAt(L, x, y) !== "x") continue;
       const g = new GFX.Group();
+      const fine = new Snip(),
+        q = rng(x * 1.9 + y);
       for (let i = 0; i < 5; i++) {
         const bx = x + 0.1 + r() * 0.8,
-          h = 0.55 + r() * 0.45;
+          h = 0.55 + r() * 0.45,
+          tip = bx + (r() - 0.5) * 0.2,
+          zf = -0.6 + i * 0.3 + 0.062;
         const col = snow ? (i % 2 ? "#cfeaf8" : "#9fd0ec") : i % 2 ? T.bramble : "#3e1f28";
         const m = card(
           [
             [bx - 0.16, y],
             [bx + 0.16, y],
-            [bx + (r() - 0.5) * 0.2, y + h],
+            [tip, y + h],
           ],
           col,
           { depth: 0.06, amp: 0 },
         );
         m.position.z = -0.6 + i * 0.3;
         g.add(m);
+        // folded down its middle, with frost in its creases or thorns down its sides
+        fine.flat(
+          [
+            [bx + 0.01, y],
+            [bx + 0.145, y],
+            [tip, y + h * 0.97],
+          ],
+          shade(col, 0.72),
+          zf,
+          0.5,
+        );
+        if (snow)
+          fine.flat(
+            [
+              [bx - 0.13, y],
+              [bx - 0.05, y],
+              [tip - 0.01, y + h * 0.9],
+            ],
+            "#ffffff",
+            zf,
+            -0.5,
+            0.3,
+          );
+        else
+          for (let k = 0; k < 3; k++) {
+            const v = 0.2 + k * 0.22,
+              o = (k + i) % 2 ? 1 : -1,
+              tx = bx + (tip - bx) * v + o * 0.16 * (1 - v);
+            fine.flat(
+              [
+                [tx - o * 0.05, y + h * v - 0.05],
+                [tx - o * 0.05, y + h * v + 0.05],
+                [tx + o * (0.1 + q() * 0.05), y + h * v + 0.07],
+              ],
+              shade(col, 1.45),
+              zf + 0.002,
+            );
+          }
       }
+      g.add(fine.mesh());
       if (!snow) {
         const vine = card(
           wobble(
@@ -1452,7 +1575,7 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
   const nearKey = (x, y, d) => keys.some((e) => Math.abs(e.x - x) < d && Math.abs(e.y - y) < 3);
   const roadside = [];
   function placeProp(kind, x, y, z, s) {
-    const p = hinge(makeProp(kind, T, r, s));
+    const p = hinge(makeProp(kind, T, r, s, x * 7.31 + y));
     if (NO_SHADOW.has(kind) || s < 0.8) p.traverse((o) => (o.castShadow = false));
     p.position.set(x, y, z);
     root.add(p);
@@ -1521,6 +1644,54 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
       amp: 0,
     });
     g.add(board);
+    // the notice: its darker backing, a ruled border, nails, a curled corner, and a post of real wood
+    {
+      const f = new Snip(),
+        q = rng(s.x + 0.5),
+        y0 = 1.9,
+        X = w / 2;
+      g.add(
+        card(rectPts(-X - 0.09, y0 - 0.08, w + 0.18, h + 0.16), "#b08a58", { depth: 0.03, amp: 0.02, seed: s.x + 2 }),
+      ).position.z = -0.03;
+      const line = "#c9a873",
+        i = 0.075;
+      for (const [ax, ay, bx, by] of [
+        [-X + i, y0 + i, X - i, y0 + i],
+        [-X + i, y0 + h - i, X - i - 0.1, y0 + h - i],
+        [-X + i, y0 + i, -X + i, y0 + h - i],
+        [X - i, y0 + i, X - i, y0 + h - i - 0.1],
+      ])
+        f.strip(ax, ay, bx, by, 0.02, line, 0.0625);
+      const c = 0.17;
+      f.flat(
+        [
+          [X - c, y0 + h],
+          [X, y0 + h - c],
+          [X - c * 0.95, y0 + h - c * 0.95],
+        ],
+        "#d8c49c",
+        0.066,
+        0.4,
+        0.4,
+      );
+      f.flat(
+        [
+          [X - c, y0 + h + 0.05],
+          [X + 0.05, y0 + h + 0.05],
+          [X + 0.05, y0 + h - c],
+        ],
+        "#b08a58",
+        0.065,
+      );
+      for (const nx of [-X + 0.17, X - 0.3]) {
+        f.dot(nx, y0 + h - 0.13, 0.036, "#8a5a30", 0.067, 0.036, 8);
+        f.dot(nx - 0.01, y0 + h - 0.12, 0.016, "#e2b878", 0.068, 0.016, 6);
+      }
+      grainPost(f, 0, 0.14, 0, 1.85, "#7a5232", 0.082, q);
+      for (const o of [-1, 0, 1])
+        f.blade(o * 0.1, 0, 0.3 - Math.abs(o) * 0.06, o * 0.16, 0.04, snow ? "#c9d9de" : "#7fae58", 0.09);
+      g.add(f.mesh());
+    }
     const face = new GFX.Mesh(
       new GFX.PlaneGeometry(w * 0.96, h * 0.92),
       new GFX.LitMaterial({ map: tex, transparent: true, roughness: 0.95 }),
@@ -1608,6 +1779,31 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
   const marks = G.marks.map((mk) => {
     const g = new GFX.Group();
     g.add(card(rectPts(-0.06, 0, 0.12, 2.4), "#6a4a30", { depth: 0.08 }));
+    {
+      const f = new Snip(),
+        q = rng(mk.x);
+      grainPost(f, 0, 0.12, 0, 2.3, "#6a4a30", 0.082, q);
+      f.dot(0, 2.44, 0.11, "#c98f35", 0.084, 0.11, 10);
+      f.dot(-0.02, 2.46, 0.07, "#f3cf72", 0.086, 0.07, 9);
+      for (let i = 0; i < 3; i++)
+        f.strip(-0.09, 2.18 + i * 0.06, 0.09, 2.2 + i * 0.06, 0.045, i % 2 ? "#c9ab74" : "#ead29a", 0.085);
+      f.lump(
+        [
+          [-0.26, 0],
+          [0.26, 0],
+          [0.2, 0.16],
+          [-0.04, 0.22],
+          [-0.22, 0.13],
+        ],
+        T.rock,
+        0.09,
+        0.08,
+        q,
+        -0.03,
+        0.1,
+      );
+      g.add(f.mesh());
+    }
     const ribbon = new GFX.Group();
     const rib = card(
       [
@@ -1643,18 +1839,34 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
     const g = new GFX.Group();
     g.add(card(rectPts(-0.12, 0, 0.24, 3.2), "#5a3a26", { depth: 0.12 }));
     g.add(card(rectPts(-0.12, 3.1, 1.0, 0.16), "#5a3a26", { depth: 0.12 }));
+    {
+      const f = new Snip(),
+        q = rng(4);
+      grainPost(f, 0, 0.24, 0, 3.2, "#5a3a26", 0.122, q);
+      f.strip(0.06, 2.55, 0.5, 3.12, 0.1, "#74502f", 0.123);
+      f.strip(-0.1, 3.23, 0.86, 3.23, 0.04, "#8a6340", 0.124);
+      for (let i = 0; i < 4; i++)
+        f.strip(-0.15, 1.0 + i * 0.07, 0.15, 1.02 + i * 0.07, 0.055, i % 2 ? "#c9ab74" : "#ead29a", 0.126);
+      for (const o of [-1, 1])
+        f.lump(
+          [
+            [o * 0.22 - 0.2, 0],
+            [o * 0.22 + 0.2, 0],
+            [o * 0.22 + 0.13, 0.2],
+            [o * 0.22 - 0.1, 0.24],
+          ],
+          T.rock,
+          0.13,
+          0.09,
+          q,
+          o * 0.22,
+          0.12,
+        );
+      lanternFrame(f, FINISH_LAMP, "#6d452b", 0.206);
+      g.add(f.mesh());
+    }
     const lampMat = paperMat("#ffe6a8", { emissive: "#ffb347", emissiveIntensity: 0.3 }).clone();
-    const lamp = card(
-      [
-        [0.4, 2.0],
-        [1.0, 2.0],
-        [1.12, 2.5],
-        [0.7, 2.95],
-        [0.28, 2.5],
-      ],
-      "#ffe6a8",
-      { depth: 0.3, mat: lampMat },
-    );
+    const lamp = card(FINISH_LAMP, "#ffe6a8", { depth: 0.3, mat: lampMat });
     lamp.position.z = -0.1;
     g.add(lamp);
     const gl = glow("#ffc56b", 3.5, 0.25);
@@ -1715,17 +1927,11 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
     g.add(card(rectPts(-0.07, 0, 0.14, 2.3), "#5a3a26", { depth: 0.1 }));
     g.add(card(rectPts(-0.07, 2.2, 0.5, 0.1), "#5a3a26", { depth: 0.1 }));
     const mat = paperMat("#e8d9b4", { emissive: "#ffb347", emissiveIntensity: 0.05 }).clone();
-    const lamp = card(
-      [
-        [0.08, 1.25],
-        [0.62, 1.25],
-        [0.72, 1.7],
-        [0.35, 2.12],
-        [-0.02, 1.7],
-      ],
-      "#e8d9b4",
-      { depth: 0.36, mat },
-    );
+    const lamp = card(GATE_LAMP, "#e8d9b4", { depth: 0.36, mat });
+    const f = new Snip();
+    grainPost(f, 0, 0.14, 0, 2.3, "#5a3a26", 0.102, rng(l.x));
+    lanternFrame(f, GATE_LAMP, "#6d452b", 0.246);
+    g.add(f.mesh());
     lamp.position.z = -0.12;
     lamp.castShadow = false;
     g.add(lamp);
@@ -1865,7 +2071,7 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
       m.castShadow = m.receiveShadow = true;
       g.add(m);
       if (i % 2 === 0 && !snow) {
-        const fl = makeProp("flowers", T, r, 0.7);
+        const fl = makeProp("flowers", T, r, 0.7, p.x0 + 3);
         fl.position.set(0.25, 0.05, 0);
         g.add(fl);
       }
@@ -2036,7 +2242,7 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
     const hw = stage.halfW() * 1.1 + BESIDE,
       x0 = stage.view.x - hw,
       x1 = stage.view.x + hw;
-    batch.cull(x0, x1, BESIDE - 1);
+    batch.cull(x0 + BESIDE - 1.5, x1 - BESIDE + 1.5, BESIDE - 1.5);
     for (const b of bands.values()) {
       const seen = b.x1 > x0 && b.x0 < x1;
       const e = !opening || up ? 1 : unfoldAt(b.x);

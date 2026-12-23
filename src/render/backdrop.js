@@ -4,7 +4,8 @@
 // the colour of the air. Each layer is one mesh, unlit and coloured by the light of the hour (stage.js moods), so the
 // whole view costs less to draw than the lit hills it replaced.
 import * as GFX from "../engine/index.js";
-import { card, ellipsePts, glow, glowTexture, grain, keep, rectPts, shapeOf, wobble } from "./paper.js";
+import { card, ellipsePts, glow, glowTexture, grain, keep, rectPts, rng, shapeOf, wobble } from "./paper.js";
+import { fringe, lobes, shade } from "./snip.js";
 import { SIGHTS, buildSight } from "./landmarks.js";
 
 const TAU = Math.PI * 2;
@@ -14,24 +15,46 @@ export class Cut {
   constructor(seed = 1) {
     this.pos = [];
     this.col = [];
+    this.ix = [];
     this.seed = seed;
   }
   add(pts, color, z = 0, wob = 0.035) {
     const c = new GFX.Color(color);
     const g = new GFX.ShapeGeometry(shapeOf(wob ? wobble(pts, { seed: this.seed++, amp: wob, step: 0.9 }) : pts), 1);
     const p = g.attributes.position,
-      ix = g.index;
-    for (const v of ix) {
+      at = this.pos.length / 3;
+    for (let v = 0; v < p.count; v++) {
       this.pos.push(p.getX(v), p.getY(v), z);
       this.col.push(c.r, c.g, c.b);
     }
+    for (const v of g.index) this.ix.push(at + v);
     g.dispose();
   }
   geometry() {
     const g = new GFX.Geometry();
     g.setAttribute("position", new GFX.Attribute(this.pos, 3));
     g.setAttribute("color", new GFX.Attribute(this.col, 3));
-    return g;
+    return g.setIndex(this.ix);
+  }
+  /** The same in slices `wide` across, side by side, so only those in view need drawing. */
+  slices(wide) {
+    const { pos, col, ix } = this,
+      slices = new Map();
+    for (let i = 0; i < ix.length; i += 3) {
+      const at = Math.floor((pos[ix[i] * 3] + pos[ix[i + 1] * 3] + pos[ix[i + 2] * 3]) / 3 / wide);
+      let s = slices.get(at);
+      if (!s) slices.set(at, (s = { cut: new Cut(), went: new Map() }));
+      for (let k = i; k < i + 3; k++) {
+        const v = ix[k];
+        let to = s.went.get(v);
+        if (to === undefined) {
+          s.went.set(v, (to = s.went.size));
+          for (let j = v * 3; j < v * 3 + 3; j++) (s.cut.pos.push(pos[j]), s.cut.col.push(col[j]));
+        }
+        s.cut.ix.push(to);
+      }
+    }
+    return [...slices.keys()].sort((a, b) => a - b).map((k) => slices.get(k).cut.geometry());
   }
 }
 
@@ -52,88 +75,115 @@ const TREES = {
   snow: ["#5f8478", "#6b8f84", "#54786e", "#7a9a90"],
 };
 
-function tree(cut, x, y, s, snow, r) {
+function tree(cut, x, y, s, snow, r, q) {
   const pal = TREES[snow ? "snow" : "pond"],
     c = pal[Math.floor(r() * pal.length)];
   const P = (pts) => pts.map(([a, b]) => [x + a * s, y + b * s]);
-  if (snow) {
+  // (a trunk's foot goes behind the hill's paper, which hides it)
+  const trunk = (w, top, col) =>
     cut.add(
       P([
-        [-0.1, -0.5],
-        [0.1, -0.5],
-        [0.1, 0.6],
-        [-0.1, 0.6],
+        [-w, -0.5],
+        [w, -0.5],
+        [w * 0.8, top],
+        [-w * 0.8, top],
       ]),
-      "#7a6256",
-      0,
+      col,
+      -0.03,
       0,
     );
+  if (snow) {
+    trunk(0.1, 0.6, "#7a6256");
     for (let i = 0; i < 3; i++) {
       const w = 1 - i * 0.26,
         yy = 0.35 + i * 0.75;
+      cut.add(P([[-w, yy], ...fringe(-w, w, yy, 5, 0.12, q), [w, yy], [0, yy + 1.25]]), c, 0.01 + i * 0.012, 0);
+      // the half turned from the light
       cut.add(
         P([
-          [-w, yy],
-          [w, yy],
-          [0, yy + 1.25],
+          [0, yy + 0.06],
+          [w * 0.86, yy + 0.05],
+          [0, yy + 1.2],
         ]),
-        c,
-        0.01 + i * 0.01,
+        shade(c, 0.88),
+        0.013 + i * 0.012,
+        0,
       );
+      const v = w * 0.52;
       cut.add(
-        P([
-          [-w * 0.5, yy + 0.62],
-          [w * 0.5, yy + 0.62],
-          [0, yy + 1.27],
-        ]),
+        P([[-v, yy + 0.6], ...fringe(-v, v, yy + 0.6, 3, 0.12, q), [v, yy + 0.6], [0, yy + 1.27]]),
         "#f4f8fd",
-        0.015 + i * 0.01,
-        0.02,
+        0.016 + i * 0.012,
+        0,
       );
     }
   } else if (r() < 0.24) {
     // a poplar, for a break in the skyline
-    cut.add(
-      P([
-        [-0.08, -0.5],
-        [0.08, -0.5],
-        [0.08, 0.6],
-        [-0.08, 0.6],
-      ]),
-      "#8a6a50",
-      0,
-      0,
-    );
-    cut.add(
-      P([
-        [-0.45, 0.4],
-        [0.45, 0.4],
-        [0.4, 1.7],
-        [0, 3.5],
-        [-0.4, 1.7],
-      ]),
-      c,
-      0.02,
-    );
+    trunk(0.08, 0.6, "#8a6a50");
+    const half = (o) => {
+      const pts = [[0, 0.35]];
+      for (let k = 0; k <= 7; k++) {
+        const t = k / 7;
+        pts.push([o * (0.47 * Math.sin(Math.PI * (0.22 + t * 0.78)) + (k % 2 ? 0.05 : 0)), 0.45 + t * 2.9]);
+      }
+      return [...pts, [0, 3.5]];
+    };
+    cut.add(P(half(-1)), c, 0.02, 0);
+    cut.add(P(half(1)), shade(c, 0.87), 0.02, 0);
   } else {
+    trunk(0.1, 1, "#8a6a50");
+    const c2 = pal[(pal.indexOf(c) + 1) % pal.length];
+    cut.add(P(lobes(0, 1.6, 0.98, 0.93, 9, 0.13, q)), shade(c, 0.9), 0.02, 0);
+    cut.add(P(lobes(-0.07, 1.7, 0.76, 0.7, 8, 0.14, q)), c, 0.025, 0);
+    cut.add(P(lobes(-0.2, 1.92, 0.42, 0.36, 6, 0.16, q)), shade(c2, 1.12), 0.03, 0);
+  }
+}
+/** Small things on the near hills: tufts of cut grass or snowed-in shrubs, and a stone here and there. */
+function litter(cut, x, y, s, snow, color, q) {
+  const dark = shade(color, snow ? 0.88 : 0.82);
+  if (q() < 0.25) {
+    const w = (0.2 + q() * 0.2) * s;
     cut.add(
-      P([
-        [-0.1, -0.5],
-        [0.1, -0.5],
-        [0.08, 1],
-        [-0.08, 1],
-      ]),
-      "#8a6a50",
-      0,
+      [
+        [x - w, y],
+        [x + w, y],
+        [x + w * 0.6, y + w * 0.8],
+        [x - w * 0.3, y + w],
+      ],
+      snow ? "#aab6c8" : "#a89c8c",
+      0.05,
       0,
     );
-    cut.add(P(ellipsePts(0, 1.6, 0.95, 0.9, 14)), c, 0.02);
-    cut.add(P(ellipsePts(0.25, 1.85, 0.55, 0.5, 12)), pal[(pal.indexOf(c) + 1) % pal.length], 0.03);
+    cut.add(
+      [
+        [x, y],
+        [x + w, y],
+        [x + w * 0.6, y + w * 0.8],
+      ],
+      snow ? "#8f9db3" : "#8d8274",
+      0.052,
+      0,
+    );
+    return;
+  }
+  for (let k = -1; k <= 1; k++) {
+    const h = (0.24 + q() * 0.16) * s;
+    cut.add(
+      [
+        [x + k * 0.07 * s - 0.05 * s, y],
+        [x + k * 0.07 * s + 0.05 * s, y],
+        [x + k * 0.2 * s, y + h],
+      ],
+      k ? dark : shade(color, 1.1),
+      0.05,
+      0,
+    );
   }
 }
 
 export function createBackdrop({ root, stage, G, snow, r, anims, id, yref }) {
   const W = G.L.w,
+    q = rng(G.L.w + 3), // (for looks only: r places things)
     seed = [...(id || "x")].reduce((a, c) => a * 31 + c.charCodeAt(0), 7) % 997;
   const D = stage.viewH / 2 / Math.tan((15 * Math.PI) / 180),
     HH = stage.viewH / 2;
@@ -179,19 +229,11 @@ export function createBackdrop({ root, stage, G, snow, r, anims, id, yref }) {
       for (let i = 0; i < edge.length - 1; i++) {
         const [ax, ay] = edge[i],
           [bx, by] = edge[i + 1];
-        const q = [
-          [ax, lo(ay)],
-          [bx, lo(by)],
-          [bx, hi(by)],
-          [ax, lo(ay)],
-          [bx, hi(by)],
-          [ax, hi(ay)],
-        ];
-        for (let k = 0; k < 6; k++) {
-          op.pos.push(q[k][0], q[k][1], z);
-          op.col.push(c.r, c.g, c.b);
-          if (op.al) op.al.push([0.34, 0.34, 0, 0.34, 0, 0][k]);
-        }
+        const at = op.pos.length / 3;
+        op.ix.push(at, at + 1, at + 2, at, at + 2, at + 3);
+        op.pos.push(ax, lo(ay), z, bx, lo(by), z, bx, hi(by), z, ax, hi(ay), z);
+        for (let k = 0; k < 4; k++) op.col.push(c.r, c.g, c.b);
+        if (op.al) op.al.push(0.34, 0.34, 0, 0);
       }
     };
     const lip = 0.075 * scale;
@@ -266,15 +308,18 @@ export function createBackdrop({ root, stage, G, snow, r, anims, id, yref }) {
         for (let i = 0; i < n; i++) {
           x += (0.7 + r() * 1.1) * (0.8 + li * 0.35);
           if (taken.some(([tx, w]) => Math.abs(tx - x) < w)) continue;
-          tree(cut, x, ridge(x) - 0.25, (0.62 + r() * 0.42) * (0.8 + li * 0.35), snow, r);
+          tree(cut, x, ridge(x) - 0.25, (0.62 + r() * 0.42) * (0.8 + li * 0.35), snow, r, q);
         }
         x += (5 + r() * 11) * (0.8 + li * 0.3);
       }
     }
-    const mesh = new GFX.Mesh(cut.geometry(), air(L.haze, base - unit * 0.55, base + unit * 0.2));
-    g.add(mesh);
+    if (li < 2)
+      for (let x = x0; x < x1; x += (0.9 + q() * 2.4) * scale)
+        litter(cut, x, ridge(x) - (0.12 + q() * 0.75) * 0.5 * unit, (0.8 + q() * 0.5) * scale, snow, colors[li], q);
+    const paper = air(L.haze, base - unit * 0.55, base + unit * 0.2);
+    for (const slice of cut.slices(16 * scale)) g.add(new GFX.Mesh(slice, paper));
     // its shadow on the layer behind
-    const sh = { pos: [], col: [], al: [] };
+    const sh = { pos: [], col: [], al: [], ix: [] };
     strip(
       (y) => y - 0.2,
       (y) => y + 0.13 * unit,
@@ -288,6 +333,7 @@ export function createBackdrop({ root, stage, G, snow, r, anims, id, yref }) {
     for (let i = 0; i < sh.al.length; i++)
       rgba.push(sh.col[i * 3], sh.col[i * 3 + 1], sh.col[i * 3 + 2], sh.al[i] * (1 - L.haze));
     sg.setAttribute("color", new GFX.Attribute(rgba, 4));
+    sg.setIndex(sh.ix);
     if (li < 3)
       g.add(
         new GFX.Mesh(
@@ -341,8 +387,8 @@ export function createBackdrop({ root, stage, G, snow, r, anims, id, yref }) {
       front = snow ? "#ffffff" : "#fffaf0";
     const puff = (list, col, z2) => {
       const pts = [];
-      for (let k = 0; k <= 30; k++) {
-        const x = 3.2 - (k / 30) * 6.4;
+      for (let k = 0; k <= 56; k++) {
+        const x = 3.2 - (k / 56) * 6.4;
         let y = 0;
         for (const [cx, rr, h] of list) y = Math.max(y, h * Math.sqrt(Math.max(0, 1 - ((x - cx) / rr) ** 2)));
         pts.push([x * s, y * s]);

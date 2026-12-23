@@ -458,6 +458,31 @@ test("every page's finish lantern and page marks stand up and draw once the hero
   await context.close();
 });
 
+test("a phone's dense screen gets a sharp picture with smoothed edges, and keeps the sharpness it settled on", async () => {
+  const context = await browser.newContext({
+    viewport: { width: 780, height: 390 },
+    deviceScaleFactor: 3,
+    hasTouch: true,
+    isMobile: true,
+  });
+  const { page, errors } = await open(context, "?lv=1-1&skip&unlock=all");
+  const look = () =>
+    game(page, () => {
+      const { ratio, renderer } = window.__papertale.app.stage;
+      return { ratio, wide: renderer.canvas.width, smooth: renderer.gl.getContextAttributes().antialias };
+    });
+  await game(page, () => localStorage.removeItem("papertale.sharpness"));
+  await page.reload();
+  await page.waitForFunction(() => window.__papertale?.app?.stage, null, { timeout: 60000 });
+  assert.deepEqual(await look(), { ratio: 2, wide: 1560, smooth: true });
+  await game(page, () => localStorage.setItem("papertale.sharpness", "1.25"));
+  await page.reload();
+  await page.waitForFunction(() => window.__papertale?.app?.stage, null, { timeout: 60000 });
+  assert.equal((await look()).ratio, 1.5);
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
 test("every page keeps to its budget of draw calls, as it builds itself and all along it", async () => {
   const context = await browser.newContext({ viewport: { width: 780, height: 390 }, hasTouch: true, isMobile: true });
   const { page, errors } = await open(context, "?lv=1-1&skip&unlock=all");
@@ -473,10 +498,11 @@ test("every page keeps to its budget of draw calls, as it builds itself and all 
       const P = window.__papertale,
         G = P.play.G,
         S = P.app.stage,
-        out = { most: 0, empty: [] };
+        out = { most: 0, triangles: 0, empty: [] };
       const draw = () => {
         S.render();
         out.most = Math.max(out.most, S.renderer.info.calls);
+        out.triangles = Math.max(out.triangles, S.renderer.info.triangles);
       };
       P.unfold(0);
       P.advance(1.2);
@@ -494,6 +520,7 @@ test("every page keeps to its budget of draw calls, as it builds itself and all 
       return out;
     });
     assert.ok(r.most <= 75, `page ${id}: ${r.most} draw calls`);
+    assert.ok(r.triangles <= 110000, `page ${id}: ${r.triangles} triangles`);
     assert.deepEqual(r.empty, [], `page ${id}: nothing of the page drawn`);
     assert.equal(r.opening, 0, `page ${id}: the opening's strips are still there`);
     assert.ok(r.nodes > 10, `page ${id}: ${r.nodes} moving pieces in the batch`);
