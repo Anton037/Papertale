@@ -29,7 +29,8 @@ The code is layered so the game can be played without a browser:
 - **`src/engine/`**: the engine. `renderer.js` keeps every piece of paper's matrix, colour and glow in a slot of one
   texture, and the corners of all pieces in two buckets (`bucket.js`): the page's, and one for puppets and everything
   else in the scene. Every corner names its slot, so pieces that lie side by side in a bucket are one draw call however
-  they move. A mesh joins a bucket by itself if it is opaque and its `map` is none or one of the sheets (a `Texture` with
+  they move. A phone's time goes into pixels, so paint each one once: pieces lie in the bucket front to back (what is
+  glued on before the card under it), and what is out of view is left out in chunks. A mesh joins a bucket by itself if it is opaque and its `map` is none or one of the sheets (a `Texture` with
   a `sheet` number: the grain and the two earths); see-through things and pictures of their own are drawn one by one, so
   use those sparingly. Sprites and points are one instanced draw, and
   they light the page: the same squares are drawn again, `reach` times as wide, into a tiny "lamp map" of the view that
@@ -39,10 +40,16 @@ The code is layered so the game can be played without a browser:
   Everything on the graphics card is rebuilt after a lost context.
 - **`src/render/`**: the paper diorama. `stage.js` owns the renderer, the camera that looks into the
   page (`view`: follow, zoom, bounds, shake), the sun or moon light with shadows and the lighting `MOODS` (day and dusk or
-  night per land, each with its sun or moon); it adapts the resolution to hold a steady frame rate on phones. `batch.js`
+  night per land, each with its sun or moon); edges are smoothed (MSAA) on every device, and
+  it adapts the resolution (up to 2x, never below 1.25x unless the device is truly slow; the last one is remembered) to
+  hold a steady frame rate on phones. `batch.js`
   pours a page's paper into its bucket: in `levelView.js`, add a piece that never changes with `still()`, and mark
   one that moves or hides with `hinge()`; a piece that is neither costs draw calls of its own (the browser test keeps a
-  budget). `paper.js`
+  budget). `props.js` builds
+  the trees, stones, flowers and lanterns along the path from a few cards each, with the fine work on them (leaves,
+  creases, bark, frames) gathered by `snip.js`: a `Snip` turns any number of small flat or folded pieces into one mesh of
+  one shared paper that throws no shadow, so detail costs corners but no draw calls. Give looks a random of their own, so
+  that where things stand doesn't change with them. `paper.js`
   holds the paper materials and helpers (`card`, `sheet`, cut-paper outlines, glow sprites, sign text);
   `levelView.js` builds a page: card ground extruded from the grid with grass or snow folded over its edges, marbled
   ink pools with floating lanterns or ice, ledges, hills, clouds on threads, the sky orb and stars, props that fold up

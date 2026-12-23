@@ -39,7 +39,7 @@ const GLOSS = 1,
 const NAMES = { [GLOSS]: "GLOSS", [MAP]: "MAP", [BLEND]: "BLEND", [MANY]: "MANY" };
 const ROW = PER_ROW * TEXELS * 4; // numbers in one row of the slot texture
 const SHEETS = 4,
-  SHEET_SIZE = 512;
+  SHEET_SIZE = 1024;
 const MAX_GLOWS = 512,
   GLOW = 11; // numbers for each
 const LAMP_W = 128,
@@ -104,6 +104,7 @@ export class Renderer {
     this.vao = this.program = this.writes = this.culls = undefined;
     this.parallel = gl.getExtension("KHR_parallel_shader_compile");
     this.aniso = gl.getExtension("EXT_texture_filter_anisotropic");
+    this.fineLight = gl.getExtension("EXT_color_buffer_float"); // (the lamp map in half floats)
     this.ubo = gl.createBuffer();
     gl.bindBufferBase(gl.UNIFORM_BUFFER, 0, this.ubo);
     gl.bufferData(gl.UNIFORM_BUFFER, this.uniforms.byteLength, gl.DYNAMIC_DRAW);
@@ -420,7 +421,7 @@ export class Renderer {
   }
 
   // ---------- the page ----------
-  /** Show a page's bucket: { bucket, parts: [{ start, count, group, cast, shown }], nodes: its hinges }. */
+  /** Show a page's bucket: { bucket, parts: [{ start, count, group, cast, shown, shades }], nodes: its hinges }. */
   setPage(page) {
     if (this.page && this.page !== page) this.freeBucket(this.page.bucket);
     this.page = page;
@@ -1001,7 +1002,8 @@ export class Renderer {
     if (!this.lampTex) {
       this.lampTex = gl.createTexture();
       gl.bindTexture(gl.TEXTURE_2D, this.lampTex);
-      gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGB10_A2, LAMP_W, LAMP_H);
+      // (in ten bits the faint rim of a light falls in steps, seen in the dark as a purple ring)
+      gl.texStorage2D(gl.TEXTURE_2D, 1, this.fineLight ? gl.RGBA16F : gl.RGB10_A2, LAMP_W, LAMP_H);
       for (const k of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, k, gl.LINEAR);
       for (const k of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, k, gl.CLAMP_TO_EDGE);
       this.lampTo = gl.createFramebuffer();
@@ -1063,7 +1065,7 @@ export class Renderer {
       gl.clear(gl.DEPTH_BUFFER_BIT);
       this.use("shadow");
       const shades = (p) => p.shades === frame,
-        casts = (p) => p.cast && p.shown;
+        casts = (p) => p.shades;
       // the backs of closed pieces throw the shadow, so their fronts never shade themselves
       gl.cullFace(gl.FRONT);
       for (const g of [GROUP.front, GROUP.double, GROUP.gloss, GROUP.clear]) {

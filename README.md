@@ -10,6 +10,16 @@ offline after the first load. Nothing is ever sent anywhere: progress stays on t
 
 [Play Papertale](https://anton037.github.io/Papertale/)
 
+## Version 12.4
+
+12.4 is about a sharp picture and paper worth looking at. **Cut edges are smooth on every screen**: phones used to get at
+most one and a half pixels per point and no edge smoothing, now they start at two with it, and shadows have soft edges
+without grain. **The things along the path are made with more care**: leafy crowns, folded stones and pines, petals,
+cut crystals, framed lanterns and signs, planks with nails, blades of grass over every edge, stones in the earth and
+layers in the ink. To pay for it the engine **paints front to back and leaves out what is not in view** in finer chunks,
+so all that detail adds no work per pixel; if a device still falls behind, the picture gets a little softer first, and
+the sharpness a device settles on is remembered.
+
 ## Version 12.3
 
 12.3 is about light and air. **Every light in the book now falls on the paper round it**: Kit's spark, the roadside
