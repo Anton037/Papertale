@@ -5,7 +5,8 @@ import * as GFX from "../engine/index.js";
 /**
  * The light of the hour. `light` colours the unlit paper of the backdrop, `mist` is the air between its layers, and
  * `orb` is the sun or moon: its colour, glow, how much of the night sky shows (craters, stars), and its height on
- * screen (-1 bottom .. 1 top). `beams`: how strongly shafts of light slant through the page.
+ * screen (-1 bottom .. 1 top). `beams`: how strongly shafts of light slant through the page. `lamps`: how much lanterns,
+ * sparks and shots light the paper round them, `clouds`: how deep the shade of the clouds passing over is (0 to 1).
  */
 const MOODS = {
   pondDay: {
@@ -20,19 +21,23 @@ const MOODS = {
     mist: "#f8e8c9",
     orb: ["#fbd98a", 0.6, 0, 0.62],
     beams: 0.07,
+    lamps: 0.45,
+    clouds: 0.55,
   },
   pondDusk: {
     sky: ["#3c2f5e", "#e59a86"],
     fog: "#6a4f78",
     fogD: 0.016,
-    hemi: ["#b9a6e0", "#3a2a36", 1.05],
-    sun: ["#ffb27a", 2.0],
+    hemi: ["#b9a6e0", "#3a2a36", 0.94],
+    sun: ["#ffb27a", 1.85],
     sunDir: [0.6, 0.55, 0.6],
     exposure: 1.0,
     light: "#8a7cb4",
     mist: "#c98a94",
     orb: ["#ffb27c", 1.0, 0.35, 0.3],
     beams: 0,
+    lamps: 1.15,
+    clouds: 0,
   },
   snowDay: {
     sky: ["#a9c6e4", "#f7efe4"],
@@ -46,12 +51,14 @@ const MOODS = {
     mist: "#eef1f5",
     orb: ["#fff4d8", 0.6, 0, 0.62],
     beams: 0.06,
+    lamps: 0.45,
+    clouds: 0.45,
   },
   snowNight: {
     sky: ["#141d3c", "#5d6c96"],
     fog: "#3a4668",
     fogD: 0.018,
-    hemi: ["#a8bbe6", "#2a2f44", 1.0],
+    hemi: ["#a8bbe6", "#2a2f44", 0.92],
     sun: ["#cfe0ff", 1.7],
     sunDir: [0.5, 0.75, 0.6],
     exposure: 1.05,
@@ -59,6 +66,8 @@ const MOODS = {
     mist: "#6c7dac",
     orb: ["#eef3ff", 0.95, 1, 0.6],
     beams: 0,
+    lamps: 1.15,
+    clouds: 0,
   },
 };
 /** Every page has its own hour and weather, so no two look alike. What a page leaves out comes from its land's mood. */
@@ -231,6 +240,8 @@ export function createStage(canvas) {
     sun.color.set(M.sun[0]);
     sun.intensity = M.sun[1];
     shade = 0;
+    scene.lamps.strength = M.lamps;
+    scene.lamps.clouds = M.clouds;
     scene.exposure = M.exposure;
   }
   /** Blend two moods: used while ink drains from a restored page. */
@@ -249,6 +260,8 @@ export function createStage(canvas) {
       light: mix(A.light, B.light),
       mist: mix(A.mist, B.mist),
       beams: A.beams + (B.beams - A.beams) * k,
+      lamps: A.lamps + (B.lamps - A.lamps) * k,
+      clouds: A.clouds + (B.clouds - A.clouds) * k,
       orb: [mix(A.orb[0], B.orb[0]), ...[1, 2, 3].map((i) => A.orb[i] + (B.orb[i] - A.orb[i]) * k)],
     });
   }
@@ -300,6 +313,7 @@ export function createStage(canvas) {
     const d = mood ? mood.sunDir : [-0.5, 0.9, 0.6];
     sun.position.set(x + d[0] * 40, y + d[1] * 40, d[2] * 40);
     sun.target.set(x, y, 0);
+    scene.lamps.drift += Math.min(dt, 0.1) * 0.9;
     sky.position.x = x * 0.9;
     sky.position.y = y + 30;
   }
@@ -308,8 +322,11 @@ export function createStage(canvas) {
   function setShade(k) {
     if (!mood || Math.abs(k - shade) < 0.002) return;
     shade = k;
-    hemi.intensity = mood.hemi[2] * (1 - 0.42 * k);
-    sun.intensity = mood.sun[1] * (1 - 0.35 * k);
+    hemi.intensity = mood.hemi[2] * (1 - 0.5 * k);
+    sun.intensity = mood.sun[1] * (1 - 0.62 * k);
+    // the lamps, the crystals and Kit's own spark take over from the sun
+    scene.lamps.strength = mood.lamps + (1.35 - mood.lamps) * k;
+    scene.lamps.clouds = mood.clouds * (1 - k);
   }
   /** Half the width of the visible play plane, for culling and pop-ups. */
   const halfW = () => ((VIEW_H / 2) * camera.aspect) / view.zoom;

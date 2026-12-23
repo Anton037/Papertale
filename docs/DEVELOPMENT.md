@@ -31,7 +31,9 @@ The code is layered so the game can be played without a browser:
   else in the scene. Every corner names its slot, so pieces that lie side by side in a bucket are one draw call however
   they move. A mesh joins a bucket by itself if it is opaque and its `map` is none or one of the sheets (a `Texture` with
   a `sheet` number: the grain and the two earths); see-through things and pictures of their own are drawn one by one, so
-  use those sparingly. Sprites and points are one instanced draw. `shaders.js` lights paper at its corners; only
+  use those sparingly. Sprites and points are one instanced draw, and
+  they light the page: the same squares are drawn again, `reach` times as wide, into a tiny "lamp map" of the view that
+  every lit pixel looks up once (`reach: 0` on a `SpriteMaterial` lights nothing; how strong it is comes from the mood). `shaders.js` lights paper at its corners; only
   materials under 0.6 roughness are lit per pixel. `scene.js` works a matrix out again only when one of its numbers has
   changed, so set `position`, `rotation` and `scale` freely; after writing to an attribute's array call its `changed()`.
   Everything on the graphics card is rebuilt after a lost context.

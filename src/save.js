@@ -111,6 +111,51 @@ export function writeSave(s, storage) {
   }
 }
 
+// Starting over: the game forgets everything on this device, so it opens as it does for somebody new. The save it had is
+// put aside, and Settings can bring it back.
+const ASIDE_KEY = "papertale.save.aside";
+/** How far a save has come, to tell which of two to keep. */
+const farness = (s) =>
+  s.unlocked.length * 1000 + Object.values(s.best).reduce((n, b) => n + 100 + (b.glimmers || 0) + (b.page ? 50 : 0), 0);
+/** The save put aside by starting over, or null. */
+export function asideSave(storage) {
+  try {
+    const raw = JSON.parse((storage ?? globalThis.localStorage).getItem(ASIDE_KEY) || "null");
+    return isObj(raw) && raw.layout === DEFAULT.layout ? sanitize(raw) : null;
+  } catch {
+    return null;
+  }
+}
+/** Of the save there is and the one put aside (or null), the one that starting over keeps: the one that came further. */
+export const keptSave = (save, old) => (!old || farness(save) >= farness(old) ? save : old);
+/**
+ * Forget the save, and put it aside, unless one that came further already is: starting over again and again to try the
+ * first pages never costs the real progress. False if it can't be put aside: then nothing is forgotten.
+ */
+export function startOver(save, storage) {
+  try {
+    storage ??= globalThis.localStorage;
+    storage.setItem(ASIDE_KEY, JSON.stringify(keptSave(save, asideSave(storage))));
+    storage.removeItem(KEY);
+    return true;
+  } catch {
+    return false;
+  }
+}
+/** Take up the save that was put aside, and put this one aside in its place. False if there is none. */
+export function bringBack(save, storage) {
+  try {
+    storage ??= globalThis.localStorage;
+    const old = asideSave(storage);
+    if (!old) return false;
+    storage.setItem(ASIDE_KEY, JSON.stringify(save));
+    storage.setItem(KEY, JSON.stringify(old));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 // A save code: the whole save as one line of letters, to carry progress to another device or keep it safe.
 const CODE = "PT1-";
 export function saveCode(s) {

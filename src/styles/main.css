@@ -417,6 +417,9 @@ body.touch-play #hud:has(#bossBar:not(.hidden)) #toast { top: calc(8px + var(--s
 /* the save code and bug report boxes can be selected, copied and pasted into (the page turns that off elsewhere) */
 .bugtext { user-select: text; -webkit-user-select: text; -webkit-touch-callout: default; touch-action: auto; display: block; width: 100%; height: 110px; margin-top: 6px; font: 12px/1.35 ui-monospace, monospace; border-radius: 8px; border: 1px solid var(--paper-d); padding: 6px; resize: none; }
 .savecode { max-width: min(560px, 94vw); }
+.startover { max-width: min(600px, 94vw); }
+.startover p { margin: 8px 0 0; }
+.btn.sure { background: #a8322a; color: #fff6e6; }
 .savecode p { font-size: 14px; margin: 8px 0 0; }
 .savecode .bugtext { height: 64px; word-break: break-all; }
 /* something that matters is under a control (the hero, a glimmer, ink, a creature): the control fades to a ghost */

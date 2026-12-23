@@ -692,7 +692,14 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
       tex: "earth",
       layer: 2,
     },
-    { test: (c, x, y) => caves.has(x, y), color: "#6a7490", side: "#4c556b", tex: "rock", wall: true },
+    // (it runs on a cell up behind the roof: cut along the same line, the two left slits of daylight between them)
+    {
+      test: (c, x, y) => caves.has(x, y) || (c === "R" && caves.has(x, y - 1)),
+      color: "#6a7490",
+      side: "#4c556b",
+      tex: "rock",
+      wall: true,
+    },
     // the page's card runs on under an ink pool too: the ink is a layer two rows deep lying in the cut, not a
     // column of ink standing on nothing
     {
@@ -1393,6 +1400,7 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
     root.add(shaft);
     for (let i = 0; i < (x1 - x) * Math.max(6, Math.round((y1 - y0) * 0.45)); i++) {
       const s = glow(col, 0.35 + r() * 0.3, 0.7);
+      s.material.reach = i % 3 ? 0 : 6; // (a few of them light the column's walls)
       s.userData = { x: x + r() * (x1 - x), ph: r(), z: -0.8 + r() * 1.6 };
       root.add(s);
       motes.push(s);

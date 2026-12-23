@@ -339,6 +339,76 @@ test("a page left at a page mark carries on from there, and Settings show a save
   await context.close();
 });
 
+test("Start over in the settings opens the game as if it had never been played, and can be taken back", async () => {
+  const context = await browser.newContext({ viewport: { width: 780, height: 390 } });
+  const { page, errors } = await open(context, "?skip&unlock=all");
+  const toBook = async () => {
+    await page.locator(".title h1").waitFor({ timeout: 60000 });
+    await page.waitForTimeout(400);
+    await page.keyboard.press("Enter");
+  };
+  const reloaded = (f) => Promise.all([page.waitForEvent("load"), f()]);
+  await toBook();
+  await game(page, () => (window.__papertale.save.best["1-1"] = { time: 60, glimmers: 4, total: 29 }));
+  await press(page, "settings");
+  await press(page, "over");
+  const go = page.locator('[data-to="over"]');
+  // one tap, or a double tap, does nothing yet
+  await go.click();
+  await game(page, () => document.querySelector('[data-to="over"]').click());
+  assert.equal(await page.locator(".startover").count(), 1);
+  assert.match(await go.textContent(), /Tap again/);
+  await page.waitForTimeout(600);
+  await reloaded(() => go.click());
+  // the first story again, and one page open, without the address's switches
+  await toBook();
+  await page.locator(".story").waitFor({ timeout: 60000 });
+  assert.equal(new URL(page.url()).search, "");
+  assert.deepEqual(await game(page, () => window.__papertale.save.unlocked), ["1-1"]);
+  assert.deepEqual(await game(page, () => window.__papertale.save.best), {});
+  await turnPages(page, async () => (await page.locator(".shelf").count()) > 0);
+  await press(page, "settings");
+  await press(page, "over");
+  const back = page.locator('[data-to="old"]');
+  assert.match(await back.textContent(), /1 finished page$/);
+  await back.click();
+  await page.waitForTimeout(600);
+  await reloaded(() => back.click());
+  await page.waitForFunction(() => window.__papertale);
+  assert.equal(await game(page, () => window.__papertale.save.best["1-1"].glimmers), 4);
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+test("lamps light the paper round them", async () => {
+  const context = await browser.newContext({ viewport: { width: 780, height: 390 } });
+  const { page, errors } = await open(context, "?lv=2-6&skip&unlock=all");
+  await page.waitForFunction(() => window.__papertale?.mode === "play", null, { timeout: 60000 });
+  const [dark, lit] = await game(page, () => {
+    window.__hold = true;
+    const P = window.__papertale,
+      S = P.app.stage;
+    P.advance(4);
+    const c = document.createElement("canvas");
+    c.width = c.height = 1;
+    const g = c.getContext("2d", { willReadFrequently: true });
+    // the ground just under Kit's feet
+    const look = (k) => {
+      S.scene.lamps.strength = k;
+      S.render();
+      const p = S.project(P.play.G.hero.x, P.play.G.hero.y - 0.9, 1.1),
+        r = S.renderer.canvas.width / S.size.W;
+      g.drawImage(S.renderer.canvas, p.x * r, p.y * r, 8, 8, 0, 0, 1, 1);
+      return [...g.getImageData(0, 0, 1, 1).data];
+    };
+    return [look(0), look(1.15)];
+  });
+  assert.ok(lit[0] > dark[0] + 8, `lit ${lit} against ${dark}`);
+  assert.ok(lit[0] - dark[0] > lit[2] - dark[2], "Kit's light is warm");
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
 test("every page's finish lantern and page marks stand up and draw once the hero walks past them", async () => {
   const context = await browser.newContext({ viewport: VIEW });
   const { page, errors } = await open(context, "?lv=1-1&skip&unlock=all");

@@ -19,7 +19,7 @@ import { unfoldFrom, unfoldTick } from "./render/unfold.js";
 import { createReport } from "./report.js";
 import { createClock } from "./clock.js";
 import { cellAt, isSolid } from "./game/world.js";
-import { loadSave, writeSave, record, grade, openUpTo } from "./save.js";
+import { asideSave, bringBack, grade, loadSave, openUpTo, record, startOver, writeSave } from "./save.js";
 import { earnFeats, featsNow, featsOf } from "./feats.js";
 import { newPapers, paperOf, treasure } from "./papers.js";
 import { setKit } from "./ui/art.js";
@@ -131,7 +131,7 @@ async function boot() {
       pan = 30;
       menuTy = null;
     }
-    audio.setLand(def.theme, { weather: def.theme === "snow" ? 0.05 : 0, dusk: !!def.dusk });
+    audio.setLand(def.theme, { weather: def.theme === "snow" ? 0.05 : 0, dusk: !!def.dusk, page: def.id });
     // a Guardian's page: its puppet is folded now, not on the frame it first appears
     if (def.boss && !backdrop) views.boss.prepare(def.boss);
     // the page builds itself out of the book, from Kit outward, as the page-turn sheet slides away
@@ -249,13 +249,26 @@ async function boot() {
       writeSave(save);
     }
   }
-  /** The settings, and the save code card they open. */
+  /** The settings, and the cards they open: the save code, and starting over. */
   async function settings() {
-    while ((await screens.settings(save, applySettings, device, bugReport)) === "code")
-      await screens.saveCode(save, (s) => {
-        writeSave(s);
-        location.reload();
-      });
+    for (;;) {
+      const v = await screens.settings(save, applySettings, device, bugReport);
+      if (v === "code")
+        await screens.saveCode(save, (s) => {
+          writeSave(s);
+          location.reload();
+        });
+      else if (v === "over") {
+        const how = await screens.startOver(save, asideSave());
+        if (how === "back") continue;
+        if (how === "over" ? startOver(save) : bringBack(save)) {
+          // opened afresh, and without the address's test switches (?unlock=all): nothing of this visit is left
+          location.replace(location.pathname);
+          await new Promise(() => {});
+        }
+        note("This browser doesn't let Papertale change its save", 5);
+      } else return;
+    }
   }
 
   async function menu() {
@@ -634,6 +647,7 @@ async function boot() {
   }
   // a returning player is told once that the book was updated, so they know they are on the newest version
   const NEWS = {
+    12.3: "Papertale 12.3: lanterns, sparks and Kit's own light now fall on the paper round them, clouds pass over, caves echo, and Settings can start the game over",
     12.2: "Papertale 12.2: the same pages on a new engine made just for this game: smoother, lighter, and a smaller download",
     12.1: "Papertale 12.1: the same pages drawn with less than half the work, for a smoother, steadier frame rate",
     "12.0":

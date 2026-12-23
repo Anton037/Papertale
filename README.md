@@ -10,6 +10,17 @@ offline after the first load. Nothing is ever sent anywhere: progress stays on t
 
 [Play Papertale](https://anton037.github.io/Papertale/)
 
+## Version 12.3
+
+12.3 is about light and air. **Every light in the book now falls on the paper round it**: Kit's spark, the roadside
+lanterns, glowing mushrooms, fireflies, ink shots and the flash of a parry. The dusk pages, the summit at night and the
+caves are darker for it, and by day **the shade of clouds** passes over the ground. All of that light is one small
+picture looked up once per pixel, so it costs next to nothing. **Pages have an air of their own**: seeds and glowworms on
+Glowworm Banks, dry leaves in Crow Marsh, golden ones in Frog Hollow, thicker snow as the storm comes in, low mist in
+the morning and at dusk, and their own creatures to hear. **Caves echo and drip**, and the land outside goes quiet.
+**Start over** in Settings opens the game as if it had never been played; the progress it had is put aside and can be
+brought back.
+
 ## Version 12.2
 
 12.2 runs on **an engine of its own**. three.js, a general engine that can draw anything, is gone; in its place is a

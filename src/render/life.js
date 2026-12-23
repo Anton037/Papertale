@@ -11,12 +11,15 @@ const FIREFLIES = 16,
   PUFFS = 6,
   PRINTS = 28,
   BUTTERFLIES = 5;
+const WISPS = 5;
+/** The pages that lie in mist, and its colour. */
+const MIST = { "1-1": "#fff3dc", "1-3": "#f7e8c8", "1-6": "#c9a4c8", "2-2": "#ffeef0", "2-6": "#a9c4e6" };
 const WING_COLORS = ["#f6b8c8", "#ffe08a", "#bfe3f2", "#f7c896", "#d9c8ea"];
 
 export function createLife(root, def) {
   const snow = def.theme === "snow";
   const glow = glowTexture();
-  const sprite = (color, additive = true) => {
+  const sprite = (color, additive = true, reach = 0) => {
     const s = new GFX.Sprite(
       new GFX.SpriteMaterial({
         map: glow,
@@ -27,17 +30,19 @@ export function createLife(root, def) {
         additive,
       }),
     );
+    s.material.reach = reach;
     root.add(s);
     return s;
   };
 
   // fireflies (pond at dusk) or frost motes (snow at night): each drifts round a home that keeps near the view
   const flies = [];
-  const nFly = def.dusk ? (snow ? MOTES : FIREFLIES) : 0;
+  const worms = def.id === "1-2"; // (the glowworms the banks are named after, small and green, awake in the shade)
+  const nFly = def.dusk ? (snow ? MOTES : FIREFLIES) : worms ? 10 : 0;
   for (let i = 0; i < nFly; i++)
     flies.push({
       // in a Guardian's arena the fireflies are pale green, so they are never mistaken for its gold ink
-      s: sprite(snow ? "#d8ecff" : def.arena ? "#d8ffb0" : "#f2ff6e"),
+      s: sprite(snow ? "#d8ecff" : worms ? "#b8ff7a" : def.arena ? "#d8ffb0" : "#f2ff6e", true, snow ? 0 : 5),
       hx: 0,
       hy: 0,
       ph: Math.random() * 100,
@@ -74,6 +79,12 @@ export function createLife(root, def) {
       wings.setColorAt(i * 2 + 1, c);
     });
     root.add(wings);
+  }
+  // low mist where the air is damp: long pale wisps that lie behind the play line and slide along the ground
+  const mists = [];
+  for (let i = 0; MIST[def.id] && i < WISPS; i++) {
+    const s = sprite(MIST[def.id], false);
+    mists.push({ s, x: null, y: 0, ph: i * 1.9, w: 7 + (i % 3) * 2 });
   }
   /** The top of the ground in column x, at or below y (null if there is none within reach). */
   const groundTop = (L, x, y) => {
@@ -160,6 +171,22 @@ export function createLife(root, def) {
       // and they dim while a Guardian fights, so the shots stand out
       f.s.material.opacity = on * (G.boss && !G.boss.dead ? 0.6 : 1);
       f.s.scale.setScalar(snow ? 0.2 + on * 0.12 : 0.5 + on * 0.35);
+    }
+
+    for (const m of mists) {
+      const span = halfW * 2 + 12;
+      if (m.x === null || Math.abs(m.x - view.x) > span / 2) {
+        // (wisps lie spread over the view, and one left behind comes in again on the other side)
+        m.x = m.x === null ? view.x + ((m.ph / 1.9 + 0.5) / WISPS - 0.5) * span : m.x + Math.sign(view.x - m.x) * span;
+        const top = groundTop(G.L, m.x, G.hero.y + 3);
+        m.y = (top ?? G.hero.y) + 0.45;
+        m.k = 0;
+      }
+      m.x += dt * (0.25 + (m.w - 7) * 0.05);
+      m.k = Math.min(1, m.k + dt * 0.5);
+      m.s.position.set(m.x, m.y + Math.sin(t * 0.3 + m.ph) * 0.15, -1.9);
+      m.s.scale.set(m.w, 1.7, 1);
+      m.s.material.opacity = m.k * (0.3 + Math.sin(t * 0.4 + m.ph * 2) * 0.08);
     }
 
     // butterflies: settle near the ground, flutter in loops, and lift off up and away from a hero who comes close

@@ -14,6 +14,17 @@ const FORM_COLORS = {
   crane: ["#8fd0c9", "#fbf6ea", "#64b3ae"],
   hare: ["#d9c8ea", "#bba5d3", "#fbf3ff"],
 };
+// What drifts through a page's air: how many a second, in what colours, how big and how fast they fall. The petals of
+// the pond and the snow of the ridge are the land's own; these pages have theirs.
+const AIR = {
+  pond: { rate: 2.2, colors: ["#ffd6e4", "#fff3c4", "#f6b7c9"], size: 0.09, fall: 0.6, flutter: 1.6 },
+  snow: { rate: 9, colors: ["#ffffff", "#eef4ff"], size: 0.07, fall: 1.2, flutter: 1.2 },
+  "1-2": { rate: 2.4, colors: ["#e6f7c0", "#c9e89a", "#fffbe0"], size: 0.07, fall: 0.35, flutter: 2 }, // seeds
+  "1-3": { rate: 2.6, colors: ["#d8b878", "#b98a4e", "#8f6a42"], size: 0.12, fall: 0.9, flutter: 1.9 }, // dry leaves
+  "1-5": { rate: 3, colors: ["#ffcf5a", "#f2a93c", "#e8863a"], size: 0.12, fall: 0.7, flutter: 2 }, // golden leaves
+  "2-3": { rate: 6, colors: ["#ffffff", "#cfeaff"], size: 0.05, fall: 0.7, flutter: 0.9 }, // bright, thin frost
+  "2-4": { rate: 16, colors: ["#ffffff", "#f3e8d8"], size: 0.08, fall: 1.9, flutter: 1.4 }, // the storm coming in
+};
 const INK_BITS = ["#2b2140", "#3a2d57", "#160f26", "#5b4a86"];
 
 export function createPlay(app, def, { unlocks, forms, practice = false, backdrop = false, resume = null } = {}) {
@@ -935,42 +946,29 @@ export function createPlay(app, def, { unlocks, forms, practice = false, backdro
   }
 
   let gloom = 0;
+  const air = AIR[def.id] || AIR[snow ? "snow" : "pond"];
   function ambient(dt) {
     ambT += dt;
     const v = stage.view,
       hw = stage.halfW();
-    // snow drifting down, petals and pollen over the pond
-    const rate = snow ? 9 : 2.2;
+    // snow drifting down, petals, seeds or leaves over the pond
+    const { rate, colors, size, fall, flutter } = air;
     while (ambT > 1 / rate) {
       ambT -= 1 / rate;
       const x = v.x + (Math.random() * 2 - 1) * (hw + 2);
       if (level.caves.has(Math.floor(x), Math.floor(v.y - 1))) continue; // (no snow falls through a cave's roof)
-      if (snow)
-        fx.scraps(x, v.y + 7, {
-          n: 1,
-          colors: ["#ffffff", "#eef4ff"],
-          speed: 0.5,
-          up: -1.2,
-          size: 0.07,
-          life: 7,
-          grav: 0.4,
-          drag: 0.6,
-          flutter: 1.2,
-          z: -1 + Math.random() * 3,
-        });
-      else
-        fx.scraps(x, v.y + 6, {
-          n: 1,
-          colors: ["#ffd6e4", "#fff3c4", "#f6b7c9"],
-          speed: 0.6,
-          up: -0.6,
-          size: 0.09,
-          life: 8,
-          grav: 0.25,
-          drag: 0.5,
-          flutter: 1.6,
-          z: -1.5 + Math.random() * 3,
-        });
+      fx.scraps(x, v.y + (snow ? 7 : 6), {
+        n: 1,
+        colors,
+        speed: snow ? 0.5 : 0.6,
+        up: -fall,
+        size,
+        life: snow ? 7 : 8,
+        grav: snow ? 0.4 : 0.25,
+        drag: snow ? 0.6 : 0.5,
+        flutter,
+        z: (snow ? -1 : -1.5) + Math.random() * 3,
+      });
     }
     // wind: snow streams sideways with every gust
     const w = G.wind;
@@ -1148,6 +1146,7 @@ export function createPlay(app, def, { unlocks, forms, practice = false, backdro
     const under = level.caves.has(Math.floor(G.hero.x), Math.floor(G.hero.y + 0.5)) ? level.caves.depth(G.hero.x) : 0;
     gloom += (under - gloom) * (1 - Math.exp(-3 * dt));
     stage.setShade(gloom);
+    if (!backdrop) app.audio.setCave(gloom);
     freed.update(dt, t);
     life.update(dt, t, G, stage.view, stage.halfW());
     hud.tick(G, dt);
@@ -1155,6 +1154,7 @@ export function createPlay(app, def, { unlocks, forms, practice = false, backdro
 
   function dispose() {
     sfx.watch(null);
+    if (!backdrop) app.audio.setCave(0);
     if (!backdrop) app.music.setMood({ tension: 0, charged: false, rest: 0 });
     marks.forEach((el) => el.remove());
     inkFade.style.opacity = "0";

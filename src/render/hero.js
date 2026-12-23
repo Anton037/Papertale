@@ -794,6 +794,7 @@ export function createHeroView(stage) {
   const sparkMat = new GFX.UnlitMaterial({ color: "#ffe28a" });
   const spark = new GFX.Mesh(new GFX.OctahedronGeometry(0.05, 0), sparkMat);
   const sparkGlow = glow("#ffcc55", 0.55, 0.55);
+  sparkGlow.material.reach = 11; // (small to look at, but it is the lantern Kit carries)
   spark.add(sparkGlow);
   lean.add(spark);
   const fan = buildFan();
