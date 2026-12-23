@@ -65,6 +65,7 @@ export class SpriteMaterial extends Material {
   constructor(o) {
     super();
     this.size = 1; // (points only) in the world
+    this.reach = 3; // how much wider than the glow itself its light falls on the page (0: it lights nothing)
     this.set(o);
   }
 }

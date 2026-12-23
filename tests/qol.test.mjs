@@ -5,7 +5,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createGame, STEP } from "../src/game/game.js";
 import { hurtHero } from "../src/game/hero.js";
-import { loadSave, saveCode, readCode } from "../src/save.js";
+import { asideSave, bringBack, loadSave, saveCode, readCode, startOver, writeSave } from "../src/save.js";
 import { createCoach } from "../src/coach.js";
 import { CHAPTER1 } from "../src/levels/ch1.js";
 
@@ -148,4 +148,51 @@ test("the gold a hero is struck by is named on the hurt event (shots, crows, the
     hurtHero(G, 1, from);
     assert.equal(G.events.find((e) => e.type === "hurt").ink, ink);
   }
+});
+
+/** A stand-in for the browser's localStorage. */
+function shelf() {
+  const m = new Map();
+  return {
+    getItem: (k) => m.get(k) ?? null,
+    setItem: (k, v) => void m.set(k, String(v)),
+    removeItem: (k) => void m.delete(k),
+  };
+}
+
+test("starting over opens the game as for somebody new, and the furthest progress can always be brought back", () => {
+  const box = shelf(),
+    fresh = loadSave(shelf());
+  const real = loadSave(box);
+  real.unlocked.push("1-2", "1-3");
+  real.best = { "1-1": { time: 60, glimmers: 20, total: 29 }, "1-2": { time: 70, glimmers: 5, total: 26 } };
+  real.dash = true;
+  real.settings.music = 0.1;
+  writeSave(real, box);
+  assert.equal(asideSave(box), null);
+  assert.ok(startOver(real, box));
+  assert.deepEqual(loadSave(box), fresh, "nothing is left of the old game");
+  // a trial of the first page, then over again: the real progress is still the one kept
+  const trial = loadSave(box);
+  trial.best = { "1-1": { time: 90, glimmers: 3, total: 29 } };
+  writeSave(trial, box);
+  assert.ok(startOver(trial, box));
+  assert.deepEqual(asideSave(box), real);
+  // brought back; what was there changes places with it, so that is not lost either
+  writeSave(trial, box);
+  assert.ok(bringBack(trial, box));
+  assert.deepEqual(loadSave(box), real);
+  assert.deepEqual(asideSave(box), trial);
+  assert.equal(bringBack(real, shelf()), false);
+});
+
+test("where nothing can be put aside, starting over forgets nothing", () => {
+  const box = shelf(),
+    s = loadSave(box);
+  writeSave(s, box);
+  box.setItem = () => {
+    throw new Error("full");
+  };
+  assert.equal(startOver(s, box), false);
+  assert.ok(box.getItem("papertale.save.v1"));
 });

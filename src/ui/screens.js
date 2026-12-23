@@ -3,7 +3,7 @@
 import { FORM_ICON } from "./hud.js";
 import { featsOf, featTally } from "../feats.js";
 import { copyText } from "../report.js";
-import { saveCode, readCode } from "../save.js";
+import { keptSave, saveCode, readCode } from "../save.js";
 import { foxArt, pageArt, storyArt } from "./art.js";
 import { PAPERS, paperOf, paperState, treasure } from "../papers.js";
 import { STORY } from "../story.js";
@@ -52,7 +52,8 @@ function choose(el, sfx, { arm = 120 } = {}) {
       resolve(v);
     };
     btns.forEach((b) => b.addEventListener("click", () => !b.disabled && done(b.dataset.v)));
-    const focusables = () => [...el.querySelectorAll("button[data-v], input")].filter((b) => !b.disabled && !b.hidden);
+    const focusables = () =>
+      [...el.querySelectorAll("button[data-v], button[data-to], input")].filter((b) => !b.disabled && !b.hidden);
     const primary = () => el.querySelector("button.primary:not(:disabled)") || btns.find((b) => !b.disabled);
     const move = (d) => {
       const list = focusables();
@@ -83,7 +84,7 @@ function choose(el, sfx, { arm = 120 } = {}) {
       if (input?.type === "checkbox" && e.code === "Space") return;
       if (e.code === "Enter" || e.code === "NumpadEnter" || e.code === "Space" || e.code === "KeyJ") {
         e.preventDefault();
-        const b = btns.includes(a) && !a.disabled ? a : primary();
+        const b = el.contains(a) && a.matches("button[data-v], button[data-to]") && !a.disabled ? a : primary();
         b?.click();
       } else if (e.code === "Tab") {
         e.preventDefault();
@@ -446,7 +447,7 @@ export function createScreens(sfx) {
             ? '<div class="keys"><div><b>Move</b> left pad</div><div><b>Jump</b> big button</div><div><b>Crouch, drop</b> pull the pad down</div><div><b>Act</b> Act button</div><div><b>Refold</b> tap a fold</div><div><b>Parry, Slip</b> their buttons</div></div>'
             : `<div class="keys"><div><b>Move</b> ${k("KeyA", "A")} ${k("KeyD", "D")} / ← →</div><div><b>Jump</b> Space / ${k("KeyW", "W")} / ↑</div><div><b>Act</b> ${k("KeyJ", "J")} / ${k("KeyX", "X")} / left click</div><div><b>Parry</b> ${k("KeyK", "K")} / ${k("KeyC", "C")} / right click</div><div><b>Slip</b> ${k("KeyL", "L")} / Shift / ${k("KeyZ", "Z")}</div><div><b>Refold</b> 1 2 3 / ${k("KeyQ", "Q")} ${k("KeyE", "E")}</div><div><b>Crouch, drop</b> ${k("KeyS", "S")} / ↓</div><div><b>Pause</b> Esc / ${k("KeyP", "P")}</div><div><b>Restart</b> hold ${k("KeyR", "R")}</div></div>`
         }
-        <div class="btns"><button class="btn" data-v="code">Save code</button>${bugReport ? '<button class="btn" id="sReport">Copy bug report</button>' : ""}<button class="btn primary" data-v="back" data-esc>Done</button></div>
+        <div class="btns"><button class="btn" data-v="over">Start over</button><button class="btn" data-v="code">Save code</button>${bugReport ? '<button class="btn" id="sReport">Copy bug report</button>' : ""}<button class="btn primary" data-v="back" data-esc>Done</button></div>
         ${bugReport ? '<div class="bugmsg" role="status"></div>' : ""}</div>`);
       // the report goes to the clipboard; where the browser won't allow that, it shows in a box to copy by hand
       el.querySelector("#sReport")?.addEventListener("click", async (e) => {
@@ -495,6 +496,37 @@ export function createScreens(sfx) {
       bind("#sVib", "vibrate", false);
       bind("#sPerf", "perf", false);
       if (full !== null) bind("#sFull", "fullscreen", false);
+      return choose(el, sfx);
+    },
+
+    /**
+     * Start the whole game over, or take back the progress an earlier start over put aside (`old`: that save, or null).
+     * Settles with "over", "old" or "back". Either needs two taps, the second a moment after the first, so neither a
+     * stray tap nor a double tap does it.
+     */
+    startOver(save, old) {
+      if (old && !Object.keys(old.best).length) old = null; // (nothing finished: nothing to offer back)
+      const done = (s) => {
+        const n = Object.keys(s.best).length;
+        return `${n} finished page${n === 1 ? "" : "s"}`;
+      };
+      const kept = keptSave(save, old);
+      const el = mount(`<div class="card startover" style="text-align:center"><h2>Start over?</h2>
+        <p>Papertale opens as if you had never played it: the first story, one open page, no glimmers, papers or feats, and the settings as they come.</p>
+        <p>${kept === old ? `The progress you put aside before (${done(old)}) stays safe` : `Your progress now (${done(save)}) is put aside`}, and you can bring it back here.</p>
+        <div class="btns"><button class="btn" data-sure="Tap again to start over" data-to="over">Start over</button>${old ? `<button class="btn" data-sure="Tap again to bring it back" data-to="old">Bring back ${done(old)}</button>` : ""}<button class="btn primary" data-v="back" data-esc>Keep playing</button></div>
+        <button data-v="over" hidden></button><button data-v="old" hidden></button></div>`);
+      for (const b of el.querySelectorAll("[data-to]"))
+        b.addEventListener("click", () => {
+          if (b.classList.contains("sure")) {
+            if (performance.now() - b.at > 500) el.querySelector(`[data-v="${b.dataset.to}"]`).click();
+            return;
+          }
+          sfx?.play("ui", { press: true });
+          b.at = performance.now();
+          b.classList.add("sure");
+          b.textContent = b.dataset.sure;
+        });
       return choose(el, sfx);
     },
 

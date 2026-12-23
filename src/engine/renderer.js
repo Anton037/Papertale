@@ -6,6 +6,8 @@
 //     lie next to each other in a bucket are drawn by one call.
 //   - What needs a turn of its own is what is see-through (it must be drawn back to front) or has its own picture.
 //   - Glows are squares in one instanced draw.
+//   - The same glows, drawn much wider into a tiny picture of the page (the lamp map), are the light of every lamp, spark
+//     and shot on the paper round it. However many there are, a pixel looks that picture up once.
 //   - Covering and additive see-through things share one blend mode (premultiplied colour), so nothing is switched.
 //
 // Everything on the graphics card is made when it is first needed and made again after the browser has taken the
@@ -13,7 +15,22 @@
 import { Bucket, GROUP, LOOK, PLACE, dye, groupOf, isGlossy, pour, sheetOf } from "./bucket.js";
 import { sheets } from "./materials.js";
 import { Matrix4, RAD, toSRGB } from "./math.js";
-import { PER_ROW, TEXELS, airFS, airVS, glowFS, glowVS, paperFS, paperVS, shadowFS, shadowVS } from "./shaders.js";
+import {
+  PER_ROW,
+  TEXELS,
+  airFS,
+  airVS,
+  cloudFS,
+  cloudVS,
+  glowFS,
+  glowVS,
+  lampFS,
+  lampVS,
+  paperFS,
+  paperVS,
+  shadowFS,
+  shadowVS,
+} from "./shaders.js";
 
 const GLOSS = 1,
   MAP = 2,
@@ -24,7 +41,9 @@ const ROW = PER_ROW * TEXELS * 4; // numbers in one row of the slot texture
 const SHEETS = 4,
   SHEET_SIZE = 512;
 const MAX_GLOWS = 512,
-  GLOW = 10; // numbers for each
+  GLOW = 11; // numbers for each
+const LAMP_W = 128,
+  LAMP_H = 64;
 
 export class Renderer {
   constructor(canvas, { antialias = false, powerPreference = "default" } = {}) {
@@ -64,7 +83,7 @@ export class Renderer {
     this.glows = new Float32Array(MAX_GLOWS * GLOW);
     this.nGlows = 0;
     this.glowMap = null;
-    this.uniforms = new Float32Array(76);
+    this.uniforms = new Float32Array(84);
     this.sunView = new Matrix4();
     this.sunBox = new Matrix4();
     this.shade = new Matrix4();
@@ -79,7 +98,7 @@ export class Renderer {
   start() {
     const gl = this.gl;
     this.programs = new Map();
-    this.sheetTex = this.slotTex = this.shadowTex = this.glowVAO = null;
+    this.sheetTex = this.slotTex = this.shadowTex = this.glowVAO = this.lampTex = null;
     this.sheetVersions = [];
     this.lie = null;
     this.vao = this.program = this.writes = this.culls = undefined;
@@ -96,7 +115,7 @@ export class Renderer {
     // every shader there is, so the browser can work on them side by side while the page is still being cut out
     for (const bits of [0, GLOSS, BLEND, GLOSS | BLEND, MAP, MAP | BLEND, MAP | GLOSS, MAP | GLOSS | BLEND, MANY])
       this.make(bits);
-    for (const k of ["shadow", "air", "glow"]) this.make(k);
+    for (const k of ["shadow", "air", "glow", "cloud", "lamp"]) this.make(k);
   }
   make(key) {
     const gl = this.gl;
@@ -104,6 +123,8 @@ export class Renderer {
     if (key === "shadow") src = [shadowVS, shadowFS];
     else if (key === "air") src = [airVS, airFS];
     else if (key === "glow") src = [glowVS, glowFS];
+    else if (key === "cloud") src = [cloudVS, cloudFS];
+    else if (key === "lamp") src = [lampVS, lampFS];
     else {
       const d = Object.keys(NAMES)
         .filter((b) => key & b)
@@ -143,6 +164,7 @@ export class Renderer {
       gl.uniform1i(at("uSheets"), 1);
       gl.uniform1i(at("uShadow"), 2);
       gl.uniform1i(at("uMap"), 3);
+      gl.uniform1i(at("uLamps"), 4);
       p.lie = at("uLie");
       if (p.lie) gl.uniform4f(p.lie, 1, 1, 0, 0);
       p.glowMap = at("uGlowMap");
@@ -578,6 +600,11 @@ export class Renderer {
     this.tanX = this.tanY * camera.aspect;
     this.secY = Math.hypot(1, this.tanY);
     this.secX = Math.hypot(1, this.tanX);
+    // the lamp map lies over the page where the camera looks at it, with some to spare on every side
+    const L = scene.lamps,
+      deep = Math.abs(eye.z) * 1.3;
+    put(76, t.x, t.y, 0.5 / (deep * this.tanX), 0.5 / (deep * this.tanY));
+    put(80, L.strength, L.clouds, L.drift, 0);
   }
 
   /** Walk through everything visible: bring its matrices and slots up to date and note what there is to draw. */
@@ -726,6 +753,7 @@ export class Renderer {
     a[o + 7] = m.color.g;
     a[o + 8] = m.color.b;
     a[o + 9] = m.opacity;
+    a[o + 10] = m.additive ? m.reach : 0;
     this.glowMap = m.map;
   }
   gatherSprite(o) {
@@ -783,6 +811,8 @@ export class Renderer {
     this.sendSlots();
     this.sendSheets();
     this.sendMany();
+    this.sendGlows();
+    this.lamps();
     this.shadows(sun);
 
     gl.viewport(0, 0, this.canvas.width, this.canvas.height);
@@ -933,31 +963,67 @@ export class Renderer {
     this.gl.vertexAttribI4ui(1, p.slot, 0, 0, 0);
     this.draw(0, p.pack.bucket.ni, p.o.count);
   }
-  drawGlows() {
+  sendGlows() {
     const gl = this.gl;
-    this.use("glow");
-    this.picture(this.glowMap);
     if (!this.glowVAO) {
       this.glowVAO = gl.createVertexArray();
       this.glowBuffer = gl.createBuffer();
       this.bindVAO(this.glowVAO);
       gl.bindBuffer(gl.ARRAY_BUFFER, this.glowBuffer);
       gl.bufferData(gl.ARRAY_BUFFER, this.glows.byteLength, gl.DYNAMIC_DRAW);
-      [4, 2, 4].forEach((n, i) => {
+      [4, 2, 4, 1].forEach((n, i) => {
         gl.enableVertexAttribArray(i);
-        gl.vertexAttribPointer(i, n, gl.FLOAT, false, GLOW * 4, [0, 16, 24][i]);
+        gl.vertexAttribPointer(i, n, gl.FLOAT, false, GLOW * 4, [0, 16, 24, 40][i]);
         gl.vertexAttribDivisor(i, 1);
       });
     } else {
       this.bindVAO(this.glowVAO);
       gl.bindBuffer(gl.ARRAY_BUFFER, this.glowBuffer);
     }
-    gl.bufferSubData(gl.ARRAY_BUFFER, 0, this.glows, 0, this.nGlows * GLOW);
+    if (this.nGlows) gl.bufferSubData(gl.ARRAY_BUFFER, 0, this.glows, 0, this.nGlows * GLOW);
+  }
+  drawGlows() {
+    const gl = this.gl;
+    this.use("glow");
+    this.picture(this.glowMap);
+    this.bindVAO(this.glowVAO);
     this.culling(false);
     this.depthMask(false);
     gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, this.nGlows);
     this.info.calls++;
     this.info.triangles += this.nGlows * 2;
+  }
+
+  /** The lamp map: the shade of clouds, and the light of every glow on the page. */
+  lamps() {
+    const gl = this.gl;
+    gl.activeTexture(gl.TEXTURE4);
+    if (!this.lampTex) {
+      this.lampTex = gl.createTexture();
+      gl.bindTexture(gl.TEXTURE_2D, this.lampTex);
+      gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGB10_A2, LAMP_W, LAMP_H);
+      for (const k of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, k, gl.LINEAR);
+      for (const k of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, k, gl.CLAMP_TO_EDGE);
+      this.lampTo = gl.createFramebuffer();
+      gl.bindFramebuffer(gl.FRAMEBUFFER, this.lampTo);
+      gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, this.lampTex, 0);
+    } else gl.bindFramebuffer(gl.FRAMEBUFFER, this.lampTo);
+    gl.bindTexture(gl.TEXTURE_2D, null); // (it can't be looked at while it is drawn)
+    gl.viewport(0, 0, LAMP_W, LAMP_H);
+    gl.clear(gl.COLOR_BUFFER_BIT); // (a phone then needn't fetch what was there)
+    this.culling(false);
+    this.bindVAO(this.glowVAO);
+    this.use("cloud");
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    this.info.calls++;
+    if (this.nGlows) {
+      gl.enable(gl.BLEND);
+      this.use("lamp");
+      gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, this.nGlows);
+      gl.disable(gl.BLEND);
+      this.info.calls++;
+    }
+    gl.bindTexture(gl.TEXTURE_2D, this.lampTex);
   }
 
   /** The page as the sun sees it: how far away the first thing in each direction is. */

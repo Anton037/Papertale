@@ -198,6 +198,9 @@ export class Scene extends Object3D {
     this.fog = { color: new Color(), density: 0 };
     /** The light on the unlit paper of the backdrop, and the air between its layers. */
     this.air = { light: new Color(), mist: new Color() };
+    /** How strongly glows light the paper round them, how deep the shade of passing clouds is (0..1), and how far they
+     *  have drifted. */
+    this.lamps = { strength: 1, clouds: 0, drift: 0 };
   }
 }
 

@@ -23,6 +23,8 @@ layout(std140) uniform Frame {
   vec4 uMist;        // the backdrop's air
   vec4 uRight;       // the camera's right and up
   vec4 uUp;
+  vec4 uLamp;        // the lamp map: its middle on the page, and 1 / its width and height
+  vec4 uLampK;       // how strong lamps are, how deep the clouds' shade, how far they have drifted
 };`;
 
 const HEAD = `#version 300 es
@@ -34,6 +36,15 @@ uniform highp sampler2D uSlots;
 layout(location = 0) in vec3 aPlace;
 layout(location = 1) in uint aSlot;
 vec4 slot(int k) { return texelFetch(uSlots, ivec2(int(aSlot % ${PER_ROW}u) * ${TEXELS} + k, int(aSlot / ${PER_ROW}u)), 0); }`;
+
+/**
+ * Lamplight and the shade of passing clouds, from the lamp map (a tiny picture of the page, drawn afresh each frame):
+ * every glow lights the paper round it, and a pixel pays one look for all of them. A quarter is "nothing here", less is
+ * a cloud over the sun, more is lamplight.
+ */
+const LAMPS = `
+uniform mediump sampler2D uLamps;
+mediump vec3 lamps(highp vec3 at) { return (texture(uLamps, at.xy).rgb * 4.0 - 1.0) * at.z; }`;
 
 /** Sun and sky on paper of roughness r: light that takes the paper's colour, and the sheen, which doesn't. */
 const LIGHT = `
@@ -74,16 +85,15 @@ const SHADOW = `
 uniform highp sampler2DShadow uShadow;
 float shadow(vec3 p) {
   if (uSun.w == 0.0 || any(lessThan(p, vec3(0.0))) || any(greaterThan(p, vec3(1.0)))) return 1.0;
-  // five soft looks round the place, turned differently at each pixel so their steps don't show
+  // four soft looks round the place, turned differently at each pixel so their steps don't show
   float a = 6.2831853 * fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
   vec2 q = vec2(cos(a), sin(a)) * uSky.w;
   mat2 m = mat2(q.x, q.y, -q.y, q.x);
   float z = p.z + uGround.w;
-  return 0.2 * (texture(uShadow, vec3(p.xy + m * vec2(0.31623, 0.0), z)) +
-    texture(uShadow, vec3(p.xy + m * vec2(-0.40388, 0.36997), z)) +
-    texture(uShadow, vec3(p.xy + m * vec2(0.06182, -0.70440), z)) +
-    texture(uShadow, vec3(p.xy + m * vec2(0.50901, 0.66392), z)) +
-    texture(uShadow, vec3(p.xy + m * vec2(-0.93417, -0.16500), z)));
+  return 0.25 * (texture(uShadow, vec3(p.xy + m * vec2(0.35355, 0.0), z)) +
+    texture(uShadow, vec3(p.xy + m * vec2(-0.45155, 0.41367), z)) +
+    texture(uShadow, vec3(p.xy + m * vec2(0.06913, -0.78754), z)) +
+    texture(uShadow, vec3(p.xy + m * vec2(0.56914, 0.74235), z)));
 }`;
 
 /**
@@ -109,6 +119,7 @@ layout(location = 9) in vec4 iColor;
 #endif
 uniform vec4 uLie; // how the picture lies: repeat, offset
 out highp vec3 vUv;
+out highp vec3 vLamp; // place in the lamp map; z: how much of it reaches this deep into the page
 out highp vec4 vShade; // place in the shadow map; w: 1 if it takes shadows
 out mediump vec4 vColor;
 out mediump vec4 vGlow; // w: mist
@@ -148,6 +159,7 @@ void main() {
   vGlow = vec4(aFinish.rgb * 2.0 + glow.rgb, (flags & 4) != 0 ? 1.0 - exp(-deep * deep) : 0.0);
   vUv = vec3(aUv * uLie.xy + uLie.zw, float(flags >> 4));
   vShade = vec4((uShade * vec4(p.xyz + n * uSunLight.w, 1.0)).xyz, (flags & 8) != 0 ? 1.0 : 0.0);
+  vLamp = vec3((p.xy - uLamp.xy) * uLamp.zw + 0.5, lit * smoothstep(-8.0, -2.5, p.z) * (1.0 - smoothstep(1.5, 5.0, p.z)));
   #ifdef GLOSS
   vNormal = n;
   vPlace = p.xyz;
@@ -168,6 +180,7 @@ precision mediump sampler2DArray;
 ${d}
 ${FRAME}
 in highp vec3 vUv;
+in highp vec3 vLamp;
 in highp vec4 vShade;
 in mediump vec4 vColor;
 in mediump vec4 vGlow;
@@ -192,6 +205,7 @@ uniform mediump sampler2DArray uSheets;
 out mediump vec4 color;
 ${TONE}
 ${SHADOW}
+${LAMPS}
 void main() {
   #ifdef MAP
   mediump vec4 paper = texture(uMap, vUv.xy);
@@ -209,13 +223,17 @@ void main() {
   mediump vec3 sky = vSky.rgb;
   mediump float sun = vSun, sheen = vSky.a;
   #endif
+  mediump vec3 lamp = lamps(vLamp);
+  mediump float open = 1.0 + min(lamp.b, 0.0);
+  sun *= open;
+  sheen *= open;
   if (sun > 0.0 && vShade.w > 0.5) {
     mediump float s = shadow(vShade.xyz);
     sun *= s;
     sheen *= s;
   }
   mediump vec3 light = uSunLight.rgb, mist = uFog.rgb;
-  mediump vec3 c = screen(paper.rgb * (sky + sun * light) + sheen * light + glow);
+  mediump vec3 c = screen(paper.rgb * (sky + sun * light + max(lamp, vec3(0.0))) + sheen * light + glow);
   c = mix(c, mist, vGlow.w);
   #ifdef BLEND
   color = vec4(c * paper.a, paper.a * (1.0 - vAdds));
@@ -297,4 +315,50 @@ ${TONE}
 void main() {
   vec4 t = texture(uMap, vUv) * vColor;
   color = vec4(mix(screen(t.rgb), uFog.rgb, vAir.x) * t.a, t.a * vAir.y);
+}`;
+
+/** The lamp map's ground: clouds passing over the sun, as wide soft patches of shade. */
+export const cloudVS = `${HEAD}
+${FRAME}
+out highp vec2 vPlace;
+void main() {
+  vec2 c = vec2(gl_VertexID & 1, gl_VertexID >> 1);
+  vPlace = uLamp.xy + (c - 0.5) / uLamp.zw;
+  gl_Position = vec4(c * 2.0 - 1.0, 0.0, 1.0);
+}`;
+export const cloudFS = `${HEAD}
+${FRAME}
+in highp vec2 vPlace;
+out mediump vec4 color;
+void main() {
+  // (they slant with the light, and no two are the same width)
+  float x = vPlace.x + vPlace.y * 0.45 - uLampK.z;
+  float k = sin(x * 0.21) + 0.7 * sin(x * 0.083 + 1.7) + 0.35 * sin(x * 0.47 + vPlace.y * 0.3);
+  color = vec4(vec3(0.25 - 0.25 * uLampK.y * smoothstep(0.25, 1.25, k)), 1.0);
+}`;
+/** Every glow again, as the light it throws on the page round it. */
+export const lampVS = `${HEAD}
+${FRAME}
+layout(location = 0) in vec4 iPlace;
+layout(location = 1) in vec2 iSize;
+layout(location = 2) in vec4 iColor;
+layout(location = 3) in float iReach;
+out highp vec2 vAt;
+out mediump vec3 vColor;
+void main() {
+  vec2 c = vec2(gl_VertexID & 1, gl_VertexID >> 1) - 0.5;
+  vec2 p = (iPlace.xy + c * iSize * iReach - uLamp.xy) * uLamp.zw;
+  // (what hangs far behind the page or right before the eye lights nothing on it)
+  float near = smoothstep(-8.0, -3.0, iPlace.z) * (1.0 - smoothstep(2.5, 5.0, iPlace.z));
+  gl_Position = vec4(near > 0.0 ? p * 2.0 : vec2(2.0), 0.0, 1.0);
+  vAt = c * 2.0;
+  vColor = iColor.rgb * (iColor.a * near * uLampK.x * 0.25);
+}`;
+export const lampFS = `${HEAD}
+in highp vec2 vAt;
+in mediump vec3 vColor;
+out mediump vec4 color;
+void main() {
+  float k = max(0.0, 1.0 - dot(vAt, vAt));
+  color = vec4(vColor * k * k, 0.0);
 }`;

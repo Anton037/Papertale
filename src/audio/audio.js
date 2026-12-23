@@ -29,6 +29,25 @@ const LAND_ACCENT = {
   "pond-dusk": ["cricket", "cricket", ["croak", 0.6, 0.85], ["hoot", 0.6, 0.9], ["drip", 0.5, 0.9]],
   snow: ["gust", "gust", ["ice", 0.4, 0.6], ["twig", 0.4, 0.8], ["foot_snow", 0.6, 0.7]],
 };
+// the pages with company of their own
+const PAGE_ACCENT = {
+  "1-2": ["bird", ["leaves", 0.7, 0.8], ["drip", 0.6, 1.1], ["drip", 0.5, 0.8], ["croak", 0.35, 1.1]],
+  "1-3": [
+    ["caw", 0.5, 0.8],
+    ["caw", 0.35, 0.95],
+    ["leaves", 0.7, 0.7],
+    ["twig", 0.5, 0.9],
+    ["wings", 0.4, 0.9],
+  ],
+  "1-5": [["croak", 0.7, 0.9], ["croak", 0.55, 0.75], ["croak", 0.45, 1.1], "bird", ["drip", 0.6, 1]],
+  "2-3": ["gust", ["ice", 0.5, 0.55], ["ice", 0.4, 0.8], ["shards", 0.25, 0.7]],
+};
+const CAVE_ACCENT = [
+  ["drip", 0.9, 1],
+  ["drip", 0.7, 0.75],
+  ["drip", 0.6, 1.3],
+  ["ice", 0.35, 0.5],
+];
 // at most this many effect voices at once (a pile of hits, a long tear): past it, new effect voices are skipped
 const MAX_VOICES = 40;
 // music bus level for volumes.music = 1 (the songs sit a little under the effects' big moments)
@@ -167,13 +186,21 @@ export class Audio {
       this.sfxIn.connect(this.sfx);
       this.amb = c.createGain();
       this.ambPause = c.createGain();
-      this.ambPause.connect(this.amb);
+      // (under a cave's roof the open air is far off)
+      this.ambTone = c.createBiquadFilter();
+      this.ambTone.type = "lowpass";
+      this.ambTone.frequency.value = 18000;
+      this.ambPause.connect(this.ambTone).connect(this.amb);
       this.verb = c.createConvolver();
       this.verb.buffer = this.impulse(1.8, 2.4);
       const send = c.createGain();
       send.gain.value = 0.2;
       send.connect(this.verb).connect(this.master);
       this.sfx.connect(this.master);
+      // a cave rings: every step and strike comes back off its walls
+      this.caveSend = c.createGain();
+      this.caveSend.gain.value = 0;
+      this.sfx.connect(this.caveSend).connect(this.verb);
       this.sfxIn.connect(send);
       for (const bus of [this.music, this.amb]) {
         bus.connect(this.master);
@@ -633,11 +660,19 @@ export class Audio {
     l.src.stop(this.ctx.currentTime + fade + 0.2);
     this.loops.delete(key);
   }
+  /** How deep in a cave the hero is (0 to 1): its walls echo, it drips, and the land outside goes quiet. */
+  setCave(k) {
+    if (!this.ctx || Math.abs(k - (this.cave || 0)) < 0.02) return;
+    this.cave = k < 0.02 ? 0 : k;
+    const t = this.ctx.currentTime;
+    this.caveSend.gain.setTargetAtTime(0.32 * this.cave, t, 0.2);
+    this.ambTone.frequency.setTargetAtTime(18000 * (700 / 18000) ** this.cave, t, 0.2);
+  }
   /** The land's air: layered loops of different lengths, a bird or a gust now and then, and its weather. At dusk
    *  the pond's birds go quiet and a cricket sings instead. */
-  setLand(theme, { weather = 0, dusk = false } = {}) {
+  setLand(theme, { weather = 0, dusk = false, page = "" } = {}) {
     if (!this.ctx) return;
-    this._landArgs = [theme, { weather, dusk }];
+    this._landArgs = [theme, { weather, dusk, page }];
     const go = () => {
       const out = AMBIENCE[LAND_AMBIENCE[theme]];
       if (!out) {
@@ -657,17 +692,19 @@ export class Audio {
         else this.loopGain("amb-weather", weather, 2);
       }
       this.land = key;
-      const accents = LAND_ACCENT[key] || LAND_ACCENT[theme];
+      const outside = PAGE_ACCENT[page] || LAND_ACCENT[key] || LAND_ACCENT[theme];
       clearTimeout(this._accent);
       const next = () => {
         this._accent = setTimeout(
           () => {
             if (this.ctx?.state === "running" && !this.paused) {
+              const deep = this.cave > 0.5,
+                accents = deep ? CAVE_ACCENT : outside;
               const a = accents[Math.floor(Math.random() * accents.length)];
               const [name, level, rate] = Array.isArray(a) ? a : [a, 1, 1];
               const [bank, region] = ACCENTS[name] ? ["ambience", ACCENTS[name]] : this.take(name);
               this.clip(bank, region, {
-                dest: this.ambPause,
+                dest: deep ? this.sfxIn : this.ambPause, // (a drip is close by, and rings)
                 gain: (0.18 + Math.random() * 0.1) * level,
                 pan: -0.7 + Math.random() * 1.4,
                 rate: (0.9 + Math.random() * 0.2) * rate,
@@ -675,7 +712,7 @@ export class Audio {
             }
             next();
           },
-          6000 + Math.random() * 10000,
+          (this.cave > 0.5 ? 2200 : 5000) + Math.random() * (this.cave > 0.5 ? 4000 : 9000),
         );
       };
       next();
