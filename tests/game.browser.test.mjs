@@ -354,8 +354,12 @@ test("Start over in the settings opens the game as if it had never been played, 
   await press(page, "over");
   const go = page.locator('[data-to="over"]');
   // one tap, or a double tap, does nothing yet
-  await go.click();
-  await game(page, () => document.querySelector('[data-to="over"]').click());
+  await go.waitFor();
+  await game(page, () => {
+    const b = document.querySelector('[data-to="over"]');
+    b.click();
+    b.click();
+  });
   assert.equal(await page.locator(".startover").count(), 1);
   assert.match(await go.textContent(), /Tap again/);
   await page.waitForTimeout(600);
