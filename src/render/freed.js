@@ -1,7 +1,7 @@
 // What the ink lets go of. A beaten creature is paper again: the bird, moth, frog, mouse or bunny it was shakes itself
 // off, takes a last look at Kit and is away; a spitting weed opens into a flower that stays. At the end of a page,
 // paper lanterns rise from the finish. Everything is pooled and drawn in the level's root, so it goes with the page.
-import * as THREE from "three";
+import * as GFX from "../engine/index.js";
 import { creatureMat, part } from "./origami.js";
 import { ellipsePts, glow, paperMat, rectPts, card } from "./paper.js";
 
@@ -22,7 +22,7 @@ const HOP = {
 function flyer(name) {
   const [b, w, tip, s] = FLY[name];
   const mat = creatureMat();
-  const g = new THREE.Group();
+  const g = new GFX.Group();
   g.add(
     part(
       [
@@ -109,7 +109,7 @@ function flyer(name) {
 function hopper(name) {
   const [b, lt, ac, s] = HOP[name];
   const mat = creatureMat();
-  const g = new THREE.Group();
+  const g = new GFX.Group();
   const F = [
     {
       p: [
@@ -228,7 +228,7 @@ function hopper(name) {
 /** The flower a spitting weed opens into. */
 function bloom(snow) {
   const mat = creatureMat();
-  const g = new THREE.Group();
+  const g = new GFX.Group();
   const col = snow ? ["#cfe0f6", "#ffffff", "#f2d36b"] : ["#f08fa6", "#ffd0d8", "#f6d36b"];
   const F = [
     {
@@ -269,7 +269,7 @@ function bloom(snow) {
   return { g, s: 1.15 };
 }
 function skyLantern(i) {
-  const g = new THREE.Group();
+  const g = new GFX.Group();
   const c = ["#ffcf6b", "#ff9f7a", "#ffe0a0", "#ff8fa0"][i % 4];
   const m = card(
     [

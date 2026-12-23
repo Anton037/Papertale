@@ -357,7 +357,7 @@ test("every page's finish lantern and page marks stand up and draw once the hero
       // stroll past each mark and on to the lantern, brushing through the props on the way
       const ok = (o) => {
         if (!o.visible) return false;
-        o.updateMatrixWorld(true);
+        o.updateWorldMatrix(true, true);
         let fine = true;
         o.traverse((c) => (fine = fine && c.matrixWorld.elements.every(Number.isFinite)));
         return fine;
@@ -402,28 +402,89 @@ test("every page keeps to its budget of draw calls, as it builds itself and all 
         out = { most: 0, empty: [] };
       const draw = () => {
         S.render();
-        out.most = Math.max(out.most, S.renderer.info.render.calls);
+        out.most = Math.max(out.most, S.renderer.info.calls);
       };
       P.unfold(0);
       P.advance(1.2);
       draw();
       P.advance(3);
-      const { chunks, nodes } = P.play.level.batch;
+      const { page } = P.play.level.batch;
       for (let k = 0.1; k < 1; k += 0.2) {
         G.hero.x = S.view.x = G.L.w * k;
         P.advance(0.5);
         draw();
-        if (!chunks.some((c) => c.m.visible)) out.empty.push(k);
+        if (!page.pieces.some((c) => c.shown)) out.empty.push(k);
       }
-      out.opening = chunks.filter((c) => c.set === "opening").length;
-      out.nodes = nodes.length;
+      out.opening = page.pieces.filter((c) => c.set === "opening").length;
+      out.nodes = page.nodes.length;
       return out;
     });
-    assert.ok(r.most <= 150, `page ${id}: ${r.most} draw calls`);
+    assert.ok(r.most <= 75, `page ${id}: ${r.most} draw calls`);
     assert.deepEqual(r.empty, [], `page ${id}: nothing of the page drawn`);
     assert.equal(r.opening, 0, `page ${id}: the opening's strips are still there`);
-    assert.ok(r.nodes > 10, `page ${id}: ${r.nodes} moving pieces in the batches`);
+    assert.ok(r.nodes > 10, `page ${id}: ${r.nodes} moving pieces in the batch`);
   }
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+test("the picture comes back after the browser takes the graphics card away, and pages leave nothing behind", async () => {
+  const context = await browser.newContext({ viewport: { width: 780, height: 390 } });
+  const { page, errors } = await open(context, "?lv=1-1&skip&unlock=all");
+  await page.waitForFunction(() => window.__papertale?.mode === "play", null, { timeout: 60000 });
+  await game(page, () => {
+    // a small copy of the picture, as brightness in 16 x 8 squares
+    window.__look = () => {
+      const S = window.__papertale.app.stage,
+        c = document.createElement("canvas");
+      c.width = 16;
+      c.height = 8;
+      const g = c.getContext("2d", { willReadFrequently: true });
+      S.render();
+      g.drawImage(S.renderer.domElement, 0, 0, 16, 8);
+      const d = g.getImageData(0, 0, 16, 8).data;
+      return Array.from({ length: 128 }, (_, i) => d[i * 4] + d[i * 4 + 1] + d[i * 4 + 2]);
+    };
+  });
+  const r = await game(page, async () => {
+    window.__hold = true;
+    const P = window.__papertale,
+      R = P.app.stage.renderer,
+      gl = R.gl;
+    P.unfold(0);
+    P.advance(4);
+    const before = window.__look();
+    const lose = gl.getExtension("WEBGL_lose_context");
+    const heard = (k) => new Promise((r) => R.canvas.addEventListener(k, () => setTimeout(r, 50), { once: true }));
+    let done = heard("webglcontextlost");
+    lose.loseContext();
+    await done;
+    P.app.stage.render(); // (nothing to draw on: it must not throw)
+    done = heard("webglcontextrestored");
+    lose.restoreContext();
+    await done;
+    const after = window.__look();
+    const off = before.reduce((n, v, i) => n + Math.abs(v - after[i]), 0) / before.length;
+    return { off, spread: Math.max(...before) - Math.min(...before), error: gl.getError() };
+  });
+  assert.ok(r.spread > 60, "there is a picture to begin with");
+  assert.ok(r.off < 6, `the picture came back different (${r.off})`);
+  assert.equal(r.error, 0);
+  // over and over the same two pages: the slots in use stay the same
+  const slots = [];
+  for (let i = 0; i < 6; i++) {
+    const id = i % 2 ? "1-1" : "1-2";
+    await game(page, () => (window.__hold = false));
+    await game(page, (id) => window.__papertale.start(id), id);
+    await page.waitForFunction((id) => window.__papertale?.play?.def?.id === id, id, { timeout: 30000 });
+    slots.push(
+      await game(page, () => {
+        window.__papertale.app.stage.render();
+        return window.__papertale.app.stage.renderer.info.slots;
+      }),
+    );
+  }
+  assert.ok(slots[5] <= slots[3] + 12 && slots[4] <= slots[2] + 12, `slots pile up: ${slots}`);
   assert.deepEqual(errors, []);
   await context.close();
 });

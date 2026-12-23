@@ -1,9 +1,9 @@
 {
   "name": "papertale",
-  "version": "12.1.0",
+  "version": "12.2.0",
   "private": true,
   "type": "module",
-  "description": "Papertale: a folded-paper platformer in a pop-up storybook. Refold between Fox, Crane and Hare, parry gold ink, slip past violet and free the inked Guardians (three.js diorama, live chamber-instrument score).",
+  "description": "Papertale: a folded-paper platformer in a pop-up storybook. Refold between Fox, Crane and Hare, parry gold ink, slip past violet and free the inked Guardians (own WebGL2 engine, live chamber-instrument score).",
   "homepage": "https://anton037.github.io/Papertale/",
   "repository": {
     "type": "git",
@@ -26,9 +26,6 @@
     "shots": "node build.js --test && node tools/shots.mjs",
     "listen": "node build.js --test && node tools/listen.mjs"
   },
-  "dependencies": {
-    "three": "^0.187.0"
-  },
   "devDependencies": {
     "esbuild": "^0.28.2",
     "eslint": "10.16.0",
@@ -48,6 +45,9 @@
     }
   },
   "papertale": {
-    "build": "r1210a1223a-r1"
+    "build": "r1220a1223a-r1"
+  },
+  "dependencies": {
+    "earcut": "^3.3.0"
   }
 }

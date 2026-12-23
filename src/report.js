@@ -63,7 +63,7 @@ export function createReport() {
       `Screen: ${innerWidth}x${innerHeight} at ${devicePixelRatio}x, ${coarse ? "touch" : "mouse"}, ${document.fullscreenElement ? "full screen" : "not full screen"}, ${screen.orientation?.type || "?"}`,
     );
     if (stage) {
-      const info = stage.renderer?.info?.render;
+      const info = stage.renderer?.info;
       L.push(`Drawing: ${stage.ratio?.toFixed?.(2)}x resolution, ${info ? `${info.calls} draws` : "?"}, ${gpu(stage)}`);
     }
     L.push(`Frames: ${frameLine()}`);
@@ -101,7 +101,7 @@ function safe(x) {
 
 function gpu(stage) {
   try {
-    const gl = stage.renderer.getContext();
+    const gl = stage.renderer.gl;
     const ext = gl.getExtension("WEBGL_debug_renderer_info");
     return ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER);
   } catch {

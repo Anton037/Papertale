@@ -1,5 +1,5 @@
 // The level as a grid of cells (1 cell = 1 world unit, y up) and the box-against-grid collision every body uses.
-// Pure logic: no three.js here, so bots and tests can run it in Node.
+// Pure logic: no drawing here, so bots and tests can run it in Node.
 
 // ground, cracked paper, ice, rock (unbreakable, no grass), reed walls (the Fox clings to them), lantern gates,
 // ice blocks (a dash or a stomp shatters them) and snow bridges (they crumble a moment after they are stood on)

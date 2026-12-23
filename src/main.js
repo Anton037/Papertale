@@ -563,7 +563,7 @@ async function boot() {
     // only play frames judge the device: the menu and a paused page say nothing about how the game runs
     stage.adapt(raw < 1 / 15 ? raw : 1 / 15, mode === "play" && !busy);
     const perfOn = !!save.settings.perf;
-    app.hud.perf(perfOn, dt, perfOn ? `${stage.ratio.toFixed(2)}x · ${stage.renderer.info.render.calls} draws` : "");
+    app.hud.perf(perfOn, dt, perfOn ? `${stage.ratio.toFixed(2)}x · ${stage.renderer.info.calls} draws` : "");
     requestAnimationFrame(frame);
   }
   // the book's drifting backdrop page (not built when the game opens straight on a page: it would be thrown away)
@@ -634,6 +634,7 @@ async function boot() {
   }
   // a returning player is told once that the book was updated, so they know they are on the newest version
   const NEWS = {
+    12.2: "Papertale 12.2: the same pages on a new engine made just for this game: smoother, lighter, and a smaller download",
     12.1: "Papertale 12.1: the same pages drawn with less than half the work, for a smoother, steadier frame rate",
     "12.0":
       "Papertale 12.0: every page is its own place, freed creatures come back to life, the lost pages can be read, and glimmers open new papers for Kit",

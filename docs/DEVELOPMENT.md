@@ -2,9 +2,10 @@
 
 ## How the game is put together
 
-Papertale is plain ES modules with one runtime dependency, [three.js](https://threejs.org/) (MIT), plus WebAudio
-and a little DOM for the HUD and the screens. `build.js` bundles everything from `src/main.js` into one file with
-esbuild and copies `public/` into `dist/`. `npm run dev` rebuilds on every change and serves `dist/`.
+Papertale is plain ES modules on its own WebGL2 engine, with one small runtime dependency
+([earcut](https://github.com/mapbox/earcut), ISC, which cuts outlines into triangles), plus WebAudio and a little DOM for the HUD and
+the screens. `build.js` bundles everything from `src/main.js` into one file with esbuild and copies `public/` into
+`dist/`. `npm run dev` rebuilds on every change and serves `dist/`.
 
 The code is layered so the game can be played without a browser:
 
@@ -14,7 +15,7 @@ The code is layered so the game can be played without a browser:
   collision every body uses; `hero.js` the three forms (`C` holds every movement and timing constant), refolding,
   the fan parry, the slip, attacks and `heroHits` (what the hero's strikes hit); `foes.js` the ink creatures, `shoot`,
   shots and `tryParry`; `bosses.js` the Ink Heron and the Frost Owl, each a small state machine of moves (`b.mode`)
-  with its tells (`b.glint` gold or violet), creases and the fold-over. Nothing here touches three.js or the DOM, so
+  with its tells (`b.glint` gold or violet), creases and the fold-over. Nothing here touches the engine or the DOM, so
   `tools/reach.mjs`, `tools/bossbot.mjs` and the unit tests play the real game in Node.
 - **`src/levels/`**: the pages. `build.js` is a tiny drawing kit (`page(w, h).ground(...).ink(...).ledge(...)`) that
   turns calls into the text grid the game reads; `ch1.js` and `ch2.js` draw the pages. Grid legend: `#` ground,
@@ -25,10 +26,19 @@ The code is layered so the game can be played without a browser:
   page, `K` page mark (checkpoint), `o` lily pad, and the creatures `b` blot, `f` frost blot, `s` / `v` gold / violet
   spitter, `r` crow, `i` icicle, `n` puff, `j` ink frog. A level def also carries its `forms`, `theme` (`pond` or `snow`), `dusk`,
   signs, wind gusts and, for a boss page, the `arena`.
-- **`src/render/`**: the paper diorama in three.js. `stage.js` owns the renderer, the camera that looks into the
+- **`src/engine/`**: the engine. `renderer.js` keeps every piece of paper's matrix, colour and glow in a slot of one
+  texture, and the corners of all pieces in two buckets (`bucket.js`): the page's, and one for puppets and everything
+  else in the scene. Every corner names its slot, so pieces that lie side by side in a bucket are one draw call however
+  they move. A mesh joins a bucket by itself if it is opaque and its `map` is none or one of the sheets (a `Texture` with
+  a `sheet` number: the grain and the two earths); see-through things and pictures of their own are drawn one by one, so
+  use those sparingly. Sprites and points are one instanced draw. `shaders.js` lights paper at its corners; only
+  materials under 0.6 roughness are lit per pixel. `scene.js` works a matrix out again only when one of its numbers has
+  changed, so set `position`, `rotation` and `scale` freely; after writing to an attribute's array call its `changed()`.
+  Everything on the graphics card is rebuilt after a lost context.
+- **`src/render/`**: the paper diorama. `stage.js` owns the renderer, the camera that looks into the
   page (`view`: follow, zoom, bounds, shake), the sun or moon light with shadows and the lighting `MOODS` (day and dusk or
   night per land, each with its sun or moon); it adapts the resolution to hold a steady frame rate on phones. `batch.js`
-  draws a page's paper in a few big meshes: in `levelView.js`, add a piece that never changes with `still()`, and mark
+  pours a page's paper into its bucket: in `levelView.js`, add a piece that never changes with `still()`, and mark
   one that moves or hides with `hinge()`; a piece that is neither costs draw calls of its own (the browser test keeps a
   budget). `paper.js`
   holds the paper materials and helpers (`card`, `sheet`, cut-paper outlines, glow sprites, sign text);

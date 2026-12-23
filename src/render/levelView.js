@@ -1,6 +1,6 @@
 // Builds a level's paper diorama: card ground cut from the grid, grass or snow caps, ink pools, ledges, brambles,
 // updrafts, layered hills and hanging clouds behind, and props that fold up out of the page as you come near.
-import * as THREE from "three";
+import * as GFX from "../engine/index.js";
 import {
   paperMat,
   wobble,
@@ -17,7 +17,6 @@ import {
   keep,
   disposeTree,
 } from "./paper.js";
-import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { cellAt } from "../game/world.js";
 import { clamp } from "./origami.js";
 import { unfolding, unfoldAt } from "./unfold.js";
@@ -54,8 +53,8 @@ const THEMES = {
   },
 };
 export const Z = { back: -2.2, front: 1.1 }; // the card ground's depth
-const RIBBON_ON = new THREE.Color("#e0a93a"),
-  RIBBON_OFF = new THREE.Color("#b04a4a");
+const RIBBON_ON = new GFX.Color("#e0a93a"),
+  RIBBON_OFF = new GFX.Color("#b04a4a");
 /** A per-frame easing factor tuned at 60 fps (x += (target - x) * f), made the same at any frame rate. */
 const ease = (f, dt) => 1 - Math.pow(1 - f, 60 * dt);
 // how freely each kind of prop sways when the hero brushes past or a blow lands near it (0: it stands firm)
@@ -133,10 +132,7 @@ function earthTexture(kind) {
       g.stroke();
     });
   }
-  const t = new THREE.CanvasTexture(c);
-  t.wrapS = t.wrapT = THREE.RepeatWrapping;
-  t.colorSpace = THREE.SRGBColorSpace;
-  t.anisotropy = 4;
+  const t = new GFX.Texture(c, { sheet: kind === "snow" ? 3 : 2 });
   earthTexes[kind] = keep(t);
   return t;
 }
@@ -252,9 +248,9 @@ function earthUV(geo, scale) {
 // ---------- props: little pop-up pieces that stand on the ground ----------
 const GLOWCAP = () => paperMat("#8fe0d0", { emissive: "#3fc9b0", emissiveIntensity: 0.9 });
 function makeProp(kind, T, r, s = 1) {
-  const g = new THREE.Group();
+  const g = new GFX.Group();
   const add = (m) => (g.add(m), m);
-  const shade = (hex, k) => "#" + new THREE.Color(hex).multiplyScalar(k).getHexString();
+  const shade = (hex, k) => "#" + new GFX.Color(hex).multiplyScalar(k).getHexString();
   switch (kind) {
     case "tree": {
       const h = (2.6 + r() * 1.6) * s;
@@ -551,10 +547,7 @@ function marbledInk(snow, water = false) {
           g.stroke();
         }
   }
-  const t = new THREE.CanvasTexture(c);
-  t.wrapS = t.wrapT = THREE.RepeatWrapping;
-  t.colorSpace = THREE.SRGBColorSpace;
-  t.anisotropy = 4;
+  const t = new GFX.Texture(c, { repeat: true, anisotropy: 4 });
   inkTexes[key] = keep(t);
   return t;
 }
@@ -580,14 +573,13 @@ function shaftTexture() {
   h.addColorStop(1, "rgba(0,0,0,0)");
   g.fillStyle = h;
   g.fillRect(0, 0, 32, 128);
-  shaftTex = new THREE.CanvasTexture(c);
-  shaftTex.colorSpace = THREE.SRGBColorSpace;
+  shaftTex = new GFX.Texture(c);
   return keep(shaftTex);
 }
 
 /** A folded paper boat carrying a glowing lantern: floats on the Lantern Pond's ink. */
 function makeFloatLantern(r) {
-  const g = new THREE.Group();
+  const g = new GFX.Group();
   const boat = card(
     [
       [-0.42, 0.12],
@@ -637,7 +629,7 @@ function makeFloatLantern(r) {
 }
 /** A flat chunk of ice drifting on the Snow Ridge's frozen ink. */
 function makeFloe(r) {
-  const g = new THREE.Group();
+  const g = new GFX.Group();
   const w = 0.5 + r() * 0.35;
   const pts = [
     [-w, 0.06],
@@ -663,7 +655,7 @@ const STRIP = 2; // the page stands up out of the book in strips this many cells
 export function createLevelView(stage, G, themeName = "pond", { unfold = false, scenery = false } = {}) {
   const T = THEMES[themeName];
   const L = G.L;
-  const root = new THREE.Group();
+  const root = new GFX.Group();
   stage.scene.add(root);
   const r = rng(L.w * 13 + L.h);
   const pops = []; // { obj, x, p, s }
@@ -688,7 +680,7 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
     for (let k = -m; k <= m; k++) if (padCell(L, x + k, y + 1) !== "#" || padCell(L, x + k, y) !== "#") return false;
     return true;
   };
-  const dim = (hex, k) => "#" + new THREE.Color(hex).multiplyScalar(k).getHexString();
+  const dim = (hex, k) => "#" + new GFX.Color(hex).multiplyScalar(k).getHexString();
   // the open space under a rock roof has a back wall: a cave, not a gap with the hills showing through
   const caves = findCaves(L, (x, y) => padCell(L, x, y));
   const groundGroups = [
@@ -715,7 +707,7 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
     { test: (c) => c === "I", color: T.ice, side: "#8ec8e2", tex: "ice" },
   ];
   // one material for all the earth and rock, their colours in the corners (so they share a batch); ice has a sheen
-  const ground = new THREE.MeshStandardMaterial({
+  const ground = new GFX.LitMaterial({
     vertexColors: true,
     map: earthTexture(snow ? "snow" : "pond"),
     roughness: 0.95,
@@ -726,10 +718,10 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
   groundIce.emissiveIntensity = 0.12;
   finishes.add(ground).add(groundIce);
   const dye = (geo, hex) => {
-    const c = new THREE.Color(hex),
+    const c = new GFX.Color(hex),
       a = new Float32Array(geo.attributes.position.count * 3);
     for (let i = 0; i < a.length; i += 3) c.toArray(a, i);
-    geo.setAttribute("color", new THREE.BufferAttribute(a, 3));
+    geo.setAttribute("color", new GFX.Attribute(a, 3));
   };
   for (const gg of groundGroups) {
     const loops = traceLoops(L, gg.test);
@@ -737,11 +729,11 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
     const shapes = loopsToShapes(loops, gg.color.length * 7);
     const thick = gg.layer ? 0.05 : gg.wall ? 0.2 : Z.front - Z.back,
       z0 = gg.layer ? Z.front + (gg.layer - 1) * 0.05 : gg.wall ? Z.back - 0.2 : Z.back;
-    const geo = new THREE.ExtrudeGeometry(shapes, { depth: thick, bevelEnabled: false, curveSegments: 2 });
+    const geo = new GFX.ExtrudeGeometry(shapes, { depth: thick });
     earthUV(geo, gg.tex === "ice" ? 0.2 : 0.125);
     dye(geo, gg.color);
     const front = gg.tex === "ice" ? groundIce : ground;
-    const m = new THREE.Mesh(geo, [front, paperMat(gg.side)]);
+    const m = new GFX.Mesh(geo, [front, paperMat(gg.side)]);
     m.position.z = z0;
     m.castShadow = !gg.layer && !gg.wall;
     m.receiveShadow = true;
@@ -752,14 +744,12 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
       for (let x0 = -PADX; x0 < L.w + PADX; x0 += STRIP) {
         const sl = traceLoops(L, gg.test, x0, Math.min(x0 + STRIP, L.w + PADX));
         if (!sl.length) continue;
-        const sg = new THREE.ExtrudeGeometry(loopsToShapes(sl, gg.color.length * 7 + x0), {
+        const sg = new GFX.ExtrudeGeometry(loopsToShapes(sl, gg.color.length * 7 + x0), {
           depth: thick,
-          bevelEnabled: false,
-          curveSegments: 2,
         });
         earthUV(sg, gg.tex === "ice" ? 0.2 : 0.125);
         dye(sg, gg.color);
-        const sm = new THREE.Mesh(sg, m.material);
+        const sm = new GFX.Mesh(sg, m.material);
         sm.position.z = z0;
         sm.receiveShadow = true;
         strips.push({ obj: sm, x: x0 + STRIP / 2, cutPiece: true });
@@ -807,14 +797,12 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
         pts.push([Math.max(ex0, xx - step * 0.5), t.y - 0.1 - r() * 0.05]);
       } else pts.push([xx, t.y - (i % 2 ? 0.34 + r() * 0.08 : 0.12)]);
     }
-    const geo = new THREE.ExtrudeGeometry(shapeOf(pts), {
+    const geo = new GFX.ExtrudeGeometry(shapeOf(pts), {
       depth: Z.front - Z.back + 0.16,
-      bevelEnabled: false,
-      curveSegments: 2,
     });
     planarUV(geo, 0.5);
     const capM = paperMat(T.cap);
-    const m = new THREE.Mesh(geo, [capM, paperMat(snow ? "#eef3fa" : T.capDark)]);
+    const m = new GFX.Mesh(geo, [capM, paperMat(snow ? "#eef3fa" : T.capDark)]);
     m.position.z = Z.back - 0.08;
     m.castShadow = m.receiveShadow = true;
     if (t.cut) strips.push({ obj: m, x: (t.x0 + t.x1) / 2, cutPiece: true });
@@ -832,8 +820,8 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
       if (L.cells[y * L.w + x] !== "C" || (x > 0 && L.cells[y * L.w + x - 1] === "C")) continue;
       let x1 = x;
       while (x1 < L.w && L.cells[y * L.w + x1] === "C") x1++;
-      const g = new THREE.Group();
-      const m = new THREE.Mesh(new THREE.BoxGeometry(x1 - x, 0.9, Z.front - Z.back), [
+      const g = new GFX.Group();
+      const m = new GFX.Mesh(new GFX.BoxGeometry(x1 - x, 0.9, Z.front - Z.back), [
         paperMat(T.crack),
         paperMat(T.crack),
         paperMat(T.crack),
@@ -862,35 +850,35 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
   // Every cell is its own piece (each breaks or falls on its own), so each is kept to one or two draw calls: the
   // facets and edges are merged into one geometry with the colours in its vertices, a few variants shared by all.
   const tint = (geo, color, under) => {
-    const c = new THREE.Color(color),
-      u = new THREE.Color(under || color);
+    const c = new GFX.Color(color),
+      u = new GFX.Color(under || color);
     const n = geo.attributes.normal,
       col = new Float32Array(n.count * 3);
     for (let i = 0; i < n.count; i++) (n.getY(i) < -0.5 ? u : c).toArray(col, i * 3);
-    geo.setAttribute("color", new THREE.BufferAttribute(col, 3));
+    geo.setAttribute("color", new GFX.Attribute(col, 3));
     return geo;
   };
   const flat = (pts, color, z) => {
-    const g = new THREE.ShapeGeometry(new THREE.Shape(pts.map(([x, y]) => new THREE.Vector2(x, y))));
+    const g = new GFX.ShapeGeometry(new GFX.Shape(pts.map(([x, y]) => new GFX.Vector2(x, y))));
     g.translate(0, 0, z);
     return tint(g, color);
   };
   const D = Z.front - Z.back;
   // ice: a clear block, and one opaque piece for its bright facet and frost crack
-  const iceGeo = new THREE.BoxGeometry(0.98, 0.98, D - 0.1);
-  const iceMat = new THREE.MeshStandardMaterial({
+  const iceGeo = new GFX.BoxGeometry(0.98, 0.98, D - 0.1);
+  const iceMat = new GFX.LitMaterial({
     color: "#cdeefa",
     roughness: 0.15,
     metalness: 0.05,
     transparent: true,
     opacity: 0.78,
-    emissive: new THREE.Color("#5fb6dc"),
+    emissive: new GFX.Color("#5fb6dc"),
     emissiveIntensity: 0.22,
   });
-  const decalMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.4, side: THREE.DoubleSide });
+  const decalMat = new GFX.LitMaterial({ vertexColors: true, roughness: 0.4, side: GFX.DOUBLE });
   const iceDecals = [0, 1, 2, 3].map(() => {
     const cx0 = -0.3 + r() * 0.2;
-    return mergeGeometries([
+    return GFX.mergeGeometries([
       flat(
         [
           [-0.4, 0.42 - r() * 0.2],
@@ -918,35 +906,35 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
   for (let y = 0; y < L.h; y++)
     for (let x = 0; x < L.w; x++) {
       if (L.cells[y * L.w + x] !== "X") continue;
-      const g = new THREE.Group();
-      const m = new THREE.Mesh(iceGeo, iceMat);
+      const g = new GFX.Group();
+      const m = new GFX.Mesh(iceGeo, iceMat);
       m.castShadow = m.receiveShadow = true;
-      g.add(m, new THREE.Mesh(iceDecals[(x * 7 + y * 3) % 4], decalMat));
+      g.add(m, new GFX.Mesh(iceDecals[(x * 7 + y * 3) % 4], decalMat));
       g.position.set(x + 0.5, y + 0.5, (Z.front + Z.back) / 2);
       root.add(hinge(g));
       iceCells.push({ k: y * L.w + x, g });
     }
 
   // snow bridges: packed snow on a paper strip with a drippy front edge, one mesh a cell
-  const snowMat = new THREE.MeshStandardMaterial({
+  const snowMat = new GFX.LitMaterial({
     vertexColors: true,
     roughness: 0.95,
     map: earthTexture("snow"),
   });
   const snowGeos = [0, 1, 2].map(() => {
-    const box = tint(new THREE.BoxGeometry(0.99, 0.55, D - 0.3), "#f7fbff", "#c9d8ea");
+    const box = tint(new GFX.BoxGeometry(0.99, 0.55, D - 0.3), "#f7fbff", "#c9d8ea");
     box.translate(0, 0.72, 0);
     const pts = [[-0.5, 0.6]];
     for (let i = 0; i <= 4; i++) pts.push([-0.5 + i * 0.25, 0.42 - (i % 2 ? 0.1 + r() * 0.1 : 0)]);
     pts.push([0.5, 0.6]);
-    return mergeGeometries([box, flat(pts, "#ffffff", (D - 0.3) / 2 + 0.01)]);
+    return GFX.mergeGeometries([box, flat(pts, "#ffffff", (D - 0.3) / 2 + 0.01)]);
   });
   finishes.add(snowMat);
   const snowCells = [];
   for (let y = 0; y < L.h; y++)
     for (let x = 0; x < L.w; x++) {
       if (L.cells[y * L.w + x] !== "S") continue;
-      const g = new THREE.Mesh(snowGeos[(x * 5 + y) % 3], snowMat);
+      const g = new GFX.Mesh(snowGeos[(x * 5 + y) % 3], snowMat);
       g.castShadow = g.receiveShadow = true;
       g.position.set(x + 0.5, y, (Z.front + Z.back) / 2);
       root.add(hinge(g));
@@ -954,7 +942,7 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
     }
   // a run of snow with nothing at either end hangs on two threads, like the ledges
   const threadMat = paperMat("#6a5540");
-  const threadGeo = keep(new THREE.CylinderGeometry(0.012, 0.012, 14, 3));
+  const threadGeo = keep(new GFX.CylinderGeometry(0.012, 0.012, 14, 3));
   for (let y = 0; y < L.h; y++)
     for (let x = 0; x < L.w; x++) {
       if (L.cells[y * L.w + x] !== "S" || (x > 0 && L.cells[y * L.w + x - 1] === "S")) continue;
@@ -963,7 +951,7 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
       const held = (c) => c !== " " && c !== "w" && c !== "^";
       if (!held(cellAt(L, x - 1, y)) && !held(cellAt(L, x1, y)))
         for (const px of [x + 0.3, x1 - 0.3]) {
-          const th = new THREE.Mesh(threadGeo, threadMat);
+          const th = new GFX.Mesh(threadGeo, threadMat);
           th.position.set(px, y + 1 + 7, -0.4);
           still(th);
         }
@@ -993,11 +981,11 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
 
   // ---------- ink pools: glossy marbled ink with a paper lip, and little things floating on it ----------
   const inkTex = marbledInk(snow);
-  const inkMat = new THREE.MeshStandardMaterial({
+  const inkMat = new GFX.LitMaterial({
     color: T.ink,
     roughness: 0.25,
     metalness: 0.05,
-    emissive: new THREE.Color(snow ? "#24355e" : "#2a1747"),
+    emissive: new GFX.Color(snow ? "#24355e" : "#2a1747"),
     emissiveIntensity: 0.45,
   });
   finishes.add(inkMat);
@@ -1012,14 +1000,13 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
       d = Z.front - Z.back - 0.1,
       ty = top - 0.25;
     const floor = top - 2; // the card's top under the ink (see the ground)
-    const body = new THREE.Mesh(new THREE.BoxGeometry(w, ty - floor + 0.05, d), inkMat);
+    const body = new GFX.Mesh(new GFX.BoxGeometry(w, ty - floor + 0.05, d), inkMat);
     body.position.set((x + x1) / 2, (ty + floor - 0.05) / 2, (Z.front + Z.back) / 2);
     still(body);
     // the surface: marbled swirls that drift slowly, with a soft sheen from the sky
     const tex = inkTex.clone();
     tex.repeat.set(w / 5, d / 5);
-    tex.needsUpdate = true;
-    const surfMat = new THREE.MeshStandardMaterial({
+    const surfMat = new GFX.LitMaterial({
       color: "#ffffff",
       map: tex,
       roughness: 0.12,
@@ -1028,7 +1015,7 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
       emissiveMap: tex,
       emissiveIntensity: 0.55,
     });
-    const surf = new THREE.Mesh(new THREE.PlaneGeometry(w, d), surfMat);
+    const surf = new GFX.Mesh(new GFX.PlaneGeometry(w, d), surfMat);
     surf.rotation.x = -Math.PI / 2;
     surf.position.set((x + x1) / 2, ty + 0.01, (Z.front + Z.back) / 2);
     surf.receiveShadow = true;
@@ -1053,9 +1040,9 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
     still(lipM);
     // drifting rings where the ink stirs
     for (let i = 0; i < Math.max(2, Math.floor((x1 - x) / 2.5)); i++) {
-      const rip = new THREE.Mesh(
-        new THREE.RingGeometry(0.25, 0.32, 24),
-        new THREE.MeshBasicMaterial({
+      const rip = new GFX.Mesh(
+        new GFX.RingGeometry(0.25, 0.32, 24),
+        new GFX.UnlitMaterial({
           color: snow ? "#9ab8e8" : "#c8b0ff",
           transparent: true,
           opacity: 0.0,
@@ -1094,7 +1081,7 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
 
   // an old pine whose long bough is the owl's perch: the trunk stands at the arena's outer side
   function perchTree(x0, x1, y, side) {
-    const g = new THREE.Group();
+    const g = new GFX.Group();
     const floor = G.def.arena.floor;
     const tx = side < 0 ? x0 - 0.2 : x1 + 0.2;
     const bark = "#5e4634",
@@ -1200,10 +1187,9 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
     const wt = marbledInk(false, true);
     const wtex = wt.clone();
     wtex.repeat.set(w / 6, d / 6);
-    wtex.needsUpdate = true;
-    const water = new THREE.Mesh(
-      new THREE.PlaneGeometry(w, d),
-      new THREE.MeshStandardMaterial({
+    const water = new GFX.Mesh(
+      new GFX.PlaneGeometry(w, d),
+      new GFX.LitMaterial({
         color: "#9fb8d8",
         map: wtex,
         transparent: true,
@@ -1247,9 +1233,9 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
       }
     }
     // rings spread wherever the hero or the heron sets a foot down
-    const ringMat = new THREE.MeshBasicMaterial({ color: "#e6f0ff", transparent: true, opacity: 0, depthWrite: false });
+    const ringMat = new GFX.UnlitMaterial({ color: "#e6f0ff", transparent: true, opacity: 0, depthWrite: false });
     for (let i = 0; i < 8; i++) {
-      const m = new THREE.Mesh(new THREE.RingGeometry(0.4, 0.48, 28), ringMat.clone());
+      const m = new GFX.Mesh(new GFX.RingGeometry(0.4, 0.48, 28), ringMat.clone());
       m.rotation.x = -Math.PI / 2;
       m.visible = false;
       root.add(m);
@@ -1304,7 +1290,7 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
           post.position.z = -0.75;
           still(post);
         } else {
-          const th = new THREE.Mesh(threadGeo, threadMat);
+          const th = new GFX.Mesh(threadGeo, threadMat);
           th.position.set(px, y + 1 + 7, -0.4);
           still(th);
         }
@@ -1316,7 +1302,7 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
   for (let y = 0; y < L.h; y++)
     for (let x = 0; x < L.w; x++) {
       if (cellAt(L, x, y) !== "x") continue;
-      const g = new THREE.Group();
+      const g = new GFX.Group();
       for (let i = 0; i < 5; i++) {
         const bx = x + 0.1 + r() * 0.8,
           h = 0.55 + r() * 0.45;
@@ -1393,11 +1379,11 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
     const col = snow ? "#ffe0b0" : "#ffd59a";
     const motes = [];
     // a soft glowing column shows the whole draft at a glance, shimmering gently
-    const shaft = new THREE.Mesh(
-      new THREE.PlaneGeometry(x1 - x + 0.6, y1 - y0 + 1),
-      new THREE.MeshBasicMaterial({
+    const shaft = new GFX.Mesh(
+      new GFX.PlaneGeometry(x1 - x + 0.6, y1 - y0 + 1),
+      new GFX.UnlitMaterial({
         map: shaftTexture(),
-        color: new THREE.Color(snow ? "#ffb870" : "#ffb060"),
+        color: new GFX.Color(snow ? "#ffb870" : "#ffb060"),
         transparent: true,
         opacity: 0.5,
         depthWrite: false,
@@ -1435,7 +1421,7 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
   const grounds = tops.filter((t) => t.x0 >= 0 && t.x1 <= L.w && t.y >= 1);
   const wide = grounds.reduce((a, t) => a + t.x1 - t.x0, 0) || 1;
   const yref = grounds.reduce((a, t) => a + t.y * (t.x1 - t.x0), 0) / wide + 1.8 || 6;
-  const behind = new THREE.Group(); // (it follows the camera: no part of the page's strips)
+  const behind = new GFX.Group(); // (it follows the camera: no part of the page's strips)
   root.add(behind);
   const back = createBackdrop({ root: behind, stage, G, snow, r, anims, id: G.def.id, yref });
   // the page wakes as Kit passes: windows, lamps and roadside lanterns light behind the farthest point reached
@@ -1516,7 +1502,7 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
   // each board's extent on the page (x, y at the post's foot; the board's size and depth), for the screenshot sweep
   const signBoards = [];
   for (const s of G.signs) {
-    const g = new THREE.Group();
+    const g = new GFX.Group();
     const lines = (touchUI && s.touch) || s.text;
     const { tex, aspect } = textTexture(lines, { w: 640, font: "600 46px Fredoka, system-ui" });
     const h = 0.42 * lines.length + 0.3,
@@ -1527,9 +1513,9 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
       amp: 0,
     });
     g.add(board);
-    const face = new THREE.Mesh(
-      new THREE.PlaneGeometry(w * 0.96, h * 0.92),
-      new THREE.MeshStandardMaterial({ map: tex, transparent: true, roughness: 0.95 }),
+    const face = new GFX.Mesh(
+      new GFX.PlaneGeometry(w * 0.96, h * 0.92),
+      new GFX.LitMaterial({ map: tex, transparent: true, roughness: 0.95 }),
     );
     face.position.set(0, 1.9 + h / 2, 0.07);
     g.add(face);
@@ -1546,18 +1532,16 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
       rr = i % 2 ? 0.14 : 0.32;
     starPts.push([Math.cos(a) * rr, Math.sin(a) * rr]);
   }
-  const starGeo = new THREE.ExtrudeGeometry(shapeOf(starPts), {
+  const starGeo = new GFX.ExtrudeGeometry(shapeOf(starPts), {
     depth: 0.08,
-    bevelEnabled: true,
     bevelThickness: 0.04,
     bevelSize: 0.03,
-    bevelSegments: 1,
   });
   starGeo.center();
   const starMat = paperMat("#ffcf5a", { emissive: "#ffb21f", emissiveIntensity: 0.55, rough: 0.55 });
   const glimmers = G.glimmers.map((gm, i) => {
-    const g = new THREE.Group();
-    const m = new THREE.Mesh(starGeo, starMat);
+    const g = new GFX.Group();
+    const m = new GFX.Mesh(starGeo, starMat);
     m.castShadow = true;
     g.add(hinge(m));
     const gl = glow("#ffd36a", 1.1, 0.5);
@@ -1580,7 +1564,7 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
   });
   let pageObj = null;
   if (G.page) {
-    const g = new THREE.Group();
+    const g = new GFX.Group();
     const m = card(
       wobble(
         [
@@ -1614,9 +1598,9 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
     pageObj = g;
   }
   const marks = G.marks.map((mk) => {
-    const g = new THREE.Group();
+    const g = new GFX.Group();
     g.add(card(rectPts(-0.06, 0, 0.12, 2.4), "#6a4a30", { depth: 0.08 }));
-    const ribbon = new THREE.Group();
+    const ribbon = new GFX.Group();
     const rib = card(
       [
         [0, 0],
@@ -1648,7 +1632,7 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
   });
   let finishObj = null;
   if (G.finish) {
-    const g = new THREE.Group();
+    const g = new GFX.Group();
     g.add(card(rectPts(-0.12, 0, 0.24, 3.2), "#5a3a26", { depth: 0.12 }));
     g.add(card(rectPts(-0.12, 3.1, 1.0, 0.16), "#5a3a26", { depth: 0.12 }));
     const lampMat = paperMat("#ffe6a8", { emissive: "#ffb347", emissiveIntensity: 0.3 }).clone();
@@ -1686,7 +1670,7 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
       if (cellAt(L, x, y) !== "Y" || cellAt(L, x, y - 1) === "Y") continue;
       let y1 = y;
       while (cellAt(L, x, y1) === "Y") y1++;
-      const g = new THREE.Group();
+      const g = new GFX.Group();
       for (let i = 0; i < 4; i++) {
         const sx = x + 0.12 + i * 0.25 + (r() - 0.5) * 0.06;
         const top = y1 + 0.15 + r() * 0.5;
@@ -1719,7 +1703,7 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
 
   // ---------- lantern gates: a lantern on a post, and its gate of tall stakes that folds away once it is lit ----------
   const lamps = G.lanterns.map((l) => {
-    const g = new THREE.Group();
+    const g = new GFX.Group();
     g.add(card(rectPts(-0.07, 0, 0.14, 2.3), "#5a3a26", { depth: 0.1 }));
     g.add(card(rectPts(-0.07, 2.2, 0.5, 0.1), "#5a3a26", { depth: 0.1 }));
     const mat = paperMat("#e8d9b4", { emissive: "#ffb347", emissiveIntensity: 0.05 }).clone();
@@ -1751,11 +1735,11 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
         x1 = Math.max(...xs) + 1,
         y0 = Math.min(...ys),
         y1 = Math.max(...ys) + 1;
-      gate = new THREE.Group();
+      gate = new GFX.Group();
       const stakes = [];
       for (let sx = x0 + 0.14; sx < x1; sx += 0.24) {
         const top = Math.min(y1, y0 + 9) + r() * 0.4;
-        const st = new THREE.Group();
+        const st = new GFX.Group();
         st.add(
           card(
             [
@@ -1806,8 +1790,8 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
 
   // ---------- spring reeds: a bent reed on a knot of roots that flings whoever lands on it ----------
   const springs = G.springs.map((s) => {
-    const g = new THREE.Group();
-    const coil = new THREE.Group();
+    const g = new GFX.Group();
+    const coil = new GFX.Group();
     // two bent reeds, bowed like a bow, holding up a leaf to land on
     for (const side of [-1, 1])
       for (let i = 0; i < 2; i++) {
@@ -1855,17 +1839,17 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
   const pads = G.platforms
     .filter((p) => p.lily)
     .map((p, i) => {
-      const g = new THREE.Group();
+      const g = new GFX.Group();
       const pts = [];
       for (let k = 0; k <= 26; k++) {
         const a = 0.25 + (k / 26) * (Math.PI * 2 - 0.5);
         pts.push([Math.cos(a) * 0.75, Math.sin(a) * 0.75]);
       }
       pts.push([0, 0]);
-      const geo = new THREE.ExtrudeGeometry(shapeOf(pts), { depth: 0.08, bevelEnabled: false });
+      const geo = new GFX.ExtrudeGeometry(shapeOf(pts), { depth: 0.08 });
       planarUV(geo);
       // a lily pad on the pond; up on the ridge the same sinking platform is a little pan of ice
-      const m = new THREE.Mesh(
+      const m = new GFX.Mesh(
         geo,
         snow ? [paperMat("#dcebf5"), paperMat("#a8c3da")] : [paperMat("#6fa354"), paperMat("#4f8040")],
       );
@@ -1888,7 +1872,7 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
   // ---------- the boss door: a wall of reeds (or ice) that springs up behind you ----------
   let door = null;
   if (G.door) {
-    const g = new THREE.Group();
+    const g = new GFX.Group();
     for (let i = 0; i < 7; i++) {
       const h = 5.5 + r() * 1.5;
       const m = card(
@@ -1918,7 +1902,7 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
   function syncBossPlats(dt) {
     for (const p of G.platforms)
       if (p.boss && !bossPlats.has(p)) {
-        const g = new THREE.Group();
+        const g = new GFX.Group();
         const plank = card(
           wobble(rectPts(p.x0 - 0.1, -0.38, p.x1 - p.x0 + 0.2, 0.42), { seed: p.x0, amp: 0.03 }),
           snow ? "#d6e6f4" : "#c9b0e8",
@@ -1971,8 +1955,8 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
   // the page opening: everything on it is sorted into strips by where it stands, and each strip swings up from
   // lying flat below the page, about the page's foot, as the wave from Kit reaches it (see unfold.js)
   const bands = new Map();
-  const batch = createBatch(root);
-  const wholeG = new THREE.Group(); // the ground and its caps in one piece
+  const batch = createBatch(stage.renderer);
+  const wholeG = new GFX.Group(); // the ground and its caps in one piece
   root.add(wholeG);
   /** Is there anything left of `o` to draw or to move once its paper is in the batches? */
   const bare = (o) => {
@@ -1987,8 +1971,8 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
   };
   {
     for (const a of anims) a(0, 0); // what an animation places goes to its place first
-    const box = new THREE.Box3(),
-      c = new THREE.Vector3();
+    const box = new GFX.Box3(),
+      c = new GFX.Vector3();
     for (const o of [...root.children]) {
       if (o === wholeG || o === behind) continue;
       if (!unfold) {
@@ -2009,8 +1993,8 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
       const k = Math.floor(s.x / STRIP);
       let b = bands.get(k);
       if (!b) {
-        const pivot = new THREE.Group(),
-          inner = new THREE.Group();
+        const pivot = new GFX.Group(),
+          inner = new GFX.Group();
         pivot.position.y = -PADY;
         inner.position.y = PADY;
         pivot.add(inner);
@@ -2033,7 +2017,7 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
     }
     wholeG.visible = !unfold;
     batch.build();
-    stage.setBatch(batch);
+    stage.renderer.setPage(batch.page);
   }
   root.add(near);
   let opening = unfold;
@@ -2147,7 +2131,7 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
   }
   function dispose() {
     stage.scene.remove(root);
-    stage.setBatch(null);
+    stage.renderer.setPage(null);
     batch.dispose();
     // the page's own geometries, materials and textures (signs, ink surfaces); the shared caches stay
     disposeTree(root);

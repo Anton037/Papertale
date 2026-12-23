@@ -1,5 +1,5 @@
 // Build: turns the readable sources into the deployable game in dist/.
-//   src/main.js + the modules it imports (src/game, levels, render, audio, ui) and three.js
+//   src/main.js + the modules it imports (src/game, levels, render, audio, ui) and earcut
 //                   -> dist/game-v<version>-<content hash>.js  (one file, bundled and minified by esbuild)
 //   src/styles/main.css -> dist/styles-v<version>-<content hash>.css
 //   src/index.html, src/sw.js, src/build-info.json -> dist/ (placeholders filled in)
@@ -103,9 +103,9 @@ async function build() {
   }
   m.audio = audio;
 
-  // The game is one IIFE: src/main.js, the modules it imports and the parts of three.js they use (its only
-  // runtime dependency, MIT). The version constants are plain identifiers in the source; esbuild swaps them for
-  // string literals. The licenses of three.js and the bundled fonts are in public/THIRD-PARTY-NOTICES.txt, so the
+  // The game is one IIFE: src/main.js, the modules it imports and earcut (their only
+  // runtime dependency, ISC). The version constants are plain identifiers in the source; esbuild swaps them for
+  // string literals. The licenses of earcut and the bundled fonts are in public/THIRD-PARTY-NOTICES.txt, so the
   // bundle carries no license comments.
   const { outputFiles } = await esbuild.build({
     entryPoints: {

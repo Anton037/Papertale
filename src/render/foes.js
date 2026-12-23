@@ -1,7 +1,7 @@
 // The Hush's creatures as folded ink-paper puppets (blots, spitters, crows, icicles, snow puffs), and every shot in
 // flight. Gold always means "parry me", violet always means "get out of the way".
 import { unfoldAt } from "./unfold.js";
-import * as THREE from "three";
+import * as GFX from "../engine/index.js";
 import { part, creatureMat, damp, clamp } from "./origami.js";
 import { paperMat, glow, ellipsePts, disposeTree } from "./paper.js";
 
@@ -9,7 +9,7 @@ const INK = { l: "#3a2d57", m: "#271d3e", d: "#160f26", gloss: "#5b4a86" };
 const FROST = { l: "#4f6c9e", m: "#36507c", d: "#22355a", ice: "#cfeefc", iceD: "#9fd3ee" };
 export const GOLD = "#ffc94d";
 export const VIOLET = "#b277ff";
-const REFLECTED = new THREE.Color("#fff2b0");
+const REFLECTED = new GFX.Color("#fff2b0");
 const INK_DROPS = ["#2b2140", "#160f26", "#3a2d57"],
   FROST_DROPS = ["#22355a", "#36507c", "#1a2440"];
 const SHOT_KINDS = ["gold", "violet", "counter", "feather", "shard", "snow", "pellet"];
@@ -45,10 +45,10 @@ function eyes(parent, positions, size = 0.085) {
   const white = paperMat("#fbf5e8");
   const pupilM = paperMat("#1a1222");
   const list = positions.map(([x, y, z = 0.12]) => {
-    const g = new THREE.Group();
-    const w = new THREE.Mesh(new THREE.CircleGeometry(size, 12), white);
+    const g = new GFX.Group();
+    const w = new GFX.Mesh(new GFX.CircleGeometry(size, 12), white);
     w.scale.y = 1.25;
-    const p = new THREE.Mesh(new THREE.CircleGeometry(size * 0.5, 10), pupilM);
+    const p = new GFX.Mesh(new GFX.CircleGeometry(size * 0.5, 10), pupilM);
     p.position.z = 0.005;
     g.add(w, p);
     g.position.set(x, y, z);
@@ -74,7 +74,7 @@ function eyes(parent, positions, size = 0.085) {
 function buildBlot(frost) {
   const P = frost ? FROST : INK;
   const mat = creatureMat({ rough: 0.35 });
-  const root = new THREE.Group();
+  const root = new GFX.Group();
   const body = part(
     [
       ...dome(0.5, 0.62, [P.l, P.m, P.l, P.m, P.d, P.d]),
@@ -157,7 +157,7 @@ function buildBlot(frost) {
 
 function buildSpitter(violet) {
   const mat = creatureMat({ rough: 0.4 });
-  const root = new THREE.Group();
+  const root = new GFX.Group();
   const lipC = violet ? VIOLET : GOLD;
   const stem = part(
     [
@@ -190,7 +190,7 @@ function buildSpitter(violet) {
     mat,
   );
   root.add(stem);
-  const head = new THREE.Group();
+  const head = new GFX.Group();
   head.position.set(0, 0.98, 0);
   root.add(head);
   const bulb = part(
@@ -221,11 +221,11 @@ function buildSpitter(violet) {
   );
   head.add(bulb);
   const lipMat = paperMat(lipC, { emissive: lipC, emissiveIntensity: 0.25 });
-  const lip = new THREE.Mesh(new THREE.TorusGeometry(0.17, 0.05, 6, 12), lipMat);
+  const lip = new GFX.Mesh(new GFX.TorusGeometry(0.17, 0.05, 6, 12), lipMat);
   lip.position.set(0.36, -0.02, 0.0);
   lip.rotation.y = Math.PI / 2;
   head.add(lip);
-  const mouth = new THREE.Mesh(new THREE.CircleGeometry(0.14, 12), paperMat("#0b0712"));
+  const mouth = new GFX.Mesh(new GFX.CircleGeometry(0.14, 12), paperMat("#0b0712"));
   mouth.position.set(0.38, -0.02, 0);
   mouth.rotation.y = Math.PI / 2;
   head.add(mouth);
@@ -245,7 +245,7 @@ function buildSpitter(violet) {
 
 function buildCrow() {
   const mat = creatureMat({ rough: 0.55 });
-  const root = new THREE.Group();
+  const root = new GFX.Group();
   const body = part(
     [
       {
@@ -303,7 +303,7 @@ function buildCrow() {
   );
   body.add(head);
   const eyeM = paperMat("#ffd86b", { emissive: "#ffb21f", emissiveIntensity: 0.4 });
-  const eye = new THREE.Mesh(new THREE.CircleGeometry(0.035, 8), eyeM);
+  const eye = new GFX.Mesh(new GFX.CircleGeometry(0.035, 8), eyeM);
   eye.position.set(0.08, 0.05, 0.06);
   head.add(eye);
   const wing = (far) =>
@@ -340,7 +340,7 @@ function buildCrow() {
 
 function buildIcicle() {
   const mat = creatureMat({ rough: 0.3 });
-  const root = new THREE.Group();
+  const root = new GFX.Group();
   const P = FROST;
   const body = part(
     [
@@ -373,14 +373,14 @@ function buildIcicle() {
     { depth: 0.3 },
   );
   root.add(body);
-  mat.emissive = new THREE.Color("#3d8fc4");
+  mat.emissive = new GFX.Color("#3d8fc4");
   mat.emissiveIntensity = 0.18;
   return { root, body, mat };
 }
 
 function buildPuff() {
   const mat = creatureMat({ rough: 0.9 });
-  const root = new THREE.Group();
+  const root = new GFX.Group();
   const body = part(
     [
       { p: ellipsePts(0, 0.45, 0.55, 0.42, 9), c: "#eef3fb" },
@@ -410,7 +410,7 @@ function buildPuff() {
 function buildFrog() {
   const P = INK;
   const mat = creatureMat({ rough: 0.35 });
-  const root = new THREE.Group();
+  const root = new GFX.Group();
   const body = part(
     [
       ...dome(0.52, 0.46, [P.l, P.m, P.l, P.m, P.d, P.d]),
@@ -490,7 +490,7 @@ const BUILD = {
 
 // ---------- shots ----------
 function buildShot(kind) {
-  const g = new THREE.Group();
+  const g = new GFX.Group();
   let core;
   if (kind === "feather") {
     const shape = [
@@ -561,25 +561,25 @@ function buildShot(kind) {
     );
     core.scale.setScalar(1.25);
   } else if (kind === "shard") {
-    core = new THREE.Mesh(
-      new THREE.OctahedronGeometry(0.22, 0),
+    core = new GFX.Mesh(
+      new GFX.OctahedronGeometry(0.22, 0),
       paperMat("#dff6ff", { emissive: "#ffd36a", emissiveIntensity: 0.45, rough: 0.3, flat: true }),
     );
     core.scale.set(2.0, 0.6, 0.6);
   } else if (kind === "snow") {
-    core = new THREE.Mesh(
-      new THREE.IcosahedronGeometry(0.36, 1),
+    core = new GFX.Mesh(
+      new GFX.IcosahedronGeometry(0.36, 1),
       paperMat("#f5f8ff", { flat: true, emissive: "#8a5ad8", emissiveIntensity: 0.12 }),
     );
   } else if (kind === "pellet") {
-    core = new THREE.Mesh(
-      new THREE.IcosahedronGeometry(0.2, 0),
+    core = new GFX.Mesh(
+      new GFX.IcosahedronGeometry(0.2, 0),
       paperMat("#eef2ff", { flat: true, emissive: "#9c6af0", emissiveIntensity: 0.3 }),
     );
   } else {
     const gold = kind === "gold";
-    core = new THREE.Mesh(
-      new THREE.IcosahedronGeometry(0.3, 0),
+    core = new GFX.Mesh(
+      new GFX.IcosahedronGeometry(0.3, 0),
       paperMat(gold ? "#ffd25e" : "#5a2c99", {
         flat: true,
         emissive: gold ? "#ff9d1f" : "#7a3cff",
@@ -591,9 +591,9 @@ function buildShot(kind) {
   g.add(core);
   if (kind === "gold") {
     // a ring of dark ink round the gold drop: it reads as a shot, never as one of the pond's fireflies
-    const ink = new THREE.Mesh(
-      new THREE.CircleGeometry(0.46, 20),
-      new THREE.MeshBasicMaterial({ color: "#2b2140", transparent: true, opacity: 0.85, depthWrite: false }),
+    const ink = new GFX.Mesh(
+      new GFX.CircleGeometry(0.46, 20),
+      new GFX.UnlitMaterial({ color: "#2b2140", transparent: true, opacity: 0.85, depthWrite: false }),
     );
     ink.position.z = -0.12;
     g.add(ink);
@@ -606,11 +606,11 @@ function buildShot(kind) {
     const s = glow(col, 0.7 - i * 0.12, 0.45 - i * 0.09);
     trail.push(s);
   }
-  return { g, core, halo, trail, kind, col: new THREE.Color(col), tint: null };
+  return { g, core, halo, trail, kind, col: new GFX.Color(col), tint: null };
 }
 
 export function createFoesView(stage, fx = null) {
-  const root = new THREE.Group();
+  const root = new GFX.Group();
   stage.scene.add(root);
   let views = [],
     bound = null;
