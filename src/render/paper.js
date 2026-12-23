@@ -1,5 +1,5 @@
 // Paper: the grain texture every surface shares, cached paper materials, and helpers that cut shapes out of card.
-import * as THREE from "three";
+import * as GFX from "../engine/index.js";
 
 // ---------- a seeded random, so every cut edge wobbles the same way each time a level is built ----------
 export function rng(seed = 1) {
@@ -73,10 +73,7 @@ export function grain() {
     );
     g.stroke();
   }
-  grainTex = new THREE.CanvasTexture(c);
-  grainTex.wrapS = grainTex.wrapT = THREE.RepeatWrapping;
-  grainTex.colorSpace = THREE.SRGBColorSpace;
-  grainTex.anisotropy = 4;
+  grainTex = new GFX.Texture(c, { sheet: 1 });
   return keep(grainTex);
 }
 
@@ -89,7 +86,7 @@ export function keep(o) {
   SHARED.add(o);
   return o;
 }
-const TEX_SLOTS = ["map", "emissiveMap", "alphaMap", "normalMap", "roughnessMap"];
+const TEX_SLOTS = ["map", "emissiveMap"];
 /** Is it shared between pages (so nothing on one page may change it)? */
 export const isShared = (o) => SHARED.has(o);
 /** Free the GPU side of everything under `root` that is not shared (geometries, materials, their own textures). */
@@ -124,7 +121,7 @@ export function paperMat(
   {
     emissive = null,
     emissiveIntensity = 1,
-    side = THREE.FrontSide,
+    side = GFX.FRONT,
     rough = 0.92,
     flat = false,
     transparent = false,
@@ -135,8 +132,8 @@ export function paperMat(
   let m = mats.get(key);
   if (m) return m;
   const t = grain();
-  m = new THREE.MeshStandardMaterial({
-    color: new THREE.Color(color),
+  m = new GFX.LitMaterial({
+    color: new GFX.Color(color),
     map: t,
     roughness: rough,
     metalness: 0,
@@ -146,7 +143,7 @@ export function paperMat(
     opacity,
   });
   if (emissive) {
-    m.emissive = new THREE.Color(emissive);
+    m.emissive = new GFX.Color(emissive);
     m.emissiveIntensity = emissiveIntensity;
   }
   mats.set(key, keep(m));
@@ -170,7 +167,7 @@ export function planarUV(geo, scale = 0.45) {
     uv[i * 2] = u * scale;
     uv[i * 2 + 1] = v * scale;
   }
-  geo.setAttribute("uv", new THREE.BufferAttribute(uv, 2));
+  geo.setAttribute("uv", new GFX.Attribute(uv, 2));
   return geo;
 }
 
@@ -197,10 +194,9 @@ export function wobble(points, { seed = 1, amp = 0.035, step = 0.35, closed = tr
   return out;
 }
 export function shapeOf(points) {
-  const s = new THREE.Shape();
+  const s = new GFX.Shape();
   s.moveTo(points[0][0], points[0][1]);
   for (let i = 1; i < points.length; i++) s.lineTo(points[i][0], points[i][1]);
-  s.closePath();
   return s;
 }
 export function ellipsePts(cx, cy, rx, ry, n = 24, rot = 0) {
@@ -245,7 +241,7 @@ export function card(
   let geo = cacheKey && geoCache.get(cacheKey);
   if (!geo) {
     const pts = amp > 0 ? wobble(points, { seed, amp, step }) : points;
-    geo = new THREE.ExtrudeGeometry(shapeOf(pts), { depth, bevelEnabled: false, curveSegments: 4 });
+    geo = new GFX.ExtrudeGeometry(shapeOf(pts), { depth });
     planarUV(geo);
     if (cacheKey) {
       geo.userData.cached = true;
@@ -253,7 +249,7 @@ export function card(
     }
   }
   const front = mat || paperMat(color);
-  const m = new THREE.Mesh(geo, edge ? [front, edgeMat()] : front);
+  const m = new GFX.Mesh(geo, edge ? [front, edgeMat()] : front);
   m.castShadow = cast;
   m.receiveShadow = receive;
   return m;
@@ -262,12 +258,12 @@ export function card(
 export function sheet(
   points,
   color,
-  { seed = 1, amp = 0.02, step = 0.3, side = THREE.DoubleSide, cast = true, receive = true, mat = null } = {},
+  { seed = 1, amp = 0.02, step = 0.3, side = GFX.DOUBLE, cast = true, receive = true, mat = null } = {},
 ) {
   const pts = amp > 0 ? wobble(points, { seed, amp, step }) : points;
-  const geo = new THREE.ShapeGeometry(shapeOf(pts), 4);
+  const geo = new GFX.ShapeGeometry(shapeOf(pts), 4);
   planarUV(geo);
-  const m = new THREE.Mesh(geo, mat || paperMat(color, { side }));
+  const m = new GFX.Mesh(geo, mat || paperMat(color, { side }));
   m.castShadow = cast;
   m.receiveShadow = receive;
   return m;
@@ -286,23 +282,21 @@ export function glowTexture() {
   gr.addColorStop(1, "rgba(255,255,255,0)");
   g.fillStyle = gr;
   g.fillRect(0, 0, 128, 128);
-  glowTex = new THREE.CanvasTexture(c);
-  glowTex.colorSpace = THREE.SRGBColorSpace;
+  glowTex = new GFX.Texture(c);
   return keep(glowTex);
 }
 export function glow(color, size = 1, opacity = 0.8) {
-  const s = new THREE.Sprite(
-    new THREE.SpriteMaterial({
+  const s = new GFX.Sprite(
+    new GFX.SpriteMaterial({
       map: glowTexture(),
-      color: new THREE.Color(color),
+      color: new GFX.Color(color),
       transparent: true,
       opacity,
       depthWrite: false,
-      blending: THREE.AdditiveBlending,
+      additive: true,
     }),
   );
   s.scale.set(size, size, 1);
-  s.userData.glow = true; // (drawn with all the other glows: see batch.js)
   return s;
 }
 
@@ -330,8 +324,6 @@ export function textTexture(
   g.textAlign = "center";
   g.textBaseline = "middle";
   lines.forEach((l, i) => g.fillText(l, c.width / 2, lh * (i + 0.7)));
-  const t = new THREE.CanvasTexture(c);
-  t.colorSpace = THREE.SRGBColorSpace;
-  t.anisotropy = 4;
+  const t = new GFX.Texture(c, { anisotropy: 4 });
   return { tex: t, aspect: c.width / c.height };
 }

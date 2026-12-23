@@ -10,6 +10,15 @@ offline after the first load. Nothing is ever sent anywhere: progress stays on t
 
 [Play Papertale](https://anton037.github.io/Papertale/)
 
+## Version 12.2
+
+12.2 runs on **an engine of its own**. three.js, a general engine that can draw anything, is gone; in its place is a
+small one written for this game (`src/engine/`), which knows only folded paper and is fast at it. Almost everything on a
+page now lies in two big buffers and is drawn in runs: about 35 draw calls a frame where 12.1 needed 90, a third of the
+calls to the graphics card, and a quarter of the time to prepare a frame. Light is worked out per facet of paper instead
+of per pixel, so the graphics card has less to do too, and the game's file is less than half the size. The pages look as
+they did, except that the sun and moon no longer have a dark cap, and shadows hold still while the page scrolls.
+
 ## Version 12.1
 
 12.1 is about speed; the pages look the same. The pieces of a page are **drawn in a few big batches** instead of one by
@@ -187,7 +196,8 @@ The server prints its address. `npm run dev` watches the sources, assets and pac
 | ------------- | ---------------------------------------------------------------------------------------------------------- |
 | `src/game/`   | The game as pure logic (runs in Node too): the hero and its forms, the world, ink creatures, the Guardians |
 | `src/levels/` | The pages of both chapters, drawn with a small level kit                                                   |
-| `src/render/` | The three.js paper diorama: stage and lighting moods, the level, origami puppets, effects                  |
+| `src/engine/` | The game's own WebGL2 engine: scene, shapes, materials, shaders and the renderer                          |
+| `src/render/` | The paper diorama: stage and lighting moods, the level, origami puppets, effects                  |
 | `src/audio/`  | The sound engine, live chamber-instrument music, sound effects and land ambience                           |
 | `src/ui/`     | Screens (title, book, story, results, settings), the HUD, touch controls, full screen and the postcard     |
 | `public/`     | Fonts, the four sound banks (CC0 and MIT), app icons and notices                                                    |
@@ -210,5 +220,6 @@ explains how the game's earlier web addresses send players here.
 
 ## Asset credits
 
-[Third-party notices](public/THIRD-PARTY-NOTICES.txt) cover three.js, the bundled fonts and the sounds.
+[Third-party notices](public/THIRD-PARTY-NOTICES.txt) cover earcut (which cuts outlines into triangles), the light formulas taken over from
+three.js, the bundled fonts and the sounds.
 [Audio sources](public/audio/SOURCES.md) list where every sound came from and how the banks are rebuilt.

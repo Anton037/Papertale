@@ -1,6 +1,6 @@
 // Effects: paper scraps that flutter down, ink droplets, expanding rings, glow bursts, slash crescents, and words
 // that pop off the page. Everything is pooled; nothing is allocated while playing.
-import * as THREE from "three";
+import * as GFX from "../engine/index.js";
 import { grain, glowTexture } from "./paper.js";
 
 const MAX_BITS = 520;
@@ -17,8 +17,7 @@ function crescentTexture() {
   gr.addColorStop(1, "rgba(255,255,255,.2)");
   g.fillStyle = gr;
   g.fillRect(0, 0, 256, 8);
-  const t = new THREE.CanvasTexture(c);
-  t.colorSpace = THREE.SRGBColorSpace;
+  const t = new GFX.Texture(c);
   return t;
 }
 
@@ -37,9 +36,9 @@ function crescentGeo(r0, r1, a0, a1, seg = 28) {
     uv.push(k, 0, k, 1);
     if (i < seg) idx.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2);
   }
-  const g = new THREE.BufferGeometry();
-  g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
-  g.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
+  const g = new GFX.Geometry();
+  g.setAttribute("position", new GFX.Attribute(pos, 3));
+  g.setAttribute("uv", new GFX.Attribute(uv, 2));
   g.setIndex(idx);
   return g;
 }
@@ -47,32 +46,30 @@ function crescentGeo(r0, r1, a0, a1, seg = 28) {
 export function createFx(stage, layer) {
   const scene = stage.scene;
   // ---------- paper scraps and ink drops: one instanced mesh each ----------
-  const bitGeo = new THREE.BufferGeometry();
-  bitGeo.setAttribute("position", new THREE.Float32BufferAttribute([-0.5, -0.4, 0, 0.5, -0.3, 0, 0.05, 0.5, 0], 3));
-  bitGeo.setAttribute("uv", new THREE.Float32BufferAttribute([0, 0, 1, 0, 0.5, 1], 2));
-  bitGeo.computeVertexNormals();
-  const bitMat = new THREE.MeshStandardMaterial({ map: grain(), roughness: 0.9, side: THREE.DoubleSide });
-  const bits = new THREE.InstancedMesh(bitGeo, bitMat, MAX_BITS);
-  bits.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-  bits.frustumCulled = false;
+  const bitGeo = new GFX.Geometry();
+  bitGeo.setAttribute("position", new GFX.Attribute([-0.5, -0.4, 0, 0.5, -0.3, 0, 0.05, 0.5, 0], 3));
+  bitGeo.setAttribute("uv", new GFX.Attribute([0, 0, 1, 0, 0.5, 1], 2));
+  bitGeo.computeNormals();
+  const bitMat = new GFX.LitMaterial({ map: grain(), roughness: 0.9, side: GFX.DOUBLE });
+  const bits = new GFX.InstancedMesh(bitGeo, bitMat, MAX_BITS);
   bits.castShadow = false;
   bits.count = 0;
   scene.add(bits);
   const B = [];
   for (let i = 0; i < MAX_BITS; i++) B.push({ on: false });
-  bits.setColorAt(0, new THREE.Color());
+  bits.setColorAt(0, new GFX.Color());
   // colours are parsed once per distinct CSS string, not per particle per frame
   const colCache = new Map();
   const colorOf = (c) => {
     let v = colCache.get(c);
-    if (!v) colCache.set(c, (v = new THREE.Color(c)));
+    if (!v) colCache.set(c, (v = new GFX.Color(c)));
     return v;
   };
-  const m4 = new THREE.Matrix4(),
-    q = new THREE.Quaternion(),
-    e = new THREE.Euler(),
-    v = new THREE.Vector3(),
-    sc = new THREE.Vector3();
+  const m4 = new GFX.Matrix4(),
+    q = new GFX.Quaternion(),
+    e = new GFX.Euler(),
+    v = new GFX.Vector3(),
+    sc = new GFX.Vector3();
   let next = 0;
 
   /** Throw paper scraps (or ink drops) from (x, y). */
@@ -139,18 +136,18 @@ export function createFx(stage, layer) {
   }
 
   // ---------- rings and bursts ----------
-  const ringGeo = new THREE.RingGeometry(0.82, 1, 40);
+  const ringGeo = new GFX.RingGeometry(0.82, 1, 40);
   const rings = [];
   for (let i = 0; i < 16; i++) {
-    const m = new THREE.Mesh(
+    const m = new GFX.Mesh(
       ringGeo,
-      new THREE.MeshBasicMaterial({
+      new GFX.UnlitMaterial({
         color: "#ffffff",
         transparent: true,
         opacity: 0,
         depthWrite: false,
-        blending: THREE.AdditiveBlending,
-        side: THREE.DoubleSide,
+        additive: true,
+        side: GFX.DOUBLE,
       }),
     );
     m.visible = false;
@@ -158,7 +155,6 @@ export function createFx(stage, layer) {
     rings.push({ m, t: 0, life: 1, r0: 0, r1: 1, squash: 1 });
   }
   let ringI = 0;
-  const blendOf = (b) => (b === "normal" ? THREE.NormalBlending : THREE.AdditiveBlending);
   /**
    * An expanding ring. `flat` lays it on the ground as an ellipse that stays on the walkable strip (centred in its
    * depth, never reaching past the front face). `blend: "normal"` keeps it readable on bright paper, and `outline`
@@ -196,13 +192,8 @@ export function createFx(stage, layer) {
     Object.assign(r, { t: 0, life, r0, r1, opacity, squash });
     const mat = r.m.material;
     mat.color.set(color);
-    if (mat.blending !== blendOf(blend)) {
-      mat.blending = blendOf(blend);
-      mat.needsUpdate = true;
-    }
-    mat.polygonOffset = flat;
-    mat.polygonOffsetFactor = flat ? -2 : 0;
-    mat.polygonOffsetUnits = flat ? -4 : 0;
+    mat.additive = blend !== "normal";
+    mat.onGround = flat;
     r.m.position.set(x, flat ? y + 0.12 : y, flat ? -0.55 : z);
     r.m.rotation.set(flat ? -Math.PI / 2 : 0, 0, 0);
     r.m.renderOrder = flat ? 3 : 0;
@@ -210,12 +201,12 @@ export function createFx(stage, layer) {
   }
   const bursts = [];
   for (let i = 0; i < 14; i++) {
-    const s = new THREE.Sprite(
-      new THREE.SpriteMaterial({
+    const s = new GFX.Sprite(
+      new GFX.SpriteMaterial({
         map: glowTexture(),
         transparent: true,
         depthWrite: false,
-        blending: THREE.AdditiveBlending,
+        additive: true,
         opacity: 0,
       }),
     );
@@ -229,10 +220,7 @@ export function createFx(stage, layer) {
     const b = bursts[burstI++ % bursts.length];
     Object.assign(b, { t: 0, life, size, opacity });
     const mat = b.s.material;
-    if (mat.blending !== blendOf(blend)) {
-      mat.blending = blendOf(blend);
-      mat.needsUpdate = true;
-    }
+    mat.additive = blend !== "normal";
     mat.color.set(color);
     b.s.position.set(x, y, z);
     b.s.visible = true;
@@ -250,16 +238,16 @@ export function createFx(stage, layer) {
   };
   const slashes = [];
   for (let i = 0; i < 6; i++) {
-    const m = new THREE.Mesh(
+    const m = new GFX.Mesh(
       slashGeos[1],
-      new THREE.MeshBasicMaterial({
+      new GFX.UnlitMaterial({
         map: cTex,
         color: "#fff2c4",
         transparent: true,
         opacity: 0,
         depthWrite: false,
-        blending: THREE.AdditiveBlending,
-        side: THREE.DoubleSide,
+        additive: true,
+        side: GFX.DOUBLE,
       }),
     );
     m.visible = false;
@@ -303,7 +291,7 @@ export function createFx(stage, layer) {
   // ---------- a picked-up thing pops: a copy swells, spins, rises and shrinks away ----------
   const pops = [];
   for (let i = 0; i < 3; i++) {
-    const g = new THREE.Group();
+    const g = new GFX.Group();
     g.visible = false;
     scene.add(g);
     pops.push({ g, src: null, t: 0, life: 0.22, mats: [] });
@@ -321,7 +309,7 @@ export function createFx(stage, layer) {
       c.visible = true;
       c.traverse((n) => {
         n.visible = true;
-        n.layers.set(0); // (the star itself is drawn in the page's batch)
+        n.unseen = false; // (the star itself is drawn in the page's batch)
         if (n.material) {
           n.material = n.material.clone();
           n.material.transparent = true;
@@ -373,8 +361,6 @@ export function createFx(stage, layer) {
       n++;
     }
     bits.count = n;
-    bits.instanceMatrix.needsUpdate = true;
-    if (bits.instanceColor) bits.instanceColor.needsUpdate = true;
 
     for (const r of rings) {
       if (!r.m.visible) continue;

@@ -1,7 +1,6 @@
 // The stage: renderer, the camera that looks into the pop-up page, the sun or moon's light and shadows, and the
 // per-land lighting moods. Picture quality adapts to keep the frame rate smooth on phones.
-import * as THREE from "three";
-import { createGlows, walkScene } from "./batch.js";
+import * as GFX from "../engine/index.js";
 
 /**
  * The light of the hour. `light` colours the unlit paper of the backdrop, `mist` is the air between its layers, and
@@ -183,65 +182,36 @@ export function createStage(canvas) {
   const mobile = matchMedia("(pointer: coarse)").matches;
   const dpr = window.devicePixelRatio || 1;
   // phones: a dense screen hides jaggies, so no MSAA there, and the browser picks the GPU (battery first)
-  const renderer = new THREE.WebGLRenderer({
-    canvas,
+  const renderer = new GFX.Renderer(canvas, {
     antialias: !mobile || dpr < 1.5,
     powerPreference: mobile ? "default" : "high-performance",
-    preserveDrawingBuffer: false,
   });
-  renderer.outputColorSpace = THREE.SRGBColorSpace;
-  renderer.toneMapping = THREE.NeutralToneMapping;
-  renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = THREE.PCFShadowMap;
   const maxRatio = Math.min(dpr, mobile ? 1.5 : 2);
   let ratio = maxRatio;
-  renderer.setPixelRatio(ratio);
 
-  const scene = new THREE.Scene();
-  const camera = new THREE.PerspectiveCamera(30, 16 / 9, 0.5, 400);
-  const hemi = new THREE.HemisphereLight(0xffffff, 0x444444, 1.4);
-  scene.add(hemi);
-  const sun = new THREE.DirectionalLight(0xffffff, 2.5);
-  sun.castShadow = true;
-  const sm = mobile ? 1024 : 2048;
-  sun.shadow.mapSize.set(sm, sm);
-  const sc = sun.shadow.camera;
-  sc.left = -26;
-  sc.right = 26;
-  sc.top = 16;
-  sc.bottom = -16;
-  sc.near = 1;
-  sc.far = 90;
-  sun.shadow.bias = -0.0006;
-  sun.shadow.normalBias = 0.025;
-  sun.shadow.radius = 3;
-  scene.add(sun, sun.target);
-  scene.fog = new THREE.FogExp2(0xefdcb8, 0.01);
-  // the matrices are kept by walkScene, which passes over what is hidden; the page's paper is drawn in batches
-  scene.matrixWorldAutoUpdate = false;
-  const glows = createGlows();
-  scene.add(glows.mesh);
-  let batch = null;
+  const scene = new GFX.Scene();
+  const camera = new GFX.Camera(30, 16 / 9, 0.5, 400);
+  const { hemi, sun, fog } = scene;
+  sun.shadow.size = mobile ? 1024 : 2048;
 
   // the sky: a big painted sheet far behind the page
   const skyCanvas = document.createElement("canvas");
   skyCanvas.width = 4;
   skyCanvas.height = 256;
-  const skyTex = new THREE.CanvasTexture(skyCanvas);
-  skyTex.colorSpace = THREE.SRGBColorSpace;
-  const sky = new THREE.Mesh(
-    new THREE.PlaneGeometry(900, 260),
-    new THREE.MeshBasicMaterial({ map: skyTex, fog: false, depthWrite: false }),
+  const skyTex = new GFX.Texture(skyCanvas);
+  const sky = new GFX.Mesh(
+    new GFX.PlaneGeometry(900, 260),
+    new GFX.UnlitMaterial({ map: skyTex, fog: false, depthWrite: false }),
   );
   sky.position.set(0, 40, -150);
-  sky.renderOrder = -10;
+  sky.renderOrder = 10; // (drawn after everything solid, only where that leaves it to be seen)
   scene.add(sky);
 
   // world units of page visible top to bottom at zoom 1: a little closer on small phone screens
   const VIEW_H = mobile ? 9.4 : 10.4;
   const view = { x: 0, y: 6, tx: 0, ty: 6, shake: 0, kick: { x: 0, y: 0 }, zoom: 1, lean: 0, bounds: null };
   let mood = null;
-  const tmp = new THREE.Color();
+  const tmp = new GFX.Color();
   function setMood(m, k = 1) {
     // k < 1 blends from the current mood (used when the page is restored after a boss)
     const M = MOODS[m] || m;
@@ -252,22 +222,22 @@ export function createStage(canvas) {
     gr.addColorStop(1, M.sky[1]);
     g.fillStyle = gr;
     g.fillRect(0, 0, 4, 256);
-    skyTex.needsUpdate = true;
-    scene.fog.color.set(M.fog);
-    scene.fog.density = M.fogD;
+    skyTex.changed();
+    fog.color.set(M.fog);
+    fog.density = M.fogD;
     hemi.color.set(M.hemi[0]);
     hemi.groundColor.set(M.hemi[1]);
     hemi.intensity = M.hemi[2];
     sun.color.set(M.sun[0]);
     sun.intensity = M.sun[1];
     shade = 0;
-    renderer.toneMappingExposure = M.exposure;
+    scene.exposure = M.exposure;
   }
   /** Blend two moods: used while ink drains from a restored page. */
   function blendMood(a, b, k) {
     const A = MOODS[a],
       B = MOODS[b];
-    const mix = (x, y) => "#" + tmp.set(x).lerp(new THREE.Color(y), k).getHexString();
+    const mix = (x, y) => "#" + tmp.set(x).lerp(new GFX.Color(y), k).getHexString();
     setMood({
       sky: [mix(A.sky[0], B.sky[0]), mix(A.sky[1], B.sky[1])],
       fog: mix(A.fog, B.fog),
@@ -289,16 +259,16 @@ export function createStage(canvas) {
   function resize() {
     W = size.W = canvas.clientWidth || window.innerWidth;
     H = size.H = canvas.clientHeight || window.innerHeight;
-    renderer.setSize(W, H, false);
+    renderer.setSize(W, H, ratio);
     camera.aspect = W / H;
-    camera.updateProjectionMatrix();
+    camera.updateProjection();
   }
   resize();
   addEventListener("resize", resize);
 
   // visible height of the play plane (z = 0) in cells
   function place(dt) {
-    const dist = VIEW_H / 2 / Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) / view.zoom;
+    const dist = VIEW_H / 2 / Math.tan((camera.fov * GFX.RAD) / 2) / view.zoom;
     const k = 1 - Math.pow(0.0009, dt);
     let tx = view.tx,
       ty = view.ty;
@@ -329,7 +299,7 @@ export function createStage(canvas) {
     camera.lookAt(x, y, 0);
     const d = mood ? mood.sunDir : [-0.5, 0.9, 0.6];
     sun.position.set(x + d[0] * 40, y + d[1] * 40, d[2] * 40);
-    sun.target.position.set(x, y, 0);
+    sun.target.set(x, y, 0);
     sky.position.x = x * 0.9;
     sky.position.y = y + 30;
   }
@@ -420,14 +390,12 @@ export function createStage(canvas) {
         if (!capped && median > 1 / 40) probe = { from: ratio, median };
         setRatio(Math.max(floor, ratio - 0.25));
         lastDrop = clock;
-      } else if (shadowTier === 0 && sun.shadow.mapSize.x > 1024) {
+      } else if (shadowTier === 0 && sun.shadow.size > 1024) {
         shadowTier = 1;
-        sun.shadow.mapSize.set(1024, 1024);
-        sun.shadow.map?.dispose();
-        sun.shadow.map = null;
+        sun.shadow.size = 1024;
         lastDrop = clock;
       } else if (shadowTier < 2 && !capped) {
-        // the last step: no shadows at all (one recompile, then a much cheaper frame)
+        // the last step: no shadows at all (a much cheaper frame)
         shadowTier = 2;
         sun.castShadow = false;
         lastDrop = clock;
@@ -449,11 +417,10 @@ export function createStage(canvas) {
   function setRatio(r) {
     if (r === ratio) return;
     ratio = r;
-    renderer.setPixelRatio(ratio);
     resize();
   }
 
-  const pv = new THREE.Vector3(),
+  const pv = new GFX.Vector3(),
     pOut = { x: 0, y: 0 };
 
   return {
@@ -491,15 +458,10 @@ export function createStage(canvas) {
       out.y = (-v.y * 0.5 + 0.5) * H;
       return out;
     },
-    /** Compile every material in the scene ahead of use (behind the page turn), so nothing compiles mid-play. */
+    /** Resolves once every shader is ready, so none is waited for mid-play. */
     warm() {
-      return renderer.compileAsync(scene, camera);
+      return renderer.compile();
     },
-    /** The batches of the page being shown (levelView.js). */
-    setBatch: (b) => (batch = b),
-    render() {
-      walkScene(scene, glows, batch);
-      renderer.render(scene, camera);
-    },
+    render: () => renderer.render(scene, camera),
   };
 }

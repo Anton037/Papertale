@@ -2,7 +2,7 @@
 // Owl's night air, the hero's breath in the cold, paw prints that stay a while in the snow, and inky prints for a
 // few strides after the hero climbs out of an ink pool.
 // Everything is pooled and lives in the level's root, so it goes when the page goes.
-import * as THREE from "three";
+import * as GFX from "../engine/index.js";
 import { glowTexture } from "./paper.js";
 import { isSolid } from "../game/world.js";
 
@@ -17,17 +17,16 @@ export function createLife(root, def) {
   const snow = def.theme === "snow";
   const glow = glowTexture();
   const sprite = (color, additive = true) => {
-    const s = new THREE.Sprite(
-      new THREE.SpriteMaterial({
+    const s = new GFX.Sprite(
+      new GFX.SpriteMaterial({
         map: glow,
         color,
         transparent: true,
         opacity: 0,
         depthWrite: false,
-        blending: additive ? THREE.AdditiveBlending : THREE.NormalBlending,
+        additive,
       }),
     );
-    s.userData.glow = additive; // (fireflies and motes are drawn with the other glows: see batch.js)
     root.add(s);
     return s;
   };
@@ -49,17 +48,17 @@ export function createLife(root, def) {
 
   // paper butterflies by day on the pond: they flutter over the ground near the view, and lift away when Kit
   // comes close
-  const wingShape = new THREE.Shape();
+  const wingShape = new GFX.Shape();
   wingShape.moveTo(0, 0);
   wingShape.bezierCurveTo(0.05, 0.2, 0.22, 0.24, 0.24, 0.12);
   wingShape.bezierCurveTo(0.26, 0.02, 0.16, -0.04, 0.12, -0.06);
   wingShape.bezierCurveTo(0.14, -0.14, 0.04, -0.16, 0, 0);
-  const wingGeo = new THREE.ShapeGeometry(wingShape);
+  const wingGeo = new GFX.ShapeGeometry(wingShape);
   const flutters = [];
   for (let i = 0; !snow && !def.dusk && !def.arena && i < BUTTERFLIES; i++) {
-    const g = new THREE.Group();
-    const wl = new THREE.Object3D(),
-      wr = new THREE.Object3D();
+    const g = new GFX.Group();
+    const wl = new GFX.Object3D(),
+      wr = new GFX.Object3D();
     wr.scale.x = -1;
     g.add(wl, wr);
     g.visible = false;
@@ -68,14 +67,9 @@ export function createLife(root, def) {
   // all their wings in one draw
   let wings = null;
   if (flutters.length) {
-    wings = new THREE.InstancedMesh(
-      wingGeo,
-      new THREE.MeshLambertMaterial({ side: THREE.DoubleSide }),
-      flutters.length * 2,
-    );
-    wings.frustumCulled = false;
+    wings = new GFX.InstancedMesh(wingGeo, new GFX.LitMaterial({ side: GFX.DOUBLE }), flutters.length * 2);
     flutters.forEach((b, i) => {
-      const c = new THREE.Color(WING_COLORS[i % WING_COLORS.length]);
+      const c = new GFX.Color(WING_COLORS[i % WING_COLORS.length]);
       wings.setColorAt(i * 2, c);
       wings.setColorAt(i * 2 + 1, c);
     });
@@ -96,29 +90,29 @@ export function createLife(root, def) {
     breathT = 1.5;
 
   // paw prints pressed into the snow cap (or, on any page, in ink after a dip); they soften away after a while
-  const printGeo = new THREE.CircleGeometry(0.075, 10);
+  const printGeo = new GFX.CircleGeometry(0.075, 10);
   printGeo.scale(1.35, 1, 1);
   const prints = [];
   const nPrints = snow ? PRINTS : 12;
   // (one mesh for all of them: each print's colour and fading are in its corners)
   const corners = printGeo.attributes.position.count,
-    printPos = new THREE.BufferAttribute(new Float32Array(nPrints * corners * 3), 3),
-    printCol = new THREE.BufferAttribute(new Float32Array(nPrints * corners * 4), 4);
+    printPos = new GFX.Attribute(new Float32Array(nPrints * corners * 3), 3),
+    printCol = new GFX.Attribute(new Float32Array(nPrints * corners * 4), 4);
   const printIx = [];
   for (let i = 0; i < nPrints; i++) {
-    for (let k = 0; k < printGeo.index.count; k++) printIx.push(i * corners + printGeo.index.getX(k));
+    for (const k of printGeo.index) printIx.push(i * corners + k);
     prints.push({ on: false, t: 0 });
   }
-  const trail = new THREE.Mesh(
-    new THREE.BufferGeometry(),
-    new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false }),
+  const trail = new GFX.Mesh(
+    new GFX.Geometry(),
+    new GFX.UnlitMaterial({ vertexColors: true, transparent: true, depthWrite: false }),
   );
   trail.geometry.setAttribute("position", printPos).setAttribute("color", printCol).setIndex(printIx);
-  trail.frustumCulled = false;
+  trail.everywhere = true;
   trail.visible = false;
   root.add(trail);
-  const SNOW_PRINT = new THREE.Color("#8ea6c4"),
-    INK_PRINT = new THREE.Color("#2b2140");
+  const SNOW_PRINT = new GFX.Color("#8ea6c4"),
+    INK_PRINT = new GFX.Color("#2b2140");
   let printI = 0,
     foot = 0,
     lastX = null,
@@ -138,9 +132,9 @@ export function createLife(root, def) {
       c = p.ink ? INK_PRINT : SNOW_PRINT;
     for (let k = 0; k < corners; k++) {
       printPos.setXYZ(i * corners + k, px + at.getX(k) * face, y + 0.112, pz - at.getY(k) * face);
-      printCol.setXYZW(i * corners + k, c.r, c.g, c.b, 0);
+      printCol.array.set([c.r, c.g, c.b, 0], (i * corners + k) * 4);
     }
-    printPos.needsUpdate = true;
+    printPos.changed();
     p.on = true;
     p.t = 0;
     p.o = -1;
@@ -206,11 +200,10 @@ export function createLife(root, def) {
       let n = 0;
       for (const b of flutters) {
         b.g.scale.setScalar(b.g.visible ? 1 : 0);
-        b.g.updateMatrixWorld();
+        b.g.updateWorldMatrix(false, true);
         wings.setMatrixAt(n++, b.wl.matrixWorld);
         wings.setMatrixAt(n++, b.wr.matrixWorld);
       }
-      wings.instanceMatrix.needsUpdate = true;
     }
 
     // breath: a little puff every couple of seconds while the hero is out on the page
@@ -264,8 +257,8 @@ export function createLife(root, def) {
       if (o <= 0) p.on = false;
       if (p.o !== o) {
         p.o = o;
-        for (let k = 0; k < corners; k++) printCol.setW(i * corners + k, Math.max(0, o));
-        printCol.needsUpdate = true;
+        for (let k = 0; k < corners; k++) printCol.array[(i * corners + k) * 4 + 3] = Math.max(0, o);
+        printCol.changed();
       }
       any ||= p.on;
     }

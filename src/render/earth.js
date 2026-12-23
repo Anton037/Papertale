@@ -1,17 +1,17 @@
 // What the page keeps under and around the path: things folded into the earth long ago (shells, fish, lost lanterns,
 // a mole asleep in its burrow), the rock teeth and glowing crystals of the caves, and the dark cut-out leaves that
 // slide past in front as the camera moves.
-import * as THREE from "three";
+import * as GFX from "../engine/index.js";
 import { ellipsePts, glow, paperMat, rectPts, sheet } from "./paper.js";
 
 const TAU = Math.PI * 2;
 
 /** One buried thing, drawn flat about (0, 0): a dark hollow in the earth with pale paper lying in it. */
 function buried(kind, C, r) {
-  const g = new THREE.Group();
+  const g = new GFX.Group();
   let z = 0;
   const add = (pts, c, dz = 0.012) => {
-    const m = sheet(pts, c, { amp: 0.015, step: 0.4, cast: false, seed: r() * 99, side: THREE.FrontSide });
+    const m = sheet(pts, c, { amp: 0.015, step: 0.4, cast: false, seed: r() * 99, side: GFX.FRONT });
     m.position.z = z += dz;
     g.add(m);
     return m;
@@ -183,7 +183,7 @@ function buried(kind, C, r) {
       );
       add(rectPts(0.82, -0.42, 0.12, 0.26), "#f6ecd6");
       const f = add(ellipsePts(0.88, -0.06, 0.055, 0.1, 8), "#ffcf6b");
-      f.material = paperMat("#ffcf6b", { emissive: "#ffb347", emissiveIntensity: 1.8, side: THREE.FrontSide });
+      f.material = paperMat("#ffcf6b", { emissive: "#ffb347", emissiveIntensity: 1.8, side: GFX.FRONT });
       const gl = glow("#ffb85a", 1.7, 0.6);
       gl.position.set(0.88, -0.02, z + 0.05);
       g.add(gl);
@@ -297,7 +297,7 @@ export function buryThings({ L, tops, r, snow, z, cell, anims }) {
     // roots hang from the turf into the earth
     for (let x = t.x0 + 0.8; x < t.x1 - 0.8; x += 2.4 + r() * 3.5) {
       if (cell(Math.floor(x), t.y - 2) !== "#" || snow) continue;
-      const g = new THREE.Group();
+      const g = new GFX.Group();
       for (let i = 0; i < 2 + Math.floor(r() * 2); i++) {
         const len = 0.5 + r() * 0.8,
           dx = (r() - 0.5) * 0.7,
@@ -311,7 +311,7 @@ export function buryThings({ L, tops, r, snow, z, cell, anims }) {
             [bx + dx * 0.4 - 0.03, -len * 0.5],
           ],
           "#8a5f35",
-          { amp: 0, cast: false, side: THREE.FrontSide },
+          { amp: 0, cast: false, side: GFX.FRONT },
         );
         m.position.z = i * 0.004;
         g.add(m);
@@ -379,7 +379,7 @@ export function caveTeeth({ caves, r, z }) {
   const out = [];
   for (const [a, b] of caves.runs)
     for (let x = a + 0.6; x < b - 0.6; x += 3 + r() * 2) {
-      const g = new THREE.Group();
+      const g = new GFX.Group();
       for (let i = 0; i < 4; i++) {
         const cx = x + i * 0.62 + r() * 0.3,
           y = caves.roofAt(cx);
@@ -395,7 +395,7 @@ export function caveTeeth({ caves, r, z }) {
             [cx - w * 0.4, y - len * 0.5],
           ],
           i % 2 ? "#59627a" : "#4c556b",
-          { amp: 0.03, cast: false, seed: r() * 99, side: THREE.FrontSide },
+          { amp: 0.03, cast: false, seed: r() * 99, side: GFX.FRONT },
         );
         m.position.z = z + i * 0.03;
         g.add(m);
@@ -407,8 +407,8 @@ export function caveTeeth({ caves, r, z }) {
 
 /** Dark leaves and grass very near the eye, along the foot of the frame: they slide past faster than the page. */
 export function foreground({ tops, r, snow, L, caves }) {
-  const root = new THREE.Group();
-  const mat = new THREE.MeshBasicMaterial({ color: "#ffffff", side: THREE.DoubleSide, fog: false, vertexColors: true });
+  const root = new GFX.Group();
+  const mat = new GFX.UnlitMaterial({ color: "#ffffff", side: GFX.DOUBLE, fog: false, vertexColors: true });
   const col = snow ? ["#7f93b5", "#6b80a5"] : ["#2f4a2c", "#3c5b33"];
   for (const t of tops) {
     if (t.x1 - t.x0 < 10 || t.x0 < 0 || t.x1 > L.w) continue;
@@ -416,7 +416,7 @@ export function foreground({ tops, r, snow, L, caves }) {
       if (caves.has(Math.floor(x), t.y)) continue;
       const pos = [],
         cols = [];
-      const c = new THREE.Color();
+      const c = new GFX.Color();
       const blade = (bx, dx, h, w, k) => {
         c.set(col[k]);
         let px = bx,
@@ -453,10 +453,10 @@ export function foreground({ tops, r, snow, L, caves }) {
             0.09 + r() * 0.06,
             i % 2,
           );
-      const g = new THREE.BufferGeometry();
-      g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
-      g.setAttribute("color", new THREE.Float32BufferAttribute(cols, 3));
-      const m = new THREE.Mesh(g, mat);
+      const g = new GFX.Geometry();
+      g.setAttribute("position", new GFX.Attribute(pos, 3));
+      g.setAttribute("color", new GFX.Attribute(cols, 3));
+      const m = new GFX.Mesh(g, mat);
       m.position.x = x;
       root.add(m);
     }

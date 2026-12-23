@@ -3,7 +3,7 @@
 // a pale cut edge and throws a soft shadow on the layer behind it, and the farther a layer is, the more it takes on
 // the colour of the air. Each layer is one mesh, unlit and coloured by the light of the hour (stage.js moods), so the
 // whole view costs less to draw than the lit hills it replaced.
-import * as THREE from "three";
+import * as GFX from "../engine/index.js";
 import { card, ellipsePts, glow, glowTexture, grain, keep, rectPts, shapeOf, wobble } from "./paper.js";
 import { SIGHTS, buildSight } from "./landmarks.js";
 
@@ -17,51 +17,22 @@ export class Cut {
     this.seed = seed;
   }
   add(pts, color, z = 0, wob = 0.035) {
-    const c = new THREE.Color(color);
-    const g = new THREE.ShapeGeometry(shapeOf(wob ? wobble(pts, { seed: this.seed++, amp: wob, step: 0.9 }) : pts), 1);
+    const c = new GFX.Color(color);
+    const g = new GFX.ShapeGeometry(shapeOf(wob ? wobble(pts, { seed: this.seed++, amp: wob, step: 0.9 }) : pts), 1);
     const p = g.attributes.position,
       ix = g.index;
-    for (let i = 0; i < ix.count; i++) {
-      const v = ix.getX(i);
+    for (const v of ix) {
       this.pos.push(p.getX(v), p.getY(v), z);
       this.col.push(c.r, c.g, c.b);
     }
     g.dispose();
   }
   geometry() {
-    const g = new THREE.BufferGeometry();
-    g.setAttribute("position", new THREE.Float32BufferAttribute(this.pos, 3));
-    g.setAttribute("color", new THREE.Float32BufferAttribute(this.col, 3));
+    const g = new GFX.Geometry();
+    g.setAttribute("position", new GFX.Attribute(this.pos, 3));
+    g.setAttribute("color", new GFX.Attribute(this.col, 3));
     return g;
   }
-}
-
-/** Unlit paper seen through air: its own colour under the hour's light, fading into mist with distance and low down. */
-function airMat(haze, y0, y1) {
-  return new THREE.ShaderMaterial({
-    uniforms: {
-      map: { value: grain() },
-      light: { value: new THREE.Color("#ffffff") },
-      mist: { value: new THREE.Color("#ffffff") },
-      haze: { value: haze },
-      yr: { value: new THREE.Vector2(y0, y1) },
-    },
-    side: THREE.DoubleSide,
-    vertexShader: `
-      attribute vec3 color; varying vec3 vC; varying vec2 vP;
-      void main(){ vC = color; vP = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
-    fragmentShader: `
-      uniform sampler2D map; uniform vec3 light; uniform vec3 mist; uniform float haze; uniform vec2 yr;
-      varying vec3 vC; varying vec2 vP;
-      void main(){
-        float g = texture2D(map, vP * 0.09).r;
-        vec3 c = vC * light * (0.72 + 0.32 * g);
-        float low = 1.0 - smoothstep(yr.x, yr.y, vP.y);
-        gl_FragColor = vec4(mix(c, mist, haze + (1.0 - haze) * 0.5 * low), 1.0);
-        #include <tonemapping_fragment>
-        #include <colorspace_fragment>
-      }`,
-  });
 }
 
 // the hills, near to far: depth, where the ridge runs on screen (-1 bottom .. 1 top), how it rolls, and how much air
@@ -168,23 +139,18 @@ export function createBackdrop({ root, stage, G, snow, r, anims, id, yref }) {
     HH = stage.viewH / 2;
   // where a height on screen lies at a depth, with the camera over the page's usual ground
   const atScreen = (s, z) => yref - (2.3 * -z) / D + s * HH * (1 + -z / D);
-  const mats = []; // every air material, relit with the mood
   const lights = []; // { x, m: material index, k } windows and lamps that come on as Kit passes
   const layers = [];
-  const air = (haze, y0, y1) => {
-    const m = airMat(haze, y0, y1);
-    mats.push(m);
-    return m;
-  };
+  const air = (haze, y0, y1) => new GFX.AirMaterial(haze, y0, y1);
   const colors = HILLS[snow ? "snow" : "pond"];
   const lampMat = (z) => {
-    const m = new THREE.MeshBasicMaterial({ vertexColors: true, fog: false, side: THREE.DoubleSide });
+    const m = new GFX.UnlitMaterial({ vertexColors: true, fog: false, side: GFX.DOUBLE });
     m.color.setScalar(1 - Math.min(0.3, -z * 0.006));
     return m;
   };
 
   LAYERS.forEach((L, li) => {
-    const g = new THREE.Group();
+    const g = new GFX.Group();
     const scale = 1 + -L.z / D; // how much wider the view is at this depth
     const reach = stage.viewH * 1.35 * scale + 6;
     const x0 = -reach,
@@ -209,7 +175,7 @@ export function createBackdrop({ root, stage, G, snow, r, anims, id, yref }) {
     const edge = wobble(line, { seed: seed + li, amp: 0.05 * scale, step: 0.8, closed: false });
     const foot = base - unit * 3.4;
     const strip = (lo, hi, color, z, op) => {
-      const c = new THREE.Color(color);
+      const c = new GFX.Color(color);
       for (let i = 0; i < edge.length - 1; i++) {
         const [ax, ay] = edge[i],
           [bx, by] = edge[i + 1];
@@ -245,7 +211,7 @@ export function createBackdrop({ root, stage, G, snow, r, anims, id, yref }) {
     );
     // a second sheet a little down the slope, a shade darker: the hill is a stack of paper
     if (li < 3) {
-      const c2 = "#" + new THREE.Color(colors[li]).multiplyScalar(snow ? 0.93 : 0.9).getHexString();
+      const c2 = "#" + new GFX.Color(colors[li]).multiplyScalar(snow ? 0.93 : 0.9).getHexString();
       const l2 = [];
       const drop = 0.17 * unit;
       for (let x = x0; x <= x1 + step; x += step)
@@ -305,7 +271,7 @@ export function createBackdrop({ root, stage, G, snow, r, anims, id, yref }) {
         x += (5 + r() * 11) * (0.8 + li * 0.3);
       }
     }
-    const mesh = new THREE.Mesh(cut.geometry(), air(L.haze, base - unit * 0.55, base + unit * 0.2));
+    const mesh = new GFX.Mesh(cut.geometry(), air(L.haze, base - unit * 0.55, base + unit * 0.2));
     g.add(mesh);
     // its shadow on the layer behind
     const sh = { pos: [], col: [], al: [] };
@@ -316,22 +282,22 @@ export function createBackdrop({ root, stage, G, snow, r, anims, id, yref }) {
       -0.4,
       sh,
     );
-    const sg = new THREE.BufferGeometry();
-    sg.setAttribute("position", new THREE.Float32BufferAttribute(sh.pos, 3));
+    const sg = new GFX.Geometry();
+    sg.setAttribute("position", new GFX.Attribute(sh.pos, 3));
     const rgba = [];
     for (let i = 0; i < sh.al.length; i++)
       rgba.push(sh.col[i * 3], sh.col[i * 3 + 1], sh.col[i * 3 + 2], sh.al[i] * (1 - L.haze));
-    sg.setAttribute("color", new THREE.Float32BufferAttribute(rgba, 4));
+    sg.setAttribute("color", new GFX.Attribute(rgba, 4));
     if (li < 3)
       g.add(
-        new THREE.Mesh(
+        new GFX.Mesh(
           sg,
-          new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, fog: false }),
+          new GFX.UnlitMaterial({ vertexColors: true, transparent: true, depthWrite: false, fog: false }),
         ),
       );
     // moving pieces: sails and flags
     for (const p of moving) {
-      const m = new THREE.Mesh(p.cut.geometry(), air(L.haze, base - unit * 9, base - unit * 8));
+      const m = new GFX.Mesh(p.cut.geometry(), air(L.haze, base - unit * 9, base - unit * 8));
       m.position.set(p.x, p.y, p.z + 0.1);
       m.userData.x = p.x;
       g.add(m);
@@ -353,7 +319,7 @@ export function createBackdrop({ root, stage, G, snow, r, anims, id, yref }) {
         spans.at(-1).halo = h;
       }
       const lg = lc.geometry();
-      g.add(new THREE.Mesh(lg, lampMat(L.z)));
+      g.add(new GFX.Mesh(lg, lampMat(L.z)));
       lights.push(...spans.map((s) => ({ ...s, attr: lg.attributes.color, seen: -1 })));
     }
     g.position.z = L.z;
@@ -362,7 +328,7 @@ export function createBackdrop({ root, stage, G, snow, r, anims, id, yref }) {
   });
 
   // ---------- clouds on threads ----------
-  const sky = new THREE.Group();
+  const sky = new GFX.Group();
   root.add(sky);
   layers.push({ g: sky, follow: 0.93 });
   const n = Math.ceil((W + 60) / 17);
@@ -401,10 +367,10 @@ export function createBackdrop({ root, stage, G, snow, r, anims, id, yref }) {
       front,
       0.15,
     );
-    const g = new THREE.Group();
+    const g = new GFX.Group();
     // (its thread is part of the same sheet)
     c.add(rectPts((0.4 - 0.0175 / 0.55) * s, 1.6 * s, 0.035 * sc, 40), snow ? "#8794ad" : "#a08c74", -0.1, 0);
-    g.add(new THREE.Mesh(c.geometry(), air(snow ? 0.15 : 0.12, -99, -98)));
+    g.add(new GFX.Mesh(c.geometry(), air(snow ? 0.15 : 0.12, -99, -98)));
     const x = -26 + i * 17 + r() * 9,
       y = atScreen(0.5 + r() * 0.42, z);
     g.position.set(x, y, z);
@@ -418,12 +384,12 @@ export function createBackdrop({ root, stage, G, snow, r, anims, id, yref }) {
   }
 
   // ---------- the sun or moon: a paper disc in rings, with a soft halo ----------
-  const orb = new THREE.Group();
-  const orbMat = new THREE.MeshBasicMaterial({ color: "#ffffff", map: grain(), fog: false });
+  const orb = new GFX.Group();
+  const orbMat = new GFX.UnlitMaterial({ color: "#ffffff", map: grain(), fog: false });
   orb.add(
     card(ellipsePts(0, 0, 4, 4, 40), "#ffffff", { depth: 0.2, cast: false, receive: false, mat: orbMat, edge: false }),
   );
-  const ringMat = new THREE.MeshBasicMaterial({
+  const ringMat = new GFX.UnlitMaterial({
     color: "#ffffff",
     transparent: true,
     opacity: 0.2,
@@ -431,11 +397,11 @@ export function createBackdrop({ root, stage, G, snow, r, anims, id, yref }) {
     fog: false,
   });
   for (const rr of [5.4, 7.2]) {
-    const m = new THREE.Mesh(new THREE.CircleGeometry(rr, 48), ringMat);
+    const m = new GFX.Mesh(new GFX.CircleGeometry(rr, 48), ringMat);
     m.position.z = -0.4 - rr * 0.05;
     orb.add(m);
   }
-  const craterMat = new THREE.MeshBasicMaterial({
+  const craterMat = new GFX.UnlitMaterial({
     color: "#b9c4dc",
     transparent: true,
     opacity: 0,
@@ -449,46 +415,45 @@ export function createBackdrop({ root, stage, G, snow, r, anims, id, yref }) {
     [0.2, -1.8, 0.5],
     [-1.8, -1, 0.4],
   ]) {
-    const cm = new THREE.Mesh(new THREE.CircleGeometry(cr, 18), craterMat);
+    const cm = new GFX.Mesh(new GFX.CircleGeometry(cr, 18), craterMat);
     cm.position.set(cx, cy, 0.22);
     craters.push(cm);
     orb.add(cm);
   }
   const orbGlow = glow("#ffffff", 26, 0.35);
-  orbGlow.position.z = 0.4;
+  orbGlow.position.z = 1.2; // (it faces the camera, so it leans: far enough out not to cut into the disc)
   orbGlow.material.fog = false;
   orb.add(orbGlow);
   root.add(orb);
-  const starMat = new THREE.PointsMaterial({
+  const starMat = new GFX.SpriteMaterial({
     map: glowTexture(),
-    size: 1.5,
+    size: 0.4,
     color: "#fff6dc",
     transparent: true,
     opacity: 0,
     depthWrite: false,
-    blending: THREE.AdditiveBlending,
+    additive: true,
     fog: false,
   });
-  const starGeo = new THREE.BufferGeometry();
+  const starGeo = new GFX.Geometry();
   const sp = [];
   for (let i = 0; i < 90; i++) sp.push((r() - 0.5) * 150, (r() - 0.35) * 46, 0);
-  starGeo.setAttribute("position", new THREE.Float32BufferAttribute(sp, 3));
-  const stars = new THREE.Points(starGeo, starMat);
-  stars.frustumCulled = false;
+  starGeo.setAttribute("position", new GFX.Attribute(sp, 3));
+  const stars = new GFX.Points(starGeo, starMat);
   root.add(stars);
 
   // ---------- shafts of light slanting through the page by day ----------
-  const shaftMat = new THREE.MeshBasicMaterial({
+  const shaftMat = new GFX.UnlitMaterial({
     map: beamTexture(),
     color: "#fff0c4",
     transparent: true,
     opacity: 0,
     depthWrite: false,
-    blending: THREE.AdditiveBlending,
+    additive: true,
     fog: false,
   });
   const beams = [0, 1, 2].map((i) => {
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(2.6 + i * 1.3, 26), shaftMat);
+    const m = new GFX.Mesh(new GFX.PlaneGeometry(2.6 + i * 1.3, 26), shaftMat);
     m.rotation.z = -0.42;
     root.add(m);
     return m;
@@ -496,13 +461,11 @@ export function createBackdrop({ root, stage, G, snow, r, anims, id, yref }) {
 
   let lastMood = null,
     orbS = 0.5;
-  const c = new THREE.Color();
+  const c = new GFX.Color();
   function relight(M) {
     lastMood = M;
-    for (const m of mats) {
-      m.uniforms.light.value.set(M.light);
-      m.uniforms.mist.value.set(M.mist);
-    }
+    stage.scene.air.light.set(M.light);
+    stage.scene.air.mist.set(M.mist);
     ringMat.color.set(M.orb[0]);
     ringMat.opacity = 0.1 + M.orb[1] * 0.08;
     orbMat.color.set(M.orb[0]);
@@ -530,7 +493,7 @@ export function createBackdrop({ root, stage, G, snow, r, anims, id, yref }) {
       hw = stage.halfW() * (1 + -oz / D);
     orb.position.set(v.x + hw * (0.42 - u * 0.5), v.y - (2.3 * -oz) / D + orbS * HH * (1 + -oz / D), oz);
     stars.position.set(v.x * 0.94 + W * 0.03, v.y + 4, -78);
-    starMat.size = 1.35 + Math.sin(t * 1.3) * 0.2;
+    starMat.size = 0.362 + Math.sin(t * 1.3) * 0.054;
     beams.forEach((b, i) => {
       b.visible = shaftMat.opacity > 0.005;
       if (!b.visible) return;
@@ -538,7 +501,7 @@ export function createBackdrop({ root, stage, G, snow, r, anims, id, yref }) {
         x = (((i * 0.37 * span + t * 0.12 - v.x * 0.35) % span) + span) % span;
       b.position.set(v.x - span / 2 + x, v.y + 1.5, -4.2 - i * 2.2);
     });
-    const dark = M ? 1.15 - c2.set(M.light).getHSL(hsl).l * 0.75 : 1; // lamps glow softly by day
+    const dark = M ? 1.15 - c2.set(M.light).lightness() * 0.75 : 1; // lamps glow softly by day
     // windows light up as Kit comes level with them, one after another
     for (const l of lights) {
       const to = woken(l.x) ? 1 : 0;
@@ -555,11 +518,10 @@ export function createBackdrop({ root, stage, G, snow, r, anims, id, yref }) {
         .multiply(c2.set(M?.light || "#ffffff"))
         .lerp(c2.set("#ffd98a"), l.k);
       for (let i = l.from; i < l.to; i++) l.attr.setXYZ(i, c.r, c.g, c.b);
-      l.attr.needsUpdate = true;
+      l.attr.changed();
     }
   }
-  const c2 = new THREE.Color(),
-    hsl = {};
+  const c2 = new GFX.Color();
   return { update, layers, lights };
 }
 
@@ -581,7 +543,6 @@ function beamTexture() {
       img.data[i + 3] = 255 * u * v;
     }
   g.putImageData(img, 0, 0);
-  beamTex = new THREE.CanvasTexture(c);
-  beamTex.colorSpace = THREE.SRGBColorSpace;
+  beamTex = new GFX.Texture(c);
   return keep(beamTex);
 }

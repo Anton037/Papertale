@@ -1,7 +1,7 @@
 // The hero as a folded paper puppet: Fox, Crane and Hare are each built from origami facets on hinged parts, and
 // every pose is animated from the game state (run cycles, jumps, attacks, glide, crouch-charge, the fan, the slip
 // flat into the page, hurt, and the refold between forms).
-import * as THREE from "three";
+import * as GFX from "../engine/index.js";
 import { part, creatureMat, damp, clamp } from "./origami.js";
 import { paperMat, glow, card } from "./paper.js";
 import { C } from "../game/hero.js";
@@ -111,7 +111,7 @@ function scarf(P, mat, parent, x, y, s = 1) {
 // ---------- Fox: a small upright fox with a big plume tail ----------
 function buildFox(mat) {
   const P = PAL.fox;
-  const root = new THREE.Group();
+  const root = new GFX.Group();
   const legs = [];
   const leg = (x, z, far) =>
     part(
@@ -325,11 +325,11 @@ function buildFox(mat) {
     { pz: -0.05 },
   );
   head.add(earN, earF);
-  const eye = new THREE.Mesh(new THREE.CircleGeometry(0.042, 10), paperMat(P.ink));
+  const eye = new GFX.Mesh(new GFX.CircleGeometry(0.042, 10), paperMat(P.ink));
   eye.scale.y = 1.25;
   eye.position.set(0.12, 0.17, 0.06);
   head.add(eye);
-  const shine = new THREE.Mesh(new THREE.CircleGeometry(0.013, 6), paperMat("#ffffff"));
+  const shine = new GFX.Mesh(new GFX.CircleGeometry(0.013, 6), paperMat("#ffffff"));
   shine.position.set(0.128, 0.19, 0.062);
   head.add(shine);
   const flap = scarf(P, mat, body, 0.06, 0.43, 1.25);
@@ -339,7 +339,7 @@ function buildFox(mat) {
 // ---------- Crane: a folded crane with a long neck and two big wings ----------
 function buildCrane(mat) {
   const P = PAL.crane;
-  const root = new THREE.Group();
+  const root = new GFX.Group();
   const legs = [];
   for (const [x, z] of [
     [0.04, -0.05],
@@ -482,7 +482,7 @@ function buildCrane(mat) {
     { px: 0.23, py: 0.47, pz: 0.01 },
   );
   neck.add(head);
-  const eye = new THREE.Mesh(new THREE.CircleGeometry(0.025, 8), paperMat(P.ink));
+  const eye = new GFX.Mesh(new GFX.CircleGeometry(0.025, 8), paperMat(P.ink));
   eye.position.set(0.03, 0.025, 0.05);
   head.add(eye);
   const wing = (far) =>
@@ -526,7 +526,7 @@ function buildCrane(mat) {
 // ---------- Hare: a sturdy hare with long ears and a big hind foot ----------
 function buildHare(mat) {
   const P = PAL.hare;
-  const root = new THREE.Group();
+  const root = new GFX.Group();
   const foot = (far) =>
     part(
       [
@@ -715,11 +715,11 @@ function buildHare(mat) {
   const earN = ear(false),
     earF = ear(true);
   head.add(earN, earF);
-  const eye = new THREE.Mesh(new THREE.CircleGeometry(0.04, 10), paperMat(P.ink));
+  const eye = new GFX.Mesh(new GFX.CircleGeometry(0.04, 10), paperMat(P.ink));
   eye.scale.y = 1.2;
   eye.position.set(0.1, 0.15, 0.06);
   head.add(eye);
-  const shine = new THREE.Mesh(new THREE.CircleGeometry(0.012, 6), paperMat("#ffffff"));
+  const shine = new GFX.Mesh(new GFX.CircleGeometry(0.012, 6), paperMat("#ffffff"));
   shine.position.set(0.108, 0.17, 0.062);
   head.add(shine);
   const flap = scarf(P, mat, body, 0.08, 0.41, 1.1);
@@ -740,11 +740,11 @@ function buildHare(mat) {
 
 // ---------- the paper fan used to parry ----------
 function buildFan() {
-  const g = new THREE.Group();
+  const g = new GFX.Group();
   const ribs = [];
   const n = 9;
   for (let i = 0; i < n; i++) {
-    const pivot = new THREE.Group();
+    const pivot = new GFX.Group();
     const w = 0.13;
     const blade = card(
       [
@@ -779,20 +779,20 @@ function buildFan() {
  * (refold, parry, hurt) for one-shot flourishes.
  */
 export function createHeroView(stage) {
-  const root = new THREE.Group();
+  const root = new GFX.Group();
   stage.scene.add(root);
   const mats = { fox: creatureMat(), crane: creatureMat({ rough: 0.8 }), hare: creatureMat() };
   // The three puppets are built when first needed (the Fox at once, the others a moment after the page opens,
   // while the browser is idle), so opening the game doesn't wait for forms the first pages never use.
   const BUILD = { fox: buildFox, crane: buildCrane, hare: buildHare };
   const rigs = {};
-  const flip = new THREE.Group(); // turns to face left or right like a card turning
-  const lean = new THREE.Group(); // tilts the whole puppet (dives, slips)
+  const flip = new GFX.Group(); // turns to face left or right like a card turning
+  const lean = new GFX.Group(); // tilts the whole puppet (dives, slips)
   root.add(flip);
   flip.add(lean);
   // the lantern spark every form carries on its chest
-  const sparkMat = new THREE.MeshBasicMaterial({ color: "#ffe28a" });
-  const spark = new THREE.Mesh(new THREE.OctahedronGeometry(0.05, 0), sparkMat);
+  const sparkMat = new GFX.UnlitMaterial({ color: "#ffe28a" });
+  const spark = new GFX.Mesh(new GFX.OctahedronGeometry(0.05, 0), sparkMat);
   const sparkGlow = glow("#ffcc55", 0.55, 0.55);
   spark.add(sparkGlow);
   lean.add(spark);
@@ -800,9 +800,9 @@ export function createHeroView(stage) {
   root.add(fan.g);
 
   // a soft contact shadow on the floor under the puppet
-  const blob = new THREE.Mesh(
-    new THREE.CircleGeometry(0.42, 20),
-    new THREE.MeshBasicMaterial({ color: "#000000", transparent: true, opacity: 0.22, depthWrite: false }),
+  const blob = new GFX.Mesh(
+    new GFX.CircleGeometry(0.42, 20),
+    new GFX.UnlitMaterial({ color: "#000000", transparent: true, opacity: 0.22, depthWrite: false }),
   );
   blob.rotation.x = -Math.PI / 2;
   blob.renderOrder = 1;
@@ -817,12 +817,12 @@ export function createHeroView(stage) {
   };
   const liveNodes = {};
   for (let i = 0; i < 4; i++) {
-    const g = new THREE.Group(),
-      gf = new THREE.Group(),
-      gl = new THREE.Group();
+    const g = new GFX.Group(),
+      gf = new GFX.Group(),
+      gl = new GFX.Group();
     g.add(gf);
     gf.add(gl);
-    const mat = new THREE.MeshBasicMaterial({ color: "#fff4dc", transparent: true, opacity: 0.35, depthWrite: false });
+    const mat = new GFX.UnlitMaterial({ color: "#fff4dc", transparent: true, opacity: 0.35, depthWrite: false });
     g.visible = false;
     stage.scene.add(g);
     ghosts.push({ g, gf, gl, mat, forms: {}, t: 0, life: 0.24, op: 0.4, sink: false, sy: 1 });

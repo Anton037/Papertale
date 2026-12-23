@@ -1,17 +1,17 @@
 // The two bosses as big origami puppets. Both are paper creatures the Hush has soaked in ink: the Ink Heron of
 // Lantern Pond and the Frost Owl of Snow Ridge. Their tells are drawn on them (gold glints for parries, violet for
 // dodges), each parry folds a visible crease into them, and when beaten the ink drains and they turn back to paper.
-import * as THREE from "three";
+import * as GFX from "../engine/index.js";
 import { part, creatureMat, damp, clamp } from "./origami.js";
 import { paperMat, glow, ellipsePts, card, disposeTree } from "./paper.js";
 import { GOLD, VIOLET } from "./foes.js";
 
 const TAU = Math.PI * 2;
 // tell colours, parsed once (set per frame without re-parsing a CSS string)
-const C_GOLD = new THREE.Color(GOLD),
-  C_VIOLET = new THREE.Color(VIOLET),
-  HERON_EYE = [new THREE.Color("#ffd36a"), new THREE.Color("#b277ff")],
-  OWL_EYE = [new THREE.Color("#ffb21f"), new THREE.Color("#c58aff")];
+const C_GOLD = new GFX.Color(GOLD),
+  C_VIOLET = new GFX.Color(VIOLET),
+  HERON_EYE = [new GFX.Color("#ffd36a"), new GFX.Color("#b277ff")],
+  OWL_EYE = [new GFX.Color("#ffb21f"), new GFX.Color("#c58aff")];
 // how far a freed Guardian floats up off the page (the camera makes room for it)
 export const FREED_LIFT = { heron: 3.2, owl: 3.6 };
 // lift-off: starts gently (no jump in speed) and eases out into a hover
@@ -19,7 +19,7 @@ const liftOff = (u) => u * u * (3 - 2 * u);
 
 // a rubber-band neck: N card segments laid along a curve from base to head
 function makeNeck(mat, n, width, colA, colB) {
-  const g = new THREE.Group();
+  const g = new GFX.Group();
   const segs = [];
   for (let i = 0; i < n; i++) {
     const w0 = width * (1 - (i / n) * 0.45),
@@ -51,7 +51,7 @@ function makeNeck(mat, n, width, colA, colB) {
     g.add(s);
     segs.push(s);
   }
-  const pts = Array.from({ length: n + 1 }, () => new THREE.Vector2());
+  const pts = Array.from({ length: n + 1 }, () => new GFX.Vector2());
   return {
     g,
     /** Lay the neck along a quadratic curve from a to b bending through c. */
@@ -77,9 +77,9 @@ function makeNeck(mat, n, width, colA, colB) {
 function makeCreases(parent, lines) {
   const out = lines.map(([x0, y0, x1, y1]) => {
     const L = Math.hypot(x1 - x0, y1 - y0);
-    const m = new THREE.Mesh(
-      new THREE.PlaneGeometry(L, 0.07),
-      new THREE.MeshBasicMaterial({ color: "#ffe08a", transparent: true, opacity: 0 }),
+    const m = new GFX.Mesh(
+      new GFX.PlaneGeometry(L, 0.07),
+      new GFX.UnlitMaterial({ color: "#ffe08a", transparent: true, opacity: 0 }),
     );
     m.position.set((x0 + x1) / 2, (y0 + y1) / 2, 0.62);
     m.rotation.z = Math.atan2(y1 - y0, x1 - x0);
@@ -98,7 +98,7 @@ function makeCreases(parent, lines) {
 
 /** Little paper stars circling a dizzy boss. */
 function makeDizzy(parent) {
-  const g = new THREE.Group();
+  const g = new GFX.Group();
   const stars = [];
   const pts = [];
   for (let i = 0; i < 10; i++) {
@@ -141,7 +141,7 @@ function buildHeron() {
     billD: "#b8862a",
     leg: "#1b1730",
   };
-  const root = new THREE.Group();
+  const root = new GFX.Group();
   const legs = [];
   for (const [x, z] of [
     [-0.25, -0.15],
@@ -288,7 +288,7 @@ function buildHeron() {
   body.add(wingN, wingF);
   const neck = makeNeck(mat, 11, 0.72, C.l, C.m);
   root.add(neck.g);
-  const head = new THREE.Group();
+  const head = new GFX.Group();
   root.add(head);
   const skull = part(
     [
@@ -362,10 +362,10 @@ function buildHeron() {
   );
   head.add(billTop, billBot);
   const eyeM = paperMat("#fff1c2", { emissive: "#ffd36a", emissiveIntensity: 0.5 });
-  const eye = new THREE.Mesh(new THREE.CircleGeometry(0.085, 12), eyeM);
+  const eye = new GFX.Mesh(new GFX.CircleGeometry(0.085, 12), eyeM);
   eye.position.set(0.02, 0.07, 0.2);
   head.add(eye);
-  const pupil = new THREE.Mesh(new THREE.CircleGeometry(0.04, 10), paperMat("#140f22"));
+  const pupil = new GFX.Mesh(new GFX.CircleGeometry(0.04, 10), paperMat("#140f22"));
   pupil.position.set(0.035, 0.07, 0.205);
   head.add(pupil);
   const glint = glow(GOLD, 2.2, 0);
@@ -455,7 +455,7 @@ function buildOwl() {
     beak: "#e7b24b",
     talon: "#4c3e5a",
   };
-  const root = new THREE.Group();
+  const root = new GFX.Group();
   const feet = part(
     [
       {
@@ -556,7 +556,7 @@ function buildOwl() {
     { py: 0.15, depth: 0.9 },
   );
   root.add(body);
-  const head = new THREE.Group();
+  const head = new GFX.Group();
   head.position.set(0, 2.25, 0.1);
   body.add(head);
   const skull = part(
@@ -604,12 +604,12 @@ function buildOwl() {
   );
   head.add(skull);
   const eyes = [-0.42, 0.42].map((x) => {
-    const iris = new THREE.Mesh(
-      new THREE.CircleGeometry(0.2, 14),
+    const iris = new GFX.Mesh(
+      new GFX.CircleGeometry(0.2, 14),
       paperMat("#ffd65a", { emissive: "#ffb21f", emissiveIntensity: 0.4 }),
     );
     iris.position.set(x, 0.05, 0.42);
-    const pupil = new THREE.Mesh(new THREE.CircleGeometry(0.1, 12), paperMat("#140f22"));
+    const pupil = new GFX.Mesh(new GFX.CircleGeometry(0.1, 12), paperMat("#140f22"));
     pupil.position.z = 0.005;
     iris.add(pupil);
     head.add(iris);
@@ -672,14 +672,14 @@ export function createBossView(stage, fx) {
   // rain telegraphs: violet shimmer strips where the ink will fall
   const marks = [];
   for (let i = 0; i < 9; i++) {
-    const m = new THREE.Mesh(
-      new THREE.PlaneGeometry(0.9, 14),
-      new THREE.MeshBasicMaterial({
+    const m = new GFX.Mesh(
+      new GFX.PlaneGeometry(0.9, 14),
+      new GFX.UnlitMaterial({
         color: VIOLET,
         transparent: true,
         opacity: 0,
         depthWrite: false,
-        blending: THREE.AdditiveBlending,
+        additive: true,
       }),
     );
     m.visible = false;
@@ -690,14 +690,14 @@ export function createBossView(stage, fx) {
   // the owl's dive: a dark violet ring and spot on the floor mark where the talons will land (normal blending, so it
   // reads on pale snow as well as on dusk ink; it pulses faster as the owl commits)
   const DIVE_INK = "#5b2a9e";
-  const diveMark = new THREE.Group();
-  const dmRing = new THREE.Mesh(
-    new THREE.RingGeometry(0.9, 1.15, 36),
-    new THREE.MeshBasicMaterial({ color: DIVE_INK, transparent: true, opacity: 0, depthWrite: false }),
+  const diveMark = new GFX.Group();
+  const dmRing = new GFX.Mesh(
+    new GFX.RingGeometry(0.9, 1.15, 36),
+    new GFX.UnlitMaterial({ color: DIVE_INK, transparent: true, opacity: 0, depthWrite: false }),
   );
-  const dmSpot = new THREE.Mesh(
-    new THREE.CircleGeometry(1.25, 36),
-    new THREE.MeshBasicMaterial({ color: DIVE_INK, transparent: true, opacity: 0, depthWrite: false }),
+  const dmSpot = new GFX.Mesh(
+    new GFX.CircleGeometry(1.25, 36),
+    new GFX.UnlitMaterial({ color: DIVE_INK, transparent: true, opacity: 0, depthWrite: false }),
   );
   dmRing.rotation.x = dmSpot.rotation.x = -Math.PI / 2;
   dmSpot.position.y = 0.01;
@@ -744,7 +744,7 @@ export function createBossView(stage, fx) {
         ink = o.userData.ink,
         pa = o.userData.paper;
       for (let i = 0; i < a.length; i++) a[i] = ink[i] + (pa[i] - ink[i]) * k;
-      o.geometry.attributes.color.needsUpdate = true;
+      o.geometry.attributes.color.changed();
     });
   }
 
