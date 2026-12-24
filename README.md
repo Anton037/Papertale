@@ -10,6 +10,18 @@ offline after the first load. Nothing is ever sent anywhere: progress stays on t
 
 [Play Papertale](https://anton037.github.io/Papertale/)
 
+## Version 16.0
+
+16.0 gives **every area something of its own to do**. **Kit draws**: stand still, hold Act until the hilt glints and let
+go, and one cut goes through straw walls, shots in the air and any raised guard but a master's. **Violet ink soaks the
+blade**: slip through it and the next blow throws it on, through everybody in a row. On the pond, **temple bells** wake
+bridges that are only painted, for as long as they ring, a **ferry** crosses the ink under the archers' eyes, and a tower
+of maple ledges hides something. On the ridge an ice floe drifts under the icicles, a bell rings in the caves, and on
+Crumbling Drifts **the slope lets go**: run. Four **fox shrines** wait off the path: stand still at one, and every second
+one is a heart for good. **The Ink Heron** sinks into its own pond and hunts as a shadow, and lets the ink rise until only
+the planks are dry. **The Frost Owl** goes white with the storm, and only its eyes tell where the next pass comes from.
+And both end in **one last stroke** before a red sun: wait for the flash, not a moment sooner.
+
 ## Version 15.2
 
 15.2 takes **the samurai look into every corner**. **Along every path** stand things people left there: stone figures in red
@@ -241,7 +253,9 @@ page 1-4 now). Snow Ridge got the same treatment in 10.1.
   it, and a parry in time resets the fan at once, so parries chain. Every third perfect parry in a row charges the
   fan: the next Act throws a **Counter-fold**, a gold paper dart that strikes hard and creases a Guardian (a hit, or
   four seconds unused, loses the charge). Violet ink can't be parried: jump it, or slip flat into the page and let it
-  pass through you.
+  pass through you. The ink you slipped through soaks the blade, and the next blow throws it on.
+- **The draw cut.** Hold Act standing still until the hilt glints, then let go: it cuts straw walls and shots, and opens
+  any guard but a master's.
 - **Guardians.** Each chapter ends in a Guardian fight. Every parried blow folds a gold crease into the Guardian; five
   creases fold it over, stunned and open to double damage. The **Ink Heron** stalks the dusk shallows of Lantern
   Pond: strings of gold jabs, volleys, a gold charge, rolling ink waves, drops that hunt you, a stamp if you loiter
@@ -287,6 +301,7 @@ page 1-4 now). Snow Ridge got the same treatment in 10.1.
 | Jump, glide  | The big button (hold) | `Space` / `W` / up (hold) |
 | Crouch, drop | Pull the pad down     | `S` / down                |
 | Act (strike) | Act                   | `J` / `X` / left click    |
+| Draw cut     | Hold Act, let go      | Hold the same, let go     |
 | Parry        | Parry                 | `K` / `C` / right click   |
 | Slip         | Slip                  | `L` / `Shift` / `Z`       |
 | Refold       | Tap a fold (bottom)   | `1` `2` `3`, or `Q` / `E` |

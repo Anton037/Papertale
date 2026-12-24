@@ -15,7 +15,7 @@ const base = { x: 0, down: false, jumpHeld: false, jump: false, act: false, parr
 const spotKey = (x, y) => `${Math.round(x * 2)}:${Math.round(y)}`;
 
 /** Move plans: functions of time (s) returning input, for one form. */
-function plans(form, dash) {
+function plans(form, dash, straw) {
   const P = [];
   for (const dir of [-1, 1]) {
     for (const len of [0.12, 0.35, 0.8]) P.push((t) => ({ x: t < len ? dir : 0 }));
@@ -49,6 +49,10 @@ function plans(form, dash) {
     if (form === "fox")
       P.push((t) => ({ x: dir, jump: t < 1 / 60, jumpHeld: true, form: t > 0.33 && t < 0.35 ? "crane" : null }));
   }
+  // the draw cut, where there is straw to fell
+  if (form === "fox" && straw)
+    for (const x of [-1, 1])
+      P.push((t) => ({ x: t < 0.03 ? x : 0, act: t > 0.1 && t < 0.12, actHeld: t > 0.1 && t < 0.8 }));
   if (form === "hare") {
     P.push((t) => ({ jump: t < 1 / 60, jumpHeld: true, act: t > 0.3 && t < 0.3 + 1 / 60 }));
     P.push((t) => ({
@@ -140,6 +144,10 @@ export function check(def, { spots = false } = {}) {
   const dash = def.chapter >= 2;
   const G = createGame(flat, { unlocks: { dash } });
   G.foes = [];
+  // a bell can be struck again and again, a ferry comes back for whoever waits, and nothing chases anybody here
+  G.ringFor = Infinity;
+  G.slide = null;
+  for (const p of G.platforms) if (p.ferry) Object.assign(p, { x0: p.lo, x1: p.hi, moored: true });
   for (const c of G.curtains) c.open = true; // (the wardens are taken as beaten)
   const forms = G.forms;
   const glimSeen = new Set();
@@ -148,7 +156,7 @@ export function check(def, { spots = false } = {}) {
   // What has been opened, as a sorted list of cells. Snow bridges grow back by themselves, so they never count.
   const openNow = () => [...G.L.broken].filter((k) => G.L.cells[k] !== "S").sort((a, b) => a - b);
   // the opened cells that matter between two columns: a gate matters at its own place and at its lantern's
-  const lampX = new Map(G.lanterns.flatMap((l) => l.cells.map((k) => [k, l.x])));
+  const lampX = new Map([...G.lanterns, ...G.bells].flatMap((l) => l.cells.map((k) => [k, l.x])));
   const matters = (k, x0, x1) => {
     const x = k % G.L.w,
       lx = lampX.get(k) ?? x;
@@ -177,6 +185,7 @@ export function check(def, { spots = false } = {}) {
     // reset the world to this spot
     G.L.broken = new Set(open);
     for (const l of G.lanterns) l.lit = l.cells.length > 0 && l.cells.every((k) => G.L.broken.has(k));
+    for (const b of G.bells) b.t = 0;
     G.crumbles.length = 0; // snow bridges stand whole again
     G.hero = makeHero(n.x, n.y, form);
     G.hero.ground = "#";
@@ -220,7 +229,7 @@ export function check(def, { spots = false } = {}) {
         land();
         break;
       }
-      if (!left && t > 0.12 && Math.abs(h.vx) < 0.01 && h.ground && !h.charge) {
+      if (!left && t > 0.12 && Math.abs(h.vx) < 0.01 && h.ground && !h.charge && !h.hold) {
         land();
         if (t > 0.6) break;
       }
@@ -231,7 +240,7 @@ export function check(def, { spots = false } = {}) {
   }
 
   // a move from a spot is tried again only when something near its path has been opened since
-  const all = forms.flatMap((form) => plans(form, dash).map((plan) => ({ form, plan })));
+  const all = forms.flatMap((form) => plans(form, dash, G.L.cells.includes("u")).map((plan) => ({ form, plan })));
   const known = new Map();
   function* movesFrom(n, open) {
     const k = spotKey(n.x, n.y);

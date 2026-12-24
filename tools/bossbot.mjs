@@ -22,6 +22,15 @@ function brain(G, mem) {
     return inp;
   }
   const miss = () => Math.random() > SKILL;
+  // the last stroke: hands still until the flash, then the answer
+  if (G.duel) {
+    if (!G.duel.flash) mem.answer = null;
+    else {
+      mem.answer ??= miss() ? 9 : 0.2 + Math.random() * 0.12;
+      inp.parry = b.mt > G.duel.at + mem.answer;
+    }
+    return inp;
+  }
   // ---- gold: parry when it's about to arrive
   let parry = false,
     dodge = false,
@@ -61,6 +70,18 @@ function brain(G, mem) {
     if (!miss()) parry = true;
   }
   if (!charge && b.mode !== "jab") mem.jab = false;
+  // up out of the ink: meet the beak as it comes
+  if (b.mode === "sink" && b.sinkP?.up && b.hidden && !mem.up) {
+    mem.up = true;
+    if (Math.abs(b.x - h.x) < 1.9 && !miss()) parry = true;
+  }
+  if (b.mode !== "sink" || !b.sinkP?.up) mem.up = false;
+  // out of the whiteout
+  const pass = b.mode === "white" && b.pass;
+  if (pass && pass.t > pass.wait && Math.abs(b.x - h.x) < 3 && mem.pass !== pass) {
+    mem.pass = pass;
+    if (!miss()) parry = true;
+  }
   // the wave: jump the crest
   if (b.sweep && b.sweep.k < 1) {
     const dist = (h.x - b.x) * b.face - 1;
@@ -90,6 +111,18 @@ function brain(G, mem) {
   if (b.mode === "hunt" && b.hunt) {
     const d = b.hunt.find((d) => !d.done && Math.abs(d.x - h.x) < 1.1);
     if (d) goal = h.x + (d.x > h.x ? -2 : 2) * (h.x < G.def.arena.x0 + 2 ? -1 : 1);
+  }
+  // the tide: up onto the nearest plank, and stay there
+  if (b.mode === "tide") {
+    const plank = G.platforms
+      .filter((p) => p.y < G.def.arena.floor + 3.4)
+      .reduce((a, p) => (!a || Math.abs((p.x0 + p.x1) / 2 - h.x) < Math.abs((a.x0 + a.x1) / 2 - h.x) ? p : a), null);
+    const mid = (plank.x0 + plank.x1) / 2;
+    inp.x = Math.abs(mid - h.x) > 0.8 ? Math.sign(mid - h.x) : 0;
+    inp.jumpHeld = true;
+    inp.jump = !!h.ground && h.y < plank.y - 0.5 && Math.abs(mid - h.x) < 2.5;
+    inp.parry = parry;
+    return inp;
   }
   // gale: crouch as the hare to hold ground
   if (b.id === "owl" && b.mode === "gale" && b.mt > 0.5 && G.forms.includes("hare") && h.form !== "hare")

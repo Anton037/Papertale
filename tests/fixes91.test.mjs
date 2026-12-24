@@ -95,11 +95,13 @@ test("the owl's second half beginning while it is down in the snow sends it back
   b.hurt(4, "slash");
   assert.equal(b.mode, "rise");
   G.hero.x = A.x0 + 3;
-  run(G, 2.6);
-  assert.ok(
-    A.perches.some(([x, y]) => Math.abs(b.x - x) < 0.01 && Math.abs(b.y - y) < 0.01),
-    `back on a perch (${b.x.toFixed(2)}, ${b.y.toFixed(2)})`,
-  );
+  // (it doesn't stay there for long: any time in these seconds will do)
+  let back = false;
+  for (let i = 0; i < 26 && !back; i++) {
+    run(G, 0.1);
+    back = A.perches.some(([x, y]) => Math.abs(b.x - x) < 0.01 && Math.abs(b.y - y) < 0.01);
+  }
+  assert.ok(back, `back on a perch (${b.x.toFixed(2)}, ${b.y.toFixed(2)})`);
 });
 
 test("a glimmer that was flying to the hero when it fell goes back to its place, not across the page", () => {

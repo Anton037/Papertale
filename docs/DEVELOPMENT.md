@@ -25,7 +25,9 @@ The code is layered so the game can be played without a browser:
   back); entities: `*` spring reed, `l` lantern, `P` start, `F` finish lantern, `D` the arena gate, `g` glimmer, `L` lost
   page, `K` page mark (checkpoint), `o` lily pad, and the creatures `b` blot, `f` frost blot, `s` / `v` gold / violet
   spitter, `r` crow, `i` icicle, `n` puff, `j` ink frog. A level def also carries its `forms`, `theme` (`pond` or `snow`), `dusk`,
-  signs, wind gusts and, for a boss page, the `arena`.
+  signs, wind gusts and, for a boss page, the `arena`. `stretches.js` holds whole stretches of page that `sew()` puts into
+  one at a column, moving everything after it along (signs included). Their letters are listed at the top of
+  `src/game/wonders.js`, which has the rules for bells, painted bridges, straw, the ferry, the avalanche and the shrines.
 - **`src/engine/`**: the engine. `renderer.js` keeps every piece of paper's matrix, colour and glow in a slot of one
   texture, and the corners of all pieces in two buckets (`bucket.js`): the page's, and one for puppets and everything
   else in the scene. Every corner names its slot, so pieces that lie side by side in a bucket are one draw call however
@@ -44,7 +46,7 @@ The code is layered so the game can be played without a browser:
   it adapts the resolution (up to 2x, never below 1.25x unless the device is truly slow; the last one is remembered) to
   hold a steady frame rate on phones. `batch.js`
   pours a page's paper into its bucket: in `levelView.js`, add a piece that never changes with `still()`, and mark
-  one that moves or hides with `hinge()`; a piece that is neither costs draw calls of its own (the browser test keeps a
+  one that moves or hides with `hinge()` (with the two ends of its way if it travels, or it is left out of view there); a piece that is neither costs draw calls of its own (the browser test keeps a
   budget). `motifs.js` holds the samurai look the others share: the palette, tiled roofs, torii, paper lanterns, the crest,
   and which trees grow on which page (`floraOf`). `props.js` builds
   the trees, stones, flowers and lanterns along the path from a few cards each, with the fine work on them (leaves,
@@ -61,6 +63,8 @@ The code is layered so the game can be played without a browser:
   trails; `bosses.js` the two Guardians (their tells, creases, telegraphs and the ink draining back to paper);
   `fx.js` instanced paper scraps, rings, bursts, slash crescents and word pops; `life.js` the page's small life
   (fireflies or frost motes on the dusk pages, breath in the cold, paw prints in the snow, company for a resting hero);
+  `wonders.js` the bells, boats, straw, avalanche and shrines, `wonderFx.js` their effects and words, `moments.js` what
+  a Guardian does to the whole page (shadow, tide, whiteout, last stroke);
   `birds.js` the small birds on the perches the level view finds; `touches.js` what each kind of prop throws and sounds
   like when struck (`level.strike`, called from `play.js` for every blow; a new prop kind needs a line in `TALL` and in
   `THROWS`). `fx.stir` sweeps light scraps along, `level.stir` rocks what floats on ink. Puppets face left by

@@ -167,6 +167,27 @@ const MIX = {
   shakeDry: -6,
   shed: -5,
   chain: -2,
+  drawStance: -6,
+  drawReady: 1,
+  drawCut: -4,
+  cutShot: -5,
+  strawCut: -7,
+  soak: -4,
+  inkWave: -4,
+  bell: -3,
+  bellFades: -5,
+  ferry: -5,
+  avalanche: -3,
+  slideOver: -3,
+  buried: -6.5,
+  shrine: -1,
+  shadowStops: -5,
+  tide: -4,
+  eyes: -3,
+  lastStroke: -2,
+  lastFlash: -2,
+  lastCut: -4,
+  lastMissed: -3,
 };
 // close and dry (no room reverb): the hero's own movement and the menu
 const DRY = new Set([
@@ -950,6 +971,124 @@ export function createSfx(A) {
       A.drum("taiko", { gain: 0.4 });
       A.drum("gong", { gain: 0.12, rate: 1.3, when: A.now + 0.05 });
       A.duck(3, 0.6);
+    },
+    // --- 16.0: the draw cut, the bells and what else is new along the way ---
+    // the thumb pushes the guard: a hair of steel shows, and once it is ready, one small clear note
+    drawStance: () => {
+      rec("draw", 0.1, { rate: 0.8 });
+      A.foley("ceramic_knock_000", { gain: 0.08, rate: r(2.1, 0.1) });
+    },
+    drawReady: () => {
+      A.note("celesta", ladder(A, 91, 0), { dur: 0.35, gain: 0.09 });
+      A.drum("triangle", { gain: 0.05, rate: 1.4 });
+    },
+    // out, through, and nothing for a moment
+    drawCut: () => {
+      rec("cut", 0.5, { rate: 0.85 });
+      rec("draw", 0.2, { rate: 1.5 });
+      rec("blade", 0.22, { rate: 0.85 });
+      A.noise({ dur: 0.22, freq: 6200, sweep: 0.25, q: 1.6, gain: 0.1 });
+      A.foley("brass_plate", { gain: 0.12, rate: r(1.7, 0.08) });
+      A.duck(4, 0.5);
+    },
+    cutShot: () => {
+      rec("cut", 0.3, { rate: 1.4 });
+      rec("plop", 0.2, { rate: 1.5, at: 0.03 });
+    },
+    // the straw stands a moment longer, then slides off its foot
+    strawCut: () => {
+      rec("tear", 0.34, { rate: 1.3 });
+      rec("slide", 0.3, { rate: 0.7, at: 0.14 });
+      flurry("leaves", 4, 0.08, 0.34, { at: 0.2, rate: 0.75 });
+      rec("pat", 0.4, { rate: 0.65, at: 0.55 });
+    },
+    soak: () => {
+      rec("plop", 0.3, { rate: 0.7 });
+      A.tone({ freq: 140, glide: 2.4, dur: 0.4, gain: 0.05, type: "triangle" });
+      A.note("harp", ladder(A, 64, 0), { when: A.now + 0.06, dur: 0.5, gain: 0.09 });
+    },
+    inkWave: () => {
+      rec("cut", 0.42, { rate: 0.7 });
+      rec("splash", 0.3, { rate: 1.3, at: 0.02 });
+      A.noise({ dur: 0.35, freq: 900, sweep: 0.3, q: 1, gain: 0.12, type: "bandpass" });
+    },
+    // a temple bell: the beam knocks, the bronze opens low and hums on for as long as the paint holds
+    bell: () => {
+      A.foley("wooden_resonator", { gain: 0.3, rate: 0.7 });
+      A.drum("gong", { gain: 0.34, rate: 1.5 });
+      A.tone({ freq: 146, glide: 0.995, dur: 3, gain: 0.07, type: "sine" });
+      A.tone({ freq: 294, glide: 0.998, dur: 1.8, gain: 0.035, type: "sine" });
+      A.note("harp", ladder(A, 55, 0), { dur: 1.4, gain: 0.12 });
+      [0, 1, 2, 3].forEach((n) => rec("scribble", 0.1, { at: 0.1 + n * 0.09, rate: 0.7 + n * 0.1 }));
+    },
+    bellFades: () => {
+      A.tone({ freq: 294, glide: 0.9, dur: 0.6, gain: 0.05, type: "sine" });
+      flurry("crinkle", 4, 0.12, 0.16, { rate: 1.5 });
+    },
+    ferry: () => {
+      rec("foot_wood", 0.32, { rate: 0.7 });
+      rec("splash", 0.2, { rate: 0.6, at: 0.1 });
+    },
+    // the slope lets go: a crack over the ridge, and then all of it
+    avalanche: () => {
+      rec("ice", 0.5, { rate: 0.5 });
+      A.drum("taiko", { gain: 0.5, rate: 0.8 });
+      rec("rubble", 0.5, { rate: 0.6, at: 0.15 });
+      A.noise({ dur: 2.6, freq: 180, sweep: 1.6, q: 0.6, gain: 0.3, type: "lowpass", attack: 0.9 });
+      flurry("foot_snow", 8, 0.18, 0.4, { at: 0.5, rate: 0.6 });
+      [0.6, 0.95, 1.3, 1.65].forEach((at) => A.drum("taiko", { when: A.now + at, gain: 0.3 }));
+    },
+    slideOver: () => {
+      rec("rubble", 0.4, { rate: 0.7 });
+      flurry("foot_snow", 5, 0.14, 0.34, { at: 0.1, rate: 0.8 });
+      [72, 76, 79, 84].forEach((m, i) => A.note("harp", m, { when: A.now + 0.35 + i * 0.07, dur: 0.6, gain: 0.12 }));
+    },
+    buried: () => {
+      rec("foot_snow", 0.6, { rate: 0.5 });
+      rec("crunch", 0.4, { rate: 0.6, at: 0.05 });
+      A.noise({ dur: 0.7, freq: 500, sweep: 0.3, q: 0.6, gain: 0.2, type: "lowpass" });
+    },
+    // two claps before the shrine, its lamp catches, and a slow answer
+    shrine: () => {
+      A.foley("slap", { gain: 0.2, rate: 1 });
+      A.foley("slap", { gain: 0.2, rate: 1.04, when: A.now + 0.32 });
+      rec("flare", 0.36, { at: 0.6 });
+      [57, 64, 69, 72, 76, 81].forEach((m, i) =>
+        A.note(i % 2 ? "celesta" : "harp", m, { when: A.now + 0.7 + i * 0.13, dur: 1.4, gain: 0.13 }),
+      );
+      A.duck(8, 2.4);
+    },
+    // under the pond something stops
+    shadowStops: () => rec("bubbles", 0.4, { rate: 0.6 }),
+    tide: () => {
+      rec("bubbles", 0.5, { rate: 0.5 });
+      A.noise({ dur: 1.9, freq: 140, sweep: 3, q: 0.8, gain: 0.26, type: "lowpass", attack: 1.4 });
+      rec("splash", 0.6, { rate: 0.5, at: 1.65 });
+      A.drum("taiko", { when: A.now + 1.7, gain: 0.4 });
+    },
+    eyes: () => {
+      A.note("bassoon", 46, { dur: 0.3, gain: 0.1 });
+      rec("wing", 0.2, { rate: 0.7 });
+    },
+    // everything goes quiet but one drum
+    lastStroke: () => {
+      A.drum("gong", { gain: 0.3, rate: 0.8 });
+      A.drum("taiko", { when: A.now + 0.9, gain: 0.35, rate: 0.8 });
+    },
+    lastFlash: () => {
+      A.note("celesta", 96, { dur: 0.8, gain: 0.26 });
+      A.drum("anvil", { gain: 0.2 });
+      A.drum("triangle", { gain: 0.16 });
+    },
+    lastCut: () => {
+      rec("cut", 0.7, { rate: 0.7 });
+      rec("blade", 0.3, { rate: 0.75 });
+      rec("tear", 0.5, { rate: 0.7, at: 0.05 });
+      A.foley("brass_plate", { gain: 0.34, rate: 1.3 });
+    },
+    lastMissed: () => {
+      rec("cut", 0.4, { rate: 0.6 });
+      A.note("bassoon", 45, { dur: 0.6, gain: 0.16 });
     },
     // two blades caught on each other, grinding for as long as it takes
     bladeLock: () => {

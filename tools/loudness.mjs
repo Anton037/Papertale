@@ -63,6 +63,10 @@ const LIST = [
   ...["footman", "crow", "icicle", "roller", "shield"].map((kind) => S("hitFoe", { kind }, `hitFoe ${kind}`)),
   S("hitBoss", { how: "slash" }),
   S("bossLand"),
+  ..."drawStance drawReady drawCut cutShot strawCut soak inkWave bell bellFades ferry avalanche slideOver buried shrine"
+    .concat(" shadowStops tide eyes lastStroke lastFlash lastCut lastMissed")
+    .split(" ")
+    .map((n) => S(n)),
   ..."refoldBlocked dash dive pogo flap kick spring cling wallJump lantern gate iceBreak shiver crumble regrow"
     .concat(
       " shinobiCrouch shinobiLeap shinobiLand stompStart stomp crack fan parry counterReady counter counterLost settle",

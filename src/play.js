@@ -7,8 +7,10 @@ import { createLife } from "./render/life.js";
 import { createFreed } from "./render/freed.js";
 import { createTouches } from "./render/touches.js";
 import { createBirds } from "./render/birds.js";
+import { createWonderFx } from "./render/wonderFx.js";
 import { damp, clamp } from "./render/origami.js";
 import { createCoach } from "./coach.js";
+import { VERSES } from "./story.js";
 import { unfoldAt, unfolding } from "./render/unfold.js";
 import { KANJI } from "./kanji.js";
 
@@ -35,10 +37,10 @@ const INK_BITS = ["#2b2140", "#3a2d57", "#160f26", "#5b4a86"];
 export function createPlay(
   app,
   def,
-  { unlocks, forms, practice = false, backdrop = false, resume = null, touch = false } = {},
+  { unlocks, forms, practice = false, backdrop = false, resume = null, touch = false, shrines = {} } = {},
 ) {
   const { stage, views, fx, sfx, hud } = app;
-  const G = createGame(def, { unlocks, forms, practice });
+  const G = createGame(def, { unlocks, forms, practice, shrines });
   const resumed = !!resume && G.resume(resume);
   // behind the title and the book the page is scenery: no tutorial signs over the logo, no ink creatures wandering by
   if (backdrop) {
@@ -266,11 +268,29 @@ export function createPlay(
   const panAt = (x) => (Number.isFinite(x) ? clamp((x - stage.view.x) / stage.halfW(), -1, 1) * 0.6 : 0);
   // Old Moth's reminders when the player seems stuck on what a sign taught
   const coach = backdrop ? null : createCoach(G.signs, touchPlay);
+  const wonders = backdrop
+    ? null
+    : createWonderFx({
+        G,
+        fx,
+        hud,
+        level,
+        shake,
+        vibrate,
+        kick,
+        stage,
+        touch: touchPlay,
+        duck: (db, sec) => app.audio.duck(db, sec),
+        poem: VERSES[def.id],
+        onShrine: () => app.onShrine?.(G),
+      });
   function onEvent(e) {
     const h = G.hero;
     const tip = coach?.(e);
     if (tip) hud.toast(tip, 6);
     views.hero.onEvent(e);
+    views.boss.onEvent(e);
+    wonders?.onEvent(e);
     sfx.play(e.type, {
       ...e,
       pan: panAt(e.x ?? (e.x0 + e.x1) / 2),
@@ -1339,6 +1359,7 @@ export function createPlay(
     // smooth on any refresh rate instead of stepping 0, 1 or 2 times a frame; a jump (respawn, a pit) snaps.
     // The hero, the foes, the ink in flight and the Guardian all share it, so nothing judders against the rest.
     const k = acc / STEP;
+    G.between = k; // (the ferry shares it too)
     const h = G.hero;
     lerpBody(h, k);
     for (const e of G.foes) lerpBody(e, k);
@@ -1448,6 +1469,7 @@ export function createPlay(
     freed.update(dt, t);
     life.update(dt, t, G, stage.view, stage.halfW(), backdrop ? null : views.hero.crown, under === 0);
     touches?.update(dt);
+    wonders?.update(dt);
     birds?.update(dt, t, G, stage.view, stage.halfW(), !unfolding());
     hud.tick(G, dt);
   }

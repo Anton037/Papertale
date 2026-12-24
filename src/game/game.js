@@ -1,19 +1,35 @@
 // One page being played: the level, the hero, the ink creatures, the shots, the pickups and page marks, the boss,
 // and the events the picture and the sound read each frame. Pure logic, so bots can play it in Node.
 import { parseLevel, cellAt, isSolid } from "./world.js";
-import { makeHero, updateHero, hurtHero, heroHits } from "./hero.js";
+import { makeHero, updateHero, hurtHero, heroHits, C } from "./hero.js";
 import { makeFoe, foeChars, patrol, updateFoes, updateShots, hurtFoe } from "./foes.js";
 import { BOSSES } from "./bosses.js";
 import { curtainFor } from "./warden.js";
+import { makeWonders, strikeBell, resetWonders, moveFerries, updateWonders } from "./wonders.js";
 
 export const STEP = 1 / 120;
 const DEAD_LEN = 0.85; // a fall: this long in the ink before the page resets
 const RESPAWN_INV = 1;
 const MAGNET = 1.7; // a glimmer this close to the hero (centre to centre) flies to it
 const PIT_HOLD = 0.3; // after a fall into ink, the held direction is ignored this long
+/** Extra hearts for this many fox shrines found. */
+export const heartsOf = (n) => Math.floor(n / 2);
 const SPRING = 25; // a spring reed's fling: about six cells up
 
-export function createGame(def, { unlocks = {}, forms = null, practice = false } = {}) {
+/** In the last stroke of a Guardian fight Kit stands: only the hand on the sword counts (see bosses.js). */
+const standOff = (inp) => ({
+  ...inp,
+  x: 0,
+  down: false,
+  jump: false,
+  act: false,
+  actHeld: false,
+  parry: false,
+  dodge: false,
+  form: null,
+});
+
+export function createGame(def, { unlocks = {}, forms = null, practice = false, shrines = {} } = {}) {
   const L = parseLevel(def);
   const G = {
     def,
@@ -53,6 +69,8 @@ export function createGame(def, { unlocks = {}, forms = null, practice = false }
     door: null,
     wind: 0,
     extraSolid: null,
+    shrineFound: !!shrines[def.id],
+    maxHp: C.maxHp + heartsOf(Object.keys(shrines).length),
   };
   G.emit = (type, data = {}) => G.events.push({ type, ...data });
 
@@ -112,7 +130,13 @@ export function createGame(def, { unlocks = {}, forms = null, practice = false }
   G.stats.glimmerTotal = G.glimmers.length;
   G.start = { x: start.x, y: start.y };
   G.checkpoint = { x: start.x, y: start.y };
-  G.hero = makeHero(start.x, start.y, G.forms[0]);
+  const born = (x, y, form) => {
+    const h = makeHero(x, y, form);
+    h.hp = h.maxHp = G.maxHp;
+    return h;
+  };
+  G.hero = born(start.x, start.y, G.forms[0]);
+  makeWonders(G, L);
   // the wardens' curtains of ink ("|" in the map): each hangs shut until the warden before it is beaten, for good
   G.curtains = L.ents.filter((e) => e.ch === "|").map((e) => ({ ...curtainFor(L, e, e.cx), warden: null }));
   const curtainAt = (cx, cy) => G.curtains.some((c) => !c.open && c.x === cx && cy >= c.y);
@@ -152,10 +176,12 @@ export function createGame(def, { unlocks = {}, forms = null, practice = false }
   G.respawn = () => {
     const cp = G.checkpoint;
     const form = G.hero.form;
-    G.hero = makeHero(cp.x, cp.y, G.forms.includes(form) ? form : G.forms[0]);
+    G.hero = born(cp.x, cp.y, G.forms.includes(form) ? form : G.forms[0]);
     // a moment's grace so an ink creature back at the mark can't catch you before you've moved
     G.hero.inv = RESPAWN_INV;
     G.shots = [];
+    G.duel = null;
+    resetWonders(G);
     spawnFoes();
     // a glimmer that had started flying to the hero as it fell goes back to its place (it would otherwise chase the
     // hero all the way back to the page mark, through the ground)
@@ -186,6 +212,11 @@ export function createGame(def, { unlocks = {}, forms = null, practice = false }
     G.emit("pit", { x: h.x, y: Math.max(0, h.y) });
     if (!hurtHero(G, 1, null, { pit: true })) return;
     if (G.state !== "play") return;
+    // (into the ink with an avalanche behind: the run begins again, or it would roll over whoever is put back)
+    if (G.slide && G.slide.x !== null && !G.slide.over) {
+      h.safe = { ...G.slide.back };
+      G.slide.x = null;
+    }
     // back on firm ground, a step further from the ink than where it last stood if there is room, and the held
     // direction only counts again after a moment: a thumb still on the stick doesn't walk straight back in
     h.x = roomy(h.safe.x, h.safe.y, h.w);
@@ -196,7 +227,8 @@ export function createGame(def, { unlocks = {}, forms = null, practice = false }
     h.ground = cellAt(L, Math.floor(h.x), Math.floor(h.y - 0.5));
     h.coyote = 0.1;
     h.inv = 0.8;
-    h.dive = h.dash = h.dodge = h.parry = h.atk = null;
+    h.dive = h.dash = h.dodge = h.parry = h.atk = h.draw = null;
+    h.hold = 0;
     // presses mashed during the fall don't fire the moment the hero is back (a dive straight back into the ink)
     h.want.act = h.want.parry = h.want.dodge = h.buffer = 0;
     h.stomp = false;
@@ -224,7 +256,7 @@ export function createGame(def, { unlocks = {}, forms = null, practice = false }
     for (const l of G.lanterns) if (l.x <= m.x) lightLantern(l, true);
     G.checkpoint = { x: m.x, y: m.y };
     const form = G.forms.includes(r.form) ? r.form : G.forms[0];
-    G.hero = makeHero(m.x, m.y, form);
+    G.hero = born(m.x, m.y, form);
     G.hero.inv = RESPAWN_INV;
     for (const i of r.taken) if (G.glimmers[i]) G.glimmers[i].taken = true;
     G.stats.glimmers = G.glimmers.filter((g) => g.taken).length;
@@ -373,6 +405,15 @@ export function createGame(def, { unlocks = {}, forms = null, practice = false }
     }
   }
 
+  /** Kit has bowed to a fox shrine: whole again, and every second shrine found is a heart more, for good. */
+  function bow(s) {
+    const n = Object.keys(shrines).length + (shrines[def.id] ? 0 : 1);
+    const more = C.maxHp + heartsOf(n) > G.maxHp;
+    G.maxHp = C.maxHp + heartsOf(n);
+    G.hero.hp = G.hero.maxHp = G.maxHp;
+    G.emit("shrine", { x: s.x, y: s.y, n, more });
+  }
+
   G.stompLand = (h) => {
     G.emit("stomp", { x: h.x, y: h.y });
     // cracked paper under (or beside) the hare's feet gives way
@@ -460,7 +501,8 @@ export function createGame(def, { unlocks = {}, forms = null, practice = false }
       // "landed" again 60 times a second (a thud and two ripple rings each time, and a squashed puppet)
       if (G.hero.platform === p && G.hero.ground) G.hero.y = p.y;
     }
-    updateHero(G, dt, inp);
+    moveFerries(G, dt);
+    updateHero(G, dt, G.duel ? standOff(inp) : inp);
     if (G.state !== "play") return;
     const h = G.hero;
     for (const p of G.platforms)
@@ -475,6 +517,9 @@ export function createGame(def, { unlocks = {}, forms = null, practice = false }
     springs(h);
     crumbles(dt);
     for (const l of G.lanterns) if (!l.lit) heroHits(G, l, () => lightLantern(l));
+    for (const b of G.bells) heroHits(G, b, () => strikeBell(G, b));
+    updateWonders(G, dt, bow);
+    if (G.state !== "play") return;
     updateFoes(G, dt);
     for (const e of G.foes)
       if (e.dead && e.curtain && !e.curtain.open) {
@@ -488,7 +533,7 @@ export function createGame(def, { unlocks = {}, forms = null, practice = false }
       G.boss = BOSSES[def.boss](G);
       G.emit("bossStart", { boss: def.boss });
     }
-    if (G.boss) G.boss.update(dt);
+    if (G.boss) G.boss.update(dt, inp);
     if (G.state !== "play") return;
     // pickups
     const hx = h.x,

@@ -27,6 +27,7 @@ import { WARE_WIDE, layWares } from "./wares.js";
 import { AI, SHU, SHU_D, SUMI, chochinPts, crest, floraOf, shide, torii } from "./motifs.js";
 import { Snip, fringe, shade } from "./snip.js";
 import { buryThings, caveTeeth, findCaves } from "./earth.js";
+import { createWonders } from "./wonders.js";
 
 const THEMES = {
   pond: {
@@ -1627,7 +1628,8 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
   const nearSign = (x, y, d) => G.signs.some((s) => Math.abs(s.x - x) < d && Math.abs(s.y - y) < 2);
   // the finish lantern and the page marks must always read: no tree, pine or bush stands in front of or behind them,
   // and no roadside lantern stands near the finish to be mistaken for it
-  const keys = [G.finish, ...G.marks].filter(Boolean);
+  // (nor in front of a bell or a shrine)
+  const keys = [G.finish, ...G.marks, ...G.bells, ...G.shrines].filter(Boolean);
   const nearKey = (x, y, d) => keys.some((e) => Math.abs(e.x - x) < d && Math.abs(e.y - y) < 3);
   // a gate must read as a gate: no canopy or bush grows through its stakes, and none pokes through a ledge's planks
   const nearGate = (x, y, d) =>
@@ -2347,6 +2349,8 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
     });
   }
 
+  createWonders({ G, L, snow, still, root, anims });
+
   // ---------- the arena's phase-two platforms fold up out of the pond ----------
   const bossPlats = new Map();
   function syncBossPlats(dt) {
@@ -2380,6 +2384,7 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
       o.k = Math.min(1, o.k + 1.8 * dt); // about 0.55 s
       const e = 1 + 2.4 * Math.pow(o.k - 1, 3) + 1.4 * Math.pow(o.k - 1, 2);
       o.g.scale.y = Math.max(0.01, e);
+      o.g.visible = !G.duel; // (the last stroke is fought on bare ground, with nothing before the sun)
       o.g.position.y = p.y;
     }
   }
@@ -2433,12 +2438,13 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
       }
       o.updateWorldMatrix(true, true);
       box.setFromObject(o);
-      const none = box.isEmpty();
+      const none = box.isEmpty(),
+        reach = o.userData.reach;
       strips.push({
         obj: o,
         x: none ? o.position.x : box.getCenter(c).x,
-        x0: none ? o.position.x : box.min.x,
-        x1: none ? o.position.x : box.max.x,
+        x0: reach ? reach[0] : none ? o.position.x : box.min.x,
+        x1: reach ? reach[1] : none ? o.position.x : box.max.x,
       });
     }
     for (const s of strips) {

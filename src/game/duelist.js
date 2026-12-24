@@ -193,7 +193,7 @@ function lock(G, e) {
 export function duelTakes(G, e, n, how) {
   const h = G.hero,
     guard = TYPES[e.kind].guard;
-  const sentBack = how === "counter" || how === "reflect";
+  const sentBack = how === "counter" || how === "reflect" || how === "wave";
   const watchful = guard === "master" || (guard === "still" && e.mode !== "idle" && e.mode !== "rest");
   if (watchful && how !== "parry" && e.mode !== "open") {
     // there is no side it can be hit from: only its own ink sent back gets through, and everything else is parried
@@ -231,7 +231,8 @@ export function duelTakes(G, e, n, how) {
     G.emit("clash", { x: e.x + e.face * 0.6, y: e.y + 0.9 });
     return 0;
   }
-  if (sentBack || how === "stomp") {
+  if (sentBack || how === "stomp" || how === "draw") {
+    // (nobody but a master stops a draw cut either: there is a whole breath behind it)
     open(G, e, how === "stomp" ? DUEL.stomped : DUEL.open);
     G.emit("guardDown", { x: e.x, y: e.y + 1.2 });
     return how === "counter" ? 8 : n;

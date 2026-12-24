@@ -216,6 +216,24 @@ function buildShot(kind) {
       { depth: 0.03 },
     );
     core.scale.setScalar(1.25);
+  } else if (kind === "wave") {
+    // the ink off Kit's blade: a tall crescent, bent forward, pale along its edge
+    const arc = (r0, r1, k) => {
+      const pts = [];
+      for (let i = 0; i <= 12; i++)
+        pts.push([Math.cos((i / 6 - 1) * 1.25) * r1 - 0.6, Math.sin((i / 6 - 1) * 1.25) * r1]);
+      for (let i = 12; i >= 0; i--)
+        pts.push([Math.cos((i / 6 - 1) * 1.25) * r0 - 0.6 - k, Math.sin((i / 6 - 1) * 1.25) * r1 * 0.99]);
+      return pts;
+    };
+    core = part(
+      [
+        { p: arc(0.5, 1.05, 0), c: "#6a35c9" },
+        { p: arc(0.86, 1.06, 0), c: "#e6d4ff" },
+      ],
+      creatureMat({ emissive: "#5a28b0" }),
+      { depth: 0.05 },
+    );
   } else if (kind === "shard") {
     core = new GFX.Mesh(
       new GFX.OctahedronGeometry(0.22, 0),
@@ -296,7 +314,8 @@ function buildShot(kind) {
     ink.position.z = -0.12;
     g.add(ink);
   }
-  const col = kind === "violet" || kind === "arrowV" || kind === "snow" || kind === "pellet" ? VIOLET : GOLD;
+  const col =
+    kind === "violet" || kind === "wave" || kind === "arrowV" || kind === "snow" || kind === "pellet" ? VIOLET : GOLD;
   const halo = glow(col, kind === "pellet" ? 0.9 : 1.5, kind === "counter" ? 0.95 : 0.75);
   g.add(halo);
   const trail = [];
@@ -325,17 +344,19 @@ export function createFoesView(stage, fx = null) {
   const shotKind = (s) =>
     s.feather
       ? "feather"
-      : s.arrow
-        ? s.kind === "violet"
-          ? "arrowV"
-          : "arrow"
-        : s.shard
-          ? "shard"
-          : s.roll
-            ? "snow"
-            : s.pellet
-              ? "pellet"
-              : s.kind;
+      : s.wave
+        ? "wave"
+        : s.arrow
+          ? s.kind === "violet"
+            ? "arrowV"
+            : "arrow"
+          : s.shard
+            ? "shard"
+            : s.roll
+              ? "snow"
+              : s.pellet
+                ? "pellet"
+                : s.kind;
 
   function bind(G) {
     if (bound === G.foes) return;
@@ -513,13 +534,20 @@ export function createFoesView(stage, fx = null) {
       const sx = s.rx ?? s.x,
         sy = s.ry ?? s.y;
       sv.g.position.set(sx, sy, 0.2);
-      const reflected = s.owner === "hero";
-      if (sv.kind === "feather" || sv.kind === "shard" || sv.kind.startsWith("arrow") || sv.kind === "counter")
+      const reflected = s.owner === "hero" && !s.wave;
+      if (
+        sv.kind === "feather" ||
+        sv.kind === "shard" ||
+        sv.kind === "wave" ||
+        sv.kind.startsWith("arrow") ||
+        sv.kind === "counter"
+      )
         // (a feather hanging in the air already points where it will go)
         sv.g.rotation.z = s.hold ? Math.atan2(hy - sy, hx - sx) : Math.atan2(s.vy, s.vx);
       if (sv.kind === "counter")
         sv.core.rotation.x = Math.sin(t * 22) * 0.35; // the dart's wings rock as it flies
       else if (sv.kind.startsWith("arrow")) sv.core.rotation.x = t * 9;
+      else if (sv.kind === "wave") sv.core.scale.setScalar(Math.min(1, 0.5 + (G.t - s.born) * 5));
       else if (sv.kind === "snow") sv.core.rotation.z = s.spin || 0;
       else sv.core.rotation.set(t * 5, t * 7, 0);
       const pulse = 1 + Math.sin(t * 18 + s.born * 7) * 0.12;

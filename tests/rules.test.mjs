@@ -294,11 +294,18 @@ test("a footman that notices the hero draws once, and again only after losing it
   assert.equal(spots, 2);
 });
 
+/** Whatever the Guardian had begun is over: under the ink or in the whiteout nothing reaches it. */
+const inTheOpen = (b) => {
+  b.endMove();
+  b.mode = "idle";
+};
+
 test("a try after a fall in a Guardian's second half starts the fight as it first was", () => {
   const G = createGame(CHAPTER1.levels.at(-1), { unlocks: { dash: true } });
   const go = G.door.trigger + 1;
   run(G, 6, (G) => ({ x: G.hero.x < go ? 1 : 0 }));
   const plats = G.platforms.length;
+  inTheOpen(G.boss);
   G.boss.hurt(G.boss.maxHp / 2 + 1, "test");
   assert.equal(G.boss.phase, 2);
   assert.ok(G.platforms.length > plats, "the second half raises its platforms");
@@ -341,7 +348,7 @@ const perfect = (G) => {
 test("three perfect parries in a row charge a Counter-fold: Act throws it, and it hits and creases the Guardian", () => {
   const G = fight();
   const b = G.boss;
-  b.mode = "idle";
+  inTheOpen(b);
   perfect(G);
   perfect(G);
   assert.ok(!(G.hero.counter > 0), "two parries don't charge it");

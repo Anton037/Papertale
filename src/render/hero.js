@@ -1016,6 +1016,10 @@ export function createHeroView(stage) {
   const fan = buildFan();
   const blade = buildBlade();
   lean.add(blade);
+  const hilt = glow("#ffd76a", 1.1, 0);
+  hilt.position.set(0.16, 0.4, 0.22);
+  hilt.visible = false;
+  lean.add(hilt);
   // stars round the head while Kit reels from a parried blow
   const dizzy = makeDizzy(lean);
   dizzy.g.position.y = 1.15;
@@ -1234,7 +1238,7 @@ export function createHeroView(stage) {
       flat = 0;
     if (h.dodge) flat = 1;
     if (h.dive) tilt = -1.05;
-    else if (h.dash) tilt = -0.25;
+    else if (h.dash || h.draw) tilt = -0.25;
     else if (!h.ground && h.form !== "hare") tilt = clamp(h.vy * 0.012, -0.2, 0.18);
     else if (h.ground && Math.abs(h.vx) > 1) tilt = -0.06 * Math.sign(h.vx) * h.face;
     st.tilt = damp(st.tilt, tilt, 18, dt);
@@ -1400,6 +1404,25 @@ export function createHeroView(stage) {
         for (const l of legs) l.rotation.z = 1.1;
         R.tail.rotation.z = -0.9;
       }
+      // the draw cut: down on its haunches, the hand on the hilt, the tail up; then one long lunge through
+      st.draw = damp(st.draw || 0, h.hold > C.drawFrom - 0.08 || G.duel ? 1 : 0, h.hold > 0 ? 16 : 24, dt);
+      if (st.draw > 0.02 && !h.draw) {
+        const q = st.draw,
+          set = h.hold >= C.drawReady ? 1 : 0;
+        R.body.position.y -= 0.09 * q;
+        R.body.rotation.z += (-0.34 - R.body.rotation.z) * q;
+        legs[0].rotation.z += (0.75 - legs[0].rotation.z) * q;
+        legs[2].rotation.z += (0.6 - legs[2].rotation.z) * q;
+        legs[1].rotation.z += (-0.7 - legs[1].rotation.z) * q;
+        legs[3].rotation.z += (-0.55 - legs[3].rotation.z) * q;
+        R.head.rotation.z += 0.3 * q;
+        R.tail.rotation.z += (0.75 + Math.sin(t * 16) * 0.08 * set - R.tail.rotation.z) * q;
+      }
+      if (h.draw) {
+        R.body.rotation.z = -0.32;
+        for (const l of legs) l.rotation.z = 1.25;
+        R.tail.rotation.z = -1.05;
+      }
       if (hq > 0) R.tail.rotation.z = Math.max(R.tail.rotation.z, 0.7 * hq);
       // an ink creature close by: the ears prick up and turn forward, wary
       const earW = hq > 0 ? -0.6 : moving ? -0.18 : !h.ground ? -0.3 : (st.wary || 0) * 0.3;
@@ -1498,16 +1521,43 @@ export function createHeroView(stage) {
 
     // the sword: drawn for the length of a strike, its tip riding the crescent the strike leaves (fx.js), and held out
     // ahead in a dash
-    const cut = st.shown === "fox" && !dead && ((atk && atk.kind === "slash") || !!h.dash);
+    const cut =
+      st.shown === "fox" &&
+      !dead &&
+      ((atk && (atk.kind === "slash" || atk.kind === "sheathe" || atk.kind === "throw")) || !!h.dash || !!h.draw);
     if (cut) {
-      const q = h.dash ? 1 : clamp(atk.t / 0.12, 0, 1),
+      const through = h.dash || h.draw,
+        q = through ? 1 : clamp(atk.t / 0.12, 0, 1),
         e = 1 - (1 - q) * (1 - q);
-      blade.rotation.z = h.dash ? 0.04 : atk.n === 1 ? 1.9 - 2.8 * e : atk.n === 2 ? -1.6 + 3 * e : -0.05;
+      blade.rotation.z = through
+        ? 0.04
+        : atk.kind === "sheathe" // (held out a moment, then turned over and home)
+          ? 0.04 + clamp((atk.t - 0.08) / 0.16, 0, 1) * 2.9
+          : atk.kind === "throw"
+            ? 1.9 - 2.4 * e
+            : atk.n === 1
+              ? 1.9 - 2.8 * e
+              : atk.n === 2
+                ? -1.6 + 3 * e
+                : -0.05;
       // (its edge leads the way it is going)
-      blade.scale.y = atk?.n === 2 && !h.dash ? -1 : 1;
-      blade.position.set(0.2, h.dash ? 0.44 : 0.52, 0.16);
+      blade.scale.y = atk?.n === 2 && !through ? -1 : 1;
+      blade.position.set(0.2, through ? 0.44 : 0.52, 0.16);
     }
     blade.visible = cut;
+    // light on the hilt: gold once the draw cut is ready, violet while the blade is wet with ink
+    {
+      const set = h.hold >= C.drawReady && !dead,
+        wet = h.soak > 0 && !dead;
+      hilt.visible = set || wet;
+      if (hilt.visible) {
+        hilt.material.color.set(set ? "#ffd76a" : "#a35cff");
+        // (it gutters before it dries)
+        hilt.material.opacity =
+          (wet && !set && h.soak < 1.2 ? 0.35 + 0.35 * (Math.sin(t * 22) > 0) : 0.8) - 0.1 * Math.sin(t * 9);
+        hilt.scale.setScalar((set ? 1.1 : 1.35) + Math.sin(t * 12) * 0.12);
+      }
+    }
 
     // curiosity: near a glimmer it hasn't taken (or the page's lost page, from a little further off) Kit tips its
     // head towards it, and the chest spark warms, a quiet hint that something is hidden close by
@@ -1616,10 +1666,10 @@ export function createHeroView(stage) {
 
     // afterimages
     ghostT -= dt;
-    if ((h.dodge || h.dash || (h.dive && h.dive.t < 0.3)) && ghostT <= 0) {
-      ghostT = h.dive && !h.dodge && !h.dash ? 0.06 : 0.04;
+    if ((h.dodge || h.dash || h.draw || (h.dive && h.dive.t < 0.3)) && ghostT <= 0) {
+      ghostT = h.draw ? 0.025 : h.dive && !h.dodge && !h.dash ? 0.06 : 0.04;
       // the slip's pale blue would vanish on snow; the crane's dive leaves a short teal streak
-      const col = h.dash ? "#ffd98a" : h.dodge ? (st.snow ? "#7fa3d6" : "#dcecff") : "#64b3ae";
+      const col = h.dash || h.draw ? "#ffd98a" : h.dodge ? (st.snow ? "#7fa3d6" : "#dcecff") : "#64b3ae";
       ghost(root.position.x, root.position.y, -0.08, col);
     }
     for (const g of ghosts) {

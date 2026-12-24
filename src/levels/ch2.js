@@ -1,6 +1,7 @@
 // Chapter two: Snow Ridge. Gusting snowfields the Hare digs into, cracked paper to stomp through, icicle caves
 // and steam vents, ending on the Frost Owl's summit.
 import { page } from "./build.js";
+import { sew, iceShrine, floeRide, avalanche, caveBell, paintAndSnow } from "./stretches.js";
 
 /**
  * Gusts sweep down the ridge (toward the left) in a steady rhythm: calm, a short warning breath, then the gust.
@@ -320,5 +321,13 @@ function owlSummit() {
 export const CHAPTER2 = {
   id: 2,
   name: "Snow Ridge",
-  levels: [windySteps(), frozenBrook(), icicleCliffs(), crumblingDrifts(), steamCaves(), summitNight(), owlSummit()],
+  levels: [
+    windySteps(),
+    sew(frozenBrook(), 91, iceShrine),
+    sew(icicleCliffs(), 139, floeRide),
+    sew(crumblingDrifts(), 187, avalanche),
+    sew(steamCaves(), 135, caveBell),
+    sew(summitNight(), 95, paintAndSnow),
+    owlSummit(),
+  ],
 };
