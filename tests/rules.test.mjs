@@ -215,7 +215,7 @@ test("a fall into ink puts the hero back on firm ground; a creature knocked into
   const firm = (px) => ["#", "C", "I", "R"].includes(L.cells[Math.floor(h.safe.y - 0.5) * L.w + Math.floor(px)]);
   assert.ok(firm(h.safe.x - h.w / 2) && firm(h.safe.x + h.w / 2), "the safe spot has ground under both feet");
   const G2 = game();
-  const e = G2.foes.find((f) => f.kind === "blot");
+  const e = G2.foes.find((f) => f.kind === "footman");
   e.y = -3.5;
   run(G2, 0.2);
   assert.ok(e.dead, "fell out of the page");
@@ -270,16 +270,16 @@ test("a glimmer close by flies to the hero, but never through a wall", () => {
   assert.equal(g2.drawn, undefined);
 });
 
-test("an ink creature that notices the hero hops once, and again only after losing it", () => {
+test("a footman that notices the hero draws once, and again only after losing it", () => {
   const G = game();
-  const e = G.foes.find((f) => f.kind === "blot");
+  const e = G.foes.find((f) => f.kind === "footman");
   G.foes = [e];
   G.hero.x = e.x - 15;
   G.hero.y = e.y;
   run(G, 0.5, (G) => ((G.hero.x = e.x - 15), {}));
   let spots = 0;
   const count = () => {
-    for (const ev of G.events) if (ev.type === "spot") spots++;
+    for (const ev of G.events) if (ev.type === "duelSpot") spots++;
     G.events.length = 0;
   };
   for (let i = 0; i < 2 / STEP; i++) {
@@ -288,7 +288,7 @@ test("an ink creature that notices the hero hops once, and again only after losi
     count();
   }
   assert.equal(spots, 1);
-  for (let i = 0; i < 0.5 / STEP; i++) ((G.hero.x = e.x - 14), G.step(STEP, idle), count());
+  for (let i = 0; i < 2.5 / STEP; i++) ((G.hero.x = e.x - 16), G.step(STEP, idle), count());
   for (let i = 0; i < 0.5 / STEP; i++) ((G.hero.x = e.x - 4), G.step(STEP, idle), count());
   assert.equal(spots, 2);
 });
@@ -310,16 +310,16 @@ test("a try after a fall in a Guardian's second half starts the fight as it firs
 
 test("an ink creature never starts an attack where the player can't see it", () => {
   const G = createGame(CHAPTER1.levels[1], { forms: ["fox", "crane"] });
-  const spitter = G.foes.find((e) => e.kind === "spitter");
-  G.foes = [spitter];
-  G.hero.x = spitter.x - 6;
-  G.hero.y = spitter.y;
+  const archer = G.foes.find((e) => e.kind === "archer");
+  G.foes = [archer];
+  G.hero.x = archer.x - 6;
+  G.hero.y = archer.y;
   G.canSee = () => false; // say it sits under a button
-  run(G, 4, (G) => ((G.hero.x = spitter.x - 6), {}));
+  run(G, 4, (G) => ((G.hero.x = archer.x - 6), {}));
   assert.equal(G.shots.length, 0);
   assert.equal(G.stats.hits, 0);
   G.canSee = () => true;
-  run(G, 4, (G) => ((G.hero.x = spitter.x - 6), {}));
+  run(G, 4, (G) => ((G.hero.x = archer.x - 6), {}));
   assert.ok(G.shots.length > 0 || G.stats.hits > 0, "in sight, it spits");
 });
 
@@ -494,17 +494,15 @@ test("a save with a null or mistyped field loads with defaults for just those fi
   assert.equal(s.best["1-1"].time, 5);
 });
 
-test("coming down on an ink creature bounces off its head, in any fold, and squashes it", () => {
+test("coming down on a footman bounces off its head, in any fold, and squashes it", () => {
   for (const form of ["fox", "crane", "hare"]) {
-    const G = createGame(CHAPTER1.levels[3], { forms: ["fox", "crane", "hare"] });
-    const blot = G.foes.find((f) => f.kind === "blot");
-    G.foes = [blot];
+    const G = createGame(CHAPTER1.levels[0], { forms: ["fox", "crane", "hare"] });
+    const man = G.foes.find((f) => f.kind === "footman");
+    G.foes = [man];
     G.hero.form = form;
     run(G, 0.3);
-    blot.speed = 0;
-    blot.x = G.hero.x + 0.1;
-    blot.y = G.hero.y;
-    G.hero.y += 2.2;
+    G.hero.x = man.x - 0.1;
+    G.hero.y = man.y + 2.2;
     G.hero.vy = -6;
     let bounced = false;
     run(G, 0.6, (G) => {
@@ -513,7 +511,7 @@ test("coming down on an ink creature bounces off its head, in any fold, and squa
     });
     assert.ok(bounced, `the ${form} bounced`);
     assert.equal(G.hero.hp, 5, `the ${form} took no hit`);
-    assert.ok(blot.dead, `the ${form} squashed the blot`);
+    assert.ok(man.hp < man.maxHp, `the ${form} squashed it`);
   }
 });
 

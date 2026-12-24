@@ -30,7 +30,7 @@ function rush(ch, { parry = false, more = {} } = {}) {
       tapped = t;
     }
     G.step(STEP, inp);
-    shots += G.events.filter((v) => v.type === "spit" || v.type === "puffThrow").length;
+    shots += G.events.filter((v) => v.type === "spit" || v.type === "rollerThrow").length;
     G.events.length = 0;
   }
   return { t, shots, hits: G.stats.hits, dead: e.dead };
@@ -45,18 +45,18 @@ test("walking up to a thrower costs a heart; sending its ink back costs nothing 
   assert.ok(back.t < walk.t - 0.4, `parried in ${back.t.toFixed(1)} s, walked up in ${walk.t.toFixed(1)} s`);
 });
 
-test("gold spitters spit twice on dusk pages and in the second chapter", () => {
+test("gold archers shoot twice on dusk pages and in the second chapter", () => {
   for (const more of [{ dusk: true }, { chapter: 2 }]) assert.ok(rush("s", { more }).shots >= 2);
 });
 
-test("a blot that sees the hero comes at it, but not past the end of its own ground", () => {
+test("a footman that sees the hero comes at it, but not past the end of its own ground", () => {
   const p = page(60, 16);
   p.ground(0, 40, 3).at(4, 3, "P").at(30, 3, "b");
   const G = createGame({ id: "t", name: "t", chapter: 1, forms: ["fox"], theme: "pond", map: p.rows() });
   const e = G.foes[0];
   G.hero.x = 36.5;
   G.hero.inv = 99;
-  for (let t = 0; t < 1; t += STEP) G.step(STEP, idle);
+  for (let t = 0; t < 1.6; t += STEP) G.step(STEP, idle);
   assert.ok(e.x > 32, `it came closer (${e.x.toFixed(1)})`);
   G.hero.x = 39.6;
   for (let t = 0; t < 3; t += STEP) G.step(STEP, idle);

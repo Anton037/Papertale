@@ -71,8 +71,8 @@ test("a snowball falls through warm air instead of rolling along the top of it",
   const p = page(40, 20);
   p.ground(0, 10, 3).ground(16, 40, 9).draft(10, 16, 0, 9).at(2, 3, "P").at(18, 9, "n");
   const G = make(p);
-  G.hero.x = 13.5; // near enough for the puff to throw
-  const puff = G.foes[0];
+  G.hero.x = 13.5; // near enough for the roller to throw
+  const roller = G.foes[0];
   let ball = null;
   for (let t = 0; t < 6; t += STEP) {
     G.hero.x = 9;
@@ -84,7 +84,7 @@ test("a snowball falls through warm air instead of rolling along the top of it",
     ball ||= G.shots.find((s) => s.roll);
     if (ball && ball.x < 13) break;
   }
-  assert.ok(puff && ball, "it threw one");
+  assert.ok(roller && ball, "it threw one");
   assert.ok(ball.y < 8.5, `the ball is falling (y ${ball.y.toFixed(2)})`);
 });
 

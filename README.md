@@ -10,6 +10,17 @@ offline after the first load. Nothing is ever sent anywhere: progress stays on t
 
 [Play Papertale](https://anton037.github.io/Papertale/)
 
+## Version 14.1
+
+14.1 turns **every enemy on the ground into a standing fighter**, in classes that ask for more and more. **Footmen** have
+a stick and no guard: swing first or parry once. **Shield bearers** stop every blow from the front: parry their strike, or
+slip behind them. **Archers** loose gold arrows (parry them back) or violet ones (slip), **shinobi** leap at you and can be
+parried out of the air, and on Snow Ridge **rollers** send snowballs along the ground. Samurai and spearmen fight as
+before. And then there are the **sword masters**, in red with white hair: they parry every single blow, from any side, and
+attack in fast strings. **Parry three of their attacks in a row** (three gold seals over their head count along) and they
+stand stunned; lose a heart in between and the count starts again. The wardens wear full samurai armour now, and the crows
+have grown proper feathers.
+
 ## Version 14.0
 
 14.0 brings **enemies that stand up and fight back**. The **inkfolk** are paper fighters on two legs: a swordsman in a

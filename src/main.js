@@ -649,6 +649,7 @@ async function boot() {
   }
   // a returning player is told once that the book was updated, so they know they are on the newest version
   const NEWS = {
+    14.1: "Papertale 14.1: every enemy on the ground is a standing fighter now, from footmen to sword masters. A master parries everything: parry three of its attacks in a row to stun it",
     "14.0":
       "Papertale 14.0: the inkfolk stand up. Sword and spear fighters guard, dodge and parry you back, so don't hack at a raised guard: read the flash, parry, then strike",
     13.1: "Papertale 13.1: new sound. The hiss behind the pages is gone, and the music is a recorded soundtrack now: guitar, flute, lute, harp and drums",
