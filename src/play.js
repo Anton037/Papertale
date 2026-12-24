@@ -1,6 +1,6 @@
 // One page being played: the game, its diorama, the camera, and the feedback every game event gets (effects,
 // sound, shake, vibration and the HUD).
-import { KIT } from "./game/hero.js";
+import { KIT, STROKES } from "./game/hero.js";
 import { FREED_LIFT } from "./render/bosses.js";
 import { createGame, STEP } from "./game/game.js";
 import { createLevelView } from "./render/levelView.js";
@@ -17,6 +17,28 @@ import { VERSES } from "./story.js";
 import { unfoldAt, unfolding } from "./render/unfold.js";
 import { KANJI } from "./kanji.js";
 
+// where the drops fly off the end of each stroke: from there (x ahead, y up), that way
+const FLING = {
+  over: [1.3, 0.2, -1.1],
+  under: [1, 1.6, 2],
+  ring: [1.2, 0.6, 0.6],
+  line: [2.3, 0.6, 0.1],
+  low: [2, 0.2, 0.35],
+  rise: [0.6, 2.2, 2.1],
+  answer: [2.2, 0.75, 0.1],
+  blot: [1.4, 0.5, 1.2],
+  wheel: [-0.4, 1.2, 2.2],
+};
+// ...and what it is called, said the first time it comes out (once a sitting)
+const NAMES = {
+  line: "Long stroke",
+  low: "Low sweep",
+  rise: "Rising stroke",
+  answer: "Straight answer",
+  blot: "Ink stamp",
+  wheel: "Ink wheel",
+};
+const named = new Set();
 const FUR = ["#f39a4a", "#de7430", "#fff1dc"]; // the scraps Kit loses
 // What drifts through a page's air: how many a second, in what colours, how big and how fast they fall. The petals of
 // the pond and the snow of the ridge are the land's own; these pages have theirs.
@@ -395,26 +417,47 @@ export function createPlay(
         fx.scraps(e.x, e.y + 0.4, { n: 10, colors: INK, speed: 3, up: 1, size: 0.09, life: 0.7, grav: 9 });
         break;
       case "slash":
-        if (drawn <= 0) sfx.play("drawSword", { pan: panAt(h.x) });
         drawn = 1.5;
-        fx.slash(e.n, h.x, h.y + 0.55, h.face, {
-          follow: h,
-          scale: e.n === 3 ? 1.25 : 1.05,
-          color: e.n === 3 ? "#fff0bd" : "#fffdf2",
+        // the mark lies along the line the tail went (it stays where it was painted, but for a stroke on the run)
+        fx.slash(e.move, h.x, h.y, h.face, {
+          follow: e.move === "line" || !h.ground ? h : null,
+          up: 0,
+          wait: e.move === "blot" ? 0.13 : 0.06,
+          life: e.heavy ? 0.24 : 0.18,
+          color: e.heavy ? "#e8f3ff" : "#a9c8ff",
           ink: true,
         });
-        kick(h.face * 0.08, 0);
-        // the swing's wind bends the grass in front of the blade
-        level.nudge(h.x - h.face * 0.6, h.y, 2.2, e.n === 3 ? 0.9 : 0.5);
+        kick(h.face * (e.heavy ? 0.12 : 0.08), 0);
+        // the swing's wind bends the grass in front of it
+        level.nudge(h.x - h.face * 0.6, h.y, 2.2, e.heavy ? 0.9 : 0.5);
         fx.stir(h.x + h.face * 0.8, h.y + 0.6, 2, h.face * 5, 2, 0.8);
-        if (!backdrop) sweep(e.n === 3 ? 1.7 : 1.45, e.n === 3);
+        if (!backdrop) sweep(STROKES[e.move].box[1] - 0.1, e.move === "ring" || e.move === "wheel");
+        // drops thrown off its end, the way it was going
+        {
+          const [dx, dy, dir] = FLING[e.move] || FLING.over;
+          fx.scraps(h.x + h.face * dx, h.y + dy, {
+            n: e.heavy ? 7 : 4,
+            colors: INK,
+            speed: e.heavy ? 6 : 4.5,
+            size: 0.075,
+            life: 0.5,
+            grav: 11,
+            dir: h.face > 0 ? dir : Math.PI - dir,
+            spread: 0.9,
+          });
+        }
+        if (e.move === "blot") blotT = 0.12;
+        if (NAMES[e.move] && !named.has(e.move) && !backdrop) {
+          named.add(e.move);
+          fx.word(h.x, h.y + 2.1, NAMES[e.move], "");
+        }
         break;
       case "dash":
-        fx.slash("dash", h.x, h.y + 0.55, h.face, { follow: h, scale: 2.4, life: 0.22, color: "#fff0bd", ink: true });
+        fx.slash("dash", h.x, h.y + 0.55, h.face, { follow: h, scale: 2.4, life: 0.22, color: "#a9c8ff", ink: true });
         if (!backdrop) sweep(3.2);
         fx.scraps(h.x, h.y + 0.5, {
           n: 8,
-          colors: FUR,
+          colors: INK,
           speed: 3,
           size: 0.1,
           life: 0.4,
@@ -475,8 +518,9 @@ export function createPlay(
         fx.scraps(e.x, e.y + 0.9, { n: 6, colors: INK, speed: 4, up: 2, size: 0.09, life: 0.5, grav: 9 });
         break;
       case "fan":
-        // the fan flicks open: a pale fold of paper flashes in front of the hero
-        fx.burst(h.x + h.face * 0.45, h.y + 0.6, { color: "#fff6dc", size: 1.1, life: 0.1, opacity: 0.55 });
+        // the ring is painted: a breath of gold, and a few drops off the end of the stroke
+        fx.burst(h.x + h.face * 0.5, h.y + 0.62, { color: "#ffe9b0", size: 1.2, life: 0.1, opacity: 0.5 });
+        fx.scraps(h.x + h.face * 0.5, h.y + 0.1, { n: 3, colors: INK, speed: 2.5, size: 0.06, life: 0.4, grav: 10 });
         break;
       case "beat":
         // the beat's air goes down: grass lies flat under it, ink rings, and drops fly off the wing tips
@@ -976,7 +1020,7 @@ export function createPlay(
       }
       case "counterReady":
         fx.ring(e.x, e.y, { color: "#ffe9a8", r1: 2.2, life: 0.45 });
-        fx.word(e.x, e.y + 1.8, "Counter-fold ready!", "big");
+        fx.word(e.x, e.y + 1.8, "Gold ring ready!", "big");
         vibrate(30);
         break;
       case "counter":
@@ -1178,7 +1222,7 @@ export function createPlay(
             size: 0.16,
             life: 1,
           });
-          fx.word(e.x, e.y + 1.6, e.folded ? "Counter-fold ×2!" : "Counter-fold!", "big");
+          fx.word(e.x, e.y + 1.6, e.folded ? "Gold ring ×2!" : "Gold ring!", "big");
           vibrate(70);
         } else if (e.folded) fx.word(e.x, e.y + 1, "×2", "gold");
         else if (e.glance && G.t - lastGlance > 2.5) {
@@ -1444,7 +1488,8 @@ export function createPlay(
 
   const actBtn = document.getElementById("tAct");
   let tension = 0,
-    drawn = 0; // seconds until the sword is sheathed
+    drawn = 0, // seconds until the tail shakes the last ink off
+    blotT = 0; // until a stamp of it lands
   let wasCharged = false;
   function update(dt, t, read) {
     measureCovers(t);
@@ -1512,10 +1557,24 @@ export function createPlay(
           });
       }
     }
-    // the sword goes home once there is nothing left to cut
+    // a stamp of the tail lands: a blot of ink on the ground ahead, and the ground feels it
+    if (blotT > 0 && (blotT -= dt) <= 0 && h.atk?.move === "blot") {
+      const x = h.x + h.face * 1.45;
+      if (h.ground) {
+        fx.blot(x, h.y, { n: 2, size: 0.7, color: "#1b2a63" });
+        level.nudge(x, h.y, 2.4, 1);
+        ripple(x, 1.5, 1.2, 0.4);
+      }
+      fx.scraps(x, h.y + 0.15, { n: 12, colors: INK, speed: 6, up: 3, size: 0.09, life: 0.6, grav: 14 });
+      if (!backdrop) shake(0.25);
+    }
+    // nothing left to strike: one whisk of the tail, and the last ink is off it
     if (drawn > 0 && !h.atk && (drawn -= dt) <= 0) {
-      views.hero.sheathe();
-      if (G.state === "play" && !backdrop) sfx.play("sheathe", { pan: panAt(h.x) });
+      const at = views.hero.flick();
+      if (G.state === "play" && !backdrop) {
+        sfx.play("inkOff", { pan: panAt(h.x) });
+        fx.scraps(at.x, at.y, { n: 4, colors: INK, speed: 3.5, up: 1, size: 0.06, life: 0.5, grav: 12, dir: h.face > 0 ? Math.PI * 0.85 : Math.PI * 0.15, spread: 0.7 }); // prettier-ignore
+      }
     }
     // a hero left alone settles down, then dozes (the picture reads idleT); a soft "z" floats up while it sleeps
     const still =

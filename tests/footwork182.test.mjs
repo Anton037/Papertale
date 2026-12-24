@@ -1,4 +1,4 @@
-// 18.1: footwork. Fighters dodge, dart, pretend, leap in and dash past, and no two of a class have the same temper.
+// 18.2: footwork. Fighters dodge, dart, pretend, leap in and dash past, and no two of a class have the same temper.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createGame, STEP } from "../src/game/game.js";

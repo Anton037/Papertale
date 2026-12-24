@@ -23,7 +23,14 @@ const LIST = [
   S("land", { v: 10, kind: "#" }, "land soft"),
   S("land", { v: 25, kind: "#" }, "land hard"),
   S("land", { v: 25, kind: "snow" }, "land snow"),
-  ...[1, 3].map((n) => S("slash", { n }, `slash ${n}`)),
+  ...["over", "under", "ring", "line", "low", "rise", "answer", "blot", "wheel"].map((move, i) =>
+    S(
+      "slash",
+      { n: Math.min(3, i + 1), move, heavy: move === "ring" || move === "answer" || move === "blot" },
+      `slash ${move}`,
+    ),
+  ),
+  S("inkOff"),
   S("foeDown", { kind: "footman" }),
   ...["fly", "hop", "bloom"].map((how) => S("freed", { how }, `freed ${how}`)),
   S("chain", { n: 3 }),

@@ -53,7 +53,7 @@ const stomps = (G, e) => {
     act: h.vy < 12 && Math.abs(d) < 2.4 && !h.stomp,
   };
 };
-/** The draw cut and nothing else, by a hand that is a little late now and then. */
+/** The great stroke and nothing else, by a hand that is a little late now and then. */
 const draws = (G, e, m) => {
   const h = G.hero,
     d = e.x - h.x,
@@ -79,7 +79,7 @@ test("stomping alone is no way through trained fighters", () => {
   }
 });
 
-test("the draw cut alone costs hearts against whoever sees it coming", () => {
+test("the great stroke alone costs hearts against whoever sees it coming", () => {
   for (const ch of ["T", "B"]) {
     const r = fights(ch, 40, draws);
     assert.ok(r.hearts >= 1, `${ch}: ${r.hearts.toFixed(2)} hearts a fight`);

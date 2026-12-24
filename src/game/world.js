@@ -3,7 +3,7 @@
 
 // ground, cracked paper, ice, rock (unbreakable, no grass), reed walls (the Fox clings to them), lantern gates,
 // ice blocks (a dash or a stomp shatters them), snow bridges (they crumble a moment after they are stood on) and
-// straw walls (only the draw cut fells them)
+// straw walls (only the great stroke fells them)
 const SOLID = new Set(["#", "C", "I", "R", "Y", "H", "X", "S", "u"]);
 const BREAKS = new Set(["C", "H", "X", "S", "u"]);
 const ONEWAY = new Set(["="]);

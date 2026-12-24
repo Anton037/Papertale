@@ -2,8 +2,8 @@
 // or falling at the same place), the lesson is shown once more, once per visit to the page. Pure, so it is tested.
 const HINTS = {
   gold: {
-    keys: "Gold can be parried, ink and blade alike: Parry (K or right click) just before it hits.",
-    touch: "Gold can be parried, ink and blade alike: tap Parry just before it hits.",
+    keys: "Gold can be parried, ink and steel alike: Parry (K or right click) just before it hits.",
+    touch: "Gold can be parried, ink and steel alike: tap Parry just before it hits.",
   },
   violet: {
     keys: "Violet can't be parried: jump it, or Slip through it (L or Shift).",
@@ -19,8 +19,8 @@ const GUARD = {
   touch: "It parries whoever keeps hacking at its guard. Parry its strike, or Slip behind it, then hit back.",
 };
 const LOCK = {
-  keys: "Blades locked? Parry (K or right click) throws it back, and a Slip gets you out.",
-  touch: "Blades locked? Tap Parry to throw it back, or Slip to get out.",
+  keys: "Caught on its weapon? Parry (K or right click) throws it back, and a Slip gets you out.",
+  touch: "Caught on its weapon? Tap Parry to throw it back, or Slip to get out.",
 };
 const TRIES = 3; // struck (or fallen) this many times before the reminder
 const NEAR = 8; // falls this close together count as the same place
