@@ -5,9 +5,11 @@ import * as GFX from "../engine/index.js";
 import { part, creatureMat, damp, clamp } from "./origami.js";
 import { paperMat, glow, ellipsePts, shapeOf } from "./paper.js";
 import { DUEL } from "../game/duelist.js";
+import { WHIRL } from "../game/kits.js";
 
 const GOLD = "#ffc94d",
   VIOLET = "#b277ff";
+export const DUST = ["#d8c7a0", "#b9a67e", "#efe2c2"];
 const TELL = { gold: new GFX.Color(GOLD), violet: new GFX.Color(VIOLET) };
 const PAPER = "#f4e9d2",
   PAPER_D = "#d9c7a2",
@@ -41,6 +43,7 @@ const DYE = {
   still: { l: "#f1f1ea", m: "#cfd8e2", d: "#8d9cb8", sash: "#2f478c", hat: "#2f478c", hatD: "#1f2f63", leg: "#18203c" },
   shade: { l: "#4b2a5e", m: "#2a1638", d: "#130a1c", sash: "#d8323c", hat: "#2a1638", hatD: "#130a1c", leg: "#0c0712" },
   oni: { l: "#3f8f96", m: "#2b6a78", d: "#1a4452", sash: "#e0a53a", hat: "#241a2c", hatD: "#130d18", leg: "#1d4a56" },
+  wrestler: { l: "#e8b48c", m: "#cf9169", d: "#a0654a", sash: RED, hat: "#1c1522", hatD: "#120c18", leg: "#b87a58" },
   knight: { l: "#4a3870", m: "#33264f", d: "#1c1330", sash: RED, hat: "#33264f", hatD: "#1c1330", leg: "#120c1e" },
 };
 /** On the snowy pages the same clothes are washed out with frost. */
@@ -63,6 +66,7 @@ const SIZE = {
   still: 1.12,
   oni: 1.46,
   knight: 1.32,
+  wrestler: 1.42,
 };
 
 /** The bow of light a swing leaves behind, from angle a0 round to a1. */
@@ -248,6 +252,34 @@ function weapon(kind, mat) {
       { p: ellipsePts(0.13, 0.2, 0.17, 0.15, 7), c: "#ffffff", d: 0.44 },
     ],
   ];
+  // a war bow as tall as its archer, a drumstick, and a sickle (its weight hangs on a chain of its own)
+  W.warbow = [0.6, bow[1].map((q) => ({ ...q, p: q.p.map(([x, y]) => [x * 1.25, y * 1.35]) }))];
+  W.stick = [
+    0.62,
+    [
+      { p: rect(-0.12, -0.035, 0.58, 0.035), c: "#c08a55" },
+      { p: ellipsePts(0.62, 0, 0.09, 0.08, 7), c: PAPER, d: 0.14 },
+    ],
+  ];
+  W.sickle = [
+    0.7,
+    [
+      { p: rect(-0.25, -0.04, 0.62, 0.04), c: WOOD_D },
+      {
+        p: [
+          [0.52, -0.02],
+          [0.66, -0.02],
+          [0.74, 0.34],
+          [0.62, 0.62],
+          [0.34, 0.76],
+          [0.54, 0.5],
+          [0.58, 0.28],
+        ],
+        c: STEEL,
+      },
+    ],
+  ];
+  W.wrestler = [0.1, [{ p: ellipsePts(0.05, 0, 0.12, 0.11, 7), c: "#e8b48c", d: 0.2 }]];
   const [tip, facets] = W[kind];
   return { tip, g: part(facets, mat, { depth: 0.05 }) };
 }
@@ -533,6 +565,22 @@ function headFacets(kind, P, frost) {
           d: 0.12,
         },
       ];
+    case "wrestler":
+      // hair oiled back into a topknot
+      return [
+        ...hair(P.hat, 0.42),
+        {
+          p: [
+            [-0.12, 0.3],
+            [-0.02, 0.46],
+            [0.16, 0.42],
+            [0.04, 0.32],
+          ],
+          c: P.hat,
+          d: 0.16,
+        },
+        { p: rect(-0.1, 0.29, 0.02, 0.35), c: RED, d: 0.18 },
+      ];
     default: {
       // a warden's helmet: a wide neck guard, a brass crescent and horns
       const horn = frost ? "#cfeefc" : "#e6d8b4",
@@ -748,8 +796,12 @@ function trimmings(kind, P, w, frost) {
   return out;
 }
 
-/** One of the inkfolk, by class ("knight" is a warden). About 1.6 high before its scale. */
-export function buildFighter(kind, frost) {
+// the colour of a warden's standard says what it fights with
+const HOUSE = { archer: "#3f7a4c", chain: "#4a4a5c", twin: "#b0483a", marshal: "#c08a1e" };
+const ARMS = { archer: "warbow", drummer: "stick", chain: "sickle" };
+
+/** One of the inkfolk, by class ("knight" is a warden, and `style` what it fights with). About 1.6 high before its scale. */
+export function buildFighter(kind, frost, style = null) {
   const P = frost ? frosted(DYE[kind]) : DYE[kind];
   const mat = creatureMat({ rough: 0.5 });
   const steel = creatureMat({ rough: 0.35 });
@@ -757,8 +809,9 @@ export function buildFighter(kind, frost) {
     fig = new GFX.Group(); // (the figure is scaled inside, since the puppet's own scale turns it round)
   root.add(fig);
   const knight = kind === "knight",
-    heavy = knight || kind === "shield" || kind === "roller" || kind === "oni";
-  fig.scale.setScalar(SIZE[kind] || 1.06);
+    heavy = knight || kind === "shield" || kind === "roller" || kind === "oni" || kind === "wrestler";
+  const warden = knight || kind === "wrestler";
+  fig.scale.setScalar((SIZE[kind] || 1.06) * (style === "twin" ? 0.9 : style === "marshal" ? 1.1 : 1));
   const leg = (z) =>
     part(
       [
@@ -792,7 +845,7 @@ export function buildFighter(kind, frost) {
   const torso = new GFX.Group();
   torso.position.y = 0.58;
   fig.add(torso);
-  const w = heavy ? (kind === "oni" ? 1.35 : 1.22) : kind === "shinobi" ? 0.86 : 1;
+  const w = heavy ? (kind === "wrestler" ? 1.7 : kind === "oni" ? 1.35 : 1.22) : kind === "shinobi" ? 0.86 : 1;
   const hem = kind === "shinobi" || kind === "footman" ? 0.55 : 1; // (the light-footed wear short tunics)
   const body = [
     // the skirt of the robe, in three folds
@@ -904,7 +957,25 @@ export function buildFighter(kind, frost) {
         z: 0.03,
       })),
     );
-  if (heavy && kind !== "roller" && kind !== "oni") {
+  if (kind === "wrestler")
+    // bare skin over a great belly, and a belt with its fringe and rope
+    body.push(
+      { p: ellipsePts(0.02, 0.3, 0.42, 0.36, 11), c: P.m },
+      { p: ellipsePts(0.1, 0.32, 0.31, 0.29, 10), c: P.l, z: 0.01 },
+      { p: ellipsePts(0.22, 0.2, 0.025, 0.03, 5), c: P.d, z: 0.03 },
+      { p: rect(-0.42, -0.06, 0.42, 0.09), c: P.sash, z: 0.05 },
+      { p: rect(-0.1, -0.24, 0.14, 0.0), c: RED_D, z: 0.06 },
+      ...[-0.3, -0.18, 0.2, 0.32].map((x) => ({
+        p: [
+          [x - 0.05, 0.0],
+          [x + 0.05, 0.0],
+          [x, -0.16],
+        ],
+        c: PAPER,
+        z: 0.07,
+      })),
+    );
+  if (heavy && kind !== "roller" && kind !== "oni" && kind !== "wrestler") {
     // laced armour: rows across the chest and on the shoulders
     for (let i = 0; i < 3; i++)
       body.push({ p: rect(-0.2 * w, 0.24 + i * 0.12, 0.22 * w, 0.32 + i * 0.12), c: i % 2 ? P.d : P.l, z: 0.01 });
@@ -917,8 +988,8 @@ export function buildFighter(kind, frost) {
   torso.add(part(body, mat, { depth: heavy ? 0.42 : 0.3 }));
   // a standard on its back, with the crest of its house: whoever carries one is worth a duel
   let flag = null;
-  if (knight || kind === "lancer") {
-    const c = frost ? "#3f6fae" : RED,
+  if ((knight && style !== "drummer") || kind === "lancer") {
+    const c = HOUSE[style] || (frost ? "#3f6fae" : RED),
       h = knight ? 1.5 : 1.35;
     flag = part(
       [
@@ -1039,12 +1110,61 @@ export function buildFighter(kind, frost) {
     );
     torso.add(board);
   }
-  const W = weapon(kind, steel);
+  const W = weapon(ARMS[style] || kind, steel);
   W.g.position.set(0.4, 0, 0.08);
   armN.add(W.g);
+  // a drum before its belly, and a stick in the other hand too
+  let drum = null;
+  if (style === "drummer") {
+    drum = part(
+      [
+        { p: ellipsePts(0, 0, 0.42, 0.44, 12), c: "#8e2a26", d: 0.5 },
+        { p: ellipsePts(0.02, 0, 0.35, 0.37, 12), c: PAPER, z: 0.02, d: 0.52 },
+        { p: ellipsePts(0.02, 0.09, 0.09, 0.09, 8), c: "#1c1330", z: 0.03, d: 0.53 },
+        { p: ellipsePts(-0.07, -0.08, 0.09, 0.09, 8), c: RED, z: 0.03, d: 0.53 },
+        { p: ellipsePts(0.11, -0.08, 0.09, 0.09, 8), c: BRASS, z: 0.03, d: 0.53 },
+      ],
+      mat,
+      { px: 0.46, py: 0.18, pz: 0.05 },
+    );
+    torso.add(drum);
+    const other = weapon("stick", steel).g;
+    other.position.set(0.4, 0, 0.02);
+    armF.add(other);
+  }
+  // the iron weight on its chain: links that hang, whirl or fly out straight (the marshal takes them up halfway)
+  let chain = null;
+  if (style === "chain" || style === "marshal") {
+    const g = new GFX.Group(),
+      iron = creatureMat({ rough: 0.35 });
+    const links = Array.from({ length: 9 }, () => {
+      const m = part([{ p: ellipsePts(0, 0, 0.1, 0.05, 6), c: STEEL_D }], iron, { depth: 0.05 });
+      g.add(m);
+      return m;
+    });
+    const ball = part(
+      [
+        { p: ellipsePts(0, 0, 0.21, 0.21, 7), c: "#3a3646", d: 0.3 },
+        { p: ellipsePts(0.04, 0.05, 0.1, 0.1, 6), c: "#77718c", d: 0.34 },
+      ],
+      iron,
+    );
+    const lit = glow(GOLD, 1.6, 0);
+    lit.position.z = 0.25;
+    ball.add(lit);
+    g.add(ball);
+    root.add(g);
+    const hook = style === "marshal" ? weapon("sickle", steel).g : null;
+    if (hook) {
+      hook.position.copy(W.g.position);
+      hook.visible = false;
+      armN.add(hook);
+    }
+    chain = { g, links, ball, lit, hook, a: 0 };
+  }
   // a nocked arrow and the drawn string
   let nock = null;
-  if (kind === "archer" || kind === "archerV") {
+  if (kind === "archer" || kind === "archerV" || style === "archer") {
     nock = part(
       [
         { p: rect(-0.55, -0.012, 0.35, 0.012), c: WOOD },
@@ -1054,7 +1174,7 @@ export function buildFighter(kind, frost) {
             [0.5, 0],
             [0.33, 0.06],
           ],
-          c: kind === "archer" ? GOLD : VIOLET,
+          c: kind === "archerV" ? VIOLET : GOLD,
         },
         {
           p: [
@@ -1088,10 +1208,9 @@ export function buildFighter(kind, frost) {
   const head = new GFX.Group();
   head.position.set(0.03, 0.74, 0);
   torso.add(head);
-  const face = { master: ["#c23a30", "#8e2a26"], shade: ["#1d1028", "#130a1c"], oni: [P.l, P.m] }[kind] || [
-    PAPER,
-    PAPER_D,
-  ];
+  const face = { master: ["#c23a30", "#8e2a26"], shade: ["#1d1028", "#130a1c"], oni: [P.l, P.m], wrestler: [P.l, P.m] }[
+    kind
+  ] || [PAPER, PAPER_D];
   const maskF = [
     {
       p: [
@@ -1148,12 +1267,12 @@ export function buildFighter(kind, frost) {
     MY = 0.04,
     MZ = 0.2;
   // a warden's mask is its own piece (it cracks and slips off); everyone else's is one piece with the head
-  const inHead = knight ? [] : maskF.map((q) => ({ ...q, p: q.p.map(([x, y]) => [x + MX, y + MY]), z: MZ, d: 0.05 }));
+  const inHead = warden ? [] : maskF.map((q) => ({ ...q, p: q.p.map(([x, y]) => [x + MX, y + MY]), z: MZ, d: 0.05 }));
   head.add(part([skull, ...inHead, ...headFacets(kind, P, frost).map((q) => ({ ...q, z: (q.z || 0) + 0.04 }))], mat));
   const mask = new GFX.Group();
   mask.position.set(MX, MY, MZ);
   head.add(mask);
-  if (knight) mask.add(part(maskF, creatureMat({ rough: 0.8 }), { depth: 0.05 }));
+  if (warden) mask.add(part(maskF, creatureMat({ rough: 0.8 }), { depth: 0.05 }));
   // two slits that light up with the colour of what is coming
   const eyeM = paperMat(kind === "shade" ? "#ff4a4a" : "#2a1a3a", { emissive: "#ffffff", emissiveIntensity: 0 });
   const slits = new GFX.Mesh(
@@ -1179,7 +1298,7 @@ export function buildFighter(kind, frost) {
   mask.add(slits);
   const crackM = new GFX.UnlitMaterial({ color: "#2b1a10" });
   const cracks = (
-    knight
+    warden
       ? [
           [-0.14, 0.15, -0.03, -0.02],
           [0.18, 0.09, 0.03, -0.06],
@@ -1217,7 +1336,7 @@ export function buildFighter(kind, frost) {
 
   // how much ink it has left
   const bar = new GFX.Group();
-  const bw = knight ? 1.6 : ELITE.has(kind) ? 1.2 : 0.9;
+  const bw = warden ? 1.6 : ELITE.has(kind) ? 1.2 : 0.9;
   const back = new GFX.Mesh(new GFX.PlaneGeometry(bw + 0.1, 0.16), new GFX.UnlitMaterial({ color: "#1a1222" }));
   const fill = new GFX.Mesh(
     new GFX.PlaneGeometry(bw, 0.08),
@@ -1225,7 +1344,7 @@ export function buildFighter(kind, frost) {
   );
   fill.position.z = 0.01;
   bar.add(back, fill);
-  bar.position.set(0, knight ? 2.95 : kind === "oni" ? 2.9 : ELITE.has(kind) ? 2.4 : 2.1, 0.6);
+  bar.position.set(0, warden ? 2.95 : kind === "oni" ? 2.9 : ELITE.has(kind) ? 2.4 : 2.1, 0.6);
   bar.visible = false;
   root.add(bar);
   // a storm's string: a seal over its head for every blow in it, and each blow that is answered puts one out
@@ -1277,6 +1396,7 @@ export function buildFighter(kind, frost) {
     tip,
     mask,
     eyeM,
+    slits,
     seals,
     smoke,
     board,
@@ -1284,6 +1404,10 @@ export function buildFighter(kind, frost) {
     cracks,
     ribbon,
     flag,
+    drum,
+    chain,
+    style,
+    warden,
     trail,
     streak,
     trailM,
@@ -1291,9 +1415,14 @@ export function buildFighter(kind, frost) {
     bw,
     fill,
     type: kind,
-    // where every joint is now; each frame they close in on the pose asked for
+    pose: style === "archer" ? "archerWarden" : POSES[style] ? style : kind,
+    // where every joint is now, and how fast it is moving: each is a spring that closes in on the pose asked for
     j: { arm: -1.2, wpn: -0.9, off: -1.4, lean: 0, dip: 0, n: 0, f: 0, nod: 0 },
+    jv: { arm: 0, wpn: 0, off: 0, lean: 0, dip: 0, n: 0, f: 0, nod: 0 },
+    cloth: { a: 0, v: 0 }, // the sash and the standard, which come along late
+    squash: { a: 0, v: 0 },
     ph: 0,
+    foot: 0,
   };
 }
 
@@ -1370,6 +1499,29 @@ POSES.oni = {
   slam: at(1.75, 2.0, 1.8, 0.3, 0.02, 0.3, -0.45),
   slammed: at(-0.55, -0.42, -0.7, -0.5, 0.26, 0.6, -0.65),
 };
+// the wrestler squats with its palms before it, and pushes with its whole weight
+POSES.wrestler = {
+  ...POSES.knight,
+  idle: at(-1.1, -1.1, -1.2, 0.0, 0.05, 0.25, -0.25),
+  guard: at(0.15, 0.15, -0.1, -0.12, 0.2, 0.45, -0.45),
+  coil: at(2.6, 2.6, -0.5, 0.18, 0.24, 0.4, -0.55),
+  lunge: at(0.1, 0.1, -1.2, -0.42, 0.18, 0.95, -0.9),
+};
+POSES.archerWarden = {
+  ...POSES.knight,
+  idle: at(-0.9, -0.5, -1.3, 0.02),
+  guard: at(-0.35, -0.2, -1.0, 0.03, 0.04, 0.25, -0.3),
+};
+POSES.drummer = {
+  ...POSES.knight,
+  idle: at(-0.7, -0.4, -0.8, 0.02),
+  guard: at(0.5, 0.95, 0.3, 0.03, 0.06, 0.25, -0.25),
+};
+POSES.chain = {
+  ...POSES.knight,
+  idle: at(-0.9, 0.6, -1.1, 0.02),
+  guard: at(0.2, 1.1, 0.75, 0.05, 0.08, 0.3, -0.35),
+};
 POSES.shinobi = { ...POSES.blade, idle: at(-1.0, -2.9, -1.2, -0.1, 0.1, 0.25, -0.3) };
 POSES.archer = {
   idle: at(-1.0, -0.6, -1.4, 0.02),
@@ -1388,6 +1540,12 @@ const LOCKED = at(0.75, 1.75, 0.9, -0.3, 0.14, 0.75, -0.75);
 const REEL = at(-2.1, -2.5, 2.3, 0.42, 0.16, 0.4, -0.1, 0.35);
 const HOP = at(0.2, 1.0, -0.6, -0.12, -0.06, 0.7, 0.3);
 const LEAP = at(1.6, 1.75, 1.5, -0.1, -0.08, 0.6, 0.2);
+const DOWN = at(-1.9, -2.9, -2.0, 0.55, 0.42, 0.9, 0.5, 0.4);
+const STAMP = at(-0.6, -0.6, -0.7, 0.3, 0.02, 1.5, -0.12);
+const BRACE = at(-0.9, -0.9, -0.8, -0.62, 0.38, 0.8, -0.8);
+const BUTT = at(-0.2, -0.2, -0.4, -0.75, 0.2, 0.9, -0.9);
+const SHOVED = at(1.5, 1.5, 1.7, 0.42, 0.04, 0.7, 0.35, 0.25);
+const SWEEP = at(-0.35, 0.1, -0.7, -0.22, 0.24, 0.7, -0.6);
 const CROUCH = at(2.0, 2.6, 1.6, 0.1, 0.32, 0.5, -0.6);
 
 /** The poses of those who don't duel: an archer draws, a roller heaves, a shinobi crouches and leaps. */
@@ -1412,16 +1570,83 @@ function simplePose(e, v, look) {
   return Math.abs(look.x) < 12 ? at(aim * 0.5 - 0.3, aim * 0.5 - 0.2, -0.7, 0.02, 0.03, 0.2, -0.25) : S.idle;
 }
 
-function poseOf(e, v, look) {
-  const S = POSES[v.type];
-  if (!e.mode) return simplePose(e, v, look);
+/** What somebody does with its hands while nothing is happening: now and then, for a moment, and each class its own. */
+const FIDGET = {
+  footman: (k) => at(1.2 * k - 0.9, 0.9 + 0.5 * k, -1.4 + 3.2 * k, 0.03 + 0.22 * k, 0, 0, 0, 0.3 * k), // a long stretch
+  shield: (k, s) => at(-0.5, 0.2 + s * 0.25, -0.5, -0.04 * k), // it knocks on its own board
+  archer: (k, s) => at(0.1 * k - 0.6, -0.2, 0.2 * k, 0.04, 0, 0, 0, s * 0.05), // it tries the string
+  archerV: (k, s) => at(0.1 * k - 0.6, -0.2, 0.2 * k, 0.04, 0, 0, 0, s * 0.05),
+  roller: (k, s) => at(0.5 * k, 0, 0.5 * k, 0.05, 0.06 * Math.abs(s)), // it tosses the snowball
+  shinobi: (k, s) => at(-0.7, -2.6, 0.3, -0.16, 0.18, 0.4, -0.4, s * 0.3), // it looks over its shoulder
+  blade: (k) => at(-0.6 * k - 0.7, 0.4 * k - 1.0, -1.5 + 1.9 * k, 0.02, 0, 0, 0, -0.2 * k), // it looks along the edge
+  lancer: (k, s) => at(-0.2 + 0.12 * s, 1.5, -1.5, 0.02, 0.03 * Math.abs(s)), // the butt of the spear taps the ground
+  oni: (k, s) => at(-0.2, 1.9, 2.3 * k - 0.9, 0.06, 0.04, 0.2, -0.2, 0.12 * s), // it scratches its head
+  master: (k) => at(-1.3, -2.6, -1.2 + 2.6 * k, 0.05 * k, 0, 0, 0, 0.12 * k), // it strokes its beard
+  shade: (k, s) => at(-1.2, -2.9 + s * 0.4, -1.4, -0.12, 0.08, 0.2, -0.2, 0.1 * s),
+};
+function idling(e, v, t, S) {
+  const F = FIDGET[v.pose];
+  // (each has its own rhythm: about once in six seconds, for a second and a half)
+  const at0 = (t + e.id * 2.37) % (5.2 + (e.id % 4) * 0.7);
+  if (!F || at0 > 1.5) return S.idle;
+  return F(Math.sin((at0 / 1.5) * Math.PI), Math.sin(at0 * 13));
+}
+
+function poseOf(e, v, look, t) {
+  const S = POSES[e.style === "chain" ? "chain" : v.pose];
+  if (e.dead) return DOWN;
+  if (!e.mode) {
+    const p = simplePose(e, v, look);
+    return p === S.idle ? idling(e, v, t, S) : p;
+  }
   const m = e.str?.[e.n];
   switch (e.mode) {
     // the duelists
     case "draw":
+      // (the hand goes to the hilt before the blade comes out)
+      return e.mt < 0.1 && S.idle.wpn < 0 ? at(-1.0, -2.5, -0.3, 0.1, 0.12, 0.3, -0.3) : S.guard;
     case "guard":
     case "stalk":
       return S.guard;
+    // what only some wardens do
+    case "vault":
+      return LEAP;
+    case "volley": {
+      const aim = clamp(Math.atan2(look.y - 0.6, Math.max(0.4, look.x)), -0.8, 1.1);
+      return at(aim, aim, aim + 0.12, 0.05 + aim * 0.12, 0.08, 0.35, -0.4);
+    }
+    case "rain":
+      return at(1.35, 1.35, 1.45, 0.22, 0.1, 0.35, -0.4, 0.3);
+    case "knock":
+    case "drum": {
+      // one stick up while the other is down, and both come down with the beat
+      const since = t - (v.beatAt ?? -9),
+        down = clamp(1 - since / 0.16, 0, 1),
+        big = e.mode === "drum" ? 1 : 0.35;
+      const up = 0.35 + 1.25 * big;
+      const [a, b] = v.beatN % 2 ? [up * (1 - down) - 0.45 * down, 0.2] : [0.3, up * (1 - down) - 0.45 * down];
+      return at(a, a + 0.2, b, 0.12 * big * (1 - down) - 0.14 * down, 0.06 + 0.08 * down, 0.3, -0.3, -0.12 * down);
+    }
+    case "aim":
+      return at(-0.2, 0.9, 1.9, 0.2, 0.1, 0.35, -0.45);
+    case "cast":
+      return at(-0.7, 0.4, 0.05, -0.34, 0.14, 0.75, -0.7);
+    case "yanked":
+      return at(0.3, 0.8, 0.25, -0.6, -0.02, 0.9, 0.3);
+    case "whirl":
+      return at(-0.6, 0.6, 2.2 + Math.sin(t * 22) * 0.2, 0.1, 0.2, 0.45, -0.5);
+    case "sweep":
+      return SWEEP;
+    case "stamp":
+      return STAMP;
+    case "brace":
+      return BRACE;
+    case "charge":
+      return BUTT;
+    case "shoved":
+      return SHOVED;
+    case "swap":
+      return e.mt < 0.45 ? at(1.7, 2.6, 1.2, 0.25, 0.02, 0.2, -0.3, 0.2) : POSES.chain.guard;
     case "hold":
     case "flash":
       return m?.slam ? S.slam : m?.low ? LOW : m?.up ? RISE : m?.knife ? THROW : m?.dash ? S.coil : S.wind;
@@ -1457,31 +1682,101 @@ function poseOf(e, v, look) {
     case "open":
       return e.stuck ? S.slammed : REEL;
   }
-  return S.idle;
+  return idling(e, v, t, S);
 }
 
+/** One step of a spring towards `to`: `k` is how hard it pulls, `z` how little it swings past (1: not at all). */
+function spring(o, a, v, to, k, z, dt) {
+  // (in small steps, so a slow frame can't blow it up)
+  const n = Math.ceil(dt / 0.008);
+  for (let i = 0, d = dt / n; i < n; i++) {
+    o.vel = v = v + ((to - a) * k * k - 2 * z * k * v) * d;
+    a += v * d;
+  }
+  return a;
+}
+const step = { vel: 0 };
+const springTo = (o, to, k, z, dt) => ((o.a = spring(step, o.a, o.v, to, k, z, dt)), (o.v = step.vel));
+
 /** Put a fighter in the pose its mode asks for. `look` is where the hero is, seen from it (ahead is positive). */
-export function poseFighter(e, v, R, dt, t, look) {
-  const p = poseOf(e, v, look),
-    j = v.j;
-  const quick = e.mode === "strike" || e.mode === "lunge" || e.mode === "leap" || e.mode === "hop";
-  const q = quick ? 34 : e.mode === "open" ? 20 : 13;
-  for (const k in j) if (k !== "arm" && k !== "wpn") j[k] = damp(j[k], p[k], q, dt);
-  j.arm = damp(j.arm, p.arm, q, dt);
-  j.wpn = damp(j.wpn, p.wpn, q, dt);
+export function poseFighter(e, v, R, dt, t, look, fx = null) {
+  if ((e.mode === "knock" || e.mode === "drum") && e.n !== v.lastBeat && e.glint) {
+    v.beatAt = t;
+    v.beatN = (v.beatN || 0) + 1;
+  }
+  v.lastBeat = e.mode === "knock" || e.mode === "drum" ? e.n : null;
+  const p = poseOf(e, v, look, t),
+    j = v.j,
+    jv = v.jv;
+  // a blow goes through the whole body: the chest gives, the head snaps after it, the weapon is knocked out of line
+  if (e.flash > (v.hitAt ?? -9)) {
+    v.hitAt = e.flash;
+    const back = look.x > 0 ? 1 : -1;
+    jv.lean += 5 * back;
+    jv.nod += 9 * back;
+    jv.wpn -= 6;
+    jv.off += 7;
+    v.squash.v -= 2.4;
+  }
+  // ...and one that glances off still jars the arm that stopped it
+  if (e.jar > (v.jarAt ?? -9)) {
+    v.jarAt = e.jar;
+    jv.arm += 7;
+    jv.wpn += 9;
+    jv.lean += 2;
+    v.jolt = 1;
+  }
+  v.jolt = damp(v.jolt || 0, 0, 14, dt);
+  const quick = ["strike", "lunge", "leap", "hop", "cast", "sweep", "charge", "shoved", "drum"].includes(e.mode);
+  const k = quick ? 48 : e.mode === "open" || e.dead ? 26 : e.mode === "rest" ? 15 : 21;
+  // (a swing goes a little past its end and comes back, a guard settles, and held blows stand like stone)
+  const z = quick ? 0.72 : e.mode === "hold" || e.mode === "flash" || e.mode === "wind" ? 0.95 : 0.62;
+  for (const q in j) {
+    j[q] = spring(step, j[q], jv[q], p[q], q === "nod" || q === "off" ? k * 0.8 : k, z, dt);
+    jv[q] = step.vel;
+  }
   // on its feet it breathes; walking, the legs swing with the ground it covers
-  const walk =
-    !e.mode || e.mode === "idle" || e.mode === "guard" || e.mode === "stalk" ? clamp(Math.abs(e.vx) / 2, 0, 1) : 0;
-  v.ph += Math.abs(e.vx) * dt * 3.4;
+  const strides = !e.mode || ["idle", "guard", "stalk", "vanish"].includes(e.mode);
+  const walk = strides ? clamp(Math.abs(e.vx) / 2, 0, 1) : 0;
+  const ahead = Math.sign(e.vx) * (e.face || 1); // (backing off, it leans back and the legs go round the other way)
+  v.ph += Math.abs(e.vx) * dt * 3.4 * (ahead || 1);
   const sw = Math.sin(v.ph) * 0.5 * walk,
-    breath = Math.sin(t * 2.4 + e.id) * 0.02;
-  v.legN.rotation.z = j.n * (1 - walk) + sw;
-  v.legF.rotation.z = j.f * (1 - walk) - sw;
-  const dip = j.dip + Math.abs(Math.cos(v.ph)) * 0.03 * walk;
+    tired = e.mode === "rest" || e.stun > 0 ? 1 : 0,
+    breath = Math.sin(t * (tired ? 8 : 2.4) + e.id) * (tired ? 0.035 : 0.02);
+  // a foot comes down twice a stride; the heavy ones raise dust with it
+  const foot = Math.floor(v.ph / Math.PI);
+  if (foot !== v.foot && walk > 0.5) {
+    v.foot = foot;
+    v.squash.v -= v.warden || v.type === "oni" ? 0.9 : 0.4;
+    if (fx && (v.warden || v.type === "oni"))
+      fx.scraps(e.x, e.y + 0.05, { n: 2, colors: DUST, speed: 1.4, up: 0.8, size: 0.09, life: 0.4 });
+  }
+  // feet that leave the ground stretch the figure, and landing squashes it
+  const air = e.landed === false || e.ground === false;
+  if (v.air && !air) v.squash.v -= v.warden ? 4.5 : 3.2;
+  v.air = air;
+  springTo(v.squash, air ? clamp(Math.abs(e.vy) * 0.006, 0, 0.09) : 0, 24, 0.42, dt);
+  const sq = clamp(v.squash.a, -0.2, 0.2);
+  v.size ??= v.fig.scale.x;
+  v.fig.scale.set(v.size * (1 - sq * 0.6), v.size * (1 + sq), v.size);
+  // the weight goes back before a blow and forward with it, and on guard it shifts from foot to foot
+  const held0 = e.mode === "hold" || e.mode === "flash" || e.mode === "wind" || e.mode === "aim" || e.mode === "volley";
+  const lead = e.mode === "strike" || e.mode === "cast" ? 0.16 : held0 ? -0.12 : 0;
+  v.weight = damp(v.weight || 0, lead, lead > 0 ? 30 : 9, dt);
+  const sway = strides && !walk && e.mode !== "idle" ? Math.sin(t * 3.1 + e.id * 1.7) : 0;
+  v.fig.position.x = v.weight + sway * 0.035;
+  v.legN.rotation.z = j.n * (1 - walk) + sw - sway * 0.05;
+  v.legF.rotation.z = j.f * (1 - walk) - sw - sway * 0.05;
+  const dip = j.dip + Math.abs(Math.cos(v.ph)) * 0.05 * walk + Math.abs(sway) * 0.012;
   v.legN.position.y = v.legF.position.y = 0.6 - dip * 0.6;
+  // (the foot that swings forward is lifted)
+  v.legN.position.y += Math.max(0, Math.cos(v.ph)) * 0.07 * walk;
+  v.legF.position.y += Math.max(0, -Math.cos(v.ph)) * 0.07 * walk;
   v.legN.scale.y = v.legF.scale.y = 1 - dip * 0.8;
   v.torso.position.y = 0.58 - dip * 0.7 + breath;
-  v.torso.rotation.z = j.lean + (e.mode === "open" ? Math.sin(t * 9) * 0.05 : 0);
+  const lean = j.lean - ahead * walk * 0.09 + Math.sin(v.ph * 2) * 0.02 * walk;
+  v.torso.rotation.z = lean + (e.mode === "open" ? Math.sin(t * 9) * 0.05 : 0) + (tired ? breath : 0);
+  v.torso.scale.y = 1 + breath * 0.6;
   // held long before its flash, the weapon trembles
   const held = e.mode === "lock" || e.mode === "hold" || e.mode === "flash" || e.mode === "wind";
   const shiver = held ? Math.sin(t * 60) * 0.018 : 0;
@@ -1489,9 +1784,16 @@ export function poseFighter(e, v, R, dt, t, look) {
   v.armN.rotation.z = j.arm - v.torso.rotation.z + shiver;
   v.weapon.rotation.z = j.wpn - j.arm + shiver;
   v.armF.rotation.z = j.off;
-  v.head.rotation.z = j.nod - j.lean * 0.6 + clamp(look.y * 0.08, -0.25, 0.35);
-  v.ribbon.rotation.z = Math.sin(t * 3 + e.id) * 0.12 + clamp(e.vx * (e.face || 1) * -0.03, -0.4, 0.4);
-  if (v.flag) v.flag.rotation.z = 0.1 + v.ribbon.rotation.z * 0.35;
+  v.head.rotation.z = j.nod - j.lean * 0.6 + clamp(look.y * 0.08, -0.25, 0.35) - Math.sin(v.ph * 2) * 0.025 * walk;
+  // cloth comes along late: it streams behind a step or a leap, and swings on when the body has stopped
+  const pull = clamp(e.vx * (e.face || 1) * -0.045 - (e.vy || 0) * (air ? 0.03 : 0) - jv.lean * 0.05, -0.9, 0.9);
+  springTo(v.cloth, pull, 9, 0.3, dt);
+  v.ribbon.rotation.z = Math.sin(t * 3 + e.id) * 0.1 + clamp(v.cloth.a, -1.1, 1.1);
+  if (v.flag) v.flag.rotation.z = 0.1 + v.ribbon.rotation.z * 0.3 - j.lean * 0.3;
+  if (v.drum) v.drum.scale.setScalar(1 + 0.09 * clamp(1 - (t - (v.beatAt ?? -9)) / 0.18, 0, 1));
+  // everybody blinks (unless something is burning behind the mask)
+  const blink = (t + e.id * 1.31) % (3.1 + (e.id % 3)) < 0.11 && !e.glint;
+  v.slits.scale.y = blink ? 0.15 : 1;
   v.ribbon.scale.y = 1 + Math.sin(t * 5 + e.id) * 0.12;
   if (v.board) {
     // the board is up while it stands its guard, and swings aside when it strikes or is beaten open
@@ -1503,9 +1805,15 @@ export function poseFighter(e, v, R, dt, t, look) {
           : 0;
     v.boardUp = damp(v.boardUp ?? 0.5, up, 18, dt);
     v.board.position.set(-0.05 + v.boardUp * 0.55, 0.06 + v.boardUp * 0.08, v.boardUp > 0.5 ? 0.3 : -0.2);
-    v.board.rotation.z = (1 - v.boardUp) * 0.5 - v.torso.rotation.z;
+    v.board.position.x -= v.jolt * 0.14;
+    v.board.rotation.z = (1 - v.boardUp) * 0.5 - v.torso.rotation.z + v.jolt * 0.16;
   }
-  const drawn = e.wind > 0 ? clamp(e.wind / (e.windFor || 0.42), 0, 1) : 0;
+  const drawn =
+    e.wind > 0
+      ? clamp(e.wind / (e.windFor || 0.42), 0, 1)
+      : e.mode === "volley" || e.mode === "rain"
+        ? clamp(e.mt / (e.windFor || 0.45), 0.05, 1)
+        : 0;
   if (v.nock) {
     v.nock.visible = drawn > 0;
     v.nock.position.x = 0.12 - drawn * 0.3;
@@ -1520,15 +1828,17 @@ export function poseFighter(e, v, R, dt, t, look) {
     v.weapon.rotation.z = 0;
   }
   // the flash at the weapon's tip, and the same colour behind the mask
-  const tell = e.mode
-    ? e.glint || null
-    : drawn > 0
-      ? v.type === "archer"
-        ? "gold"
-        : "violet"
-      : e.leaping || e.crouch > 0
-        ? "gold"
-        : null;
+  const tell = e.dead
+    ? null
+    : e.mode
+      ? e.glint || null
+      : drawn > 0
+        ? v.type === "archer"
+          ? "gold"
+          : "violet"
+        : e.leaping || e.crouch > 0
+          ? "gold"
+          : null;
   const flash = tell && e.mode !== "guard" ? 1 : 0;
   v.tip.visible = !!flash;
   if (flash) {
@@ -1540,9 +1850,11 @@ export function poseFighter(e, v, R, dt, t, look) {
   } else if (v.type === "shade") v.eyeM.emissive.set("#ff4a4a");
   v.eyeM.emissiveIntensity = damp(v.eyeM.emissiveIntensity, flash || v.type === "shade" ? 1.4 : 0, 25, dt);
   // the bow of light behind the swing
-  const cutting = (e.mode === "strike" && !e.str?.[e.n]?.knife) || e.mode === "lunge";
+  const cutting =
+    !e.dead && ((e.mode === "strike" && !e.str?.[e.n]?.knife) || e.mode === "lunge" || e.mode === "charge");
   const len = DUEL.active + (e.dashLen || 0);
-  const thrust = v.type === "lancer" || e.mode === "lunge" || !!e.str?.[e.n]?.dash;
+  const thrust = v.type === "lancer" || e.mode === "lunge" || e.mode === "charge" || !!e.str?.[e.n]?.dash;
+  if (v.chain) poseChain(e, v, dt, t);
   v.trailM.opacity = cutting ? 0.75 * (1 - clamp((e.mt - len) / 0.1, 0, 1)) : damp(v.trailM.opacity, 0, 14, dt);
   const seen = v.trailM.opacity > 0.03;
   if (cutting) v.thrust = thrust;
@@ -1554,8 +1866,9 @@ export function poseFighter(e, v, R, dt, t, look) {
     v.streak.rotation.z = -v.torso.rotation.z;
   }
   // the bar never turns with the puppet, and only shows once blood is up
-  v.bar.visible =
-    v.type === "knight" ? e.mode !== "wait" : (e.hp < e.maxHp || ELITE.has(v.type)) && !!e.mode && e.mode !== "idle";
+  v.bar.visible = v.warden
+    ? e.mode !== "wait" && !e.dead
+    : (e.hp < e.maxHp || ELITE.has(v.type)) && !e.dead && !!e.mode && e.mode !== "idle";
   if (v.seals) {
     const n = e.str?.length >= 3 ? e.str.length : 0;
     v.seals.list.forEach((m, i) => {
@@ -1592,9 +1905,60 @@ export function poseFighter(e, v, R, dt, t, look) {
   v.fill.position.x = (-v.bw / 2) * (1 - v.fill.scale.x);
   if (v.cracks.length) {
     const open = e.mode === "open";
-    v.cracks.forEach((m, i) => (m.visible = open || i < Math.ceil((e.guard / e.maxGuard) * 3)));
+    // (a wrestler's mask cracks when it goes over the rope)
+    const worn = v.type === "wrestler" ? (e.falls || 0) * 2 : Math.ceil((e.guard / e.maxGuard) * 3);
+    v.cracks.forEach((m, i) => (m.visible = open || i < worn));
     v.mask.position.x = damp(v.mask.position.x, open ? 0.3 : 0.07, 12, dt);
     v.mask.position.y = damp(v.mask.position.y, open ? -0.12 : 0.04, 12, dt);
     v.mask.rotation.z = damp(v.mask.rotation.z, open ? -0.9 : 0, 12, dt);
   }
+}
+
+/** The weight on its chain: hanging, whirled round overhead, swept over the ground, or cast out and drawn back. */
+function poseChain(e, v, dt, t) {
+  const c = v.chain;
+  const on = e.style === "chain" || (e.mode === "swap" && e.mt > 0.45);
+  c.g.visible = on && !e.dead;
+  if (c.hook) {
+    c.hook.visible = on;
+    v.weapon.visible = !on;
+  }
+  if (!on) return;
+  const hand = { x: 0.45, y: 1.05 };
+  let x = 0.62 + Math.sin(t * 2.2 + e.id) * 0.06,
+    y = 0.42,
+    slack = 0.14;
+  if (e.mode === "aim" || e.mode === "stalk" || e.mode === "swap") {
+    // it is never quite still while the duel is on, and turns faster as the cast comes
+    c.a += dt * (e.mode === "aim" ? 24 : 9);
+    x = hand.x - 0.1 + Math.cos(c.a) * 0.55;
+    y = hand.y + 0.95 + Math.sin(c.a) * 0.3;
+    slack = 0;
+  } else if (e.mode === "cast") {
+    x = 0.6 + (e.out || 0);
+    y = 0.8;
+    slack = e.back ? 0.3 : 0.05;
+  } else if (e.mode === "whirl") {
+    c.a += dt * 20;
+    x = Math.cos(c.a) * (0.8 + e.mt);
+    y = 0.75 + Math.sin(c.a) * 0.12;
+    slack = 0;
+  } else if (e.mode === "sweep") {
+    const k = clamp(e.mt / 0.24, 0, 1);
+    x = Math.cos(k * Math.PI) * WHIRL;
+    y = 0.28;
+    slack = 0;
+  }
+  c.x = damp(c.x ?? x, x, e.mode === "cast" || e.mode === "sweep" ? 60 : 22, dt);
+  c.y = damp(c.y ?? y, y, 22, dt);
+  c.ball.position.set(c.x, c.y, 0.3);
+  c.ball.rotation.z = t * 6;
+  c.links.forEach((m, i) => {
+    const k = (i + 0.5) / c.links.length;
+    m.position.set(hand.x + (c.x - hand.x) * k, hand.y + (c.y - hand.y) * k - Math.sin(k * Math.PI) * slack, 0.28);
+    m.rotation.z = Math.atan2(c.y - hand.y, c.x - hand.x);
+    m.scale.x = clamp(Math.hypot(c.x - hand.x, c.y - hand.y) * 0.55, 0.6, 2.8);
+  });
+  c.lit.material.opacity = e.glint ? 0.95 : 0;
+  if (e.glint) c.lit.material.color.copy(TELL[e.glint]);
 }

@@ -89,6 +89,15 @@ const MIX = {
   swoop: -6.5,
   lunge: -5,
   wardenWake: -2,
+  ringOut: -4,
+  teeter: -4,
+  drumKnock: -3,
+  drumBeat: -5,
+  chainCast: -4,
+  chainSweep: -4,
+  yank: -4,
+  wardenSwap: -4,
+  rainMark: -3,
   clash: -3,
   foeParry: -5.5,
   stunned: -5,
@@ -580,6 +589,51 @@ export function createSfx(A) {
       rec("crumple", 0.4, { rate: 0.6 });
       A.drum("taiko", { when: A.now + 0.25, gain: 0.3 });
     },
+    // a wrestler goes over the bales: a body on packed sand, and the drum that ends a bout
+    ringOut: () => {
+      A.drum("taiko", { gain: 0.42, rate: 0.8 });
+      rec("crumple", 0.36, { rate: 0.7 });
+      A.drum("taiko", { when: A.now + 0.22, gain: 0.26, rate: 1.1 });
+      A.drum("taiko", { when: A.now + 0.34, gain: 0.3, rate: 1.1 });
+    },
+    teeter: () => {
+      rec("sheet", 0.3, { rate: 0.8 });
+      A.foley("wooden_resonator", { gain: 0.24, rate: r(0.7, 0.05) });
+      A.foley("wooden_resonator", { gain: 0.18, rate: r(0.85, 0.05), when: A.now + 0.12 });
+    },
+    // the drummer's tune can be learned by ear: gold is a high stroke, violet a low one, knocked on the rim first
+    drumKnock: ({ kind }) =>
+      A.foley("wooden_resonator", { gain: kind === "gold" ? 0.34 : 0.4, rate: kind === "gold" ? 1.6 : 0.8 }),
+    drumBeat: ({ kind }) => {
+      A.drum("taiko", { gain: 0.4, rate: kind === "gold" ? 1.35 : 0.7 });
+      if (kind === "gold") A.note("celesta", 91, { dur: 0.2, gain: 0.05 });
+    },
+    // iron on a chain: flung out, swept round, and caught
+    chainCast: () => {
+      rec("cut", 0.3, { rate: 0.8 });
+      [0, 0.05, 0.1].forEach((d, i) =>
+        A.foley("brass_plate", { gain: 0.09, rate: r(1.9 + i * 0.2, 0.1), when: A.now + d }),
+      );
+    },
+    chainSweep: () => {
+      rec("cut", 0.4, { rate: 0.55 });
+      A.foley("brass_plate", { gain: 0.12, rate: r(1.2, 0.08) });
+      A.drum("tumba", { gain: 0.18, rate: 0.7 });
+    },
+    yank: () => {
+      A.foley("brass_plate", { gain: 0.26, rate: r(1.5, 0.05) });
+      rec("sheet", 0.3, { rate: 0.9, at: 0.05 });
+      A.drum("taiko", { when: A.now + 0.16, gain: 0.3 });
+    },
+    // the marshal throws its sword away
+    wardenSwap: () => {
+      A.foley("brass_plate", { gain: 0.24, rate: 0.9 });
+      A.drum("gong", { when: A.now + 0.12, gain: 0.2, rate: 1 });
+      [0.45, 0.53, 0.61].forEach((d, i) =>
+        A.foley("brass_plate", { gain: 0.12, rate: r(1.7 + i * 0.15, 0.08), when: A.now + d }),
+      );
+    },
+    rainMark: () => rec("cut", 0.24, { rate: 1.5 }),
     // its mask cracks a little further with every parry, then gives
     guard: ({ n = 1 }) => {
       A.foley("ceramic_knock_000", { gain: 0.24, rate: r(0.9 + n * 0.15, 0.05) });

@@ -1,9 +1,11 @@
 // The wardens: big knots of ink that bar a page's way with a curtain of ink until they are beaten. A duel to be read:
 // gold lunges in strings with uneven beats (parry each one), a violet slam (jump or slip it), and gold spit at range.
 // Blades mostly glance off its guard; every parry cracks it, and once the guard breaks it stands open.
+// What each page's warden fights with, and what it does instead of all this, is in kits.js.
 import { move, overlap, boxOf, isSolid } from "./world.js";
 import { hurtHero, stunHero, C } from "./hero.js";
 import { tryParry, shoot } from "./foes.js";
+import { KITS } from "./kits.js";
 
 export const WARDEN = {
   hp: 50,
@@ -30,29 +32,43 @@ const STRINGS_FIERCE = [
 ];
 const pickOf = (list) => list[Math.floor(Math.random() * list.length)];
 
-export const wardenStats = (fierce) => ({
-  w: 1.5,
-  h: 1.7,
-  hp: fierce ? WARDEN.hpFierce : WARDEN.hp,
-  maxHp: fierce ? WARDEN.hpFierce : WARDEN.hp,
-  guard: 0,
-  maxGuard: fierce ? WARDEN.guardFierce : WARDEN.guard,
-  mode: "wait",
-  mt: 0,
-  fierce,
-});
+export function wardenStats(fierce, style = "sword") {
+  const K = KITS[style];
+  const hp = Math.round((fierce ? WARDEN.hpFierce : WARDEN.hp) * (K.hp || 1));
+  return {
+    w: 1.5,
+    h: 1.7,
+    hp,
+    maxHp: hp,
+    guard: 0,
+    maxGuard: (fierce ? WARDEN.guardFierce : WARDEN.guard) + (K.guard || 0),
+    mode: "wait",
+    mt: 0,
+    fierce,
+    style,
+    first: style, // (what it came with: a marshal changes)
+  };
+}
+
+/** Standing off its ground (on another ledge, or by the page mark) nobody can be reached by a warden. */
+const offGround = (e, x) => x < e.range.lo - 0.8 || x > e.range.hi + 0.8;
 
 /** How much of a blow gets through: all of it while it is open, a scratch while it is on guard. */
-export function wardenTakes(e, n, how) {
-  if (e.mode === "open") return n;
+export function wardenTakes(e, n, how, x = e.x) {
+  if (e.mode === "open" || how === "ring") return n;
   if (how === "counter") return 8;
   if (how === "parry" || how === "reflect" || how === "wave") return 2;
   if (how === "draw") return 3;
-  return e.mode === "rest" ? n : 1;
+  // (off its ground its moves don't reach, and neither does a blade)
+  if (offGround(e, x)) return 0;
+  // (the breath after a move is only an opening to somebody the move has missed)
+  return e.mode === "rest" && !e.struck ? n : KITS[e.style].skin || 1;
 }
 
 /** Hacking at its guard is read too: the second blow in a row is turned aside, and a lunge follows Kit's stagger. */
 export function wardenReads(G, e, how) {
+  // (its own arrows and drum beats, sent back, are parries like any other)
+  if (KITS[e.style].echo && how === "reflect" && e.mode !== "open" && e.hp > 2) crack(G, e);
   if (e.mode !== "stalk" || ["parry", "reflect", "counter", "stomp", "wave", "draw"].includes(how)) return false;
   const again = G.t - (e.blow ?? -9) < 1.1;
   e.blow = G.t;
@@ -63,18 +79,23 @@ export function wardenReads(G, e, how) {
   e.str = [0.68];
   e.n = 0;
   e.last = "string";
-  set(e, "wind");
-  e.glint = "gold";
-  G.emit("windup", { x: e.x, y: e.y + 1.3, kind: "gold" });
+  windUp(G, e, "wind", "gold");
   return true;
 }
 
-function set(e, mode) {
+export function set(e, mode) {
   e.mode = mode;
   e.mt = 0;
 }
 
-function crack(G, e) {
+/** It begins something, and shows the colour of it. */
+export function windUp(G, e, mode, kind) {
+  set(e, mode);
+  e.glint = kind;
+  G.emit("windup", { x: e.x, y: e.y + 1.3, kind });
+}
+
+export function crack(G, e) {
   e.guard++;
   G.emit("guard", { x: e.x, y: e.y + e.h + 0.5, n: e.guard, of: e.maxGuard });
   if (e.guard < e.maxGuard) return false;
@@ -97,6 +118,15 @@ export function updateWarden(G, e, dt, { hc, hb, resting, seen, hurtFoe }) {
   const near = Math.abs(dx);
   const turn = () => (e.face = dx < 0 ? -1 : 1);
   const slow = () => (e.vx *= Math.pow(0.002, dt));
+  const K = KITS[e.style];
+  const touches = () => overlap(hb, boxOf(e));
+  const ctx = { G, e, dt, h, hc, near, turn, slow, touches, hurtFoe };
+  if (e.mode === "stalk") Object.assign(e, { hitsAt: G.stats.hits, spared: false });
+  // (standing off its ground, where its moves can't come, is no way to open it)
+  if (!["wait", "stalk", "rest", "open"].includes(e.mode) && offGround(e, h.x)) e.spared = true;
+  e.struck = e.spared || G.stats.hits > e.hitsAt;
+  e.vaultCd = Math.max(0, (e.vaultCd || 0) - dt);
+  if (K.turns && e.mode !== "swap" && e.mode !== "leap") K.turns(ctx);
   switch (e.mode) {
     case "wait":
       slow();
@@ -104,7 +134,7 @@ export function updateWarden(G, e, dt, { hc, hb, resting, seen, hurtFoe }) {
       if (inArena && !resting && near < W.sight && seen(e)) {
         set(e, "stalk");
         e.cd = 0.5;
-        G.emit("wardenWake", { x: e.x, y: e.y + e.h });
+        G.emit("wardenWake", { x: e.x, y: e.y + e.h, name: K.name });
       }
       break;
     case "stalk": {
@@ -115,33 +145,36 @@ export function updateWarden(G, e, dt, { hc, hb, resting, seen, hurtFoe }) {
         e.vx = Math.abs(home) > 0.3 ? Math.sign(home) * W.walk : 0;
         if (e.mt > 2.5) {
           e.hp = e.maxHp;
-          e.guard = 0;
+          e.guard = e.falls = 0;
+          e.style = e.first;
+          e.arms = null;
           set(e, "wait");
         }
         break;
       }
-      e.vx = near > 3 ? e.face * W.walk : near < 1.6 ? -e.face * W.walk * 0.7 : 0;
+      const back = K.keep || 1.6;
+      e.vx = near > (K.near || 3) ? e.face * W.walk : near < back ? -e.face * W.walk * 0.7 : 0;
       e.cd -= dt;
       if (e.cd > 0 || resting) break;
+      if (K.waits?.(ctx)) break;
+      if (K.begin?.(ctx)) break;
       const r = Math.random();
-      if (near > 6.5 && r < 0.6) {
+      if (!K.strings && near > 6.5 && r < 0.6) {
         e.n = e.fierce ? 3 : 2;
         e.wait = 0.5;
         e.glint = "gold";
         G.emit("windup", { x: e.x, y: e.y + 1.3, kind: "gold" });
         set(e, "spit");
-      } else if (r < 0.28 && e.last !== "slam") {
+      } else if (!K.strings && r < 0.28 && e.last !== "slam") {
         e.last = "slam";
         e.glint = "violet";
         G.emit("windup", { x: e.x, y: e.y + 1.3, kind: "violet" });
         set(e, "crouch");
       } else {
         e.last = "string";
-        e.str = pickOf(e.fierce ? STRINGS_FIERCE : STRINGS);
+        e.str = pickOf(e.fierce ? K.stringsFierce || STRINGS_FIERCE : K.strings || STRINGS);
         e.n = 0;
-        set(e, "wind");
-        e.glint = "gold";
-        G.emit("windup", { x: e.x, y: e.y + 1.3, kind: "gold" });
+        windUp(G, e, "wind", "gold");
       }
       break;
     }
@@ -150,25 +183,29 @@ export function updateWarden(G, e, dt, { hc, hb, resting, seen, hurtFoe }) {
       if (e.mt < e.str[e.n] - 0.12) turn();
       if (e.mt >= e.str[e.n]) {
         e.hitOnce = false;
-        e.vx = e.face * W.lunge;
+        e.vx = e.face * (K.lunge || W.lunge);
         set(e, "lunge");
         G.emit("lunge", { x: e.x, y: e.y, dir: e.face, big: true });
       }
       break;
     case "lunge": {
-      e.vx = e.face * W.lunge;
+      e.vx = e.face * (K.lunge || W.lunge);
       const gone = (e.x - h.x) * e.face > 1.6; // past the hero
       if (!e.hitOnce && !gone && tryParry(G, e.x - e.face * 0.2, e.y + 0.8, 2)) {
         hurtFoe(G, e, 2, "parry");
         if (e.dead) return;
+        if (K.parried?.(ctx)) break;
         if (crack(G, e)) break;
         e.hitOnce = true;
         e.vx = -e.face * 7;
         next(G, e);
         break;
       }
-      if (!e.hitOnce && overlap(hb, boxOf(e)) && hurtHero(G, 1, { x: e.x, y: e.y, kind: "gold" })) e.hitOnce = true;
-      if (e.mt > W.lungeLen || (e.face > 0 ? e.x > e.range.hi + 1 : e.x < e.range.lo - 1)) next(G, e);
+      // (it went through a Kit still reeling from the last blow: that is no answer either)
+      if (!e.hitOnce && touches() && h.inv > 0 && !h.dodge) e.spared = true;
+      if (!e.hitOnce && touches() && hurtHero(G, 1, { x: e.x, y: e.y, kind: "gold" })) e.hitOnce = true;
+      const edge = e.face > 0 ? e.x > e.range.hi + 1 : e.x < e.range.lo - 1;
+      if (e.mt > (K.lungeLen || W.lungeLen) || edge) next(G, e);
       break;
     }
     case "crouch":
@@ -212,9 +249,12 @@ export function updateWarden(G, e, dt, { hc, hb, resting, seen, hurtFoe }) {
         e.cd = 0.3;
       }
       break;
+    default:
+      K.modes[e.mode]?.(ctx);
   }
   const was = e.vy;
   const hit = move(G.L, e, dt, { platforms: G.platforms, extraSolid: G.extraSolid });
+  e.landed = !!hit.ground;
   // it never leaves its ground: over the end of it there is nothing to stand on
   e.x = Math.max(e.range.lo - 1.2, Math.min(e.range.hi + 1.2, e.x));
   if (e.mode === "leap" && hit.ground && was < 0) {
@@ -226,18 +266,15 @@ export function updateWarden(G, e, dt, { hc, hb, resting, seen, hurtFoe }) {
     rest(e);
   }
 }
-function rest(e) {
+export function rest(e) {
   e.glint = null;
   e.str = null;
   set(e, "rest");
 }
 /** The next lunge of the string, or the breath after the last. */
-function next(G, e) {
-  if (e.str && ++e.n < e.str.length) {
-    set(e, "wind");
-    e.glint = "gold";
-    G.emit("windup", { x: e.x, y: e.y + 1.3, kind: "gold" });
-  } else rest(e);
+export function next(G, e) {
+  if (e.str && ++e.n < e.str.length) windUp(G, e, "wind", "gold");
+  else rest(e);
 }
 
 /** The curtain of ink a warden holds shut: at the far end of its ground, from the floor up. */
