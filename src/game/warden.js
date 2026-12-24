@@ -2,7 +2,7 @@
 // gold lunges in strings with uneven beats (parry each one), a violet slam (jump or slip it), and gold spit at range.
 // Blades mostly glance off its guard; every parry cracks it, and once the guard breaks it stands open.
 import { move, overlap, boxOf, isSolid } from "./world.js";
-import { hurtHero, C } from "./hero.js";
+import { hurtHero, stunHero, C } from "./hero.js";
 import { tryParry, shoot } from "./foes.js";
 
 export const WARDEN = {
@@ -48,6 +48,24 @@ export function wardenTakes(e, n, how) {
   if (how === "counter") return 8;
   if (how === "parry" || how === "reflect") return 2;
   return e.mode === "rest" ? n : 1;
+}
+
+/** Hacking at its guard is read too: the second blow in a row is turned aside, and a lunge follows Kit's stagger. */
+export function wardenReads(G, e, how) {
+  if (e.mode !== "stalk" || how === "parry" || how === "reflect" || how === "counter" || how === "stomp") return false;
+  const again = G.t - (e.blow ?? -9) < 1.1;
+  e.blow = G.t;
+  if (!again || G.hero.inv > 0) return false;
+  e.blow = -9;
+  stunHero(G, e);
+  G.emit("foeParry", { x: e.x + e.face * 0.9, y: e.y + 1.2 });
+  e.str = [0.68];
+  e.n = 0;
+  e.last = "string";
+  set(e, "wind");
+  e.glint = "gold";
+  G.emit("windup", { x: e.x, y: e.y + 1.3, kind: "gold" });
+  return true;
 }
 
 function set(e, mode) {

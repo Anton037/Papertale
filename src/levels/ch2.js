@@ -25,7 +25,7 @@ function windySteps() {
   p.ground(0, 22, 3).at(3, 3, "P").at(8, 3, "1").arc(12, 5, 18, 5, 3, 1);
   // the first wall only the Hare's charged leap clears
   p.ground(22, 58, 8).at(27, 8, "2").arc(22, 10, 26, 13, 3, 1.5);
-  p.at(33, 8, "f");
+  p.at(36, 8, "B");
   // a crack over a hidden pocket: stomp through for the lost page
   p.clear(44, 3, 52, 8).block(44, 6, 52, 8, "C").ground(44, 52, 3);
   p.at(48, 3, "L").arc(45, 4, 50, 4, 3, 0.5);
@@ -41,7 +41,7 @@ function windySteps() {
   p.block(110, 9, 134, 22, "R").at(116, 8, "i").at(121, 8, "i").at(126, 8, "i").at(131, 8, "i");
   p.at(106, 6, "K").at(111, 4, "4").at(122, 4, "f").arc(113, 5, 131, 5, 6, 0.5);
   // snow puffs roll snowballs along the flat
-  p.ground(136, 150, 4).at(145, 4, "n").at(140, 7, "g");
+  p.ground(136, 150, 4).at(143, 4, "T").at(140, 7, "g");
   // the second snowfield, gusting harder
   p.ground(150, 156, 4).at(152, 4, "K");
   p.ink(156, 160)
@@ -92,7 +92,7 @@ function frozenBrook() {
   p.at(82, 7, "L").arc(79, 8, 85, 8, 2, 0).at(76, 10, "3").at(89, 10, "f").arc(68, 9, 72, 12, 2, 1);
   // down into the ice corridor: two walls with a frost blot between
   p.ground(92, 130, 6).block(98, 10, 126, 24, "R").block(102, 6, 103, 10, "X").block(118, 6, 119, 10, "X");
-  p.at(110, 6, "f").arc(105, 7, 115, 7, 3, 0.5).at(100, 9, "i").at(122, 9, "i").at(121, 7, "g");
+  p.at(111, 6, "B").arc(105, 7, 115, 7, 3, 0.5).at(100, 9, "i").at(122, 9, "i").at(121, 7, "g");
   p.at(128, 6, "K");
   // the brook again, wide, with ice floes, under a crow
   p.ink(130, 150).at(134, 4, "o").at(139, 4, "o").at(144, 4, "o").at(140, 9, "r").arc(131, 9, 148, 9, 4, 1.5);
@@ -143,7 +143,7 @@ function crumblingDrifts() {
   p.at(167, 12, "s");
   // down the far side over one last pool
   p.ink(170, 186).row(170, 175, 9, "S").row(178, 186, 7, "S").arc(171, 12, 185, 10, 4, 1);
-  p.ground(186, 212, 6).at(191, 6, "f").at(198, 9, "g").at(206, 6, "F");
+  p.ground(186, 212, 6).at(191, 6, "B").at(198, 9, "g").at(206, 6, "F");
   return {
     id: "2-4",
     chapter: 2,
@@ -178,7 +178,7 @@ function steamCaves() {
   p.ground(128, 134, 10).arc(109, 14, 126, 16, 5, 1.5).at(131, 10, "K");
   // the last cave: icicles, puffs, and a cracked floor down to the way out
   p.block(128, 15, 204, 28, "R").ground(134, 160, 10).at(138, 14, "i").at(146, 14, "i").at(154, 14, "i");
-  p.at(150, 10, "n").at(142, 10, "f").arc(136, 11, 158, 11, 6, 0.5);
+  p.at(148, 10, "B").arc(136, 11, 158, 11, 6, 0.5);
   p.clear(160, 4, 172, 10).block(160, 8, 172, 10, "C").ground(160, 172, 4).at(166, 4, "g").at(169, 4, "f");
   p.ground(172, 204, 4).block(176, 4, 178, 10, "X").at(183, 4, "s").at(198, 4, "F");
   p.arc(180, 6, 196, 6, 4, 1);
@@ -206,7 +206,7 @@ function summitNight() {
   // a frost wall to stomp down from above: the Hare's leap, then a stomp through the ice
   p.ground(48, 56, 5).ground(56, 64, 11).clear(56, 5, 64, 11).block(56, 10, 64, 11, "X").ground(56, 64, 5);
   p.at(60, 5, "L").at(52, 5, "2").arc(57, 6, 63, 6, 3, 0.5).at(60, 14, "g");
-  p.ground(64, 80, 5).at(70, 5, "n").at(75, 5, "f");
+  p.ground(64, 80, 5).at(70, 5, "B").at(76, 5, "T");
   // ice pillars over the ink: dash through them, chain a dash off each
   p.ink(80, 94).block(84, 5, 85, 9, "X").block(89, 5, 90, 9, "X").ledge(86, 88, 6).ledge(91, 93, 6);
   p.arc(82, 9, 92, 9, 3, 1).ground(94, 110, 5).at(98, 5, "K").at(104, 5, "s");
@@ -260,7 +260,7 @@ function icicleCliffs() {
   // the icicle gallery on ice
   p.ground(104, 140, 4).row(104, 140, 3, "I").block(106, 9, 138, 30, "R");
   for (let x = 108; x < 138; x += 4) p.at(x, 8, "i");
-  p.at(115, 4, "f").at(130, 4, "f").arc(108, 5, 136, 5, 8, 0.3);
+  p.at(115, 4, "f").at(129, 4, "T").arc(108, 5, 136, 5, 8, 0.3);
   // crows over the ink, and a climb of ledges to the summit path
   p.ink(140, 160).at(143, 2, "o").at(148, 2, "o").at(153, 2, "o").at(150, 8, "r").arc(141, 6, 158, 6, 5, 1.5);
   p.ground(160, 172, 4).at(162, 4, "K").ledge(164, 170, 7).ledge(160, 166, 10).ledge(166, 172, 13).at(169, 14, "g");

@@ -541,6 +541,53 @@ export function createPlay(
         });
         if (e.big) shake(0.12);
         break;
+      case "slashFoe":
+        // a duelist's cut, or its sweep along the ground
+        if (e.low)
+          fx.scraps(e.x + e.dir * 1.2, e.y - 0.8, {
+            n: 5,
+            colors: DUST,
+            speed: 4,
+            up: 1,
+            size: 0.09,
+            life: 0.4,
+            dir: e.dir > 0 ? 0 : Math.PI,
+            spread: 0.7,
+          });
+        break;
+      case "duelSpot":
+        fx.word(e.x, e.y + 0.7, "!", "spot violet");
+        break;
+      case "duelHop":
+        fx.scraps(e.x, e.y + 0.1, { n: 4, colors: DUST, speed: 2.5, up: 1, size: 0.1, life: 0.4 });
+        break;
+      case "clash":
+        // steel on paper: Kit's blow glances off a raised guard
+        fx.burst(e.x, e.y, { color: "#ffffff", size: 1.3, life: 0.1 });
+        fx.scraps(e.x, e.y, {
+          n: 6,
+          colors: ["#fff3d8", "#eef1f6", "#ffd25e"],
+          speed: 6,
+          up: 1,
+          size: 0.07,
+          life: 0.35,
+        });
+        shake(0.12);
+        break;
+      case "foeParry":
+        fx.burst(e.x, e.y, { color: "#dfe8ff", size: 3.4, life: 0.25 });
+        fx.ring(e.x, e.y, { color: "#e0453a", r1: 2.4, life: 0.32, blend: "normal", outline: true });
+        fx.word(e.x, e.y + 1.5, "Parried!", "violet");
+        shake(0.5);
+        vibrate(40);
+        break;
+      case "stunned":
+        fx.scraps(e.x, e.y, { n: 6, colors: ["#ffe28a", "#fff3d8"], speed: 3, up: 2, size: 0.1, life: 0.6 });
+        break;
+      case "guardDown":
+        // its guard is broken open: now
+        fx.ring(e.x, e.y, { color: "#f2b33d", r1: 2, life: 0.3, blend: "normal", outline: true });
+        break;
       case "wardenWake":
         fx.word(e.x, e.y + 0.9, "Warden", "spot violet");
         fx.ring(e.x, e.y - 0.6, { color: "#b277ff", r0: 0.5, r1: 3, life: 0.45, opacity: 0.6 });

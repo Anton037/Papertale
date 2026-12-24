@@ -296,6 +296,8 @@ const WAS = {
   blot: ["mouse", "finch", "moth", "tit"],
   frog: ["frog"],
   warden: ["finch", "tit", "bunting"],
+  blade: ["finch", "tit"],
+  lancer: ["bunting", "moth"],
   crow: ["crow"],
   frostblot: ["bunny", "bunting"],
   puff: ["bunting", "bunny"],

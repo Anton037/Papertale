@@ -1,7 +1,8 @@
 // The Hush's ink creatures that walk, spit, swoop and fall across the pages, and every shot of ink in flight.
 import { move, overlap, boxOf, floorBelow, isSolid, cellAt } from "./world.js";
 import { hurtHero, heroHits, heroCentre, C } from "./hero.js";
-import { wardenStats, wardenTakes, updateWarden } from "./warden.js";
+import { wardenStats, wardenTakes, wardenReads, updateWarden } from "./warden.js";
+import { isDuelist, duelistStats, duelTakes, duelBusy, updateDuelist } from "./duelist.js";
 
 const KINDS = {
   b: "blot",
@@ -13,6 +14,8 @@ const KINDS = {
   f: "frostblot",
   j: "frog",
   W: "warden",
+  B: "blade",
+  T: "lancer",
 };
 /**
  * How fast the creatures are. Kit crosses a phone's view in about a second and a half, so a thrower has to get a shot
@@ -66,6 +69,9 @@ export function makeFoe(e, i, { fierce = false } = {}) {
       return { ...base, speed: 1.7, hp: 4, fierce, lcd: 0.35 };
     case "warden":
       return { ...base, ...wardenStats(fierce) };
+    case "blade":
+    case "lancer":
+      return { ...base, ...duelistStats(kind, fierce) };
     case "frostblot":
       return { ...base, speed: 2.6, hp: 6, w: 1.0, h: 0.85, fierce: true, lcd: 0.35 };
     case "spitter":
@@ -111,12 +117,19 @@ export function patrol(G, e) {
 
 export function hurtFoe(G, e, n, how) {
   if (e.dead) return;
-  if (e.kind === "warden") n = wardenTakes(e, n, how);
+  if (e.kind === "warden") {
+    if (wardenReads(G, e, how)) return;
+    n = wardenTakes(e, n, how);
+  }
+  if (isDuelist(e)) {
+    n = duelTakes(G, e, n, how);
+    if (!n) return; // turned aside
+  }
   e.hp -= n;
   e.flash = G.t;
   // a finishing blow (the combo's third slash, or the kill) lands harder: a longer freeze and a bigger shove
   const heavy = e.hp <= 0 || G.hero.atk?.n === 3;
-  if (e.kind !== "warden" && !e.lunge) {
+  if (e.kind !== "warden" && !isDuelist(e) && !e.lunge) {
     // (in the middle of a lunge a blade doesn't stop it: only the fan does)
     e.vx = (e.x > G.hero.x ? 1 : -1) * (heavy ? 6 : 4.5);
     e.stagger = 0.28; // walkers reel back instead of walking straight into the next swing
@@ -248,7 +261,7 @@ export function updateFoes(G, dt) {
   let taken = busy;
   const jumping = !h.ground && !h.gliding && !h.glided;
   // one creature throws itself at the hero at a time: every lunge can be read
-  let lunging = G.foes.some((e) => !e.dead && e.lunge);
+  let lunging = G.foes.some((e) => !e.dead && (e.lunge || (isDuelist(e) && duelBusy(e))));
   for (const e of G.foes) {
     e.box = boxOf(e);
     if (e.dead) continue;
@@ -519,6 +532,10 @@ export function updateFoes(G, dt) {
       case "warden":
         updateWarden(G, e, dt, { hc, hb, resting, seen, hurtFoe });
         break;
+      case "blade":
+      case "lancer":
+        if (updateDuelist(G, e, dt, { hc, hb, resting, seen, hurtFoe, taken: lunging })) lunging = true;
+        break;
       case "puff": {
         e.face = dx < 0 ? -1 : 1;
         const near = Math.abs(dx) < 13 && Math.abs(dy) < 5;
@@ -567,6 +584,7 @@ export function updateFoes(G, dt) {
       !e.dead &&
       e.kind !== "crow" &&
       e.kind !== "warden" &&
+      !isDuelist(e) &&
       !(e.stun > 0) &&
       !(e.stagger > 0) &&
       overlap(hb, e.box)

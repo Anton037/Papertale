@@ -2,17 +2,21 @@
 // or falling at the same place), the lesson is shown once more, once per visit to the page. Pure, so it is tested.
 const HINTS = {
   gold: {
-    keys: "Gold ink can be sent back: Parry (K or right click) just before it hits.",
-    touch: "Gold ink can be sent back: tap Parry just before it hits.",
+    keys: "Gold can be parried, ink and blade alike: Parry (K or right click) just before it hits.",
+    touch: "Gold can be parried, ink and blade alike: tap Parry just before it hits.",
   },
   violet: {
-    keys: "Violet ink can't be parried: jump it, or Slip through it (L or Shift).",
-    touch: "Violet ink can't be parried: jump it, or tap Slip as it comes.",
+    keys: "Violet can't be parried: jump it, or Slip through it (L or Shift).",
+    touch: "Violet can't be parried: jump it, or tap Slip as it comes.",
   },
 };
 const WINGS = {
   keys: "Struck while gliding? Let go of Jump and tap it again: the wings beat gold ink and crows away.",
   touch: "Struck while gliding? Lift your thumb and tap Jump again: the wings beat gold ink and crows away.",
+};
+const GUARD = {
+  keys: "It parries whoever keeps hacking at its guard. Parry its strike, or Slip behind it, then hit back.",
+  touch: "It parries whoever keeps hacking at its guard. Parry its strike, or Slip behind it, then hit back.",
 };
 const TRIES = 3; // struck (or fallen) this many times before the reminder
 const NEAR = 8; // falls this close together count as the same place
@@ -23,7 +27,8 @@ export function createCoach(signs, touch) {
   const struck = { gold: 0, violet: 0 };
   let falls = [],
     pitBefore = false,
-    glides = 0;
+    glides = 0,
+    stuns = 0;
   const say = (key, text) => {
     if (said.has(key)) return null;
     said.add(key);
@@ -38,6 +43,7 @@ export function createCoach(signs, touch) {
       const tip = say("wings", WINGS[touch() ? "touch" : "keys"]);
       if (tip) return tip;
     }
+    if (e.type === "stunned" && ++stuns >= 2) return say("guard", GUARD[touch() ? "touch" : "keys"]);
     if (e.type === "parry") struck.gold = 0;
     else if (e.type === "slipPast" || e.type === "slip") struck.violet = 0;
     else if (e.type === "hurt" && e.ink && ++struck[e.ink] >= TRIES) {

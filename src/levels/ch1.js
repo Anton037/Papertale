@@ -25,7 +25,8 @@ function reedPath() {
   p.ground(86, 100, 3).at(90, 3, "b").at(96, 3, "b").at(93, 6, "g");
   p.ground(100, 104, 4).ground(104, 108, 5).ground(108, 142, 6);
   p.row(114, 116, 6, "x").arc(112, 8, 117, 8, 3, 1);
-  p.at(119, 6, "K").at(126, 6, "b");
+  // the first of the inkfolk, on open ground: a guard that has to be parried open
+  p.at(119, 6, "K").at(124, 6, "6").at(134, 6, "B");
   // a ladder of ledges, and a spring reed on the top one for the lost page high above
   p.ledge(128, 133, 8).ledge(133, 138, 11).at(136, 12, "*").at(130, 9, "g");
   p.ledge(139, 145, 15).at(142, 16, "L").arc(134, 13, 137, 13, 2, 0.5);
@@ -55,6 +56,7 @@ function reedPath() {
         text: ["Blots flash gold, then lunge.", "Parry just then: K or right click."],
         touch: ["Blots flash gold, then lunge.", "Tap Parry just as they leap."],
       },
+      6: { text: ["Hacking at a raised guard fails.", "Parry its strike, then hit back."] },
     },
   };
 }
@@ -112,7 +114,7 @@ function crowMarsh() {
   p.ink(40, 45).arc(40, 6, 44, 6, 2, 1);
   p.ground(45, 62, 4).at(47, 4, "K").at(50, 4, "2").at(58, 4, "v");
   p.ground(62, 70, 4).row(64, 67, 4, "x").arc(63, 7, 68, 7, 3, 1.2);
-  p.ground(70, 86, 4).at(74, 8, "r").at(80, 4, "b");
+  p.ground(70, 86, 4).at(79, 4, "T");
   // the first reed wall: a shaft between two walls of reeds, up to a shelf
   p.ground(86, 98, 4).at(88, 4, "3").block(92, 7, 93, 24, "Y").ground(96, 108, 13).block(96, 4, 97, 13, "Y");
   p.arc(93, 9, 95, 12, 3, 0);
@@ -120,7 +122,7 @@ function crowMarsh() {
   // over the ink on a high path, a crow above the ledge in the middle (a place to stand and meet it)
   p.ink(108, 126).at(112, 2, "o").at(118, 2, "o").at(118, 16, "r");
   p.ground(108, 111, 13).ledge(114, 120, 12).ground(123, 126, 13).arc(115, 15, 119, 15, 3, 1);
-  p.ground(126, 140, 13).at(130, 13, "b").at(135, 13, "v");
+  p.ground(126, 140, 13).at(133, 13, "B");
   // down, then a tall reed shaft climbs to the lost page; the way on is low
   p.ground(140, 170, 4).at(142, 4, "K").at(147, 4, "4");
   p.block(150, 8, 151, 24, "Y").block(154, 8, 155, 24, "Y").at(152, 19, "L");
@@ -164,7 +166,7 @@ function inkPond() {
   p.ground(60, 76, 3).at(62, 3, "K").at(70, 3, "3").at(66, 3, "b");
   p.ink(76, 96).draft(78, 80, 2, 13).ledge(84, 90, 11).arc(84, 12, 89, 12, 3, 0.5);
   p.ground(96, 120, 5).at(98, 5, "K").at(110, 5, "W").at(119, 5, "|").arc(100, 8, 104, 8, 3, 1);
-  p.ground(120, 140, 3).ledge(124, 136, 7).at(127, 3, "b").at(131, 8, "s").arc(125, 9, 135, 9, 5, 1);
+  p.ground(120, 140, 3).ledge(124, 136, 7).at(130, 3, "B").arc(125, 9, 135, 9, 5, 1);
   p.ink(140, 160).at(143, 2, "o").draft(148, 150, 2, 15).at(149, 16, "L").at(156, 2, "o").arc(141, 6, 158, 6, 4, 2);
   p.ground(160, 176, 4).at(162, 4, "K").at(167, 4, "4").at(173, 7, "g");
   // a crow over a glide, right after the sign that tells how the wings beat it away
@@ -204,7 +206,7 @@ function frogHollow() {
   p.ink(38, 58).at(42, 2, "o").at(48, 2, "o").at(54, 2, "o").at(47, 8, "r").arc(40, 6, 56, 6, 5, 1.5);
   p.ground(58, 74, 4).at(60, 4, "K").at(64, 4, "2").at(70, 4, "j");
   // a spring reed to a high bank, frogs up there
-  p.ground(74, 80, 4).at(77, 4, "*").ground(80, 100, 10).at(86, 10, "j").at(94, 10, "s").arc(81, 13, 90, 13, 4, 1);
+  p.ground(74, 80, 4).at(77, 4, "*").ground(80, 100, 10).at(92, 10, "T").arc(81, 13, 90, 13, 4, 1);
   // a glide down across the ink from the high bank, warm air for the lost page
   p.ink(100, 124).draft(110, 112, 2, 16).ledge(106, 109, 13).ledge(113, 116, 13).at(111, 17, "L").at(120, 12, "r");
   p.ground(124, 140, 5).at(126, 5, "K").at(133, 5, "W").at(140, 5, "|").arc(118, 9, 123, 7, 3, 1);
@@ -238,7 +240,7 @@ function lanternNight() {
   // the first gate's lantern hangs on a shelf, and a crow waits over that shelf: a spring reed up to it
   p.ground(18, 34, 4).at(21, 4, "j").at(26, 4, "*").at(31, 13, "r").ledge(29, 34, 9).at(31, 10, "l");
   p.block(34, 4, 35, 24, "H");
-  p.ground(34, 50, 4).at(41, 4, "s").at(47, 4, "K");
+  p.ground(34, 50, 4).at(41, 4, "B").at(47, 4, "K");
   // a pond of lily pads under a crow
   p.ink(50, 72).at(53, 2, "o").at(58, 2, "o").at(63, 2, "o").at(68, 2, "o").at(62, 8, "r");
   p.arc(52, 6, 70, 6, 6, 1.5);
@@ -249,7 +251,7 @@ function lanternNight() {
   // ledges back up both drops: whoever jumps down without striking the lantern has to be able to climb back to it
   p.ledge(104, 107, 12).ledge(112, 115, 6);
   p.at(99, 16, "K").at(109, 10, "b").at(115, 4, "g");
-  p.ground(118, 138, 4).at(123, 4, "j").at(128, 4, "v").at(134, 4, "j").arc(120, 7, 136, 7, 5, 1);
+  p.ground(118, 138, 4).at(126, 4, "B").at(133, 4, "T").arc(120, 7, 136, 7, 5, 1);
   // warm air and a high crossing: gold ink comes at the glide, and the wings can send it back
   p.ink(138, 160).draft(141, 143, 2, 16).ledge(146, 152, 15).ledge(154, 158, 13).at(150, 16, "s");
   p.arc(146, 17, 157, 15, 4, 1);

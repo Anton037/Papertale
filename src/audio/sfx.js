@@ -88,6 +88,13 @@ const MIX = {
   swoop: -6.5,
   lunge: -5,
   wardenWake: -2,
+  clash: -3,
+  foeParry: -5.5,
+  stunned: -5,
+  slashFoe: -3,
+  duelSpot: -4,
+  duelHop: -1,
+  guardDown: -5,
   guard: -3.5,
   guardBreak: -2,
   curtain: -4,
@@ -843,6 +850,42 @@ export function createSfx(A) {
         A.note(i % 2 ? "celesta" : "harp", m, { when: A.now + i * 0.14, dur: 1.5, gain: 0.12 }),
       );
       A.drum("swell", { gain: 0.2 });
+    },
+    // --- the inkfolk ---
+    // Kit's fan glances off a raised blade: a hard, dry knock with no ring to it
+    clash: () => {
+      A.foley("ceramic_knock_000", { gain: 0.26, rate: r(1.5, 0.12) });
+      rec("sheet", 0.3, { rate: 1.3 });
+      A.foley("clay_thump", { gain: 0.2, rate: r(1.2, 0.1) });
+    },
+    // Kit's own blow parried: the parry's knock turned round, low and falling
+    foeParry: () => {
+      A.foley("brass_plate", { gain: 0.2, rate: r(0.8, 0.06) });
+      A.foley("ceramic_knock_000", { gain: 0.3, rate: 0.75 });
+      rec("cut", 0.3, { rate: 0.7 });
+      [62, 56].forEach((m, i) => A.note("harp", m, { when: A.now + 0.05 + i * 0.1, dur: 0.4, gain: 0.13 }));
+      A.duck(3, 0.4);
+    },
+    stunned: () => {
+      rec("crumple", 0.3, { rate: 0.8, at: 0.04 });
+      flurry("flutter", 3, 0.11, 0.16, { at: 0.1, rate: 1.2 });
+    },
+    slashFoe: ({ low }) => {
+      rec("cut", 0.3, { rate: low ? 0.75 : 0.95 });
+      rec("slide", 0.2, { rate: low ? 1 : 1.4 });
+    },
+    // it has seen Kit: the blade comes out
+    duelSpot: () => {
+      rec("slide", 0.26, { rate: 0.8 });
+      A.foley("ceramic_knock_000", { gain: 0.12, rate: 1.8, when: A.now + 0.14 });
+    },
+    duelHop: () => {
+      rec("pat", 0.24, { rate: 0.9 });
+      rec("crinkle", 0.14, { rate: 1.2 });
+    },
+    guardDown: () => {
+      rec("tear", 0.28, { rate: 1.1 });
+      A.foley("wooden_resonator", { gain: 0.16, rate: r(0.9, 0.08) });
     },
   };
 

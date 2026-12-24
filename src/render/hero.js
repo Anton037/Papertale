@@ -6,6 +6,7 @@ import { part, creatureMat, damp, clamp } from "./origami.js";
 import { paperMat, glow, card } from "./paper.js";
 import { C } from "../game/hero.js";
 import { cellAt } from "../game/world.js";
+import { makeDizzy } from "./bosses.js";
 
 const TAU = Math.PI * 2;
 const PLAIN = {
@@ -798,6 +799,10 @@ export function createHeroView(stage) {
   spark.add(sparkGlow);
   lean.add(spark);
   const fan = buildFan();
+  // stars round the head while Kit reels from a parried blow
+  const dizzy = makeDizzy(lean);
+  dizzy.g.position.y = 1.15;
+  dizzy.g.scale.setScalar(0.55);
   root.add(fan.g);
 
   // a soft contact shadow on the floor under the puppet
@@ -1039,6 +1044,11 @@ export function createHeroView(stage) {
     lean.position.y = st.fold * 0.05;
     // recoil away from the blow
     if (hq > 0) lean.rotation.z += 0.45 * hq * st.hurtDir;
+    // its own blow turned aside: thrown back on the heels, then swaying upright again
+    const reel = h.stunT > 0 && !dead ? h.stunT / C.stun : 0;
+    if (reel > 0) lean.rotation.z += 0.5 * reel + Math.sin(t * 22) * 0.09;
+    dizzy.g.visible = reel > 0;
+    if (reel > 0) dizzy.update(t * 2);
     // spins (the Hare's stomp, the third combo hit) turn about the middle of the body, so the head never swings
     // through the floor. The stomp spin counts from its own start and eases back upright when it ends.
     if (h.stomp) {
