@@ -237,6 +237,7 @@ export function createPlay(
     stepPhase = 0,
     ambT = 0,
     shakeT = 0;
+  let blowing = false; // the page's wind is up
 
   const vibrate = (ms) => app.save.settings.vibrate && navigator.vibrate && navigator.vibrate(ms);
   const shake = (k) => (stage.view.shake = Math.max(stage.view.shake, k * 10));
@@ -1186,7 +1187,9 @@ export function createPlay(
         });
       }
     }
-    app.audio.loopGain("amb-weather", Math.min(0.3, Math.abs(w) / 80), 0.5);
+    // (heard as it sets in, once: wind that runs on is only hiss)
+    if (Math.abs(w) > 3 && !blowing && !backdrop) sfx.play("breeze", { pan: -Math.sign(w) * 0.6 });
+    blowing = Math.abs(w) > 3;
   }
 
   // a fall: ink closes in on the hero, the page resets behind it, and the ink drains away again
@@ -1301,7 +1304,7 @@ export function createPlay(
     const was = h.idleT || 0;
     h.idleT = still && Math.abs(h.x - stage.view.x) < stage.halfW() ? was + dt : 0; // (not the book's backdrop)
     if (was < 4 && h.idleT >= 4) sfx.play("settle");
-    // the music follows the play: ink creatures close by, a charged fan, a dozing hero
+    // the music follows the play: ink creatures close by, a dozing hero
     if (!backdrop) {
       let near = 0;
       if (G.state === "play")
@@ -1313,7 +1316,6 @@ export function createPlay(
       tension = damp(tension, near, near > tension ? 3 : 0.6, dt);
       app.music.setMood({
         tension,
-        charged: h.counter > 0 && G.state === "play",
         rest: clamp((h.idleT - 10) / 4, 0, 1),
       });
     }
@@ -1355,7 +1357,7 @@ export function createPlay(
     sfx.watch(null);
     views.hero.onShake = null;
     if (!backdrop) app.audio.setCave(0);
-    if (!backdrop) app.music.setMood({ tension: 0, charged: false, rest: 0 });
+    if (!backdrop) app.music.setMood({ tension: 0, rest: 0 });
     marks.forEach((el) => el.remove());
     inkFade.style.opacity = "0";
     actBtn?.classList.remove("charged");

@@ -12,6 +12,7 @@ const buildTokens = {
   __PT_ASSETS__: "readonly",
   __PT_AUDIO__: "readonly",
   __PT_AUDIO_FILES__: "readonly",
+  __PT_MUSIC_FILES__: "readonly",
 };
 
 export default [

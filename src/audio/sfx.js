@@ -46,7 +46,7 @@ const PAPER_GROUND = [["foot_paper", 0.42]];
 // footsteps about -25 LUFS, movement and attacks -24 to -20, hits -19 to -15, rewards and the Guardians' big moments
 // -15 to -12, with the music near -19 integrated. Re-measure with tools/loudness.mjs after changing a recipe.
 const MIX = {
-  step: -3.5,
+  step: -6,
   jump: -3,
   bigJump: -4.5,
   land: -4,
@@ -69,7 +69,7 @@ const MIX = {
   settle: -5.5,
   slip: -10.5,
   slipPast: -6.5,
-  rustle: -8.5,
+  rustle: -11,
   hurt: -6.5,
   die: -3.5,
   respawn: -7.5,
@@ -117,6 +117,7 @@ const MIX = {
   rain: 0,
   bossLand: -3,
   feathers: -3.5,
+  breeze: -9,
   gustSlow: -5,
   gustFast: -6,
   owlScreech: -1,
@@ -314,7 +315,6 @@ export function createSfx(A) {
       rec("crunch", 0.4, { rate: 0.85 });
       rec("foot_snow", 0.45, { rate: 0.7 });
       flurry("crunch", 3, 0.1, 0.18, { at: 0.1, rate: 1.1 });
-      A.noise({ dur: 0.45, freq: 2400, sweep: 0.3, q: 0.6, gain: 0.07 });
     },
     regrow: () => rec("foot_snow", 0.2, { rate: 0.9 }),
     // ink frogs: a croak as it squats, a wet leap, a plop when it lands
@@ -767,10 +767,10 @@ export function createSfx(A) {
       );
       A.duck(12, 2.5);
     },
-    // ink rain gathering: a soft wash in the mids, with the first drops in it
+    // ink rain gathering: its first drops, closer and closer
     rain: () => {
-      A.noise({ dur: 1.2, freq: 2600, q: 0.6, gain: 0.05, type: "bandpass", attack: 0.6 });
-      flurry("drip", 6, 0.16, 0.2, { rate: 1 });
+      flurry("drip", 5, 0.16, 0.2, { rate: 1 });
+      flurry("drip", 6, 0.08, 0.16, { at: 0.75, rate: 1.2 });
     },
     bossLand: ({ snow }) => {
       A.drum("taiko", { gain: 0.42 });
@@ -784,6 +784,11 @@ export function createSfx(A) {
       rec("wings", 0.3, { rate: 1.15 });
       flurry("sheet", 3, 0.05, 0.18, { rate: 1.5 });
     },
+    // the ridge's wind sets in: one soft gust with loose paper in it
+    breeze: () => {
+      rec("gust", 0.3, { rate: 0.75 });
+      rec("flutter", 0.12, { rate: 0.7, at: 0.2 });
+    },
     gustSlow: () => {
       rec("gust", 0.4, { rate: 0.8 });
       rec("flutter", 0.16, { rate: 0.7, at: 0.15 });
@@ -791,7 +796,6 @@ export function createSfx(A) {
     gustFast: () => {
       rec("gust", 0.5, { rate: 1.1 });
       rec("flutter", 0.28, { rate: 1.1, at: 0.1 });
-      A.noise({ dur: 0.9, freq: 500, sweep: 4, q: 0.7, gain: 0.08, type: "bandpass", attack: 0.1 });
     },
     // the Frost Owl: its own call, sharpened by a thin screech over it
     owlScreech: () => {
@@ -956,12 +960,12 @@ export function createSfx(A) {
       if (k < 1) w.full = false;
     }
     w.charge = h.charge;
-    // the crane's glide: a whoosh as the wings open, then a quiet wind that rises with speed
+    // the crane's glide: a whoosh as the wings open, then a low breath of air that rises with speed
     const gliding = live && !!h.gliding;
     if (gliding) {
       if (!w.glide) play("glide");
       const sp = Math.min(1, Math.hypot(h.vx, h.vy) / 10);
-      A.hold("glide", { freq: 600 + 600 * sp, q: 0.8, gain: holdGain(0.035 + 0.03 * sp) });
+      A.hold("glide", { filter: "lowpass", freq: 260 + 240 * sp, q: 0.5, gain: holdGain(0.03 + 0.03 * sp) });
     } else if (w.glide) A.release("glide", 0.25);
     w.glide = gliding;
     // the last heart: a soft heartbeat, and the music closes in a little

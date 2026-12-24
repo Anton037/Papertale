@@ -32,11 +32,12 @@ version hidden. Retake it when the look of the title changes.
 | ------------------------------ | ------------------------------------------------------------ | ------------------------------ |
 | `public/audio/foley.wav`       | 17 foley transients, 44,100 Hz mono                          | `python3 tools/build-foley.py` |
 | `public/audio/paper.mp3`       | 96 takes of paper, feet, leaves, snow, ice, ink and wings    | `python3 tools/build-paper.py` |
-| `public/audio/instruments.mp3` | 16 sampled instruments and 14 percussion hits                | `node tools/pack-audio.mjs`    |
-| `public/audio/ambience.mp3`    | each land's ambience (layered loops and weather) and accents | `node tools/pack-audio.mjs`    |
+| `public/audio/instruments.mp3` | 8 sampled instruments and 14 percussion hits                 | `node tools/pack-audio.mjs`    |
+| `public/audio/ambience.mp3`    | birds and a cricket, the single sounds of the lands' air     | `python3 tools/build-ambience.py` |
+| `public/audio/music-*.mp3`     | 13 recordings from 0 A.D. (kept offline once heard)          | `python3 -I tools/build-music.py` |
 
 Each bank has a generated region table in `src/audio/` (`foley-bank.js`, `paper-bank.js`, `instrument-bank.js`, `ambience-bank.js`);
-never edit those by hand. The banks hold what `src/audio/sfx.js`, `src/audio/music.js` and the land ambience play. Where
+never edit those by hand. The banks hold what `src/audio/sfx.js` and the lands' air play. Where
 every recording came from is in `public/audio/SOURCES.md`.
 
 - **Foley**: the clip list is `CLIP_NAMES` in `tools/build-foley.py` (with what each clip is used for); each clip is a
@@ -47,8 +48,11 @@ every recording came from is in `public/audio/SOURCES.md`.
   `tools/audio-sources/recordings/` each take is. Every take is brought to one loudness, so a gain in `sfx.js` means the
   same for all of them. After changing a recipe, `node build.js --test && node tools/loudness.mjs` prints how loud every
   effect comes out of the mix; the `MIX` table in `sfx.js` is set from it.
-- **Instruments and lands**: `tools/pack-audio.mjs` cuts the regions named in its `KEEP` list out of the current
-  packs, lays them end to end and re-encodes both MP3s (so run it only when a pack's contents change: each run is
+- **Music**: `TRACKS` in `tools/build-music.py` names the recordings; `src/audio/songs.js` says where each plays.
+- **The lands' air**: a WAV in `tools/audio-sources/accents/`, named in `LAND_AIR` or `PAGE_AIR` in `audio.js`. Keep to
+  single sounds: a steady loop of wind, rain or a river is only hiss on a phone.
+- **Instruments**: `tools/pack-audio.mjs` cuts the regions named in its `KEEP` list out of the current
+  pack, lays them end to end and re-encodes the MP3 (so run it only when the contents change: each run is
   another encoding). To add a sound, prepare it, append it to the pack with ffmpeg, add its region to the bank module
   and list it in `KEEP`; to drop one, remove it from `KEEP`.
 
@@ -60,7 +64,7 @@ every recording came from is in `public/audio/SOURCES.md`.
 # a foley transient: 44,100 Hz mono WAV for tools/audio-sources/
 python3 tools/prep-audio.py --mode foley work/raw_bell.mp3 --out tools/audio-sources/brass_plate.wav
 
-# a seamless loop for a land's ambience: 44,100 Hz mono, equal-power crossfade
+# a seamless loop: 44,100 Hz mono, equal-power crossfade
 python3 tools/prep-audio.py --mode loop work/wind_raw.wav --out work/new_land_base.wav --dur 17 --xfade 1.0 --rms 0.11
 
 # a single instrument note: 44,100 Hz mono WAV, with its detected pitch printed for the region's rootHz
