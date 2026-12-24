@@ -83,7 +83,7 @@ export class Renderer {
     this.glows = new Float32Array(MAX_GLOWS * GLOW);
     this.nGlows = 0;
     this.glowMap = null;
-    this.uniforms = new Float32Array(92);
+    this.uniforms = new Float32Array(116);
     this.sunView = new Matrix4();
     this.sunBox = new Matrix4();
     this.shade = new Matrix4();
@@ -608,8 +608,9 @@ export class Renderer {
     put(76, t.x, t.y, 0.5 / (deep * this.tanX), 0.5 / (deep * this.tanY));
     put(80, L.strength, L.clouds, L.drift, 0);
     const a = scene.wash;
-    put(84, a.x, a.y, a.r, a.k);
-    put(88, toSRGB(a.tint.r), toSRGB(a.tint.g), toSRGB(a.tint.b), Math.max(1, a.soft));
+    put(84, Math.max(1, a.soft), a.n, 0, a.n ? a.k : 0);
+    put(88, toSRGB(a.tint.r), toSRGB(a.tint.g), toSRGB(a.tint.b), 0);
+    this.uniforms.set(a.spills, 92);
   }
 
   /** Walk through everything visible: bring its matrices and slots up to date and note what there is to draw. */
