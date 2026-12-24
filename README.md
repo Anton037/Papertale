@@ -10,6 +10,16 @@ offline after the first load. Nothing is ever sent anywhere: progress stays on t
 
 [Play Papertale](https://anton037.github.io/Papertale/)
 
+## Version 14.0
+
+14.0 brings **enemies that stand up and fight back**. The **inkfolk** are paper fighters on two legs: a swordsman in a
+straw hat and a hooded spearman, in frost colours on Snow Ridge. They circle, keep a guard up, and choose: a quick cut, a
+blow held a beat too long, a dash from afar, a thrown shard, a low violet sweep to jump. **They parry too.** The first
+blow into a raised guard glances off; keep hacking and the next is parried, and **Kit reels for a moment** while the answer
+comes (which can itself be parried). They punish a fan opened too early, hop away from a flurry and never attack two at a
+time. What beats them: parry the strike and hit back, slip or jump behind the guard, stomp it open, or strike while they
+catch their breath. **The wardens are standing knights** now, with a greatsword and horns, and parry hacking just the same.
+
 ## Version 13.1
 
 The sound, once more.

@@ -44,6 +44,7 @@ export const C = {
   wallGrace: 0.1, // a jump pressed just after letting go of the wall still kicks off it
   dashSpeed: 21,
   dashLen: 0.17,
+  stun: 0.45, // how long a blow turned aside by a duelist leaves Kit reeling
   invHurt: 1.0,
   // a press that comes a moment too early (mid-slash, fan still closing) is kept this long instead of lost
   bufAct: 0.14,
@@ -103,6 +104,7 @@ export function makeHero(x, y, form = "fox") {
     runPhase: 0,
     landT: 0,
     hurtT: 0,
+    stunT: 0, // reeling from a parried blow: nothing answers until it is over
     jumpT: 0,
     airT: 0,
     lastAct: 0,
@@ -197,6 +199,20 @@ function boxSolid(G, x, y, w, h) {
   return false;
 }
 
+/** A duelist has turned Kit's blow aside: Kit reels a step back, and no button answers for a moment. */
+export function stunHero(G, from) {
+  const h = G.hero;
+  const dir = from.x > h.x ? -1 : 1;
+  h.stunT = C.stun;
+  h.atk = h.dash = h.dive = h.parry = null;
+  h.chainT = 0;
+  h.charge = 0;
+  h.want.act = h.want.parry = h.want.dodge = h.buffer = 0;
+  if (h.ground) h.vx = dir * 4;
+  G.hitstop = Math.max(G.hitstop, 0.08);
+  G.emit("stunned", { x: h.x, y: h.y + h.h });
+}
+
 export function hurtHero(G, n, from, { pit = false } = {}) {
   const h = G.hero;
   if (G.state !== "play") return false;
@@ -209,6 +225,7 @@ export function hurtHero(G, n, from, { pit = false } = {}) {
   h.hp -= n;
   h.inv = C.invHurt;
   h.hurtT = 0.35;
+  h.stunT = 0;
   h.atk = h.dive = h.dash = null;
   h.stomp = false;
   if (!pit) {
@@ -242,6 +259,12 @@ export function updateHero(G, dt, inp) {
     h.pitHold -= dt;
     inp = { ...inp, x: 0 };
   }
+  if (h.stunT > 0) {
+    h.stunT -= dt;
+    // (a parry or a slip asked for at the very end of it still comes out)
+    const late = h.stunT < 0.1;
+    inp = { ...inp, x: 0, jump: false, act: false, form: null, parry: late && inp.parry, dodge: late && inp.dodge };
+  }
   const L = G.L;
   let f = FORMS[h.form];
   h.inv = Math.max(0, h.inv - dt);
@@ -258,7 +281,7 @@ export function updateHero(G, dt, inp) {
   h.drop = Math.max(0, h.drop - dt);
   const want = h.want;
   // a press made mid-slip or mid-dash is kept (its buffer waits) and comes out on the first free step
-  const bdt = h.dodge || h.dash ? 0 : dt;
+  const bdt = h.dodge || h.dash || h.stunT > 0 ? 0 : dt;
   want.act = inp.act ? C.bufAct : Math.max(0, want.act - bdt);
   want.parry = inp.parry ? C.bufParry : Math.max(0, want.parry - bdt);
   want.dodge = inp.dodge ? C.bufDodge : Math.max(0, want.dodge - bdt);
@@ -281,7 +304,7 @@ export function updateHero(G, dt, inp) {
   if (beat) want.parry = C.bufParry;
 
   // parry: the paper fan snaps open; a perfect window, then it closes
-  if (want.parry > 0 && !h.parry && h.parryCd <= 0 && !h.dodge) {
+  if (want.parry > 0 && h.stunT <= 0 && !h.parry && h.parryCd <= 0 && !h.dodge) {
     want.parry = 0;
     h.parry = { t: 0, win: aloft ? C.wingWin : C.parryWin, wings: aloft };
     if (aloft && !inp.jumpHeld) h.wingT = C.wingHold;
@@ -296,7 +319,7 @@ export function updateHero(G, dt, inp) {
   }
 
   // slip: fold flat into the page and slide through whatever is coming
-  if (want.dodge > 0 && !h.dodge && h.dodgeCd <= 0 && (h.ground || h.airDodge)) {
+  if (want.dodge > 0 && h.stunT <= 0 && !h.dodge && h.dodgeCd <= 0 && (h.ground || h.airDodge)) {
     want.dodge = 0;
     h.dodge = { t: 0, dir: inp.x || h.face, hit: new Set() };
     h.face = h.dodge.dir;

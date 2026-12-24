@@ -309,7 +309,7 @@ test("a try after a fall in a Guardian's second half starts the fight as it firs
 });
 
 test("an ink creature never starts an attack where the player can't see it", () => {
-  const G = createGame(CHAPTER1.levels[3], { forms: ["fox", "crane"] });
+  const G = createGame(CHAPTER1.levels[1], { forms: ["fox", "crane"] });
   const spitter = G.foes.find((e) => e.kind === "spitter");
   G.foes = [spitter];
   G.hero.x = spitter.x - 6;

@@ -36,6 +36,7 @@ const LIST = [
   S("ui", { press: true }, "ui press"),
   S("ui"),
   S("stamp"),
+  ...["clash", "foeParry", "stunned", "slashFoe", "duelSpot", "duelHop", "guardDown"].map((name) => S(name)),
   S("rustle", { k: 0.6 }),
   ...["snip", "down", "leaves", "chink", "knock", "birdsong", "birdsOff", "shakeDry", "shed"].map((name) => S(name)),
   S("ring", { n: 2 }, "ring shroom"),

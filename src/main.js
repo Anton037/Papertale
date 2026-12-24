@@ -568,14 +568,15 @@ async function boot() {
     }
     if (mode !== "paused") tickTimers(dt);
     fx.update(mode === "paused" ? 0 : dt, mode === "play" && play?.G?.hitstop > 0 ? 0.15 : 1);
+    // only play frames judge the device: the menu and a paused page say nothing about how the game runs. This comes
+    // before the picture is drawn, because a new sharpness empties the canvas (drawn after, one frame was black).
+    stage.adapt(raw < 1 / 15 ? raw : 1 / 15, mode === "play" && !busy);
     // a paused page only breathes, so it is drawn every other frame (half the battery on a phone left paused)
     pausedFrames = mode === "paused" ? pausedFrames + 1 : 0;
     if (pausedFrames % 2 === 0) {
       stage.place(dt);
       stage.render();
     }
-    // only play frames judge the device: the menu and a paused page say nothing about how the game runs
-    stage.adapt(raw < 1 / 15 ? raw : 1 / 15, mode === "play" && !busy);
     const perfOn = !!save.settings.perf;
     app.hud.perf(perfOn, dt, perfOn ? `${stage.ratio.toFixed(2)}x · ${stage.renderer.info.calls} draws` : "");
     requestAnimationFrame(frame);
@@ -648,6 +649,8 @@ async function boot() {
   }
   // a returning player is told once that the book was updated, so they know they are on the newest version
   const NEWS = {
+    "14.0":
+      "Papertale 14.0: the inkfolk stand up. Sword and spear fighters guard, dodge and parry you back, so don't hack at a raised guard: read the flash, parry, then strike",
     13.1: "Papertale 13.1: new sound. The hiss behind the pages is gone, and the music is a recorded soundtrack now: guitar, flute, lute, harp and drums",
     "13.0":
       "Papertale 13.0: the pages fight back. Ink wardens bar the way until you break their guard, blots and frogs leap at you, and both Guardians have new attacks. Flash of gold: parry",

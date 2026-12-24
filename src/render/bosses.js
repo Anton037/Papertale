@@ -96,8 +96,8 @@ function makeCreases(parent, lines) {
   };
 }
 
-/** Little paper stars circling a dizzy boss. */
-function makeDizzy(parent) {
+/** Little paper stars circling a dizzy boss (or a dizzy Kit). */
+export function makeDizzy(parent) {
   const g = new GFX.Group();
   const stars = [];
   const pts = [];
