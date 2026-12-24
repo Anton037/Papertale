@@ -18,6 +18,9 @@ const KINDS = {
   B: "blade",
   T: "lancer",
   M: "master",
+  A: "still",
+  N: "shade",
+  O: "oni",
 };
 /**
  * How fast the creatures are. Kit crosses a phone's view in about a second and a half, so a thrower has to get a shot
@@ -29,6 +32,7 @@ export const PACE = {
   close: 3.6, // this near, a thrower doesn't wait: it answers at once
   crow: { aim: 0.58, speed: 16, cd: 0.9 },
   shinobi: { crouch: 0.3, cd: 0.7 },
+  wary: 2.4, // whoever has just got away from a blow can't do it again for this long
   stun: 1.3, // how long a parried shinobi lies there
 };
 export const foeChars = Object.keys(KINDS);
@@ -62,6 +66,9 @@ export function makeFoe(e, i, { fierce = false } = {}) {
     case "blade":
     case "lancer":
     case "master":
+    case "still":
+    case "shade":
+    case "oni":
       return { ...base, ...duelistStats(kind, fierce) };
     case "archer":
     case "archerV":
@@ -74,7 +81,7 @@ export function makeFoe(e, i, { fierce = false } = {}) {
     case "roller":
       return { ...base, w: 0.9, h: 1.6, hp: 4, cd: PACE.roller.first };
     case "shinobi":
-      return { ...base, w: 0.8, h: 1.4, hp: 4, cd: 0.6 + (i % 3) * 0.3, ground: true };
+      return { ...base, w: 0.8, h: 1.4, hp: 6, cd: 0.6 + (i % 3) * 0.3, ground: true };
   }
   return base;
 }
@@ -104,8 +111,55 @@ export function patrol(G, e) {
   return { lo: Math.min(e.x, scan(-1, inset)), hi: Math.max(e.x, scan(1, inset)) };
 }
 
+const LOG = 1.8; // how far past Kit a shinobi is when Kit's blow has hit nothing but a log
+
+/**
+ * Those who fight from afar don't stand still for a rush: a thrower springs back out of reach (or ducks, with no room
+ * behind it) and its answer is already on its way; a shinobi leaves a log to be struck and is behind Kit. A slip
+ * goes right through them all the same. Returns true if the blow met nothing.
+ */
+function evades(G, e, how) {
+  const h = G.hero;
+  if (how !== "slash" && how !== "kick" && how !== "flap") return false;
+  if (e.kind === "shinobi" && e.leaping) {
+    // (a leap goes through a fan that is only swung at it: it has to be parried)
+    G.emit("clash", { x: e.x, y: e.y + 0.7 });
+    return true;
+  }
+  if (e.stun > 0 || e.stagger > 0) return false;
+  const safe = (x) =>
+    floorBelow(G.L, x, e.y + 0.01, 1) &&
+    !isSolid(G.L, Math.floor(x), Math.floor(e.y + 0.5)) &&
+    !isSolid(G.L, Math.floor(x), Math.floor(e.y + 1.2));
+  const away = e.x > h.x ? 1 : -1;
+  if (e.kind === "shinobi") {
+    const x = h.x - away * LOG;
+    if (G.t < (e.wary || 0) || !e.ground || !safe(x)) return false;
+    e.wary = G.t + PACE.wary;
+    G.emit("log", { x: e.x, y: e.y + 0.6, x1: x });
+    e.x = x;
+    e.face = away;
+    e.vx = 0;
+    e.crouch = PACE.shinobi.crouch * 0.4; // (it lands already bent to leap)
+    return true;
+  }
+  if (e.kind !== "archer" && e.kind !== "archerV" && e.kind !== "roller") return false;
+  if (G.t < (e.wary || 0)) return false;
+  e.wary = G.t + PACE.wary;
+  let room = 0;
+  while (room < 2.6 && safe(e.x + away * (room + 0.8))) room += 0.2;
+  e.hopFor = 0.22;
+  e.hopV = (away * room) / e.hopFor;
+  e.wind = 0;
+  e.second = false;
+  e.cd = 0.24;
+  e.quick = true;
+  G.emit("duelHop", { x: e.x, y: e.y });
+  return true;
+}
+
 export function hurtFoe(G, e, n, how) {
-  if (e.dead) return;
+  if (e.dead || evades(G, e, how)) return;
   if (e.kind === "warden") {
     if (wardenReads(G, e, how)) return;
     n = wardenTakes(e, n, how);
@@ -209,6 +263,10 @@ export function updateFoes(G, dt) {
       continue;
     }
     e.t += dt;
+    if (e.hopFor > 0) {
+      e.hopFor -= dt;
+      e.x += e.hopV * dt;
+    }
     const dx = hc.x - e.x,
       dy = hc.y - (e.y + e.h / 2);
     switch (e.kind) {
@@ -248,7 +306,8 @@ export function updateFoes(G, dt) {
           if (arm && !e.second) e.cd = Math.min(e.cd, P.cd - 0.55);
           if (e.cd <= 0 && !resting && seen(e)) {
             e.wind = 0.001;
-            e.windFor = e.second ? (Math.random() < 0.4 ? P.twice + 0.3 : P.twice) : arm ? P.close : P.wind;
+            e.windFor = e.second ? (Math.random() < 0.4 ? P.twice + 0.3 : P.twice) : arm || e.quick ? P.close : P.wind;
+            e.quick = false;
             G.emit("windup", { x: e.x, y: e.y + 1.1, kind: e.violet ? "violet" : "gold" });
           }
         }
@@ -399,6 +458,7 @@ export function updateFoes(G, dt) {
                 e.cd = PACE.shinobi.cd + Math.random() * 0.3;
                 e.ground = false;
                 e.leaping = true;
+                e.stagger = 0;
                 G.emit("shinobiLeap", { x: e.x, y: e.y });
               } else e.cd = 0.6;
             }
@@ -428,6 +488,9 @@ export function updateFoes(G, dt) {
       case "blade":
       case "lancer":
       case "master":
+      case "still":
+      case "shade":
+      case "oni":
         if (updateDuelist(G, e, dt, { hc, hb, resting, seen, hurtFoe, taken: lunging })) lunging = true;
         break;
       case "roller": {

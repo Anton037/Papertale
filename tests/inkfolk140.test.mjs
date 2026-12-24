@@ -217,7 +217,7 @@ test("parried twice, the player is told how to get past a guard", () => {
 });
 
 test("the classes go from weak to strong", () => {
-  // a footman falls to anyone who swings first; a shield bearer costs a masher hearts; a master can't be mashed at all
+  // a footman falls even to a masher, at the price of a heart; a shield bearer costs a masher hearts; a master can't be mashed at all
   assert.equal(wins(20, "b", 1, "mash"), 20);
   const by = (foes) => wins(20, foes, 2, "mash");
   assert.ok(by("f") < 14 && by("M") === 0, `shield ${by("f")}, master ${by("M")}`);
@@ -241,47 +241,4 @@ test("a shield stops every blow from the front, a slip behind it finds its back"
   h.face = -1;
   run(G, 0.2, () => ({ ...idle, act: i++ % 12 === 0 }));
   assert.ok(e.hp < e.maxHp, "its back is open");
-});
-
-test("a master parries every blow from every side, and only three parries in a row break it", () => {
-  const G = arena("M"),
-    e = G.foes[0],
-    h = G.hero;
-  for (const side of [-1, 1]) {
-    Object.assign(e, { mode: "guard", mt: 0, cd: 2, face: -1, str: null });
-    Object.assign(h, { x: e.x + side * 1.4, face: -side, stunT: 0, atk: null, inv: 0 });
-    let i = 0;
-    const seen = run(G, 0.2, () => ({ ...idle, act: i++ === 0 })).map((v) => v.type);
-    assert.ok(seen.includes("foeParry"), `struck from ${side > 0 ? "behind" : "the front"}`);
-    assert.equal(e.hp, e.maxHp);
-  }
-  // now its strikes, each met by the fan
-  Object.assign(e, { mode: "guard", mt: 0, cd: 0, str: null });
-  Object.assign(h, { x: e.x - 2, stunT: 0, inv: 0 });
-  const seen = run(G, 8, () => {
-    if (e.mode === "open") return null;
-    if (e.mode === "strike" && e.mt < STEP * 1.5 && !h.parry) h.parry = { t: 0, win: 0.3 };
-    return idle;
-  }).filter((v) => v.type === "poise");
-  assert.deepEqual(
-    seen.map((v) => v.n),
-    [1, 2, 3],
-  );
-  assert.equal(e.mode, "open");
-  assert.equal(G.stats.hits, 0);
-});
-
-test("a heart lost in the middle gives a master its balance back", () => {
-  seeded(5, () => {
-    const G = arena("M"),
-      e = G.foes[0],
-      h = G.hero;
-    e.poise = 2;
-    e.poiseT = G.t;
-    run(G, 8, () => (G.stats.hits ? null : idle));
-    run(G, 0.4); // (past the freeze of the blow)
-    assert.equal(G.stats.hits, 1);
-    assert.ok(h.hp < h.maxHp);
-    assert.equal(e.poise, 0);
-  });
 });

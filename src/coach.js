@@ -18,6 +18,10 @@ const GUARD = {
   keys: "It parries whoever keeps hacking at its guard. Parry its strike, or Slip behind it, then hit back.",
   touch: "It parries whoever keeps hacking at its guard. Parry its strike, or Slip behind it, then hit back.",
 };
+const LOCK = {
+  keys: "Blades locked? Parry (K or right click) throws it back, and a Slip gets you out.",
+  touch: "Blades locked? Tap Parry to throw it back, or Slip to get out.",
+};
 const TRIES = 3; // struck (or fallen) this many times before the reminder
 const NEAR = 8; // falls this close together count as the same place
 
@@ -44,6 +48,7 @@ export function createCoach(signs, touch) {
       if (tip) return tip;
     }
     if (e.type === "stunned" && ++stuns >= 2) return say("guard", GUARD[touch() ? "touch" : "keys"]);
+    if (e.type === "bladeLock") return say("lock", LOCK[touch() ? "touch" : "keys"]);
     if (e.type === "parry") struck.gold = 0;
     else if (e.type === "slipPast" || e.type === "slip") struck.violet = 0;
     else if (e.type === "hurt" && e.ink && ++struck[e.ink] >= TRIES) {

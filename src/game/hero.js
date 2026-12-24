@@ -104,6 +104,7 @@ export function makeHero(x, y, form = "fox") {
     runPhase: 0,
     landT: 0,
     hurtT: 0,
+    locked: false, // blade to blade with a foe: only a parry or a slip gets out of it
     stunT: 0, // reeling from a parried blow: nothing answers until it is over
     jumpT: 0,
     airT: 0,
@@ -258,6 +259,13 @@ export function updateHero(G, dt, inp) {
   if (h.pitHold > 0) {
     h.pitHold -= dt;
     inp = { ...inp, x: 0 };
+  }
+  if (h.locked) {
+    h.locked = false; // (whoever holds the lock says so again each step)
+    h.vx = 0;
+    h.atk = null;
+    h.want.act = 0;
+    inp = { ...inp, x: 0, jump: false, act: false };
   }
   if (h.stunT > 0) {
     h.stunT -= dt;
