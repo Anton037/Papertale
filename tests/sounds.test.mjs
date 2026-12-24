@@ -110,7 +110,7 @@ test("a jingle's chord comes from the recording at that second", () => {
     if (!t.chords) assert.equal(pcs, null, `${n}: drums have no chord`);
     else assert.ok(pcs.length === 3 && pcs.every((p) => p >= 0 && p < 12), n);
   }
-  assert.deepEqual(chordOf("harvest", 0), [4, 8, 11]);
+  assert.deepEqual(chordOf("hotspring", 0), [9, 1, 4]);
 });
 
 /** A stand-in for the sound engine's clock and nodes, enough for the music to run on. */
@@ -160,11 +160,11 @@ test("a Guardian's second half gets its own recording, and a retry starts the fi
     started.map(([n, at]) => [n, Math.round(at)]),
     [
       ["waters", 0],
-      ["twoseas", 0],
+      ["festival", 0],
       ["taiko1", 0],
       ["taiko1", 0],
       ["waters", 30],
-      ["twoseas", 0],
+      ["festival", 0],
     ],
   );
   music.stop();

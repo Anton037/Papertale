@@ -23,6 +23,7 @@ import { asideSave, bringBack, grade, loadSave, openUpTo, record, startOver, wri
 import { earnFeats, featsNow, featsOf } from "./feats.js";
 import { newPapers, paperOf, treasure } from "./papers.js";
 import { setKit } from "./ui/art.js";
+import { KANJI } from "./kanji.js";
 import { STORY } from "./story.js";
 import { CHAPTER1 } from "./levels/ch1.js";
 import { CHAPTER2 } from "./levels/ch2.js";
@@ -60,7 +61,7 @@ async function boot() {
   }
   // signs are painted with the game's fonts: wait for them (but never for long)
   await Promise.race([
-    Promise.all(["600 46px Fredoka", '64px "IM Fell English"'].map((f) => document.fonts.load(f))),
+    Promise.all(["600 46px Fredoka", '64px "Zen Antique"'].map((f) => document.fonts.load(f))),
     new Promise((r) => setTimeout(r, 1500)),
   ]);
 
@@ -180,7 +181,7 @@ async function boot() {
     if (play && !play.named && G.boss) {
       play.named = true;
       const ch = CHAPTERS.find((c) => c.levels.includes(G.def));
-      app.hud.pageTitle(`Guardian of ${ch.name}`, G.boss.name, "guardian");
+      app.hud.pageTitle(`Guardian of ${ch.name}`, G.boss.name, "guardian", KANJI.pages[G.def.id]);
     }
   };
   // a fall in a Guardian fight keeps the best try: how little of the Guardian's ink was left (practice doesn't count)
@@ -241,7 +242,7 @@ async function boot() {
     mode = "play";
     busy = false;
     const ch = CHAPTERS.find((c) => c.levels.includes(def));
-    app.hud.pageTitle(practice ? "Practice" : `Chapter ${ch.id} · ${ch.name}`, def.name);
+    app.hud.pageTitle(practice ? "Practice" : `Chapter ${ch.id} · ${ch.name}`, def.name, "", KANJI.pages[def.id]);
     if (play.resumed)
       app.hud.toast("Carrying on from your page mark. Restart in the pause menu to begin the page again.", 4);
     else if (resume) {
@@ -649,6 +650,8 @@ async function boot() {
   }
   // a returning player is told once that the book was updated, so they know they are on the newest version
   const NEWS = {
+    "15.0":
+      "Papertale 15.0: the way of the paper samurai. A new look for every page, a sword for Kit, armour for the Guardians, and flute, koto and taiko in the music",
     14.1: "Papertale 14.1: every enemy on the ground is a standing fighter now, from footmen to sword masters. A master parries everything: parry three of its attacks in a row to stun it",
     "14.0":
       "Papertale 14.0: the inkfolk stand up. Sword and spear fighters guard, dodge and parry you back, so don't hack at a raised guard: read the flash, parry, then strike",

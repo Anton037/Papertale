@@ -1,7 +1,7 @@
 @font-face { font-family: "Fredoka"; font-weight: 500; font-display: swap; src: url(./fonts/fredoka-latin-500-normal.woff2) format("woff2"); }
 @font-face { font-family: "Fredoka"; font-weight: 600; font-display: swap; src: url(./fonts/fredoka-latin-600-normal.woff2) format("woff2"); }
-@font-face { font-family: "IM Fell English"; font-weight: 400; font-display: swap; src: url(./fonts/im-fell-english-latin-400-normal.woff2) format("woff2"); }
-@font-face { font-family: "IM Fell English"; font-style: italic; font-weight: 400; font-display: swap; src: url(./fonts/im-fell-english-latin-400-italic.woff2) format("woff2"); }
+@font-face { font-family: "Zen Antique"; font-weight: 400; font-display: swap; src: url(./fonts/zen-antique-latin-400-normal.woff2) format("woff2"); }
+@font-face { font-family: "Yuji Boku"; font-weight: 400; font-display: swap; src: url(./fonts/yuji-boku-kanji.woff2) format("woff2"); unicode-range: U+306e, U+4f11, U+58a8, U+591c, U+5c01, U+5c0f, U+5cb8, U+5d16, U+5dba, U+5ddd, U+67f1, U+689f, U+6bb5, U+6c17, U+6c37, U+6c60, U+6cbc, U+6d1e, U+6df1, U+6e08, U+6e6f, U+706f, U+70cf, U+7269, U+77f3, U+7c60, U+7d05, U+7d19, U+8449, U+8466, U+86cd, U+8a9e, U+8c37, U+9053, U+96ea, U+971c, U+9802, U+98a8, U+9dfa; }
 @font-face { font-family: "Baskervville"; font-weight: 400; font-display: swap; src: url(./fonts/baskervville-latin-400-normal.woff2) format("woff2"); }
 
 :root {
@@ -11,7 +11,10 @@
   --ink-soft: #5a4650;
   --gold: #ffc94d;
   --violet: #b277ff;
-  --red: #d9503f;
+  --red: #c8402f;
+  --red-d: #8f2a1f;
+  --indigo: #2f3f6b;
+  --indigo-d: #1f2b4d;
   --safe-l: env(safe-area-inset-left, 0px);
   --safe-r: env(safe-area-inset-right, 0px);
   --safe-t: env(safe-area-inset-top, 0px);
@@ -34,7 +37,7 @@ button { font: inherit; color: inherit; }
 .heart.pop { animation: heartPop .35s; }
 @keyframes heartPop { 0% { transform: scale(1.4); } 100% { transform: scale(.82) rotate(-8deg); } }
 #forms { display: flex; gap: 6px; }
-.form-chip { position: relative; width: 44px; height: 44px; border-radius: 12px; background: var(--paper); box-shadow: 0 2px 0 var(--paper-d), 0 4px 8px rgba(0,0,0,.25); display: grid; place-items: center; opacity: .55; transform: scale(.9); transition: all .15s; }
+.form-chip { position: relative; width: 44px; height: 44px; border-radius: 50%; background: var(--paper); box-shadow: 0 2px 0 var(--paper-d), 0 4px 8px rgba(0,0,0,.25); display: grid; place-items: center; opacity: .55; transform: scale(.9); transition: all .15s; }
 .form-chip.on { opacity: 1; transform: scale(1.05); box-shadow: 0 0 0 3px var(--gold), 0 2px 0 var(--paper-d), 0 4px 10px rgba(0,0,0,.3); }
 .form-chip svg { width: 34px; height: 34px; }
 .form-chip .key { position: absolute; right: -4px; bottom: -6px; font-size: 11px; font-weight: 600; background: var(--ink); color: var(--paper); border-radius: 6px; padding: 0 5px; }
@@ -54,7 +57,7 @@ button { font: inherit; color: inherit; }
 #pageIcon.found::after { background: var(--paper-d); }
 .round { pointer-events: auto; width: 44px; height: 44px; border-radius: 50%; border: 0; background: var(--paper); box-shadow: 0 2px 0 var(--paper-d), 0 4px 8px rgba(0,0,0,.25); font-size: 14px; cursor: pointer; }
 #bossBar { position: absolute; left: 50%; bottom: calc(18px + var(--safe-b)); transform: translateX(-50%); width: min(560px, 56vw); text-align: center; }
-#bossName { font-family: "IM Fell English", serif; font-size: 22px; color: var(--paper); text-shadow: 0 2px 4px rgba(0,0,0,.6); margin-bottom: 4px; }
+#bossName { font-family: "Zen Antique", serif; font-size: 22px; color: var(--paper); text-shadow: 0 2px 4px rgba(0,0,0,.6); margin-bottom: 4px; }
 #bossBar .bar { position: relative; height: 16px; border-radius: 8px; background: rgba(30,20,40,.7); box-shadow: inset 0 0 0 2px rgba(247,236,214,.5); overflow: hidden; }
 #bossHp, #bossHpLag { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 8px; }
 #bossHpLag { background: #f4e3b8; transition: width .6s .25s; z-index: 0; }
@@ -65,10 +68,11 @@ button { font: inherit; color: inherit; }
 #bossBar.folded .bar { box-shadow: inset 0 0 0 2px var(--gold), 0 0 14px var(--gold); }
 #chain { position: absolute; right: calc(20px + var(--safe-r)); top: calc(72px + var(--safe-t)); font-weight: 600; font-size: 22px; color: var(--gold); text-shadow: 0 2px 3px rgba(0,0,0,.6); }
 #perf { position: absolute; left: calc(18px + var(--safe-l)); bottom: calc(10px + var(--safe-b)); font: 12px ui-monospace, monospace; color: #fff; background: rgba(0,0,0,.45); padding: 3px 7px; border-radius: 6px; }
-#pageTitle { position: absolute; left: 50%; top: 17%; transform: translateX(-50%); text-align: center; pointer-events: none; color: var(--paper); text-shadow: 0 2px 10px rgba(20,12,30,.6), 0 0 2px rgba(20,12,30,.45); white-space: nowrap; }
-#pageTitle .pt-ch { font-family: "IM Fell English", serif; font-style: italic; font-size: clamp(14px, 2.2vw, 20px); letter-spacing: .04em; opacity: .9; }
-#pageTitle .pt-nm { font-family: "IM Fell English", serif; font-size: clamp(30px, 5.4vw, 54px); line-height: 1.05; }
+#pageTitle { position: absolute; left: 50%; top: 17%; transform: translateX(-50%); text-align: center; pointer-events: none; color: var(--paper); text-shadow: 0 0 3px rgba(30,18,28,.95), 0 0 8px rgba(30,18,28,.7), 0 3px 14px rgba(30,18,28,.7); white-space: nowrap; }
+#pageTitle .pt-ch { font-family: "Zen Antique", serif; font-size: clamp(14px, 2.2vw, 20px); letter-spacing: .04em; }
+#pageTitle .pt-nm { font-family: "Zen Antique", serif; font-size: clamp(30px, 5.4vw, 54px); line-height: 1.05; }
 #pageTitle .pt-nm::after { content: ""; display: block; margin: 6px auto 0; width: 0; height: 2px; background: var(--gold); box-shadow: 0 0 8px var(--gold); }
+#pageTitle .pt-kj { font-size: .5em; vertical-align: .28em; margin-right: .45em; text-shadow: none; }
 #pageTitle.guardian .pt-nm::after { background: #b48cff; box-shadow: 0 0 8px #7a3cff; }
 #pageTitle.show { animation: ptFade 3.6s ease both; }
 #pageTitle.show .pt-nm::after { animation: ptRule 1.1s .35s ease-out forwards; }
@@ -119,7 +123,7 @@ button { font: inherit; color: inherit; }
 .pop.violet { color: #d7b8ff; }
 .pop.frost { color: #dff3ff; }
 .pop.spot { font-size: 26px; font-weight: 700; }
-.pop.zz { font-family: "IM Fell English", serif; font-style: italic; font-size: 18px; color: rgba(255,248,232,.85); }
+.pop.zz { font-family: "Zen Antique", serif; font-size: 18px; color: rgba(255,248,232,.85); }
 
 /* ---------- touch controls ---------- */
 #touch { pointer-events: none; }
@@ -175,44 +179,60 @@ body.touch-play #hud:has(#bossBar:not(.hidden)) #toast { top: calc(8px + var(--s
 @keyframes fadeIn { from { opacity: 0; } }
 .card { position: relative; background: var(--paper); border-radius: 6px; padding: 26px 32px; max-width: min(640px, 92vw); max-height: 92vh; max-height: calc(100dvh - 32px - var(--safe-t) - var(--safe-b)); overflow: auto; overscroll-behavior: contain; touch-action: pan-y; box-shadow: 0 2px 0 var(--paper-d), 0 18px 40px rgba(0,0,0,.45); background-image: radial-gradient(rgba(120,90,50,.06) 1px, transparent 1px); background-size: 6px 6px; animation: cardIn .45s cubic-bezier(.2,1.4,.4,1); transform-origin: 50% 100%; }
 @keyframes cardIn { from { transform: perspective(800px) rotateX(-70deg); opacity: 0; } }
-.card h1, .card h2 { font-family: "IM Fell English", serif; font-weight: 400; margin: 0 0 8px; }
+/* a card is a sheet of washi: a thin brush line runs round it */
+.card:not(.spread, .settings) { outline: 1.5px solid rgba(47,36,46,.3); outline-offset: -8px; }
+/* a red seal with brushed signs in it */
+.seal { display: inline-block; font-family: "Yuji Boku", serif; font-weight: 400; font-style: normal; line-height: 1.02; letter-spacing: 0; color: #fff3df; background: var(--red); border-radius: 4px; padding: .14em .16em .2em; box-shadow: inset 0 0 0 1.5px rgba(255,243,223,.55); text-shadow: none; }
+.seal.tall { writing-mode: vertical-rl; text-orientation: upright; padding: .2em .1em; }
+.card h1, .card h2 { font-family: "Zen Antique", serif; font-weight: 400; margin: 0 0 8px; }
 .card h2 { font-size: 30px; }
 .card p { font-family: Baskervville, Georgia, serif; font-size: 19px; line-height: 1.45; margin: 8px 0; }
-.card .who { font-family: "IM Fell English", serif; font-style: italic; color: var(--ink-soft); font-size: 17px; }
+.card .who { font-family: "Zen Antique", serif; color: var(--ink-soft); font-size: 17px; }
 .btns { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; margin-top: 18px; }
 .btns.stack { flex-direction: column; }
 /* a card taller than the screen scrolls under its buttons, which stay in view; a soft shadow says there is more
    (the save-code card has a row in its middle too, which scrolls with the rest) */
 .card:not(.savecode) > .btns, .card > .btns:last-child { position: sticky; bottom: -26px; margin: 18px -32px -26px; padding: 10px 32px 26px; background: var(--paper); background-image: radial-gradient(rgba(120,90,50,.06) 1px, transparent 1px); background-size: 6px 6px; transition: box-shadow .2s; z-index: 1; }
 .card.more:not(.savecode) > .btns, .card.more > .btns:last-child { box-shadow: 0 -12px 12px -10px rgba(60,40,30,.45); }
-.btn { pointer-events: auto; cursor: pointer; border: 0; border-radius: 12px; min-height: 44px; padding: 11px 22px; font-weight: 600; font-size: 17px; background: #fff8e8; box-shadow: 0 3px 0 var(--paper-d), 0 5px 10px rgba(0,0,0,.18); transition: transform .1s; }
+.btn { pointer-events: auto; cursor: pointer; border: 0; border-radius: 5px; min-height: 44px; padding: 11px 22px; font-weight: 600; font-size: 17px; background: #fff8e8; box-shadow: 0 3px 0 var(--paper-d), 0 5px 10px rgba(0,0,0,.18); transition: transform .1s; }
 .btn:hover, .btn:focus-visible { transform: translateY(-2px) rotate(-1deg); outline: none; box-shadow: 0 0 0 3px var(--gold), 0 3px 0 var(--paper-d); }
-.btn.primary { background: var(--gold); }
+.btn.primary { background: var(--red); color: #fff3df; box-shadow: 0 3px 0 var(--red-d), 0 5px 10px rgba(0,0,0,.22); }
+.btn.primary:hover, .btn.primary:focus-visible { box-shadow: 0 0 0 3px var(--gold), 0 3px 0 var(--red-d); }
 .btn:disabled { opacity: .45; cursor: default; transform: none; }
 
 /* title */
 /* a soft dusk behind the words, so they read on the bright snow sky too */
-.title { text-align: center; color: var(--paper); padding: 40px 80px; border-radius: 50%; background: radial-gradient(closest-side, rgba(26,20,32,.5), rgba(26,20,32,.28) 60%, transparent); }
-.title .kit { width: clamp(76px, 13vh, 130px); height: clamp(66px, 11.4vh, 114px); margin-bottom: -14px; filter: drop-shadow(0 5px 5px rgba(20,10,30,.5)); animation: nod 4.6s ease-in-out infinite; transform-origin: 50% 100%; }
+.title { position: relative; text-align: center; color: var(--paper); padding: 40px 80px; }
+/* the red sun behind the name, with the paper's grain in it */
+.title::before { content: ""; position: absolute; z-index: -1; left: 50%; top: 50%; width: min(84vh, 600px); aspect-ratio: 1; transform: translate(-50%, -50%); border-radius: 50%; background: radial-gradient(rgba(255,240,215,.09) 1px, transparent 1px) 0 0 / 5px 5px, radial-gradient(circle at 40% 34%, #dc5a42, #c03a2a 62%, #a53022); box-shadow: 0 0 0 1px rgba(255,240,215,.25), 0 18px 50px rgba(30,12,20,.45); }
+.title .name { display: flex; align-items: center; justify-content: center; gap: clamp(12px, 2vw, 24px); }
+.title .seal { font-size: clamp(22px, 3.7vw, 42px); background: #fff3df; color: #a62f22; box-shadow: inset 0 0 0 2px rgba(166,47,34,.55), 0 4px 10px rgba(30,12,20,.4); }
+.title .kit { width: clamp(76px, 20vh, 150px); height: clamp(66px, 17.5vh, 131px); margin-bottom: -14px; filter: drop-shadow(0 5px 5px rgba(20,10,30,.5)); animation: nod 4.6s ease-in-out infinite; transform-origin: 50% 100%; }
 @keyframes nod { 0%, 100% { transform: rotate(0) scaleY(1); } 48% { transform: rotate(-1.5deg) scaleY(1.02); } 54% { transform: rotate(2deg) scaleY(.98); } }
-.title h1 { font-family: "IM Fell English", serif; font-weight: 400; font-size: clamp(48px, 9vw, 104px); margin: 0; letter-spacing: .02em; text-shadow: 0 1px 0 #e6d3ae, 0 2px 0 #d9c295, 0 3px 0 #c9ae7c, 0 5px 0 #a9543f, 0 6px 0 #8a4032, 0 12px 26px rgba(20,10,30,.6); }
-.title .sub { font-family: "IM Fell English", serif; font-style: italic; font-size: clamp(18px, 2.6vw, 26px); text-shadow: 0 0 2px #2c1f2e, 0 2px 8px rgba(0,0,0,.9); }
+.title h1 { font-family: "Zen Antique", serif; font-weight: 400; font-size: clamp(48px, 9vw, 104px); margin: 0; letter-spacing: .02em; text-shadow: 0 1px 0 #e6d3ae, 0 2px 0 #d9c295, 0 3px 0 #c9ae7c, 0 5px 0 #2b2430, 0 12px 26px rgba(20,10,30,.6); }
+.title .sub { font-family: "Zen Antique", serif; font-size: clamp(18px, 2.6vw, 26px); text-shadow: 0 0 2px #2c1f2e, 0 2px 8px rgba(0,0,0,.9); }
 .title .press { margin-top: 34px; font-weight: 600; font-size: 20px; animation: breathe 2.2s infinite; text-shadow: 0 0 2px #2c1f2e, 0 2px 8px rgba(0,0,0,.9); }
 @keyframes breathe { 50% { opacity: .6; } }
 
 /* the chapter book */
 .book { display: flex; gap: 18px; max-width: 94vw; }
 .shelf { max-width: 100%; }
-/* one open book: two pages with a gutter between them, the block of pages under them and a red cloth cover round it */
-.book { position: relative; display: grid; grid-template-columns: 1fr 1fr; gap: 0; width: min(1180px, calc(100vw - 44px - var(--safe-l) - var(--safe-r))); max-width: none; background: var(--paper); border-radius: 8px; box-shadow: 0 0 0 1px #d8c6a0, 0 3px 0 #efe0c2, 0 5px 0 #d3bf97, 0 7px 0 #efe0c2, 0 9px 0 #d3bf97, 0 9px 0 9px #8f3b30, 0 12px 0 9px #6d2b24, 0 30px 50px rgba(0,0,0,.55); animation: cardIn .5s cubic-bezier(.2,1.3,.4,1); transform-origin: 50% 100%; }
+/* one open book: two pages with a gutter between them, the block of pages under them and an indigo cloth cover round it */
+.book { position: relative; display: grid; grid-template-columns: 1fr 1fr; gap: 0; width: min(1180px, calc(100vw - 44px - var(--safe-l) - var(--safe-r))); max-width: none; background: var(--paper); border-radius: 8px; box-shadow: 0 0 0 1px #d8c6a0, 0 3px 0 #efe0c2, 0 5px 0 #d3bf97, 0 7px 0 #efe0c2, 0 9px 0 #d3bf97, 0 9px 0 9px var(--indigo), 0 12px 0 9px var(--indigo-d), 0 30px 50px rgba(0,0,0,.55); animation: cardIn .5s cubic-bezier(.2,1.3,.4,1); transform-origin: 50% 100%; }
 .book::before { content: ""; position: absolute; inset: 0; z-index: 2; pointer-events: none; border-radius: 8px; background: linear-gradient(90deg, rgba(120,80,40,.12), transparent 3%, transparent 40%, rgba(90,55,30,.08) 46%, rgba(80,45,25,.42) 50%, rgba(255,250,235,.35) 50.4%, rgba(90,55,30,.1) 54%, transparent 60%, transparent 97%, rgba(120,80,40,.14)); }
+/* bound the old way: thread sewn through the cover down both sides */
+.book::after { content: ""; position: absolute; z-index: 3; inset: 0 -7px -7px; pointer-events: none; background: repeating-linear-gradient(#f3e4c6 0 20px, transparent 20px 27px) left / 2px 100% no-repeat, repeating-linear-gradient(#f3e4c6 0 20px, transparent 20px 27px) right / 2px 100% no-repeat; }
 .chapter { padding: 20px 28px 22px; min-width: 0; }
+.chead .seal { font-size: 17px; align-self: center; }
+.pages .lv .seal { position: absolute; z-index: 2; top: 5px; right: 5px; font-size: 15px; transform: rotate(4deg); }
+.pages .lv:disabled .seal { background: rgba(43,36,48,.75); }
+@media (max-height: 500px) { .pages .lv .seal { font-size: 12px; top: 3px; right: 3px; } .chead .seal { font-size: 13px; } }
 .chapter + .chapter { padding-left: 34px; }
 .chapter:first-child { padding-right: 34px; }
 .chapter.locked { filter: grayscale(.75); }
 .chead { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 12px; }
-.chapter h2 { font: 400 30px "IM Fell English", serif; margin: 0; flex: 1; white-space: nowrap; }
-.chapter .num { font-family: "IM Fell English", serif; font-style: italic; color: var(--ink-soft); }
+.chapter h2 { font: 400 30px "Zen Antique", serif; margin: 0; flex: 1; white-space: nowrap; }
+.chapter .num { font-family: "Zen Antique", serif; color: var(--ink-soft); }
 .lv { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; margin-top: 8px; }
 .lv .nm { flex: 1; }
 .lv .meta { font-size: 13px; opacity: .75; font-weight: 500; white-space: nowrap; }
@@ -257,12 +277,14 @@ body.touch-play #hud:has(#bossBar:not(.hidden)) #toast { top: calc(8px + var(--s
 .spread .txt { padding: 26px 30px 24px 34px; overflow: auto; max-height: calc(100dvh - 32px); touch-action: pan-y; }
 .story .txt { min-height: min(400px, 74vh); display: flex; flex-direction: column; justify-content: center; }
 .story .txt p { font-size: 20px; line-height: 1.5; }
-.story .txt p::first-letter { font: 400 2.5em/.8 "IM Fell English", serif; float: left; margin: .07em .08em 0 0; color: #a9543f; }
+.story .txt p::first-letter { font: 400 2.5em/.8 "Zen Antique", serif; float: left; margin: .07em .08em 0 0; color: var(--red); }
 .story .txt .btns { margin-top: 20px; }
 .lostpage .txt p { font-size: 18px; }
-.lostpage .hand { font-family: "IM Fell English", serif; font-style: italic; }
+.lostpage .hand { font-family: "Zen Antique", serif; }
 .lostpage .folio { align-self: center; font-weight: 600; font-size: 14px; color: var(--ink-soft); min-width: 48px; text-align: center; }
-.lostpage .blank { position: absolute; inset: 24px; display: grid; place-items: center; border: 2px dashed rgba(90,70,40,.45); border-radius: 6px; font: 400 90px "IM Fell English", serif; color: rgba(90,70,40,.4); }
+.lostpage .blank { position: absolute; inset: 24px; display: grid; place-items: center; border: 2px dashed rgba(90,70,40,.45); border-radius: 6px; font: 400 90px "Zen Antique", serif; color: rgba(90,70,40,.4); }
+.results .who .seal { font-size: 19px; margin-left: 8px; transform: rotate(-5deg); }
+.pause-card h2 .seal { font-size: .8em; margin-right: .4em; }
 .results.spread .stats { margin: 8px 0; }
 
 /* Kit's papers */
@@ -285,7 +307,7 @@ body.touch-play #hud:has(#bossBar:not(.hidden)) #toast { top: calc(8px + var(--s
 .featbook h2 { text-align: center; }
 .ftally { font-family: Fredoka, sans-serif; font-size: 18px; color: var(--ink-soft); margin-left: 8px; }
 .fcols { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 26px; }
-.fcol .num { font-family: "IM Fell English", serif; font-style: italic; color: var(--ink-soft); margin-bottom: 4px; }
+.fcol .num { font-family: "Zen Antique", serif; color: var(--ink-soft); margin-bottom: 4px; }
 .fpage { margin-bottom: 8px; }
 .fpage.locked { opacity: .5; }
 .fname { font-weight: 600; font-size: 15px; }
@@ -310,7 +332,7 @@ body.touch-play #hud:has(#bossBar:not(.hidden)) #toast { top: calc(8px + var(--s
 /* results */
 .stats { display: grid; grid-template-columns: 1fr auto; gap: 4px 24px; font-size: 18px; margin: 12px 0; }
 .stats .v { font-weight: 600; text-align: right; }
-.big-grade { font-family: "IM Fell English", serif; font-size: 40px; color: #b8860b; text-align: center; margin: 4px 0; opacity: 0; }
+.big-grade { font-family: "Zen Antique", serif; font-size: 40px; color: #b8860b; text-align: center; margin: 4px 0; opacity: 0; }
 /* the grade is stamped on in ink once the numbers have counted up */
 .big-grade.stamped { opacity: 1; animation: stamp .42s cubic-bezier(.2,1.6,.4,1); }
 @keyframes stamp { 0% { opacity: 0; transform: scale(2.2) rotate(-9deg); filter: blur(2px); } 60% { opacity: 1; transform: scale(.94) rotate(-3deg); filter: none; } 100% { transform: scale(1) rotate(-3deg); } }
@@ -321,12 +343,12 @@ body.touch-play #hud:has(#bossBar:not(.hidden)) #toast { top: calc(8px + var(--s
 .set { display: grid; grid-template-columns: 1fr 200px; align-items: center; gap: 2px 18px; margin: 14px 0; font-size: 17px; }
 /* every row is a full finger's height to tap: the label ticks its box too */
 .set label { min-height: 44px; display: flex; align-items: center; cursor: pointer; }
-.set input[type=range] { width: 100%; height: 32px; margin: 0; background: none; -webkit-appearance: none; appearance: none; pointer-events: auto; cursor: pointer; --track: linear-gradient(90deg, #e2a52c var(--v, 50%), #d9c8a4 var(--v, 50%)); }
+.set input[type=range] { width: 100%; height: 32px; margin: 0; background: none; -webkit-appearance: none; appearance: none; pointer-events: auto; cursor: pointer; --track: linear-gradient(90deg, #c8402f var(--v, 50%), #d9c8a4 var(--v, 50%)); }
 .set input[type=range]::-webkit-slider-runnable-track { height: 12px; border-radius: 6px; background: var(--track); box-shadow: inset 0 1px 3px rgba(80,45,25,.45); }
 .set input[type=range]::-moz-range-track { height: 12px; border-radius: 6px; background: var(--track); box-shadow: inset 0 1px 3px rgba(80,45,25,.45); }
 .set input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 26px; height: 26px; margin-top: -7px; border: 0; border-radius: 50%; background: radial-gradient(circle at 40% 35%, #fff8e6 30%, #ffcf6b 75%); box-shadow: 0 0 0 2px #a9743a, 0 2px 6px rgba(60,30,20,.45); }
 .set input[type=range]::-moz-range-thumb { width: 26px; height: 26px; border: 0; border-radius: 50%; background: radial-gradient(circle at 40% 35%, #fff8e6 30%, #ffcf6b 75%); box-shadow: 0 0 0 2px #a9743a, 0 2px 6px rgba(60,30,20,.45); }
-.set input[type=checkbox] { width: 26px; height: 26px; margin: 0; accent-color: #c48a1c; pointer-events: auto; }
+.set input[type=checkbox] { width: 26px; height: 26px; margin: 0; accent-color: #c8402f; pointer-events: auto; }
 .set input:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; border-radius: 6px; }
 .keys { font-size: 15px; line-height: 1.6; columns: 2; margin-top: 10px; }
 .keys kbd { font: inherit; }
@@ -336,7 +358,7 @@ body.touch-play #hud:has(#bossBar:not(.hidden)) #toast { top: calc(8px + var(--s
 #pageTurn { position: fixed; inset: 0; z-index: 45; pointer-events: none; overflow: hidden; visibility: hidden; }
 #pageTurn.in, #pageTurn.out { visibility: visible; pointer-events: auto; }
 #pageTurn .sheet { position: absolute; top: -6vh; bottom: -6vh; left: -18vw; right: -18vw; background: var(--paper); background-image: linear-gradient(90deg, rgba(90,60,30,.28), rgba(90,60,30,0) 7%, rgba(255,255,255,.35) 10%, rgba(255,255,255,0) 16%, rgba(0,0,0,0) 84%, rgba(90,60,30,.18)), radial-gradient(rgba(120,90,50,.07) 1px, transparent 1px); background-size: auto, 6px 6px; box-shadow: -24px 0 40px rgba(0,0,0,.4); transform: translateX(110%) skewX(-8deg); }
-#pageTurn .folio, #pageTurn .runhead { position: absolute; left: 0; right: 0; text-align: center; font: italic 18px "IM Fell English", serif; color: var(--ink-soft); opacity: .7; }
+#pageTurn .folio, #pageTurn .runhead { position: absolute; left: 0; right: 0; text-align: center; font: 17px "Zen Antique", serif; color: var(--ink-soft); opacity: .7; }
 #pageTurn .folio { bottom: calc(6vh + 7%); }
 #pageTurn .runhead { top: calc(6vh + 7%); letter-spacing: .12em; font-size: 15px; text-transform: uppercase; font-style: normal; }
 #pageTurn.in .sheet { transform: translateX(0) skewX(0); transition: transform .33s cubic-bezier(.5,0,.75,.4); }
@@ -409,7 +431,7 @@ body.touch-play #hud:has(#bossBar:not(.hidden)) #toast { top: calc(8px + var(--s
   .hud-left, .hud-right { zoom: 1.4; }
   #bossName { font-size: 30px; }
 }
-.nojs { position: fixed; inset: 0; display: grid; place-items: center; margin: 0; color: var(--paper); font-family: "IM Fell English", Georgia, serif; font-size: 22px; }
+.nojs { position: fixed; inset: 0; display: grid; place-items: center; margin: 0; color: var(--paper); font-family: "Zen Antique", Georgia, serif; font-size: 22px; }
 .screen > .version { position: absolute; right: calc(14px + var(--safe-r)); bottom: calc(10px + var(--safe-b)); font-size: 14px; font-weight: 600; color: rgba(255, 248, 230, 0.85); text-shadow: 0 1px 3px rgba(0,0,0,.6); }
 .setver { float: right; margin: 9px 0 0 16px; font-family: Fredoka, system-ui, sans-serif; font-size: 13px; font-weight: 700; color: var(--ink-soft); }
 .settings .credit { margin: 12px 0 0; font-family: Fredoka, system-ui, sans-serif; font-size: 13px; color: var(--ink-soft); }

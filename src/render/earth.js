@@ -1,5 +1,5 @@
-// What the page keeps under and around the path: things folded into the earth long ago (shells, fish, lost lanterns,
-// a mole asleep in its burrow), and the rock teeth and glowing crystals of the caves.
+// What the page keeps under and around the path: things folded into the earth long ago (sword guards, old blades, a
+// helmet, lost lanterns, a mole asleep in its burrow), and the rock teeth and glowing crystals of the caves.
 import * as GFX from "../engine/index.js";
 import { ellipsePts, glow, paperMat, rectPts, sheet } from "./paper.js";
 
@@ -27,32 +27,27 @@ function buried(kind, C, r) {
   };
   switch (kind) {
     case "shell": {
-      // an ammonite: a coil of paper
-      const pts = [],
-        inner = [];
-      const turns = 2.3;
-      for (let i = 0; i <= 40; i++) {
-        const a = (i / 40) * turns * TAU,
-          rr = 0.12 + (i / 40) * 0.72;
-        pts.push([Math.cos(a) * rr, Math.sin(a) * rr]);
-      }
+      // a sword guard: a pierced disc of old iron
       add(ellipsePts(0, 0, 0.98, 0.94, 22), C.hollow);
       add(ellipsePts(0.02, 0.02, 0.86, 0.82, 22), C.bone);
-      for (let i = 0; i < 40; i++) {
-        const [ax, ay] = pts[i],
-          [bx, by] = pts[i + 1];
-        const L = Math.hypot(bx - ax, by - ay) || 1,
-          nx = (-(by - ay) / L) * 0.03,
-          ny = ((bx - ax) / L) * 0.03;
-        inner.push([
-          [ax - nx, ay - ny],
-          [bx - nx, by - ny],
-          [bx + nx, by + ny],
-          [ax + nx, ay + ny],
-        ]);
-      }
+      add(ellipsePts(0.02, 0.02, 0.72, 0.68, 22), C.line);
+      add(ellipsePts(0.02, 0.02, 0.66, 0.62, 22), C.bone);
+      add(
+        [
+          [0.02, -0.34],
+          [0.13, -0.22],
+          [0.13, 0.24],
+          [0.02, 0.36],
+          [-0.09, 0.24],
+          [-0.09, -0.22],
+        ],
+        C.hollow,
+      );
       z += 0.012;
-      for (const q of inner) add(q, C.line, 0);
+      for (let i = 0; i < 4; i++) {
+        const a = (i / 4) * TAU + TAU / 8;
+        add(ellipsePts(0.02 + Math.cos(a) * 0.44, 0.02 + Math.sin(a) * 0.42, 0.13, 0.09, 10, a), C.hollow, 0);
+      }
       break;
     }
     case "fish": {
@@ -129,28 +124,65 @@ function buried(kind, C, r) {
       break;
     }
     case "key": {
-      both(ellipsePts(-0.55, 0, 0.36, 0.34, 14), 1.2);
-      add(ellipsePts(-0.55, 0, 0.17, 0.16, 12), C.hollow);
-      add(rectPts(-0.24, -0.07, 1.15, 0.14), C.bone);
-      add(rectPts(0.55, -0.32, 0.13, 0.28), C.bone, 0);
-      add(rectPts(0.77, -0.27, 0.13, 0.24), C.bone, 0);
+      // a blade somebody lost: the bent edge, its guard and its wrapped hilt
+      const edge = [],
+        back = [];
+      for (let k = 0; k <= 8; k++) {
+        const t = k / 8,
+          x = -0.35 + t * 1.75,
+          y = Math.sin(t * 1.5) * 0.26;
+        edge.push([x, y - 0.075 * (1 - t ** 5)]);
+        back.unshift([x, y + 0.075 - t ** 6 * 0.06]);
+      }
+      both([...edge, ...back], 1.0);
+      add(rectPts(-0.42, -0.2, 0.09, 0.4), C.line);
+      add(
+        [
+          [-1.15, -0.13],
+          [-0.42, -0.08],
+          [-0.42, 0.08],
+          [-1.15, 0.03],
+        ],
+        C.line,
+      );
+      for (let k = 0; k < 4; k++) add(ellipsePts(-1.02 + k * 0.17, -0.045 + k * 0.011, 0.055, 0.05, 4), C.bone, 0.001);
       break;
     }
     case "ribs": {
-      // the ribs of something very big
-      for (let i = 0; i < 5; i++) {
-        const x = -1.4 + i * 0.68,
-          h = 1.05 - Math.abs(i - 2) * 0.18,
-          a = [],
-          b = [];
-        for (let k = 0; k <= 8; k++) {
-          const t = k / 8;
-          a.push([x + Math.sin(t * 2.4) * 0.34, -0.65 + t * h * 1.4]);
-          b.unshift([x + 0.13 * (1 - t * 0.7) + Math.sin(t * 2.4) * 0.34, -0.65 + t * h * 1.4]);
-        }
-        both([...a, ...b], 1.0);
+      // a helmet from the old wars, its neck guard fanned out in rows, one horn left on it
+      const dome = [];
+      for (let k = 0; k <= 12; k++) {
+        const a = (k / 12) * Math.PI;
+        dome.push([Math.cos(a) * 0.95, Math.sin(a) * 0.86]);
       }
-      add(rectPts(-1.6, -0.78, 3.3, 0.18), C.bone);
+      for (let k = 2; k >= 0; k--) {
+        const w = 1.02 + k * 0.24,
+          y = -0.12 - k * 0.24;
+        both(
+          [
+            [-w, y - 0.2],
+            [w, y - 0.2],
+            [w - 0.12, y + 0.12],
+            [-w + 0.12, y + 0.12],
+          ],
+          1.04,
+        );
+        add(rectPts(-w + 0.08, y - 0.12, w * 2 - 0.16, 0.05), C.line, 0.002);
+      }
+      both(dome, 1.08);
+      for (const x of [-0.56, -0.2, 0.2, 0.56])
+        add(rectPts(x - 0.025, 0.04, 0.05, 0.78 - Math.abs(x) * 0.45), C.line, 0.001);
+      add(
+        [
+          [0.1, 0.16],
+          [0.5, 0.14],
+          [1.2, 0.62],
+          [1.42, 1.22],
+          [0.95, 0.8],
+        ],
+        C.bone,
+      );
+      add(rectPts(-0.98, -0.02, 1.96, 0.13), C.bone);
       break;
     }
     case "mole": {
@@ -232,7 +264,7 @@ const SIZE = {
   fish: [1.5, 0.6],
   lantern: [0.65, 0.8],
   boat: [1.1, 0.7],
-  key: [1, 0.45],
+  key: [1.3, 0.5],
   ribs: [1.8, 1],
   mole: [1.65, 1.15],
   vein: [1.5, 0.6],

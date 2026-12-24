@@ -7,6 +7,7 @@ import * as GFX from "../engine/index.js";
 import { card, ellipsePts, glow, glowTexture, grain, keep, rectPts, rng, shapeOf, wobble } from "./paper.js";
 import { fringe, lobes, shade } from "./snip.js";
 import { SIGHTS, buildSight } from "./landmarks.js";
+import { LEAVES, floraOf } from "./motifs.js";
 
 const TAU = Math.PI * 2;
 
@@ -70,13 +71,11 @@ const HILLS = {
   pond: ["#8dae78", "#93b08e", "#9db3a8", "#b3b5cc"],
   snow: ["#dfe8f3", "#c4d2e6", "#a9bad6", "#94a6c8"],
 };
-const TREES = {
-  pond: ["#7a9d63", "#86a86c", "#6c8f5a", "#93b07a", "#a3b16a"],
-  snow: ["#5f8478", "#6b8f84", "#54786e", "#7a9a90"],
-};
+const PINES = ["#5f8478", "#6b8f84", "#54786e", "#7a9a90"];
 
-function tree(cut, x, y, s, snow, r, q) {
-  const pal = TREES[snow ? "snow" : "pond"],
+function tree(cut, x, y, s, snow, r, q, flora) {
+  const kind = snow ? "pine" : flora[Math.floor(q() * flora.length)],
+    pal = snow ? PINES : LEAVES[kind],
     c = pal[Math.floor(r() * pal.length)];
   const P = (pts) => pts.map(([a, b]) => [x + a * s, y + b * s]);
   // (a trunk's foot goes behind the hill's paper, which hides it)
@@ -117,19 +116,69 @@ function tree(cut, x, y, s, snow, r, q) {
         0,
       );
     }
-  } else if (r() < 0.24) {
-    // a poplar, for a break in the skyline
-    trunk(0.08, 0.6, "#8a6a50");
-    const half = (o) => {
-      const pts = [[0, 0.35]];
-      for (let k = 0; k <= 7; k++) {
-        const t = k / 7;
-        pts.push([o * (0.47 * Math.sin(Math.PI * (0.22 + t * 0.78)) + (k % 2 ? 0.05 : 0)), 0.45 + t * 2.9]);
+  } else if (r() < 0.2 || kind === "bamboo") {
+    // a clump of bamboo, for a break in the skyline
+    const leaf = LEAVES.bamboo;
+    for (let i = 0; i < 4; i++) {
+      const bx = (i - 1.5) * 0.34 + (q() - 0.5) * 0.16,
+        h = 2.5 + q() * 1.4,
+        lean = (q() - 0.5) * 0.5,
+        col = leaf[i % 4];
+      cut.add(
+        P([
+          [bx - 0.07, -0.5],
+          [bx + 0.07, -0.5],
+          [bx + lean + 0.04, h],
+          [bx + lean - 0.04, h],
+        ]),
+        shade(col, 0.82),
+        0.02,
+        0,
+      );
+      for (let k = 0; k < 7; k++) {
+        const t = 0.42 + k * 0.095,
+          f = k % 2 ? 1 : -1,
+          lx = bx + lean * t,
+          ly = h * t,
+          len = 0.55 + q() * 0.35;
+        cut.add(
+          P([
+            [lx, ly],
+            [lx + f * len * 0.5, ly + 0.14],
+            [lx + f * len, ly - 0.24],
+            [lx + f * len * 0.45, ly - 0.09],
+          ]),
+          shade(col, 0.95 + q() * 0.25),
+          0.022 + k * 0.0005,
+          0,
+        );
       }
-      return [...pts, [0, 3.5]];
-    };
-    cut.add(P(half(-1)), c, 0.02, 0);
-    cut.add(P(half(1)), shade(c, 0.87), 0.02, 0);
+    }
+  } else if (kind === "matsu") {
+    // an old pine: a bent trunk holding out flat clouds of needles
+    const f = q() < 0.5 ? 1 : -1;
+    cut.add(
+      P([
+        [-0.13, -0.5],
+        [0.13, -0.5],
+        [0.1 + f * 0.24, 1.1],
+        [0.05 - f * 0.05, 2.3],
+        [-0.05 - f * 0.05, 2.3],
+        [-0.1 + f * 0.2, 1.1],
+      ]),
+      "#7a5a48",
+      0.005,
+      0,
+    );
+    for (const [cx, cy, w] of [
+      [f * 0.72, 1.12, 0.72],
+      [-f * 0.6, 1.62, 0.74],
+      [f * 0.34, 2.05, 0.66],
+      [-f * 0.1, 2.5, 0.5],
+    ]) {
+      cut.add(P(lobes(cx, cy, w, 0.27, 8, 0.2, q)), shade(c, 0.86), 0.02, 0);
+      cut.add(P(lobes(cx - 0.05, cy + 0.08, w * 0.78, 0.17, 7, 0.2, q)), shade(c, 1.12), 0.024, 0);
+    }
   } else {
     trunk(0.1, 1, "#8a6a50");
     const c2 = pal[(pal.indexOf(c) + 1) % pal.length];
@@ -212,6 +261,7 @@ export function createBackdrop({ root, stage, G, snow, r, anims, id, yref }) {
   const W = G.L.w,
     q = rng(G.L.w + 3), // (for looks only: r places things)
     seed = [...(id || "x")].reduce((a, c) => a * 31 + c.charCodeAt(0), 7) % 997;
+  const flora = floraOf(id);
   const D = stage.viewH / 2 / Math.tan((15 * Math.PI) / 180),
     HH = stage.viewH / 2;
   // where a height on screen lies at a depth, with the camera over the page's usual ground
@@ -336,7 +386,7 @@ export function createBackdrop({ root, stage, G, snow, r, anims, id, yref }) {
         for (let i = 0; i < n; i++) {
           x += (0.7 + r() * 1.1) * (0.8 + li * 0.35);
           if (taken.some(([tx, w]) => Math.abs(tx - x) < w)) continue;
-          tree(cut, x, ridge(x) - 0.25, (0.62 + r() * 0.42) * (0.8 + li * 0.35), snow, r, q);
+          tree(cut, x, ridge(x) - 0.25, (0.62 + r() * 0.42) * (0.8 + li * 0.35), snow, r, q, flora);
         }
         x += (5 + r() * 11) * (0.8 + li * 0.3);
       }
@@ -401,6 +451,64 @@ export function createBackdrop({ root, stage, G, snow, r, anims, id, yref }) {
     layers.push({ g, follow: [0.55, 0.74, 0.85, 0.94][li] });
   });
 
+  // ---------- the great mountain, always on the horizon ----------
+  const peak = new Cut(seed + 7);
+  {
+    // both sides sweep up to a flat, notched top
+    const slope = (f) =>
+      [
+        [1, 0],
+        [0.7, 0.13],
+        [0.46, 0.3],
+        [0.28, 0.52],
+        [0.16, 0.76],
+        [0.085, 0.985],
+      ].map(([u, v]) => [f * u * 26, v * 17]);
+    const rock = snow ? "#7f92bd" : "#7f8fb4";
+    peak.add([...slope(1), [0.6, 16.4], [-0.7, 16.9], ...slope(-1).reverse()], rock, 0, 0.1);
+    peak.add([[2, 0], ...slope(1), [0.6, 16.4], [1.6, 11], [4.5, 6]], shade(rock, 0.88), 0.05, 0.1);
+    // its snow, running down in tongues
+    const cap = [
+      [2.21, 16.7],
+      [0.6, 16.4],
+      [-0.7, 16.9],
+      [-2.21, 16.7],
+      [-4.2, 12.9],
+      [-6, 10.4],
+      [-4.9, 10.8],
+      [-4.2, 9.2],
+      [-3.1, 11.1],
+      [-1.9, 8.4],
+      [-0.7, 11],
+      [0.5, 9],
+      [1.5, 11.3],
+      [2.8, 8.6],
+      [3.7, 10.9],
+      [5, 9.6],
+      [6, 10.4],
+      [4.2, 12.9],
+    ];
+    peak.add(cap, "#fffaf2", 0.1, 0.05);
+    peak.add(
+      [
+        [2.21, 16.7],
+        [0.6, 16.4],
+        [1.6, 13],
+        [1.5, 11.3],
+        [2.8, 8.6],
+        [3.7, 10.9],
+        [5, 9.6],
+        [6, 10.4],
+        [4.2, 12.9],
+      ],
+      "#d9dfee",
+      0.12,
+      0,
+    );
+  }
+  const mount = new GFX.Mesh(peak.geometry(), air(0.42, -4, 9));
+  root.add(mount);
+
   // ---------- clouds on threads ----------
   const sky = new GFX.Group();
   root.add(sky);
@@ -413,37 +521,24 @@ export function createBackdrop({ root, stage, G, snow, r, anims, id, yref }) {
     const c = new Cut(seed + i);
     const back = snow ? "#dde6f2" : "#f0dfc4",
       front = snow ? "#ffffff" : "#fffaf0";
-    const puff = (list, col, z2) => {
+    // long bars of mist with round ends, stacked as a woodblock print stacks them
+    const bar = (cx, cy, w, h, col, z2) => {
       const pts = [];
-      for (let k = 0; k <= 56; k++) {
-        const x = 3.2 - (k / 56) * 6.4;
-        let y = 0;
-        for (const [cx, rr, h] of list) y = Math.max(y, h * Math.sqrt(Math.max(0, 1 - ((x - cx) / rr) ** 2)));
-        pts.push([x * s, y * s]);
-      }
-      c.add([[-3.2 * s, -0.12 * s], [3.2 * s, -0.12 * s], ...pts], col, z2, 0.02);
+      for (const f of [1, -1])
+        for (let k = 0; k <= 8; k++) {
+          const a = -Math.PI / 2 + (k / 8) * Math.PI;
+          pts.push([(cx + f * (w - h + Math.cos(a) * h)) * s, (cy + f * Math.sin(a) * h) * s]);
+        }
+      c.add(pts, col, z2, 0);
     };
-    puff(
-      [
-        [-1.3, 1.5, 1.3],
-        [0.5, 1.5, 1.75],
-        [2, 1.2, 0.95],
-      ],
-      back,
-      0,
-    );
-    puff(
-      [
-        [-2, 1.2, 0.75],
-        [-0.4, 1.4, 1.15],
-        [1.5, 1.6, 0.9],
-      ],
-      front,
-      0.15,
-    );
+    const f = i % 2 ? 1 : -1;
+    bar(f * 0.7, 1.06, 2.1, 0.33, back, 0);
+    bar(-f * 0.5, 0.5, 3, 0.33, front, 0.1);
+    bar(f * 1.1, -0.04, 2.5, 0.31, back, 0.05);
+    bar(-f * 1.5, 1.5, 1.1, 0.24, front, 0.08);
     const g = new GFX.Group();
     // (its thread is part of the same sheet)
-    c.add(rectPts((0.4 - 0.0175 / 0.55) * s, 1.6 * s, 0.035 * sc, 40), snow ? "#8794ad" : "#a08c74", -0.1, 0);
+    c.add(rectPts((0.4 - 0.0175 / 0.55) * s, 1.2 * s, 0.035 * sc, 40), snow ? "#8794ad" : "#a08c74", -0.1, 0);
     g.add(new GFX.Mesh(c.geometry(), air(snow ? 0.15 : 0.12, -99, -98)));
     const x = -26 + i * 17 + r() * 9,
       y = atScreen(0.5 + r() * 0.42, z);
@@ -566,6 +661,8 @@ export function createBackdrop({ root, stage, G, snow, r, anims, id, yref }) {
     const oz = -70,
       hw = stage.halfW() * (1 + -oz / D);
     orb.position.set(v.x + hw * (0.42 - u * 0.5), v.y - (2.3 * -oz) / D + orbS * HH * (1 + -oz / D), oz);
+    const mz = -66;
+    mount.position.set(v.x - hw * (0.34 + u * 0.55), v.y - (2.3 * -mz) / D + 0.13 * HH * (1 + -mz / D) - dy * 0.03, mz);
     stars.position.set(v.x * 0.94 + W * 0.03, v.y + 4, -78);
     starMat.size = 0.362 + Math.sin(t * 1.3) * 0.054;
     beams.forEach((b, i) => {

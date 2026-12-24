@@ -3,8 +3,9 @@
 // leaves, creases, bark, frames. `r` places things, so how often it is asked must not change with the looks; the fine
 // work has a random of its own, `q`.
 import * as GFX from "../engine/index.js";
-import { card, glow, paperMat, rectPts, rng, sheet } from "./paper.js";
+import { card, ellipsePts, glow, paperMat, rectPts, rng, sheet } from "./paper.js";
 import { Snip, fringe, lobes, shade } from "./snip.js";
+import { LEAVES, SUMI, chochin, chochinPts } from "./motifs.js";
 
 const TAU = Math.PI * 2;
 const GLOWCAP = () => paperMat("#8fe0d0", { emissive: "#3fc9b0", emissiveIntensity: 0.9 });
@@ -31,29 +32,21 @@ export function grainPost(s, x, w, y0, y1, color, z, q) {
   }
 }
 
-/** The frame round a paper lantern whose glowing body has these five corners (two at the foot, the widest, the top). */
-export function lanternFrame(s, pts, color, z) {
-  const [a, b, c, top, d] = pts,
-    dark = shade(color, 0.75),
-    mid = (p, m, k) => [p[0] + (m[0] - p[0]) * k, p[1] + (m[1] - p[1]) * k];
-  const w = c[0] - d[0];
-  for (const [p, m] of [
-    [a, d],
-    [b, c],
-    [d, top],
-    [c, top],
-  ])
-    s.strip(p[0], p[1], m[0], m[1], w * 0.075, color, z);
-  s.strip(d[0], d[1], c[0], c[1], w * 0.06, dark, z + 0.001);
-  // a bar down its middle, a foot, and a little folded roof with a ring
-  const foot = mid(a, b, 0.5);
-  s.strip(foot[0], foot[1], top[0], top[1], w * 0.05, dark, z + 0.002);
-  s.strip(a[0] - w * 0.06, a[1], b[0] + w * 0.06, b[1], w * 0.14, color, z + 0.003);
-  const l = mid(top, d, 0.42),
-    r2 = mid(top, c, 0.42),
-    peak = [top[0], top[1] + w * 0.16];
-  s.flat([[l[0] - w * 0.08, l[1]], [top[0], l[1] - w * 0.04], peak], shade(color, 1.25), z + 0.004, -0.5, 0.3);
-  s.flat([[top[0], l[1] - w * 0.04], [r2[0] + w * 0.08, r2[1]], peak], dark, z + 0.004, 0.5, 0.2);
+/** Lets the shared shapes (motifs.js) be cut into a Snip, at depth z. */
+export const into =
+  (s, z = 0) =>
+  (pts, color, dz = 0) =>
+    s.cut(pts, color, z + dz);
+/** The hoops, caps and crest over a round paper lantern whose lit body is chochinPts(...at). */
+export const lanternFrame = (s, at, z, look) => chochin(into(s), ...at, z, look);
+
+/** Five petals round (x, y), as wide as `w`. */
+function blossom(s, x, y, w, color, heart, z, turn) {
+  for (let j = 0; j < 5; j++) {
+    const a = turn + (j / 5) * TAU;
+    s.dot(x + Math.cos(a) * w * 0.55, y + Math.sin(a) * w * 0.55, w * 0.42, color, z, w * 0.42, 6);
+  }
+  s.dot(x, y, w * 0.26, heart, z + 0.002, w * 0.26, 5);
 }
 
 export function makeProp(kind, T, r, s = 1, seed = 1) {
@@ -65,62 +58,86 @@ export function makeProp(kind, T, r, s = 1, seed = 1) {
   switch (kind) {
     case "tree": {
       const h = (2.6 + r() * 1.6) * s,
-        bark = "#7a5232";
-      // a trunk that spreads at the foot and thins towards the crown, with a bough to each side
-      add(
-        card(
-          [
-            [-0.24, 0],
-            [-0.08, 0.1],
-            [0.08, 0.1],
-            [0.24, 0],
-            [0.13, 0.3],
-            [0.1, h * 0.62],
-            [-0.1, h * 0.62],
-            [-0.13, 0.3],
-          ],
-          bark,
-          { depth: 0.05, seed: r() * 99, amp: 0.015 },
-        ),
-      );
-      grainPost(fine, 0, 0.2, 0.25, h * 0.6, bark, 0.052, q);
-      const cols = ["#5f9148", "#6fa354", "#4f8040", "#7aa95a"];
-      const n = 2 + Math.floor(r() * 2);
-      const fruit = q() < 0.4 ? (q() < 0.5 ? "#d9583f" : "#f6c9d4") : null;
-      g.userData.fruit = fruit;
-      for (let i = 0; i < n; i++) {
-        const rr = (0.9 + r() * 0.5) * s,
-          cx = (r() - 0.5) * 0.7,
-          cy = h * 0.55 + rr * 0.6 + i * 0.35,
-          col = cols[Math.floor(r() * cols.length)],
-          z = 0.06 * (i + 1);
-        const m = add(card(lobes(cx, cy, rr, rr * 0.87, 11, 0.13, q), col, { depth: 0.05, seed: r() * 99, amp: 0 }));
-        m.position.z = z;
-        // stacked sheets, lighter towards the sun, and cut leaves all over
-        const up = z + 0.051;
-        fine.cut(lobes(cx - rr * 0.1, cy + rr * 0.12, rr * 0.74, rr * 0.62, 9, 0.14, q), shade(col, 1.13), up);
-        fine.cut(lobes(cx - rr * 0.22, cy + rr * 0.27, rr * 0.42, rr * 0.33, 7, 0.16, q), shade(col, 1.3), up + 0.002);
-        for (let k = 0; k < 13; k++) {
-          const a = q() * TAU,
-            d = Math.sqrt(q()) * rr * 0.78;
-          fine.leaf(
-            cx + Math.cos(a) * d,
-            cy + Math.sin(a) * d * 0.85,
-            (0.16 + q() * 0.12) * s,
-            a + (q() - 0.5) * 1.6,
-            shade(col, k % 3 ? 0.82 + q() * 0.12 : 1.45),
-            up + 0.004,
+        flora = T.flora || ["leaf"],
+        sort = flora[Math.floor(q() * flora.length)],
+        leaves = LEAVES[sort];
+      const barkSeed = r() * 99,
+        n = 2 + Math.floor(r() * 2),
+        crowns = [];
+      for (let i = 0; i < n; i++)
+        crowns.push({
+          rr: (0.9 + r() * 0.5) * s,
+          cx: (r() - 0.5) * 0.7,
+          col: leaves[Math.floor(r() * leaves.length)],
+          seed: r() * 99,
+        });
+      g.userData.leaves = leaves;
+      if (sort === "bamboo") bambooStand(add, fine, h * 1.25, s, leaves, crowns, q);
+      else if (sort === "matsu") oldPine(add, fine, h, s, leaves, crowns, barkSeed, q);
+      else {
+        const bark = sort === "cherry" ? "#5e4038" : "#7a5232",
+          bloom = sort === "cherry";
+        // a trunk that spreads at the foot and leans a little into its crown
+        add(
+          card(
+            [
+              [-0.24, 0],
+              [-0.08, 0.1],
+              [0.08, 0.1],
+              [0.24, 0],
+              [0.13, 0.3],
+              [0.1, h * 0.62],
+              [-0.1, h * 0.62],
+              [-0.13, 0.3],
+            ],
+            bark,
+            { depth: 0.05, seed: barkSeed, amp: 0.015 },
+          ),
+        );
+        grainPost(fine, 0, 0.2, 0.25, h * 0.6, bark, 0.052, q);
+        for (const f of [-1, 1]) fine.strip(0, h * 0.42, f * 0.5 * s, h * 0.66, 0.1, shade(bark, 0.9), 0.051, 0.05);
+        const fruit = sort === "leaf" && q() < 0.4 ? "#e2703a" : null; // (persimmons)
+        g.userData.fruit = fruit;
+        crowns.forEach(({ rr, cx, col, seed: sd }, i) => {
+          const cy = h * 0.55 + rr * 0.6 + i * 0.35,
+            z = 0.06 * (i + 1);
+          const m = add(card(lobes(cx, cy, rr, rr * 0.87, 11, 0.13, q), col, { depth: 0.05, seed: sd, amp: 0 }));
+          m.position.z = z;
+          // stacked sheets, lighter towards the sun, and cut leaves or blossoms all over
+          const up = z + 0.051;
+          fine.cut(lobes(cx - rr * 0.1, cy + rr * 0.12, rr * 0.74, rr * 0.62, 9, 0.14, q), shade(col, 1.1), up);
+          fine.cut(
+            lobes(cx - rr * 0.22, cy + rr * 0.27, rr * 0.42, rr * 0.33, 7, 0.16, q),
+            bloom ? "#fbdde4" : shade(col, 1.26),
+            up + 0.002,
           );
-        }
-        if (fruit)
-          for (let k = 0; k < 3; k++) {
+          for (let k = 0; k < 13; k++) {
             const a = q() * TAU,
-              x = cx + Math.cos(a) * rr * 0.55,
-              y = cy + Math.sin(a) * rr * 0.45;
-            fine.dot(x, y, 0.075, shade(fruit, 0.8), up + 0.008);
-            fine.dot(x - 0.012, y + 0.014, 0.055, fruit, up + 0.01);
-            fine.leaf(x, y + 0.06, 0.1, 1 + q(), shade(col, 0.7), up + 0.011);
+              d = Math.sqrt(q()) * rr * 0.78,
+              x = cx + Math.cos(a) * d,
+              y = cy + Math.sin(a) * d * 0.85;
+            if (bloom)
+              blossom(fine, x, y, (0.1 + q() * 0.05) * s, k % 3 ? "#fff0f3" : "#f7c3d0", "#c9506f", up + 0.004, a);
+            else
+              fine.leaf(
+                x,
+                y,
+                (0.16 + q() * 0.12) * s,
+                a + (q() - 0.5) * 1.6,
+                shade(col, k % 3 ? 0.82 + q() * 0.12 : 1.35),
+                up + 0.004,
+              );
           }
+          if (fruit)
+            for (let k = 0; k < 3; k++) {
+              const a = q() * TAU,
+                x = cx + Math.cos(a) * rr * 0.55,
+                y = cy + Math.sin(a) * rr * 0.45;
+              fine.dot(x, y, 0.075, shade(fruit, 0.8), up + 0.008);
+              fine.dot(x - 0.012, y + 0.014, 0.055, fruit, up + 0.01);
+              fine.leaf(x, y + 0.06, 0.1, 1 + q(), shade(col, 0.7), up + 0.011);
+            }
+        });
       }
       break;
     }
@@ -199,7 +216,7 @@ export function makeProp(kind, T, r, s = 1, seed = 1) {
     }
     case "flowers": {
       const n = 2 + Math.floor(r() * 3);
-      const pal = snowy ? ["#c9d8f0", "#e9eef8", "#a9c2e8"] : ["#f3c34a", "#e88aa0", "#fbf5e6", "#c9a8ff"];
+      const pal = snowy ? ["#c9d8f0", "#e9eef8", "#a9c2e8"] : ["#f3c34a", "#dc5a4a", "#fbf5e6", "#6f86c9"];
       for (let i = 0; i < n; i++) {
         const x = (r() - 0.5) * 0.9,
           h = (0.35 + r() * 0.45) * s,
@@ -256,6 +273,14 @@ export function makeProp(kind, T, r, s = 1, seed = 1) {
           0.171,
           0.2,
         );
+        // camellias, red under the snow
+        for (let k = 0; k < 4; k++) {
+          const x = (q() - 0.5) * w * 1.4,
+            y = w * (0.28 + q() * 0.38);
+          fine.dot(x, y, 0.075, "#a92f36", 0.119, 0.07, 7);
+          fine.dot(x - 0.01, y + 0.01, 0.05, "#d6484a", 0.121, 0.046, 6);
+          fine.dot(x, y, 0.02, "#f3cf72", 0.123, 0.02, 5);
+        }
       } else if (q() < 0.6) {
         const c = q() < 0.5 ? "#c9405a" : "#fbf1e2";
         for (let k = 0; k < 6; k++) fine.dot((q() - 0.4) * w * 1.3, w * (0.3 + q() * 0.5), 0.045, c, 0.119, 0.045, 7);
@@ -331,39 +356,87 @@ export function makeProp(kind, T, r, s = 1, seed = 1) {
     }
     case "lantern": {
       const h = 2.4 * s,
-        wood = "#5a3a26";
-      add(card(rectPts(-0.06, 0, 0.12, h), wood, { depth: 0.08 }));
-      add(card(rectPts(-0.06, h - 0.1, 0.55, 0.1), wood, { depth: 0.08 }));
-      grainPost(fine, 0, 0.12, 0, h, wood, 0.082, q);
-      fine.strip(0, h - 0.42, 0.3, h - 0.06, 0.06, shade(wood, 1.2), 0.083);
-      fine.flat(
-        [
-          [-0.16, 0],
-          [0.16, 0],
-          [0.07, 0.24],
-          [-0.07, 0.24],
-        ],
-        shade(wood, 0.85),
-        0.085,
-      );
-      const body = [
-        [0.25, h - 0.75],
-        [0.6, h - 0.75],
-        [0.66, h - 0.42],
-        [0.42, h - 0.18],
-        [0.19, h - 0.42],
-      ];
-      const lamp = add(
-        card(body, "#ffd27a", {
-          depth: 0.12,
-          mat: paperMat("#f2dcae", { emissive: "#ffb347", emissiveIntensity: 1.6 }).clone(),
-        }),
-      );
+        stone = q() < 0.45;
+      let lamp,
+        lx = 0.42,
+        ly = h - 0.55;
+      if (stone) {
+        // a stone lantern: foot, shaft, a lit window under a lifted roof
+        const c = snowy ? "#a7afbf" : "#a39a8c",
+          deep = 0.3;
+        lx = 0;
+        ly = 1.42 * s;
+        const block = (pts, col, d = deep) => (add(card(pts, col, { depth: d, amp: 0.012 })).position.z = -d / 2);
+        block(rectPts(-0.42 * s, 0, 0.84 * s, 0.18 * s), shade(c, 0.86));
+        block(
+          [
+            [-0.17 * s, 0.18 * s],
+            [0.17 * s, 0.18 * s],
+            [0.12 * s, 1.02 * s],
+            [-0.12 * s, 1.02 * s],
+          ],
+          c,
+          0.24,
+        );
+        block(rectPts(-0.38 * s, 1.02 * s, 0.76 * s, 0.13 * s), shade(c, 0.92));
+        block(
+          [
+            [-0.62 * s, 1.76 * s],
+            [-0.5 * s, 1.68 * s],
+            [0.5 * s, 1.68 * s],
+            [0.62 * s, 1.76 * s],
+            [0.22 * s, 2 * s],
+            [0, 2.06 * s],
+            [-0.22 * s, 2 * s],
+          ],
+          snowy ? T.cap : c,
+          0.34,
+        );
+        const z = 0.152;
+        for (const f of [-1, 1])
+          fine.flat(rectPts(f * 0.27 * s - 0.05 * s, 1.15 * s, 0.1 * s, 0.53 * s), shade(c, 0.8), z);
+        fine.flat(rectPts(-0.02 * s, 1.15 * s, 0.04 * s, 0.53 * s), shade(c, 0.7), z + 0.004);
+        fine.dot(0, 2.12 * s, 0.09 * s, shade(c, 1.12), z, 0.11 * s);
+        if (!snowy) fine.cut(lobes(-0.3 * s, 1.82 * s, 0.24 * s, 0.07 * s, 6, 0.25, q), "#7ba356", 0.172);
+        lamp = add(
+          card(rectPts(-0.24 * s, 1.15 * s, 0.48 * s, 0.53 * s), "#ffd27a", {
+            depth: 0.2,
+            amp: 0,
+            mat: paperMat("#e6d3a4", { emissive: "#ffb347", emissiveIntensity: 1.6 }).clone(),
+          }),
+        );
+        lamp.position.z = -0.1;
+      } else {
+        // a red paper lantern on a black post
+        add(card(rectPts(-0.06, 0, 0.12, h), SUMI, { depth: 0.08 }));
+        add(
+          card(
+            [
+              [-0.24, h - 0.12],
+              [0.6, h - 0.12],
+              [0.72, h + 0.02],
+              [-0.36, h + 0.02],
+            ],
+            SUMI,
+            { depth: 0.08 },
+          ),
+        );
+        grainPost(fine, 0, 0.12, 0, h, "#4a3c46", 0.082, q);
+        fine.strip(0, h - 0.42, 0.26, h - 0.08, 0.05, "#4a3c46", 0.083);
+        const at = [0.42, h - 0.86, h - 0.24, 0.25];
+        lamp = add(
+          card(chochinPts(...at), "#e8604a", {
+            depth: 0.12,
+            amp: 0,
+            mat: paperMat("#dd5a44", { emissive: "#ff6a34", emissiveIntensity: 1.6 }).clone(),
+          }),
+        );
+        lanternFrame(fine, at, 0.125, { mon: "#fff1d8" });
+      }
       lamp.castShadow = false;
-      lanternFrame(fine, body, "#6d452b", 0.125);
       g.userData.mat = lamp.material[0];
       const gl = glow("#ffc56b", 2.6, 0.55);
-      gl.position.set(0.42, h - 0.48, 0.3);
+      gl.position.set(lx, ly, 0.3);
       g.add(gl);
       g.userData.glow = gl;
       break;
@@ -523,6 +596,111 @@ export function makeProp(kind, T, r, s = 1, seed = 1) {
   }
   if (!fine.empty) add(fine.mesh());
   return g;
+}
+
+/** A stand of bamboo: jointed canes and sprays of long leaves. */
+function bambooStand(add, fine, h, s, leaves, crowns, q) {
+  const n = 5;
+  for (let i = 0; i < n; i++) {
+    const x = (i - (n - 1) / 2) * 0.3 + (q() - 0.5) * 0.12,
+      top = h * (0.78 + q() * 0.3),
+      lean = (q() - 0.5) * 0.5,
+      w = 0.065 + q() * 0.025,
+      col = shade(leaves[i % leaves.length], 0.92),
+      z = i * 0.03;
+    const on = (t) => x + lean * t * t;
+    add(
+      card(
+        [
+          [x - w, 0],
+          [x + w, 0],
+          [on(0.5) + w * 0.9, top * 0.5],
+          [on(1) + w * 0.6, top],
+          [on(1) - w * 0.6, top],
+          [on(0.5) - w * 0.9, top * 0.5],
+        ],
+        col,
+        { depth: 0.04, amp: 0, seed: crowns[i % crowns.length].seed },
+      ),
+    ).position.z = z;
+    const up = z + 0.042;
+    fine.strip(x + w * 0.5, 0, on(0.5) + w * 0.45, top * 0.5, w * 0.6, shade(col, 0.78), up);
+    for (let y = 0.3 + q() * 0.2; y < top - 0.1; y += 0.42 + q() * 0.08) {
+      const cx = on(y / top);
+      fine.strip(cx - w * 1.15, y, cx + w * 1.15, y, 0.035, shade(col, 0.62), up + 0.002);
+      fine.strip(cx - w * 1.05, y + 0.03, cx + w * 1.05, y + 0.03, 0.022, shade(col, 1.4), up + 0.003);
+      if (y > top * 0.4) {
+        const f = q() < 0.5 ? -1 : 1,
+          bx = cx + f * (0.2 + q() * 0.25),
+          by = y + 0.12 + q() * 0.1;
+        fine.strip(cx, y, bx, by, 0.022, shade(col, 0.8), up + 0.004);
+        for (let k = 0; k < 4; k++)
+          fine.leaf(
+            bx,
+            by,
+            (0.3 + q() * 0.18) * s,
+            (f > 0 ? 0 : Math.PI) + f * (-0.9 + k * 0.42 + (q() - 0.5) * 0.3),
+            shade(leaves[k % leaves.length], 0.85 + q() * 0.35),
+            up + 0.006 + k * 0.002,
+            0.13,
+          );
+      }
+    }
+  }
+}
+/** An old pine: a trunk bent by the wind, holding flat clouds of needles out to its sides. */
+function oldPine(add, fine, h, s, leaves, crowns, seed, q) {
+  const bark = "#6d4a3a",
+    f = q() < 0.5 ? 1 : -1;
+  const X = [0, f * 0.26 * s, -f * 0.12 * s, f * 0.1 * s],
+    Y = [0, h * 0.34, h * 0.66, h * 0.94],
+    w = [0.2, 0.13, 0.1, 0.05];
+  add(
+    card([...X.map((x, i) => [x + w[i], Y[i]]), ...X.map((x, i) => [x - w[i], Y[i]]).reverse()], bark, {
+      depth: 0.05,
+      seed,
+      amp: 0.02,
+    }),
+  );
+  for (let i = 0; i < 3; i++)
+    for (let k = 0; k < 4; k++) {
+      const t = (k + 0.3 + q() * 0.4) / 4,
+        x = X[i] + (X[i + 1] - X[i]) * t,
+        y = Y[i] + (Y[i + 1] - Y[i]) * t;
+      fine.lump(
+        ellipsePts(x + (q() - 0.5) * 0.06, y, 0.07, 0.05, 6),
+        shade(bark, 0.8 + q() * 0.5),
+        0.052,
+        0.012,
+        q,
+        x,
+        y,
+      );
+    }
+  [
+    [f * 0.82, 0.46, 0.86],
+    [-f * 0.74, 0.62, 0.82],
+    [f * 0.5, 0.82, 0.74],
+    [-f * 0.05, 1.02, 0.66],
+  ].forEach(([cx, cy, rx], i) => {
+    const c = crowns[i % crowns.length].col,
+      x = cx * s,
+      y = cy * h,
+      R = rx * s,
+      z = 0.05 + i * 0.05;
+    fine.strip(X[1 + (i >> 1)], y - h * 0.12, x * 0.7, y - 0.06, 0.09, shade(bark, 0.85), 0.048, 0.05);
+    const m = add(card(lobes(x, y, R, R * 0.36, 9, 0.2, q), shade(c, 0.9), { depth: 0.05, seed: seed + i, amp: 0 }));
+    m.position.z = z;
+    const up = z + 0.051;
+    fine.cut(lobes(x - R * 0.06, y + R * 0.1, R * 0.8, R * 0.23, 8, 0.2, q), shade(c, 1.15), up);
+    // fans of needles
+    for (let k = 0; k < 11; k++) {
+      const px = x + (q() - 0.5) * R * 1.5,
+        py = y - R * 0.12 + q() * R * 0.3,
+        col = shade(c, q() < 0.5 ? 0.75 : 1.42);
+      for (let j = -1; j <= 1; j++) fine.leaf(px, py, 0.17 * s, Math.PI / 2 + j * 0.6, col, up + 0.004, 0.09);
+    }
+  });
 }
 
 /** A cattail's head: rounded at both ends, a dry spike on top, light down one side. */

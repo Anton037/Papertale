@@ -55,7 +55,7 @@ function reedPath() {
       4: { text: ["Lily pads sink", "while you stand on them."] },
       5: {
         text: ["A blade flashes gold, then falls.", "Parry just then: K or right click."],
-        touch: ["Blots flash gold, then lunge.", "Tap Parry just as they leap."],
+        touch: ["A blade flashes gold, then falls.", "Tap Parry just then."],
       },
       6: { text: ["Hacking at a raised guard fails.", "Parry its strike, then hit back."] },
     },
@@ -224,7 +224,7 @@ function frogHollow() {
   return {
     id: "1-5",
     chapter: 1,
-    name: "Frog Hollow",
+    name: "Maple Hollow",
     forms: ["fox", "crane"],
     theme: "pond",
     map: p.rows(),

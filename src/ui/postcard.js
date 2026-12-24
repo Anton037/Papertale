@@ -1,6 +1,7 @@
 // A postcard of a boss fight to keep or send to friends: the freed page as it looks right now, framed on paper
 // with the grade, the time and the parries. Made on this device and saved or shared from it; nothing is uploaded.
 import { fmtTime } from "./screens.js";
+import { KANJI } from "../kanji.js";
 
 export async function makePostcard(stage, def, r) {
   stage.render();
@@ -41,9 +42,9 @@ export async function makePostcard(stage, def, r) {
   g.drawImage(shot, sx, sy, sw, sh, fx, fy, fw, fh);
   await document.fonts.ready;
   g.fillStyle = "#2c1f2e";
-  g.font = '64px "IM Fell English", serif';
+  g.font = '60px "Zen Antique", serif';
   g.fillText(def.name, 48, 690);
-  g.font = 'italic 30px "IM Fell English", serif';
+  g.font = '28px "Zen Antique", serif';
   g.fillStyle = "#5a4650";
   g.fillText("Papertale · a page restored", 50, 740);
   g.textAlign = "right";
@@ -53,6 +54,19 @@ export async function makePostcard(stage, def, r) {
   g.font = "500 28px Fredoka, sans-serif";
   g.fillStyle = "#2c1f2e";
   g.fillText(`${fmtTime(r.time)} · ${r.parries} parries · best chain ×${r.best} · ${r.hits} hits`, W - 48, 735);
+  // the seal pressed on its corner
+  const signs = KANJI.pages[def.id] || KANJI.title;
+  await document.fonts.load('44px "Yuji Boku"', signs);
+  g.save();
+  g.translate(W - 112, 560 - 44 * signs.length);
+  g.rotate(-0.04);
+  g.fillStyle = "#c8402f";
+  g.fillRect(0, 0, 60, 48 * signs.length + 14);
+  g.fillStyle = "#fff3df";
+  g.textAlign = "center";
+  g.font = '44px "Yuji Boku", serif';
+  [...signs].forEach((c, i) => g.fillText(c, 30, 46 + i * 48));
+  g.restore();
   const blob = await new Promise((res) => c.toBlob(res, "image/png"));
   const name = `papertale-${def.id}.png`;
   const file = new File([blob], name, { type: "image/png" });

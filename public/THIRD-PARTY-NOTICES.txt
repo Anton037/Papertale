@@ -1,7 +1,7 @@
 Papertale includes earcut (ISC), light and tone formulas adapted from three.js
 (MIT), Earshot sounds (MIT), third-party fonts (SIL
-Open Font License), music and bird calls from 0 A.D. (CC BY-SA 3.0) and CC0
-sound recordings.
+Open Font License), music and bird calls from 0 A.D. (CC BY-SA 3.0), music from
+OpenGameArt.org (CC BY 4.0, CC BY 3.0, CC0) and CC0 sound recordings.
 
 ===============================================================================
 earcut (https://github.com/mapbox/earcut), bundled into game-v*.js.
@@ -71,8 +71,11 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ===============================================================================
-fonts/im-fell-english-latin-400-*.woff2, from Fontsource (@fontsource/im-fell-english).
-License and copyright are in fonts/IM-Fell-English-OFL.txt.
+fonts/zen-antique-latin-400-normal.woff2, from @fontsource/zen-antique 5.3.2.
+License and copyright are in fonts/Zen-Antique-OFL.txt.
+
+fonts/yuji-boku-kanji.woff2, cut down to the signs the game uses (tools/subset-kanji.py)
+from @fontsource/yuji-boku 5.3.2. License and copyright are in fonts/Yuji-Boku-OFL.txt.
 
 fonts/baskervville-latin-400-normal.woff2, from @fontsource/baskervville 5.3.0.
 License and copyright are in fonts/Baskervville-OFL.txt.
@@ -103,7 +106,20 @@ Source: https://opengameart.org/
 License: CC0 1.0 Universal (https://creativecommons.org/publicdomain/zero/1.0/).
 
 ===============================================================================
-Music (audio/music-*.mp3) and five bird calls (in audio/ambience.mp3) from
+Music from OpenGameArt.org:
+"Shinrin-Yoku" by Varon Kein (audio/music-shinrin.mp3), CC BY 4.0,
+https://opengameart.org/content/shinrin-yoku
+"Kawarayu" by Yubatake (audio/music-kawarayu.mp3), CC BY 4.0,
+https://opengameart.org/content/kawarayu
+"Taiko drums" by jobro (audio/music-festival.mp3), CC BY 3.0,
+https://opengameart.org/content/taiko-drums-seamless-loop
+"Hot Springs Town" by Kistol (audio/music-hotspring.mp3), CC0.
+Licenses: https://creativecommons.org/licenses/by/4.0/ and
+https://creativecommons.org/licenses/by/3.0/.
+Changes: cut, evened out and set to one loudness.
+
+===============================================================================
+All other music (audio/music-*.mp3) and five bird calls (in audio/ambience.mp3) from
 0 A.D. (https://play0ad.com/).
 Copyright (C) Wildfire Games (http://www.wildfiregames.com/).
 Composed by Omri Lahav with Allan Brown, Sam Gossner, Boris Hansen,

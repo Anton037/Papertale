@@ -1,14 +1,25 @@
 # Papertale
 
 A folded-paper platformer in a pop-up storybook. The Hush has spilled its ink across the pages, and you are Kit, a
-paper fox with a lantern spark in your chest. Refold between **Fox**, **Crane** and **Hare** in the middle of a move,
-parry gold ink back with your paper fan, slip into the page to let violet ink pass, and free the inked Guardians so
+paper samurai folded as a fox, with a lantern spark in your chest. Refold between **Fox**, **Crane** and **Hare** in the middle of a move,
+parry gold ink back with your war fan, slip into the page to let violet ink pass, and free the inked Guardians so
 their pages turn back to paper. Plays in the browser on desktop (keyboard, or mouse for strikes and parries) and on
 phones and tablets held sideways (held upright, it asks you to turn the device). On a phone the first tap goes full
 screen and locks to landscape, and on Android the book offers to install it as an app that opens full screen. Works
 offline after the first load. Nothing is ever sent anywhere: progress stays on the device.
 
 [Play Papertale](https://anton037.github.io/Papertale/)
+
+## Version 15.0
+
+15.0 is **the way of the paper samurai**: the whole book in the look of a Japanese woodblock print, cut from paper.
+**The lands** have a castle over the Reed Path, red bridges, torii, a five-storey pagoda, tea houses on stilts, carp
+streamers and one great mountain on every horizon, with cherry, maple, bamboo or old pines depending on the page.
+**Along the path** stand roofed notice boards, stone lanterns, red banners and a torii at the end. **Kit** wears a headband
+and a katana, which is drawn for every slash, and parries with a war fan. The **Ink Heron** and the **Frost Owl** wear the
+armour they put on when the ink came (they fight as before). **The book** has new pictures, letters and red brush
+seals, and the story knows Kit is a samurai. Frog Hollow is now Maple Hollow. **The music** brings bamboo flute, koto and
+shamisen to the title and the pond, and a taiko troupe to the Heron.
 
 ## Version 14.1
 
