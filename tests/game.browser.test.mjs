@@ -529,6 +529,88 @@ test("every page keeps to its budget of draw calls, as it builds itself and all 
   await context.close();
 });
 
+test("the page answers Kit: struck things, birds, ink underneath, company at rest, and shaking dry", async () => {
+  const context = await browser.newContext({ viewport: VIEW });
+  const { page, errors } = await open(context, "?lv=1-4&skip&unlock=all");
+  await page.waitForFunction(() => window.__papertale?.mode === "play", null, { timeout: 60000 });
+  const r = await game(page, () => {
+    window.__hold = true;
+    const P = window.__papertale,
+      { G, level, birds } = P.play,
+      h = G.hero,
+      out = {};
+    P.advance(4);
+    G.foes.length = 0;
+    // every kind of prop can be struck, and answers once
+    const struck = [];
+    const answer = level.onStruck;
+    level.onStruck = (p) => (struck.push(p.kind), answer(p));
+    const kinds = new Set(level.pops.map((p) => p.kind));
+    for (const kind of kinds) {
+      const p = level.pops.find((q) => q.kind === kind);
+      p.p = 1;
+      level.strike(p.x - 0.1, p.x + 0.1, p.y + 0.3);
+      level.strike(p.x - 0.1, p.x + 0.1, p.y + 0.3);
+    }
+    out.missed = [...kinds].filter((k) => k && !struck.includes(k));
+    out.twice = level.pops.some((p) => p.kind === "sign" && struck.filter((k) => k === "sign").length > 1);
+    level.onStruck = answer;
+    // birds sit where a bird can sit, and a noise sends them off
+    const L = G.L;
+    out.afloat = level.perches
+      .filter((p) => p.ground && !"#CIR".includes(L.cells[(Math.floor(p.y) - 1) * L.w + Math.floor(p.x)]))
+      .map((p) => p.x);
+    out.offPage = level.perches.filter((p) => p.x < 0 || p.x > L.w).length;
+    for (let i = 0; i < 40 && !birds.birds.some((b) => b.on && b.mode === "sit"); i++) {
+      h.x += 3;
+      h.y = L.h;
+      P.advance(0.5);
+      h.y = L.h;
+    }
+    const b = birds.birds.find((q) => q.on && q.mode === "sit");
+    out.bird = !!b;
+    if (b) birds.alarm(b.x, b.y, 2);
+    out.off = b?.mode;
+    // ink has a surface to ring on, ground has none
+    const pool = level.pools[0];
+    out.ink = level.stir((pool.x0 + pool.x1) / 2, 2, 1);
+    out.dry = level.stir(pool.x0 - 2, 2, 1);
+    // out of an ink pool, Kit shakes itself dry once
+    const spot = level.perches.find((p) => p.ground);
+    const stand = () => ((h.x = spot.x), (h.y = Math.floor(spot.y)), (h.vx = h.vy = 0));
+    stand();
+    P.advance(0.5);
+    let shakes = 0;
+    const shake = P.app.views.hero.onShake;
+    P.app.views.hero.onShake = (...a) => (shakes++, shake(...a));
+    P.app.views.hero.onEvent({ type: "pit", x: h.x, y: h.y });
+    P.advance(2.5);
+    out.shakes = shakes;
+    // left to rest, it has a butterfly on its head
+    P.advance(10);
+    out.idle = h.idleT;
+    const top = P.app.views.hero.crown.getWorldPosition(P.app.views.hero.root.position.clone());
+    out.near = P.play.life.guest() ? Math.hypot(P.play.life.guest().x - top.x, P.play.life.guest().y - top.y) : 9;
+    P.advance(0.3, () => ({ x: 1 }));
+    out.gone = !P.play.life.guest();
+    return out;
+  });
+  assert.deepEqual(r.missed, [], "every kind of prop answers a blow");
+  assert.equal(r.twice, false, "a second blow at the same moment is not answered again");
+  assert.deepEqual(r.afloat, [], "birds on the ground have ground under them");
+  assert.equal(r.offPage, 0, "no bird sits past the page's ends");
+  assert.ok(r.bird, "a bird came to sit on the page");
+  assert.equal(r.off, "go", "a noise sends it off");
+  assert.ok(r.ink > 0, "ink rings");
+  assert.equal(r.dry, null, "ground does not");
+  assert.equal(r.shakes, 1, "Kit shakes itself dry once");
+  assert.ok(r.idle > 6, "Kit rested");
+  assert.ok(r.near < 0.2, `a butterfly settles on Kit's head (${r.near} away)`);
+  assert.ok(r.gone, "and leaves when Kit gets up");
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
 test("the picture comes back after the browser takes the graphics card away, and pages leave nothing behind", async () => {
   const context = await browser.newContext({ viewport: { width: 780, height: 390 } });
   const { page, errors } = await open(context, "?lv=1-1&skip&unlock=all");

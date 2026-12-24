@@ -58,7 +58,10 @@ The code is layered so the game can be played without a browser:
   cycles, glide, crouch-charge, the fan, the slip, the refold, hurt and crumple, sitting down and dozing when left alone); `foes.js` the ink creatures and shot
   trails; `bosses.js` the two Guardians (their tells, creases, telegraphs and the ink draining back to paper);
   `fx.js` instanced paper scraps, rings, bursts, slash crescents and word pops; `life.js` the page's small life
-  (fireflies or frost motes on the dusk pages, breath in the cold, paw prints in the snow). Puppets face left by
+  (fireflies or frost motes on the dusk pages, breath in the cold, paw prints in the snow, company for a resting hero);
+  `birds.js` the small birds on the perches the level view finds; `touches.js` what each kind of prop throws and sounds
+  like when struck (`level.strike`, called from `play.js` for every blow; a new prop kind needs a line in `TALL` and in
+  `THROWS`). `fx.stir` sweeps light scraps along, `level.stir` rocks what floats on ink. Puppets face left by
   mirroring (`scale.x`), not by turning round, so their painted face stays towards the camera; the creature
   puppets are reused by index after a respawn, so every frame of a living creature sets its whole scale.
 - **`src/audio/`**: `audio.js` (buses, reverb, limiter, the four banks, one-shots, noise and tones, loops and each

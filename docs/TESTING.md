@@ -69,6 +69,8 @@ the game) and plays it in Chromium with a fresh profile per test:
 - on a phone the first tap goes full screen; the browser's install offer shows an Install button in the book that
   opens it; leaving full screen during a page pauses it and the tap on Resume goes full screen again; switching Full
   screen off in the settings ends it and keeps it off;
+- the page answers Kit: every kind of prop can be struck and answers once, birds sit on the page and fly from a noise,
+  ink rings and ground doesn't, Kit shakes itself dry once, and a butterfly settles on its head at rest;
 - on a phone the Guardian fight keeps the hero between the stick and the buttons wherever it stands, and a glimmer under
   the Jump button fades the button to a ghost until it is clear;
 - on a phone a tap on each button (Jump, Act, Parry, Slip) is read by the game, a tap just outside a button still

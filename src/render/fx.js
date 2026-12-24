@@ -135,6 +135,26 @@ export function createFx(stage, layer) {
     }
   }
 
+  /**
+   * Air moving round (x, y): the light scraps hanging within `r` (petals, leaves, snow, down) are swept along at
+   * (vx, vy), and curl over behind it. `k` is how much of it they take on (1: all). `out` blows them away from the
+   * middle at that speed instead.
+   */
+  function stir(x, y, r, vx, vy, k = 1, out = 0) {
+    for (const b of B) {
+      if (!b.on || b.grav > 2) continue;
+      const dx = b.x - x,
+        dy = b.y - y,
+        d = Math.hypot(dx, dy);
+      if (d > r) continue;
+      const near = (1 - d / r) * k,
+        o = out / Math.max(d, 0.2),
+        curl = (dy / r) * 0.6;
+      b.vx += (vx + dx * o - vy * curl - b.vx) * near;
+      b.vy += (vy + dy * o + Math.abs(vx) * curl - b.vy) * near;
+    }
+  }
+
   // ---------- rings and bursts ----------
   const ringGeo = new GFX.RingGeometry(0.82, 1, 40);
   const rings = [];
@@ -443,5 +463,5 @@ export function createFx(stage, layer) {
     for (const b of bursts) b.s.visible = false;
     for (const s of slashes) s.m.visible = false;
   }
-  return { scraps, ring, burst, slash, word, pop, update, clear };
+  return { scraps, stir, ring, burst, slash, word, pop, update, clear };
 }
