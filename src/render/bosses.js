@@ -3,10 +3,13 @@
 // dodges), each parry folds a visible crease into them, and when beaten the ink drains and they turn back to paper.
 import * as GFX from "../engine/index.js";
 import { part, creatureMat, damp, clamp } from "./origami.js";
-import { paperMat, glow, ellipsePts, card, disposeTree } from "./paper.js";
+import { paperMat, glow, ellipsePts, card, disposeTree, rng } from "./paper.js";
 import { GOLD, VIOLET } from "./foes.js";
 import { SUMI } from "./motifs.js";
+import { shade } from "./snip.js";
 import { createMoments } from "./moments.js";
+import { ensoGeo, runsGeo, strokeMat } from "./brushwork.js";
+import { feather, fold, lifted, makeDrips, makeFan, shingles } from "./plumage.js";
 
 const TAU = Math.PI * 2;
 // tell colours, parsed once (set per frame without re-parsing a CSS string)
@@ -23,9 +26,11 @@ const liftOff = (u) => u * u * (3 - 2 * u);
 const LACQUER = "#8e2f2c",
   LACQUER_D = "#5f1f24",
   CORD = "#d8c9a8",
-  HORN = "#e9dcc0";
+  HORN = "#e9dcc0",
+  BRASS = "#d9a441";
 /** Rows of laced armour plates between two edges, each a line of points [x, y] from top to bottom. */
 function plates(left, right, rows, z = 0) {
+  const lie = (k) => ({ at: z + k * 0.012, d: 0.05 });
   const at = (line, t) => {
     const u = t * (line.length - 1),
       i = Math.min(line.length - 2, Math.floor(u)),
@@ -37,16 +42,27 @@ function plates(left, right, rows, z = 0) {
     const a = r / rows,
       b = Math.min(1, (r + 1.12) / rows);
     const [tl, tr, bl, br] = [at(left, a), at(right, a), at(left, b), at(right, b)];
-    out.push({ p: [tl, bl, br, tr], c: r % 2 ? LACQUER_D : LACQUER, z });
+    out.push({ p: [tl, bl, br, tr], c: r % 2 ? LACQUER_D : LACQUER, ...lie(rows - r) });
     const m = (p, q, t) => [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t];
     // the cord along the row's foot
-    out.push({ p: [m(tl, bl, 0.62), m(tl, bl, 0.76), m(tr, br, 0.76), m(tr, br, 0.62)], c: CORD, z });
+    out.push({
+      p: [m(tl, bl, 0.62), m(tl, bl, 0.76), m(tr, br, 0.76), m(tr, br, 0.62)],
+      c: CORD,
+      ...lie(rows - r + 0.5),
+    });
+    // and the knots it is tied in
+    for (const u of [0.25, 0.75])
+      out.push({
+        p: ellipsePts(tl[0] + (br[0] - tl[0]) * u, m(m(tl, bl, 0.36), m(tr, br, 0.36), u)[1], 0.035, 0.035, 6),
+        c: BRASS,
+        ...lie(rows - r + 0.6),
+      });
   }
   return out;
 }
 
 // a rubber-band neck: N card segments laid along a curve from base to head
-function makeNeck(mat, n, width, colA, colB) {
+function makeNeck(mat, n, width, colA, colB, streak) {
   const g = new GFX.Group();
   const segs = [];
   for (let i = 0; i < n; i++) {
@@ -71,6 +87,32 @@ function makeNeck(mat, n, width, colA, colB) {
             [0, 0],
           ],
           c: colB,
+        },
+        // a ruff of small feathers down its throat, and the pale streak herons have there
+        {
+          p: [
+            [0.05, -w0 * 0.42],
+            [0.35, -w0 / 2 - 0.13],
+            [0.6, -w0 * 0.46],
+          ],
+          c: colA,
+        },
+        {
+          p: [
+            [0.45, -w0 * 0.42],
+            [0.8, -w0 / 2 - 0.09],
+            [1, -w1 * 0.44],
+          ],
+          c: colB,
+        },
+        {
+          p: [
+            [0.15, -w0 * 0.3],
+            [0.7, -w0 * 0.24],
+            [0.75, -w0 * 0.14],
+            [0.2, -w0 * 0.18],
+          ],
+          c: streak,
         },
       ],
       mat,
@@ -161,13 +203,13 @@ export function makeDizzy(parent) {
 function buildHeron() {
   const mat = creatureMat({ rough: 0.45 });
   const C = {
-    l: "#3b3466",
-    m: "#2a2450",
-    d: "#191536",
-    wash: "#4b4a86",
+    l: "#4d4584",
+    m: "#383168",
+    d: "#221c47",
+    wash: "#6b69ad",
     bill: "#e6b441",
     billD: "#b8862a",
-    leg: "#1b1730",
+    leg: "#2b2545",
   };
   const root = new GFX.Group();
   const legs = [];
@@ -175,41 +217,79 @@ function buildHeron() {
     [-0.25, -0.15],
     [0.3, 0.15],
   ]) {
-    const upper = part(
+    const upper = fold(
       [
         {
           p: [
-            [-0.07, 0],
-            [0.07, 0],
-            [0.05, -1.4],
-            [-0.05, -1.4],
+            [-0.08, 0],
+            [0.08, 0],
+            [0.055, -1.4],
+            [-0.055, -1.4],
           ],
           c: C.leg,
         },
+        // feathered down to the thigh
+        ...[-0.13, 0.12, 0].flatMap((dx, i) =>
+          feather(dx, 0.18, 0.72 + i * 0.12, -Math.PI / 2 + dx * 0.6, 0.13, i === 2 ? C.l : C.m, {
+            tip: C.d,
+            rib: null,
+            z: 0.03 + i * 0.01,
+          }),
+        ),
+        // the knee
+        { p: ellipsePts(0, -1.4, 0.1, 0.12, 8), c: shade(C.leg, 1.5), at: 0.04 },
       ],
       mat,
       { px: x, py: 2.95, pz: z },
     );
-    const lower = part(
+    const toe = (dx, len, k) => ({
+      p: [
+        [dx * 0.2, -1.44],
+        [dx * len * 0.55, -1.47],
+        [dx * len, -1.585],
+        [dx * len * 0.5, -1.575],
+        [0, -1.58],
+      ],
+      c: shade(C.leg, k),
+    });
+    const lower = fold(
       [
         {
           p: [
-            [-0.05, 0],
-            [0.05, 0],
-            [0.04, -1.5],
-            [-0.04, -1.5],
+            [-0.06, 0],
+            [0.06, 0],
+            [0.045, -1.5],
+            [-0.045, -1.5],
           ],
           c: C.leg,
         },
-        {
+        // the scales of its shin
+        ...[0.95, 1.08, 1.21, 1.34].map((y) => ({
           p: [
-            [-0.05, -1.48],
-            [0.55, -1.5],
-            [0.5, -1.58],
-            [-0.35, -1.58],
+            [-0.055, -y],
+            [0.055, -y],
+            [0.045, -y - 0.06],
+            [-0.045, -y - 0.06],
           ],
-          c: C.leg,
-        },
+          c: shade(C.leg, 1.9),
+          at: 0.03,
+        })),
+        // a greave tied on with cord
+        ...plates(
+          [
+            [-0.12, -0.14],
+            [-0.08, -0.86],
+          ],
+          [
+            [0.12, -0.14],
+            [0.08, -0.86],
+          ],
+          3,
+          0.04,
+        ),
+        toe(1, 0.62, 1.5),
+        toe(0.8, 0.44, 1.25),
+        toe(-1, 0.34, 1.25),
       ],
       mat,
       { py: -1.4 },
@@ -218,7 +298,7 @@ function buildHeron() {
     root.add(upper);
     legs.push({ upper, lower });
   }
-  const body = part(
+  const body = fold(
     [
       {
         p: [
@@ -257,23 +337,23 @@ function buildHeron() {
         ],
         c: C.wash,
       },
-      // tail plumes
-      {
-        p: [
-          [-1.4, 0.7],
-          [-2.5, 0.2],
-          [-1.6, 0.95],
+      // small feathers over its flank, darker towards the belly
+      ...shingles(
+        [
+          [-1.15, 0.36, -0.3, 0.0, 5],
+          [-1.05, 0.62, 0.1, 0.2, 6],
+          [-0.95, 0.9, 0.25, 0.52, 6],
+          [-0.8, 1.16, 0.3, 0.85, 5],
         ],
-        c: C.d,
-      },
-      {
-        p: [
-          [-1.3, 0.9],
-          [-2.4, 0.75],
-          [-1.5, 1.15],
-        ],
-        c: C.l,
-      },
+        (k, j) => ({
+          len: 0.46,
+          a: Math.PI + 0.32 - j * 0.05,
+          w: 0.13,
+          c: [C.d, C.m, C.l, C.wash][k],
+          tip: k ? C.d : C.leg,
+        }),
+        0.29,
+      ),
       // the breastplate it wore when it stood guard over the pond
       ...plates(
         [
@@ -286,53 +366,160 @@ function buildHeron() {
           [1.08, 0.95],
           [0.62, 0.32],
         ],
-        4,
+        5,
+        0.42,
       ),
+      // its crest: a drop of the pond in a brass ring
+      { p: ellipsePts(0.62, 1.12, 0.17, 0.17, 12), c: BRASS, at: 0.52, d: 0.05 },
+      { p: ellipsePts(0.62, 1.09, 0.085, 0.085, 10), c: LACQUER_D, at: 0.55, d: 0.05 },
+      {
+        p: [
+          [0.55, 1.12],
+          [0.62, 1.24],
+          [0.69, 1.12],
+        ],
+        c: LACQUER_D,
+        at: 0.55,
+        d: 0.05,
+      },
     ],
     mat,
     { py: 3.0, depth: 0.55 },
   );
   root.add(body);
-  const wing = (far) =>
-    part(
-      [
-        {
-          p: [
-            [0, 0],
-            [0.6, 0.15],
-            [-0.2, 1.1],
-            [-1.6, 0.6],
-          ],
-          c: far ? C.d : C.l,
-        },
-        {
-          p: [
-            [0, 0],
-            [-1.6, 0.6],
-            [-1.3, -0.1],
-          ],
-          c: far ? C.d : C.m,
-        },
-        {
-          p: [
-            [-1.6, 0.6],
-            [-0.2, 1.1],
-            [-2.0, 1.5],
-          ],
-          c: far ? C.m : C.wash,
-        },
-      ],
+  // a wing: an arm covered in small feathers, and nine long ones that fan out of it when it opens
+  const wing = (far) => {
+    const g = new GFX.Group(),
+      dim = far ? 0.68 : 1;
+    g.position.set(0.6, 1.35, far ? -0.45 : 0.47);
+    const n = 9;
+    const fan = makeFan(
+      g,
       mat,
-      { px: 0.6, py: 1.35, pz: far ? -0.45 : 0.45, depth: 0.06 },
+      Array.from({ length: n }, (_, i) => {
+        const k = i / (n - 1);
+        return {
+          x: 0.12 - k * 0.72,
+          y: 0.02 + k * 0.24,
+          len: 1.15 + Math.sin(k * 2.2) * 0.75,
+          w: 0.17,
+          c: shade(k < 0.45 ? C.l : C.m, dim),
+          tip: shade(C.leg, 0.7 * dim),
+          rib: shade(C.wash, 1.35 * dim),
+          shut: Math.PI + 0.62 - k * 0.56,
+          open: Math.PI + 1.25 - k * 2.1,
+        };
+      }),
     );
-  const wingN = wing(false),
-    wingF = wing(true);
+    g.add(
+      fold(
+        [
+          {
+            p: [
+              [0.34, 0.02],
+              [0.3, 0.26],
+              [-0.55, 0.52],
+              [-0.8, 0.34],
+              [-0.5, 0.06],
+            ],
+            c: shade(C.l, dim),
+          },
+          ...shingles(
+            [
+              [0.18, -0.06, -0.62, 0.2, 6],
+              [0.2, 0.08, -0.55, 0.36, 5],
+              [0.22, 0.2, -0.42, 0.46, 4],
+            ],
+            (k, j) => ({
+              len: 0.52 - k * 0.07,
+              a: Math.PI + 0.7 - j * 0.09,
+              w: 0.13,
+              c: shade([C.m, C.l, C.wash][k], dim),
+              tip: shade(C.d, dim),
+            }),
+            0.04,
+          ),
+        ],
+        mat,
+        { pz: 0.13, depth: 0.05 },
+      ),
+    );
+    return { g, fan };
+  };
+  const wn = wing(false),
+    wf = wing(true);
+  const wingN = wn.g,
+    wingF = wf.g;
   body.add(wingN, wingF);
-  const neck = makeNeck(mat, 11, 0.72, C.l, C.m);
+  // the plates that hang over its shoulder, on a cord of their own
+  const sode = fold(
+    plates(
+      [
+        [-0.34, 0.1],
+        [-0.4, -0.72],
+      ],
+      [
+        [0.3, 0.14],
+        [0.3, -0.66],
+      ],
+      4,
+    ),
+    mat,
+    { px: 0.62, py: 1.5, pz: 0.72 },
+  );
+  body.add(sode);
+  const tail = makeFan(
+    body,
+    mat,
+    Array.from({ length: 6 }, (_, i) => ({
+      x: -1.2,
+      y: 0.62 + i * 0.05,
+      len: 1.05 + Math.sin(i * 0.7) * 0.25,
+      w: 0.13,
+      c: i % 2 ? C.m : C.l,
+      tip: C.leg,
+      rib: C.wash,
+      shut: Math.PI + 0.36 - i * 0.09,
+      open: Math.PI + 0.75 - i * 0.28,
+    })),
+    { z: -0.1, stiff: 90 },
+  );
+  // the long plumes that hang from a heron's breast
+  const breast = makeFan(
+    body,
+    mat,
+    Array.from({ length: 5 }, (_, i) => ({
+      x: 1.0 + i * 0.03,
+      y: 1.42 - i * 0.05,
+      len: 0.85 + (i % 2) * 0.25,
+      w: 0.06,
+      c: i % 2 ? C.wash : lifted(C.wash, 0.25),
+      tip: null,
+      shut: -Math.PI / 2 - 0.34 + i * 0.13,
+      open: -Math.PI / 2 - 0.6 + i * 0.3,
+    })),
+    { z: 0.3, stiff: 55 },
+  );
+  const neck = makeNeck(mat, 11, 0.72, C.l, C.m, lifted(C.wash, 0.35));
   root.add(neck.g);
   const head = new GFX.Group();
   root.add(head);
-  const skull = part(
+  const plumes = makeFan(
+    head,
+    mat,
+    Array.from({ length: 4 }, (_, i) => ({
+      x: -0.3,
+      y: 0.2 + i * 0.03,
+      len: 1.25 - i * 0.14,
+      w: 0.05,
+      c: i % 2 ? C.wash : C.d,
+      tip: null,
+      shut: Math.PI - 0.1 - i * 0.16,
+      open: Math.PI - 0.3 - i * 0.34,
+    })),
+    { z: -0.12, stiff: 45 },
+  );
+  const skull = fold(
     [
       {
         p: [
@@ -352,23 +539,6 @@ function buildHeron() {
         ],
         c: C.d,
       },
-      // crest plumes
-      {
-        p: [
-          [-0.3, 0.2],
-          [-1.25, 0.55],
-          [-0.4, 0.32],
-        ],
-        c: C.d,
-      },
-      {
-        p: [
-          [-0.25, 0.26],
-          [-1.05, 0.82],
-          [-0.3, 0.36],
-        ],
-        c: C.wash,
-      },
       // its helmet: the neck guard, the bowl with its ribs, the brim and the horns
       ...plates(
         [
@@ -380,6 +550,7 @@ function buildHeron() {
           [-0.3, -0.28],
         ],
         3,
+        0.17,
       ),
       {
         p: [
@@ -446,6 +617,23 @@ function buildHeron() {
         ],
         c: C.bill,
       },
+      // its nostril, and the dark tip
+      {
+        p: [
+          [0.42, 0.03],
+          [0.66, 0.0],
+          [0.44, 0.0],
+        ],
+        c: C.billD,
+      },
+      {
+        p: [
+          [1.18, -0.095],
+          [1.555, -0.121],
+          [1.18, -0.035],
+        ],
+        c: C.leg,
+      },
     ],
     mat,
     { depth: 0.16 },
@@ -487,39 +675,74 @@ function buildHeron() {
   const dizzy = makeDizzy(head);
   dizzy.g.position.set(0, 0.6, 0);
   // the ink wave of the sweep
+  const claw = (x, y, a, k) => {
+    // one finger of foam, hooked over at its tip
+    const c = Math.cos(a) * k,
+      n = Math.sin(a) * k,
+      at = (u, v) => [x + c * u - n * v, y + n * u + c * v];
+    return {
+      p: [at(0, 0.09), at(0.2, 0.12), at(0.36, -0.02), at(0.35, -0.2), at(0.24, -0.06), at(0, -0.09)],
+      c: "#e9dcff",
+    };
+  };
   const wave = part(
     [
       {
         p: [
-          [-1.4, 0],
-          [1.4, 0],
-          [1.2, 0.5],
-          [0.6, 1.15],
-          [0.95, 0.75],
-          [0.3, 1.0],
-          [-0.6, 0.6],
+          [-1.7, 0],
+          [1.15, 0],
+          [0.85, 0.35],
+          [0.8, 0.75],
+          [1.1, 1.12],
+          [1.32, 1.0],
+          [1.2, 1.3],
+          [0.75, 1.42],
+          [0.1, 1.22],
+          [-0.55, 0.72],
+          [-1.1, 0.28],
         ],
         c: "#2a1d4a",
       },
+      // the ribs of the water, following its curl
+      ...[0, 1, 2].map((i) => ({
+        p: [
+          [-1.2 + i * 0.42, 0.06],
+          [-1.0 + i * 0.42, 0.06],
+          [-0.3 + i * 0.36, 0.56 + i * 0.1],
+          [0.35 + i * 0.22, 1.05 + i * 0.06],
+          [0.72 + i * 0.1, 1.24 + i * 0.02],
+          [0.2 + i * 0.22, 1.06 + i * 0.06],
+          [-0.5 + i * 0.36, 0.56 + i * 0.1],
+        ],
+        c: ["#4b3488", "#6a47b8", "#8a62dd"][i],
+      })),
+      // foam along the crest, reaching out in fingers
       {
         p: [
-          [0.6, 1.15],
-          [1.2, 0.5],
-          [0.95, 0.75],
+          [0.05, 1.2],
+          [0.75, 1.42],
+          [1.2, 1.3],
+          [1.32, 1.0],
+          [1.1, 1.15],
+          [0.72, 1.28],
+          [0.1, 1.1],
         ],
-        c: "#7d55c9",
+        c: "#cdb6ff",
       },
-      {
-        p: [
-          [-0.6, 0.6],
-          [0.3, 1.0],
-          [-0.1, 0.55],
-        ],
-        c: "#3c2a66",
-      },
+      claw(0.35, 1.32, 0.9, 0.62),
+      claw(0.72, 1.4, 0.55, 0.8),
+      claw(1.05, 1.32, 0.05, 0.9),
+      claw(1.18, 1.12, -0.6, 0.8),
+      claw(1.02, 1.06, -1.2, 0.6),
+      ...[
+        [1.55, 1.5, 0.05],
+        [1.7, 1.2, 0.035],
+        [1.3, 1.65, 0.04],
+        [0.9, 1.75, 0.03],
+      ].map(([x, y, r]) => ({ p: ellipsePts(x, y, r, r, 7), c: "#e9dcff" })),
     ],
     creatureMat({ rough: 0.25, emissive: "#3a1a6a" }),
-    { depth: 1.0 },
+    { depth: 0.7 },
   );
   const waveGlow = glow(VIOLET, 3.2, 0.5);
   waveGlow.position.set(0.5, 0.7, 0.7);
@@ -543,6 +766,15 @@ function buildHeron() {
     wave,
     mat,
     C,
+    fans: { wn: wn.fan, wf: wf.fan, tail, breast, plumes },
+    sode,
+    drips: makeDrips(root, mat, 9, C.leg, () => {
+      const y = body.position.y,
+        c = Math.cos(body.rotation.z),
+        n = Math.sin(body.rotation.z);
+      const at = (u, v) => [u * c - v * n, y + u * n + v * c];
+      return [at(-1.7, 0.35), at(-1.1, 0.3), at(-0.4, -0.2), at(0.2, 0.05), at(0.62, 0.3), [head.position.x + 0.3, head.position.y - 0.25]]; // prettier-ignore
+    }),
   };
 }
 
@@ -560,32 +792,32 @@ function buildOwl() {
     talon: "#4c3e5a",
   };
   const root = new GFX.Group();
-  const feet = part(
-    [
-      {
+  const feet = fold(
+    [-0.42, 0.42].flatMap((x) => [
+      // feathered to the toes, and three hooked talons on each
+      ...[-0.13, 0.13, 0].flatMap((dx, i) =>
+        feather(x + dx, 0.42, 0.34, -Math.PI / 2 + dx * 0.8, 0.12, i === 2 ? C.l : C.m, {
+          rib: null,
+          z: 0.02 + i * 0.01,
+        }),
+      ),
+      ...[-0.16, 0, 0.16].map((dx) => ({
         p: [
-          [-0.5, 0.25],
-          [-0.25, 0.25],
-          [-0.3, 0],
-          [-0.55, -0.05],
+          [x + dx - 0.07, 0.14],
+          [x + dx + 0.07, 0.14],
+          [x + dx * 1.35 + 0.06, 0.02],
+          [x + dx * 1.5, -0.12],
+          [x + dx * 1.35 - 0.05, 0.0],
         ],
         c: C.talon,
-      },
-      {
-        p: [
-          [0.25, 0.25],
-          [0.5, 0.25],
-          [0.55, -0.05],
-          [0.3, 0],
-        ],
-        c: C.talon,
-      },
-    ],
+        at: 0.07,
+      })),
+    ]),
     mat,
     { pz: 0.3 },
   );
   root.add(feet);
-  const body = part(
+  const body = fold(
     [
       { p: ellipsePts(0, 1.25, 1.15, 1.25, 10), c: C.m },
       {
@@ -630,31 +862,26 @@ function buildOwl() {
         ],
         c: C.ink,
       },
-      // chest chevrons
-      {
-        p: [
-          [-0.3, 0.8],
-          [-0.15, 0.65],
-          [0.0, 0.8],
+      // rows of small feathers down its front, the lowest of them black with ink
+      ...shingles(
+        [
+          [-0.42, 0.34, 0.42, 0.34, 5],
+          [-0.72, 0.52, 0.72, 0.52, 8],
+          [-0.88, 0.76, 0.88, 0.76, 9],
+          [-0.96, 1.02, 0.96, 1.02, 9],
+          [-0.98, 1.3, 0.98, 1.3, 9],
+          [-0.92, 1.6, 0.92, 1.6, 8],
+          [-0.8, 1.88, 0.8, 1.88, 7],
         ],
-        c: C.m,
-      },
-      {
-        p: [
-          [0.05, 0.8],
-          [0.2, 0.65],
-          [0.35, 0.8],
-        ],
-        c: C.m,
-      },
-      {
-        p: [
-          [-0.15, 0.55],
-          [0.0, 0.4],
-          [0.15, 0.55],
-        ],
-        c: C.m,
-      },
+        (k, j, t) => ({
+          len: 0.36,
+          a: -Math.PI / 2 + (t - 0.5) * 0.7,
+          w: 0.15,
+          c: [C.inkD, C.ink, mix(C.ink, C.d, 0.5), C.d, C.m, C.l, C.l][k],
+          tip: k < 2 ? C.inkD : k === 2 ? C.ink : C.face,
+        }),
+        0.46,
+      ),
       // its breastplate, and the plates on its shoulders
       ...plates(
         [
@@ -667,8 +894,53 @@ function buildOwl() {
           [0.66, 1.2],
           [0.42, 0.72],
         ],
-        4,
+        5,
+        0.58,
       ),
+      // its crest: the full moon over the summit
+      { p: ellipsePts(0, 1.36, 0.21, 0.21, 14), c: BRASS, at: 0.68, d: 0.05 },
+      { p: ellipsePts(0, 1.36, 0.15, 0.15, 14), c: C.face, at: 0.7, d: 0.05 },
+      {
+        p: [
+          [-0.14, 1.3],
+          [-0.05, 1.4],
+          [0, 1.35],
+          [0.06, 1.42],
+          [0.14, 1.3],
+          [0, 1.21],
+        ],
+        c: C.ink,
+        at: 0.72,
+        d: 0.05,
+      },
+      // the straw rope tied under it, with paper streamers
+      {
+        p: [
+          [-0.95, 0.66],
+          [0, 0.5],
+          [0.95, 0.66],
+          [0.95, 0.76],
+          [0, 0.62],
+          [-0.95, 0.76],
+        ],
+        c: "#cdb27a",
+        at: 0.68,
+        d: 0.08,
+      },
+      ...[-0.5, 0, 0.5].map((x) => ({
+        p: [
+          [x - 0.06, 0.6],
+          [x + 0.06, 0.6],
+          [x + 0.1, 0.42],
+          [x + 0.02, 0.42],
+          [x + 0.08, 0.2],
+          [x - 0.06, 0.38],
+          [x - 0.01, 0.4],
+        ],
+        c: C.face,
+        at: 0.72,
+        d: 0.03,
+      })),
       ...[-1, 1].flatMap((f) =>
         plates(
           [
@@ -679,8 +951,8 @@ function buildOwl() {
             [f * 1.14, 1.86],
             [f * 1.32, 1.18],
           ],
-          3,
-          0.06,
+          4,
+          0.6,
         ),
       ),
     ],
@@ -691,7 +963,7 @@ function buildOwl() {
   const head = new GFX.Group();
   head.position.set(0, 2.25, 0.1);
   body.add(head);
-  const skull = part(
+  const skull = fold(
     [
       {
         p: [
@@ -704,24 +976,18 @@ function buildOwl() {
         ],
         c: C.l,
       },
-      {
-        p: [
-          [-0.7, 0.6],
-          [-1.0, 0.35],
-          [-1.0, 1.15],
-        ],
-        c: C.d,
-      },
-      {
-        p: [
-          [0.7, 0.6],
-          [1.0, 0.35],
-          [1.0, 1.15],
-        ],
-        c: C.m,
-      },
-      { p: ellipsePts(-0.42, 0.05, 0.4, 0.38, 9), c: C.face },
-      { p: ellipsePts(0.42, 0.05, 0.4, 0.38, 9), c: C.face },
+      // the disc round each eye: small feathers laid like the rays of a fan
+      ...[-0.42, 0.42].flatMap((x) => [
+        ...Array.from({ length: 16 }, (_, i) => {
+          const a = (i / 16) * TAU;
+          return feather(x + Math.cos(a) * 0.14, 0.05 + Math.sin(a) * 0.14, 0.35, a, 0.085, i % 2 ? C.face : C.m, {
+            tip: C.d,
+            rib: null,
+            z: 0.37 + (i % 2) * 0.008,
+          });
+        }).flat(),
+        { p: ellipsePts(x, 0.05, 0.27, 0.26, 12), c: C.face, at: 0.392, d: 0.03 },
+      ]),
       {
         p: [
           [-0.12, 0.0],
@@ -729,6 +995,18 @@ function buildOwl() {
           [0.0, -0.35],
         ],
         c: C.beak,
+        at: 0.43,
+        d: 0.08,
+      },
+      {
+        p: [
+          [0, 0],
+          [0.12, 0],
+          [0, -0.35],
+        ],
+        c: shade(C.beak, 0.75),
+        at: 0.435,
+        d: 0.08,
       },
       // the helmet over its brow, a crescent moon standing on it
       {
@@ -804,40 +1082,73 @@ function buildOwl() {
     head.add(iris);
     return { iris, pupil };
   });
-  const wing = (side) =>
-    part(
-      [
-        {
-          p: [
-            [0, 0],
-            [side * 0.35, -0.15],
-            [side * 0.6, -1.5],
-            [side * 0.15, -1.2],
-          ],
-          c: side < 0 ? C.d : C.m,
-        },
-        {
-          p: [
-            [0, 0],
-            [side * 0.15, -1.2],
-            [side * -0.1, -1.35],
-          ],
-          c: C.ink,
-        },
-        {
-          p: [
-            [side * 0.35, -0.15],
-            [side * 0.6, -1.5],
-            [side * 0.55, -0.5],
-          ],
-          c: C.l,
-        },
-      ],
+  const ears = [-1, 1].map((f) =>
+    makeFan(
+      head,
       mat,
-      { px: side * 0.95, py: 2.0, pz: 0.25, depth: 0.1 },
+      [0, 1, 2].map((i) => ({
+        x: f * (0.72 + i * 0.09),
+        y: 0.42,
+        len: 0.82 - i * 0.14,
+        w: 0.12,
+        c: [C.d, C.m, C.l][i],
+        tip: C.ink,
+        shut: Math.PI / 2 - f * (0.12 + i * 0.2),
+        open: Math.PI / 2 - f * (0.5 + i * 0.3),
+      })),
+      { z: 0.1, stiff: 220 },
+    ),
+  );
+  // a wing: long feathers that lie shut down its side and fan out, under two rows of short ones
+  const wing = (side) => {
+    const g = new GFX.Group(),
+      n = 8,
+      turn = (a) => (side < 0 ? Math.PI - a : a);
+    g.position.set(side * 0.95, 2.0, 0.34);
+    const fan = makeFan(
+      g,
+      mat,
+      Array.from({ length: n }, (_, i) => {
+        const k = i / (n - 1);
+        return {
+          x: side * (0.02 + k * 0.3),
+          y: -0.1 - k * 0.22,
+          len: 1.15 + Math.sin(k * 2.4) * 0.35,
+          w: 0.15,
+          c: side < 0 ? (i % 2 ? C.d : C.m) : i % 2 ? C.m : C.l,
+          tip: C.ink,
+          rib: C.face,
+          shut: turn(-Math.PI / 2 - 0.14 + k * 0.36),
+          open: turn(-Math.PI / 2 - 0.05 + k * 1.35),
+        };
+      }),
     );
-  const wingL = wing(-1),
-    wingR = wing(1);
+    g.add(
+      fold(
+        shingles(
+          [
+            [side * -0.02, -0.34, side * 0.42, -0.42, 4],
+            [side * -0.02, -0.12, side * 0.36, -0.18, 4],
+            [side * 0.0, 0.08, side * 0.26, 0.04, 3],
+          ],
+          (k, j) => ({
+            len: 0.44,
+            a: turn(-Math.PI / 2 - 0.05 + j * 0.13),
+            w: 0.13,
+            c: [C.d, C.m, C.l][k],
+            tip: k ? C.face : C.ink,
+          }),
+        ),
+        mat,
+        { pz: 0.12 },
+      ),
+    );
+    return { g, fan };
+  };
+  const wl = wing(-1),
+    wr = wing(1);
+  const wingL = wl.g,
+    wingR = wr.g;
   body.add(wingL, wingR);
   const glint = glow(GOLD, 2.6, 0);
   glint.position.set(0, 0.1, 0.8);
@@ -851,26 +1162,39 @@ function buildOwl() {
   ]);
   const dizzy = makeDizzy(head);
   dizzy.g.position.set(0, 0.9, 0);
-  return { root, body, head, eyes, wingL, wingR, feet, glint, creases, dizzy, mat, C };
+  const drips = makeDrips(root, mat, 7, C.inkD, () => {
+    const c = Math.cos(body.rotation.z),
+      n = Math.sin(body.rotation.z);
+    return [[-0.8, 0.5], [-0.45, 0.2], [0, 0.05], [0.4, 0.2], [0.8, 0.5]].map(([u, v]) => [u * c - v * n, body.position.y + u * n + v * c]); // prettier-ignore
+  });
+  return {
+    root,
+    body,
+    head,
+    eyes,
+    wingL,
+    wingR,
+    feet,
+    glint,
+    creases,
+    dizzy,
+    mat,
+    C,
+    drips,
+    fans: { wl: wl.fan, wr: wr.fan, ears },
+  };
 }
+
+const mix = (a, b, k) => "#" + new GFX.Color(a).lerp(new GFX.Color(b), k).getHexString();
 
 export function createBossView(stage, fx) {
   let R = null,
     kind = null;
-  const st = { flash: 0, drain: 0, sq: 1, bob: 0 };
-  // rain telegraphs: violet shimmer strips where the ink will fall
+  const st = { flash: 0, drain: 0, sq: 1, bob: 0, pale: 0, ruffle: 0 };
+  // rain telegraphs: violet ink running down the page where it will fall
   const marks = [];
   for (let i = 0; i < 9; i++) {
-    const m = new GFX.Mesh(
-      new GFX.PlaneGeometry(0.9, 14),
-      new GFX.UnlitMaterial({
-        color: VIOLET,
-        transparent: true,
-        opacity: 0,
-        depthWrite: false,
-        additive: true,
-      }),
-    );
+    const m = new GFX.Mesh(runsGeo(0.9, 14, rng(i * 7 + 3)), strokeMat(VIOLET));
     m.visible = false;
     stage.scene.add(m);
     marks.push(m);
@@ -880,10 +1204,7 @@ export function createBossView(stage, fx) {
   // reads on pale snow as well as on dusk ink; it pulses faster as the owl commits)
   const DIVE_INK = "#5b2a9e";
   const diveMark = new GFX.Group();
-  const dmRing = new GFX.Mesh(
-    new GFX.RingGeometry(0.9, 1.15, 36),
-    new GFX.UnlitMaterial({ color: DIVE_INK, transparent: true, opacity: 0, depthWrite: false }),
-  );
+  const dmRing = new GFX.Mesh(ensoGeo(0.86, 1.18), strokeMat(DIVE_INK));
   const dmSpot = new GFX.Mesh(
     new GFX.CircleGeometry(1.25, 36),
     new GFX.UnlitMaterial({ color: DIVE_INK, transparent: true, opacity: 0, depthWrite: false }),
@@ -915,9 +1236,17 @@ export function createBossView(stage, fx) {
         o.userData.ink = o.geometry.attributes.color.array.slice();
         const pa = o.userData.ink.slice();
         for (let i = 0; i < pa.length; i += 3) {
-          const l = 0.3 * pa[i] + 0.59 * pa[i + 1] + 0.11 * pa[i + 2];
-          // paper: warm, bright, keeps a ghost of the old shading
-          const v = 0.72 + Math.min(1, l * 3) * 0.28;
+          const [cr, cg, cb] = [pa[i], pa[i + 1], pa[i + 2]];
+          if (cr > cb * 2.4 && cr > 0.08) {
+            // its armour, its bill and its brass come up bright from under the ink
+            pa[i] = Math.min(1, cr * 1.45);
+            pa[i + 1] = Math.min(1, cg * 1.4);
+            pa[i + 2] = cb * 1.3;
+            continue;
+          }
+          const l = 0.3 * cr + 0.59 * cg + 0.11 * cb;
+          // paper: warm, bright, and every fold and feather still to be seen in it
+          const v = 0.5 + Math.min(1, Math.sqrt(l) * 1.5) * 0.5;
           pa[i] = v;
           pa[i + 1] = v * 0.97;
           pa[i + 2] = v * 0.9;
@@ -926,15 +1255,22 @@ export function createBossView(stage, fx) {
       }
     });
     st.drain = 0;
+    st.pale = 0;
   }
 
   function setDrain(k) {
+    // (ink that is only thinned stays cool; the warmth of the paper comes with the last of it)
+    const cool = 1 - clamp((k - 0.32) / 0.5, 0, 1);
     R.root.traverse((o) => {
       if (!o.userData.ink) return;
       const a = o.geometry.attributes.color.array,
         ink = o.userData.ink,
         pa = o.userData.paper;
-      for (let i = 0; i < a.length; i++) a[i] = ink[i] + (pa[i] - ink[i]) * k;
+      for (let i = 0; i < a.length; i++) {
+        const c =
+          i % 3 === 0 ? pa[i] * (1 - 0.3 * cool) : i % 3 === 1 ? pa[i] * (1 - 0.25 * cool) : pa[i] * (1 + 0.15 * cool);
+        a[i] = ink[i] + (c - ink[i]) * k;
+      }
       o.geometry.attributes.color.changed();
     });
   }
@@ -953,13 +1289,18 @@ export function createBossView(stage, fx) {
     const flash = clamp(1 - (G.t - b.flash) / 0.1, 0, 1);
     R.mat.emissive.setRGB(flash * 0.9, flash * 0.85, flash * 0.7);
     // the freed boss drains to paper
-    if (b.dead) {
-      st.drain = Math.min(1, st.drain + dt / 2.2);
-      setDrain(st.drain);
-    } else if (st.drain > 0) {
-      st.drain = 0;
-      setDrain(0);
-    }
+    st.drain = b.dead ? Math.min(1, st.drain + dt / 2.2) : 0;
+    // ...and already pales with every wound: the ink thins, and the paper starts to show through
+    const pale = Math.max(st.drain, 0.32 * (1 - clamp(b.hp / b.maxHp, 0, 1)));
+    if (Math.abs(pale - st.pale) > 0.015 || (pale === 1 && st.pale !== 1)) setDrain((st.pale = pale));
+    // a hit shakes every feather, and they settle one after another
+    st.ruffle = flash > 0 ? 1 : damp(st.ruffle || 0, b.mode === "recoil" || b.mode === "downed" ? 0.3 : 0, 5, dt);
+    if (b.dead || b.hidden || (b.sunk || 0) > 0.1 || b.state === "intro") R.drips.hide();
+    else
+      R.drips.update(clamp(b.hp / b.maxHp, 0.12, 1), G.def.arena.floor - R.root.position.y + 0.1, dt, (x) => {
+        if (fx && Math.random() < 0.5)
+          fx.blot(R.root.position.x + x * Math.sign(R.root.scale.x || 1), G.def.arena.floor, { n: 1, size: 0.22 });
+      });
     R.creases.set(b.dead ? 0 : b.crease, t);
     R.dizzy.g.visible = (b.mode === "folded" || b.mode === "downed") && !b.dead;
     if (R.dizzy.g.visible) R.dizzy.update(t);
@@ -1106,6 +1447,15 @@ export function createBossView(stage, fx) {
     R.wingF.rotation.z = damp(R.wingF.rotation.z, -spread * 1.3, 10, dt);
     R.wingN.rotation.x = damp(R.wingN.rotation.x, spread * 0.9, 10, dt);
     R.wingF.rotation.x = damp(R.wingF.rotation.x, -spread * 0.9, 10, dt);
+    const F = R.fans,
+      shake = st.ruffle;
+    F.wn.update(spread, shake, t, dt);
+    F.wf.update(spread, shake, t + 0.2, dt);
+    F.tail.update(clamp(spread * 0.8 + Math.abs(R.body.rotation.z) * 0.6, 0, 1), shake * 0.7, t, dt);
+    // (what hangs from it swings with its stride and its leaning)
+    F.breast.update(0.3 + Math.sin(st.walkPh) * 0.4 * st.walk - R.body.rotation.z * 1.2, shake * 0.8, t, dt);
+    F.plumes.update(clamp((b.glint ? 0.8 : 0.1) + Math.abs(vx) * 0.05, 0, 1.2), shake, t, dt);
+    R.sode.rotation.z = damp(R.sode.rotation.z, -R.body.rotation.z * 0.7 + shake * Math.sin(t * 38) * 0.12, 9, dt);
     // neck and head follow the game's head point (in local, face-relative space)
     const hx = (b.head.x - b.x) * f - st.lunge,
       hy = b.head.y - b.y + (b.mode === "sink" ? (b.sunk || 0) * 9.5 : 0);
@@ -1165,12 +1515,12 @@ export function createBossView(stage, fx) {
         // one of the drops that hunt Kit: its strip closes in and brightens as it is about to fall
         const k = clamp(1 - (drop.at - b.mt) / 0.5, 0, 1);
         m.scale.x = 1.5 - k * 0.7;
-        m.position.set(x, G.def.arena.floor + 7, -0.3);
-        m.material.opacity = 0.14 + k * 0.3;
+        m.position.set(x, G.def.arena.floor + 0.1, -0.3);
+        m.material.opacity = 0.35 + k * 0.6;
       } else if (m.visible) {
         m.scale.x = 1;
-        m.position.set(x, G.def.arena.floor + 7, -0.3);
-        m.material.opacity = 0.12 + Math.sin(t * 20 + i) * 0.06 + clamp(b.mt / 0.9, 0, 1) * 0.15;
+        m.position.set(x, G.def.arena.floor + 0.1, -0.3);
+        m.material.opacity = 0.35 + Math.sin(t * 20 + i) * 0.08 + clamp(b.mt / 0.9, 0, 1) * 0.5;
       }
     });
   }
@@ -1193,6 +1543,16 @@ export function createBossView(stage, fx) {
     else if (b.dead) wl = wr = 1 + Math.sin(t * 10) * 0.6;
     R.wingL.rotation.z = damp(R.wingL.rotation.z, -wl, 16, dt);
     R.wingR.rotation.z = damp(R.wingR.rotation.z, wr, 16, dt);
+    // the feathers open as the wings do, and close up a beat behind them
+    R.fans.wl.update(clamp(wl / 1.4, 0, 1.15), st.ruffle, t, dt);
+    R.fans.wr.update(clamp(wr / 1.4, 0, 1.15), st.ruffle, t + 0.3, dt);
+    for (const e of R.fans.ears)
+      e.update(
+        folded || b.mode === "downed" ? 1 : b.glint ? -0.3 : Math.max(0, Math.sin(t * 0.9) - 0.93) * 9,
+        st.ruffle * 0.6,
+        t,
+        dt,
+      );
     R.body.rotation.z = damp(
       R.body.rotation.z,
       folded

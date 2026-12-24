@@ -3,7 +3,9 @@
 // said by its whole body: the weapon drawn back, the lean, the bent knees, and the flash at the weapon's tip.
 import * as GFX from "../engine/index.js";
 import { part, creatureMat, damp, clamp } from "./origami.js";
-import { paperMat, glow, ellipsePts, shapeOf } from "./paper.js";
+import { paperMat, glow, ellipsePts, keep, shapeOf } from "./paper.js";
+import { strokeMat, swingGeo, thrustGeo } from "./brushwork.js";
+import { SUMI } from "./motifs.js";
 import { DUEL } from "../game/duelist.js";
 import { WHIRL } from "../game/kits.js";
 
@@ -69,22 +71,8 @@ const SIZE = {
   wrestler: 1.42,
 };
 
-/** The bow of light a swing leaves behind, from angle a0 round to a1. */
-function crescent(r, thick, a0, a1) {
-  const out = [],
-    N = 12;
-  for (let i = 0; i <= N; i++) {
-    const a = a0 + ((a1 - a0) * i) / N;
-    out.push([Math.cos(a) * r, Math.sin(a) * r]);
-  }
-  for (let i = N; i >= 0; i--) {
-    const k = i / N,
-      a = a0 + (a1 - a0) * k,
-      q = r - thick * Math.sin(k * Math.PI);
-    out.push([Math.cos(a) * q, Math.sin(a) * q]);
-  }
-  return new GFX.ShapeGeometry(shapeOf(out));
-}
+let CUT = null,
+  THRUST = null; // (the strokes every fighter shares)
 
 const rect = (x0, y0, x1, y1) => [
   [x0, y0],
@@ -1314,24 +1302,23 @@ export function buildFighter(kind, frost, style = null) {
     return m;
   });
 
-  // the light a swing leaves: one bow for a cut, one long streak for a thrust
-  const trailM = new GFX.UnlitMaterial({ color: "#fff0c0", transparent: true, opacity: 0, depthWrite: false });
-  const trail = new GFX.Mesh(crescent(1.7, 0.55, -0.75, 1.75), trailM);
-  trail.position.set(0.05, 0.5, 0.5);
-  trail.visible = false;
-  const streak = new GFX.Mesh(
-    new GFX.ShapeGeometry(
-      shapeOf([
-        [0, 0],
-        [1.4, 0.09],
-        [2.9, 0],
-        [1.4, -0.09],
-      ]),
-    ),
-    trailM,
-  );
-  streak.position.set(0.3, 0.52, 0.5);
-  streak.visible = false;
+  // the stroke a swing leaves, one bow for a cut and one long pull for a thrust: its own ink (gold or violet) laid
+  // over dark ink, wet where the blade is going
+  const trailM = strokeMat("#fff0c0"),
+    trailInk = strokeMat(SUMI);
+  const brushed = (geo, x, y) => {
+    const g = new GFX.Group(),
+      under = new GFX.Mesh(geo, trailInk),
+      over = new GFX.Mesh(geo, trailM);
+    under.scale.setScalar(1.05);
+    under.position.z = -0.02;
+    g.add(under, over);
+    g.position.set(x, y, 0.5);
+    g.visible = false;
+    return g;
+  };
+  const trail = brushed((CUT ||= keep(swingGeo(1.72, 0.6, 1.75, -0.8))), 0.05, 0.5);
+  const streak = brushed((THRUST ||= keep(thrustGeo(3, 0.13))), 0.3, 0.52);
   torso.add(trail, streak);
 
   // how much ink it has left
@@ -1411,6 +1398,7 @@ export function buildFighter(kind, frost, style = null) {
     trail,
     streak,
     trailM,
+    trailInk,
     bar,
     bw,
     fill,
@@ -1884,14 +1872,18 @@ export function poseFighter(e, v, R, dt, t, look, fx = null) {
   const len = DUEL.active + (e.dashLen || 0);
   const thrust = v.type === "lancer" || e.mode === "lunge" || e.mode === "charge" || !!e.str?.[e.n]?.dash;
   if (v.chain) poseChain(e, v, dt, t);
-  v.trailM.opacity = cutting ? 0.75 * (1 - clamp((e.mt - len) / 0.1, 0, 1)) : damp(v.trailM.opacity, 0, 14, dt);
+  v.trailM.opacity = cutting ? 0.95 * (1 - clamp((e.mt - len) / 0.1, 0, 1)) : damp(v.trailM.opacity, 0, 14, dt);
+  v.trailInk.opacity = v.trailM.opacity * 0.6;
   const seen = v.trailM.opacity > 0.03;
   if (cutting) v.thrust = thrust;
   v.trail.visible = seen && !v.thrust;
   v.streak.visible = seen && !!v.thrust;
   if (cutting) {
     v.trailM.color.copy(TELL[e.str?.[e.n]?.kind || "gold"]);
-    v.trail.rotation.z = (e.str?.[e.n]?.low ? -0.9 : e.str?.[e.n]?.up ? 0.7 : 0) - v.torso.rotation.z;
+    // (a rising cut is painted from below)
+    const up = !!e.str?.[e.n]?.up && !e.str[e.n].low;
+    v.trail.scale.y = up ? -1 : 1;
+    v.trail.rotation.z = (e.str?.[e.n]?.low ? -0.9 : up ? 1.65 : 0) - v.torso.rotation.z;
     v.streak.rotation.z = -v.torso.rotation.z;
   }
   // the bar never turns with the puppet, and only shows once blood is up

@@ -11,6 +11,20 @@ offline after the first load. Nothing is ever sent anywhere: progress stays on t
 
 [Play Papertale](https://anton037.github.io/Papertale/)
 
+## Version 18.4
+
+**The Guardians, feather by feather.** The two biggest creatures in the book now carry the most detail.
+
+- **Feathers.** The Heron and the Owl are covered in cut paper feathers, each with its rib and its dark tip. The long
+  ones open like a fan, follow one after another, and ruffle when a blow lands.
+- **Armour.** Laced plates, shoulder guards, greaves and a crest each: a drop of the pond, and the moon over the summit.
+- **Ink.** It gathers on them and drips. With every wound it thins and they grow paler, until they are paper again and
+  only the armour keeps its colour.
+- **Blows are painted.** An enemy's cut or thrust is a stroke of gold or violet ink with dry bristles, rings are drawn
+  in one turn of the brush, the ink rain runs down the page before it falls, and the Heron's wave has claws of foam.
+
+A bell no longer covers the end of a sign on Lantern Night.
+
 ## Version 18.3
 
 **The grey has a reason now.** The pages are in full colour again, except where the Hush holds the ground: round every

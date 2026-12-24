@@ -74,8 +74,8 @@ export const mapleTower = {
 export const twoBells = {
   w: 66,
   draw(p) {
-    p.ground(0, 11, 4).at(2, 4, "K").at(5, 4, "7").at(9, 4, "t");
-    p.ink(11, 56);
+    p.ground(0, 12, 4).at(2, 4, "K").at(4, 4, "7").at(10, 4, "t");
+    p.ink(12, 56);
     p.row(12, 16, 4, "e").row(18, 22, 6, "e").row(24, 28, 8, "e").ledge(30, 36, 10).at(33, 11, "t");
     p.row(38, 42, 10, "e").row(44, 48, 8, "e").row(50, 54, 6, "e").at(41, 15, "r");
     p.at(14, 6, "g").at(20, 8, "g").at(26, 10, "g").at(40, 12, "g").at(46, 10, "g").at(52, 8, "g");
