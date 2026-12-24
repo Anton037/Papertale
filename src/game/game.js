@@ -115,7 +115,9 @@ export function createGame(def, { unlocks = {}, forms = null, practice = false }
   G.extraSolid = (cx, cy) => G.door && G.door.closed && cx === G.door.x && cy >= G.door.y && cy < G.door.y + 6;
 
   function spawnFoes() {
-    G.foes = L.ents.filter((e) => foeChars.includes(e.ch)).map((e, i) => makeFoe(e, i));
+    G.foes = L.ents
+      .filter((e) => foeChars.includes(e.ch))
+      .map((e, i) => makeFoe(e, i, { fierce: def.chapter > 1 || !!def.dusk }));
     for (const e of G.foes) if (e.speed) e.range = patrol(G, e);
   }
   spawnFoes();
