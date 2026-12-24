@@ -132,10 +132,11 @@ function crowMarsh() {
   p.arc(152, 10, 152, 16, 3, 0);
   p.at(163, 4, "v");
   p.ink(170, 175).arc(170, 7, 174, 7, 2, 1);
-  p.ground(175, 212, 4).at(177, 4, "K").at(186, 4, "W").at(193, 4, "|").arc(195, 6, 200, 6, 3, 1);
+  p.ground(175, 212, 4).at(177, 4, "K").at(180, 4, "5").at(186, 4, "W").at(193, 4, "|").arc(195, 6, 200, 6, 3, 1);
   p.at(206, 4, "F");
   return {
     id: "1-3",
+    warden: "wrestler",
     chapter: 1,
     name: "Crow Marsh",
     arts: [],
@@ -152,6 +153,7 @@ function crowMarsh() {
       },
       3: { text: ["Reed walls! Hold toward one to cling,", "then Jump to kick off it."] },
       4: { text: ["Kick from wall to wall", "to climb between them."] },
+      5: { text: ["No blade stops a wrestler.", "Every parry shoves it: out of the ring!"] },
     },
   };
 }
@@ -168,7 +170,7 @@ function inkPond() {
   p.ground(47, 52, 4).at(49, 4, "b").ground(54, 57, 4).arc(46, 7, 58, 7, 4, 1.5);
   p.ground(60, 76, 3).at(62, 3, "K").at(70, 3, "3").at(66, 3, "b");
   p.ink(76, 96).draft(78, 80, 2, 13).ledge(84, 90, 11).arc(84, 12, 89, 12, 3, 0.5);
-  p.ground(96, 120, 5).at(98, 5, "K").at(110, 5, "W").at(119, 5, "|").arc(100, 8, 104, 8, 3, 1);
+  p.ground(96, 120, 5).at(98, 5, "K").at(101, 5, "6").at(110, 5, "W").at(119, 5, "|").arc(100, 8, 104, 8, 3, 1);
   p.ground(120, 140, 3).ledge(124, 136, 7).at(122, 3, "5").at(131, 3, "M").arc(125, 9, 135, 9, 5, 1);
   p.ink(140, 160).at(143, 2, "o").draft(148, 150, 2, 15).at(149, 16, "L").at(156, 2, "o").arc(141, 6, 158, 6, 4, 2);
   p.ground(160, 176, 4).at(162, 4, "K").at(167, 4, "4").at(173, 7, "g");
@@ -177,6 +179,7 @@ function inkPond() {
   p.ground(185, 212, 3).at(188, 3, "b").at(206, 3, "F").arc(186, 6, 190, 6, 3, 1);
   return {
     id: "1-4",
+    warden: "archer",
     chapter: 1,
     name: "The Ink Pond",
     arts: ["wings"],
@@ -196,6 +199,7 @@ function inkPond() {
         touch: ["A crow while you glide?", "Tap Jump again to beat your wings."],
       },
       5: { text: ["A storm master parries every blow.", "Answer its whole string to break it."] },
+      6: { text: ["An archer captain keeps its distance.", "Send its arrows back to break its guard."] },
     },
   };
 }
@@ -212,7 +216,7 @@ function frogHollow() {
   p.ground(74, 80, 4).at(77, 4, "*").ground(80, 100, 10).at(83, 10, "4").at(92, 10, "N").arc(81, 13, 90, 13, 4, 1);
   // a glide down across the ink from the high bank, warm air for the lost page
   p.ink(100, 124).draft(110, 112, 2, 16).ledge(106, 109, 13).ledge(113, 116, 13).at(111, 17, "L").at(120, 12, "r");
-  p.ground(124, 140, 5).at(126, 5, "K").at(133, 5, "W").at(140, 5, "|").arc(118, 9, 123, 7, 3, 1);
+  p.ground(124, 140, 5).at(126, 5, "K").at(128, 5, "5").at(133, 5, "W").at(140, 5, "|").arc(118, 9, 123, 7, 3, 1);
   // a reed shaft up to the next stretch
   p.ground(140, 150, 5).block(146, 8, 147, 22, "Y").ground(150, 168, 15).block(150, 5, 151, 15, "Y");
   p.at(142, 5, "3").arc(148, 8, 148, 14, 3, 0);
@@ -223,6 +227,7 @@ function frogHollow() {
   p.ground(196, 214, 5).at(209, 5, "F");
   return {
     id: "1-5",
+    warden: "drummer",
     chapter: 1,
     name: "Maple Hollow",
     arts: ["wings"],
@@ -233,6 +238,7 @@ function frogHollow() {
       2: { text: ["A spring reed flings you high:", "open your wings at the top."] },
       3: { text: ["Kick your way up the reeds,", "then open your wings and look around."] },
       4: { text: ["A shade goes up in smoke.", "Strike when its eyes open behind you."] },
+      5: { text: ["Listen: the drummer taps its tune once,", "then beats it. Parry gold, jump violet."] },
     },
   };
 }
@@ -263,9 +269,16 @@ function lanternNight() {
   // the last gate's lantern is up on a shelf: a spring reed, with a shinobi and a crow in the way
   p.ground(176, 196, 6).at(179, 6, "j").at(184, 6, "*").at(191, 13, "r").ledge(188, 194, 9).at(190, 10, "l");
   p.block(194, 6, 195, 24, "H");
-  p.ground(195, 226, 6).at(197, 6, "K").at(205, 6, "W").at(213, 6, "|").arc(206, 9, 212, 9, 3, 1).at(219, 6, "F");
+  p.ground(195, 226, 6)
+    .at(197, 6, "K")
+    .at(200, 6, "3")
+    .at(205, 6, "W")
+    .at(213, 6, "|")
+    .arc(206, 9, 212, 9, 3, 1)
+    .at(219, 6, "F");
   return {
     id: "1-6",
+    warden: "chain",
     chapter: 1,
     name: "Lantern Night",
     arts: ["wings"],
@@ -275,6 +288,7 @@ function lanternNight() {
     signs: {
       1: { text: ["Night falls on the pond.", "The Heron's reeds are close."] },
       2: { text: ["A still master draws only once.", "Wait for the gold, not for the click."] },
+      3: { text: ["Jump the chain when it whirls low.", "Parry its throw to reel the warden in."] },
     },
   };
 }

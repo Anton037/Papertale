@@ -709,9 +709,71 @@ export function createPlay(
         vibrate(40);
         break;
       case "wardenWake":
-        fx.word(e.x, e.y + 0.9, "Warden", "spot violet");
+        fx.word(e.x, e.y + 0.9, e.name || "Warden", "spot violet");
         fx.ring(e.x, e.y - 0.6, { color: "#b277ff", r0: 0.5, r1: 3, life: 0.45, opacity: 0.6 });
         shake(0.3);
+        break;
+      case "ringOut":
+        // over the bales it goes, in a cloud of dust and salt
+        fx.word(e.x, e.y + 1.4, e.last ? "Out of the ring!" : "Out! Once more!", "big");
+        fx.ring(e.x, e.y - 0.8, { color: "#f2b33d", r1: 3, life: 0.4, blend: "normal", outline: true });
+        fx.scraps(e.x, e.y - 0.8, {
+          n: 18,
+          colors: [...DUST, "#ffffff", "#e3c27a"],
+          speed: 6,
+          up: 4,
+          size: 0.13,
+          life: 0.8,
+        });
+        shake(0.6);
+        vibrate(50);
+        break;
+      case "teeter":
+        fx.word(e.x, e.y + 0.8, "Off balance!", "gold");
+        break;
+      case "drumKnock":
+        fx.burst(e.x, e.y, { color: e.kind === "gold" ? "#ffd76a" : "#b277ff", size: 1, life: 0.16 });
+        break;
+      case "drumBeat":
+        fx.ring(e.x, e.y, { color: e.kind === "gold" ? "#ffd76a" : "#b277ff", r0: 0.3, r1: 1.4, life: 0.24 });
+        shake(0.14);
+        break;
+      case "chainCast":
+        fx.scraps(e.x + e.dir * 0.8, e.y, {
+          n: 4,
+          colors: ["#fff3c4", "#ffd25e"],
+          speed: 5,
+          up: 0.5,
+          size: 0.07,
+          life: 0.3,
+          dir: e.dir > 0 ? 0 : Math.PI,
+          spread: 0.6,
+        });
+        break;
+      case "chainSweep":
+        fx.ring(e.x, e.y, { color: "#b277ff", r0: 0.5, r1: 3.3, life: 0.28, opacity: 0.7 });
+        fx.scraps(e.x, e.y - 0.2, { n: 10, colors: DUST, speed: 6, up: 0.8, size: 0.1, life: 0.5 });
+        shake(0.2);
+        break;
+      case "yank":
+        fx.word(e.x1, e.y + 1.2, "Reeled in!", "gold");
+        fx.scraps((e.x + e.x1) / 2, e.y, {
+          n: 6,
+          colors: ["#fff3c4", "#8f8aa8"],
+          speed: 4,
+          up: 1,
+          size: 0.08,
+          life: 0.4,
+        });
+        shake(0.3);
+        break;
+      case "wardenSwap":
+        fx.word(e.x, e.y + 0.7, "The chain!", "spot violet");
+        fx.burst(e.x, e.y - 0.8, { color: "#b277ff", size: 4, life: 0.4 });
+        shake(0.45);
+        break;
+      case "rainMark":
+        fx.ring(e.x, e.y + 0.06, { color: "#7a3cff", r0: 0.9, r1: 0.25, life: 0.5, blend: "normal" });
         break;
       case "guard":
         // a parry cracks its mask: bits of pale paper fly

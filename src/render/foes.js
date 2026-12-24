@@ -5,7 +5,8 @@ import { unfoldAt } from "./unfold.js";
 import * as GFX from "../engine/index.js";
 import { part, creatureMat, damp, clamp } from "./origami.js";
 import { paperMat, glow, ellipsePts, disposeTree } from "./paper.js";
-import { buildFighter, poseFighter } from "./inkfolk.js";
+import { ringOf } from "../game/kits.js";
+import { DUST, buildFighter, poseFighter } from "./inkfolk.js";
 
 const FROST = { l: "#4f6c9e", m: "#36507c", d: "#22355a", ice: "#cfeefc", iceD: "#9fd3ee" };
 export const GOLD = "#ffc94d";
@@ -13,7 +14,19 @@ export const VIOLET = "#b277ff";
 const REFLECTED = new GFX.Color("#fff2b0");
 const INK_DROPS = ["#2b2140", "#160f26", "#3a2d57"],
   FROST_DROPS = ["#22355a", "#36507c", "#1a2440"];
-const SHOT_KINDS = ["gold", "violet", "counter", "feather", "shard", "snow", "pellet", "arrow", "arrowV"];
+const SHOT_KINDS = [
+  "gold",
+  "violet",
+  "counter",
+  "feather",
+  "shard",
+  "snow",
+  "pellet",
+  "arrow",
+  "arrowV",
+  "beat",
+  "beatV",
+];
 
 const P2 = (...n) => Array.from({ length: n.length / 2 }, (_, i) => [n[i * 2], n[i * 2 + 1]]);
 /** A crow of black card with a blue sheen: layered feathers, a fanned tail, and a red cord with a bell at its throat. */
@@ -83,6 +96,25 @@ function buildCrow() {
   return { root, body, head, wn, wf, eyeM, glow: g, mat };
 }
 
+/** One end of a wrestler's ring: a straw bale half sunk in the ground, bound with rope, and a little salt spilled by it. */
+function buildBale() {
+  const straw = ["#e3c27a", "#caa257", "#a97f3c"];
+  return part(
+    [
+      { p: P2(-0.42, -0.1, 0.42, -0.1, 0.46, 0.12, 0.32, 0.27, -0.32, 0.27, -0.46, 0.12), c: straw[1], d: 0.5 },
+      { p: P2(-0.44, 0.1, 0.44, 0.1, 0.32, 0.27, -0.32, 0.27), c: straw[0], d: 0.51 },
+      { p: P2(-0.42, -0.1, 0.42, -0.1, 0.44, 0.0, -0.44, 0.0), c: straw[2], d: 0.51 },
+      ...[-0.24, 0, 0.24].map((x) => ({
+        p: P2(x - 0.03, -0.1, x + 0.03, -0.1, x + 0.03, 0.29, x - 0.03, 0.29),
+        c: "#8e2a26",
+        d: 0.54,
+      })),
+      { p: P2(0.46, 0.0, 0.72, 0.0, 0.58, 0.07), c: "#ffffff", d: 0.3 },
+    ],
+    creatureMat({ rough: 0.9 }),
+  );
+}
+
 function buildIcicle() {
   const mat = creatureMat({ rough: 0.3 });
   const root = new GFX.Group();
@@ -138,7 +170,7 @@ const FIGHTERS = [
   "oni",
 ];
 const BUILD = {
-  warden: (frost) => buildFighter("knight", frost),
+  warden: (frost, style) => (style === "wrestler" ? buildFighter(style, frost) : buildFighter("knight", frost, style)),
   crow: buildCrow,
   icicle: buildIcicle,
 };
@@ -234,6 +266,27 @@ function buildShot(kind) {
       creatureMat({ emissive: "#5a28b0" }),
       { depth: 0.05 },
     );
+  } else if (kind === "beat" || kind === "beatV") {
+    // a drum beat rolls out as a bow of light: a tall one to parry, a low one to jump
+    const [w, h, c, c2] = kind === "beat" ? [0.3, 0.62, "#ffd25e", "#fff3c4"] : [0.34, 0.34, "#7a3cff", "#d9c0ff"];
+    const bow = (k, a) => [
+      [-w * a, h * k],
+      [w * 0.55, h * 0.55 * k],
+      [w, 0],
+      [w * 0.55, -h * 0.55 * k],
+      [-w * a, -h * k],
+      [w * 0.15, -h * 0.4 * k],
+      [w * 0.45, 0],
+      [w * 0.15, h * 0.4 * k],
+    ];
+    core = part(
+      [
+        { p: bow(1, 1), c },
+        { p: bow(0.7, 0.3), c: c2, z: 0.03 },
+      ],
+      creatureMat({ emissive: kind === "beat" ? "#c07a10" : "#5a28b0" }),
+      { depth: 0.05 },
+    );
   } else if (kind === "shard") {
     core = new GFX.Mesh(
       new GFX.OctahedronGeometry(0.22, 0),
@@ -315,7 +368,14 @@ function buildShot(kind) {
     g.add(ink);
   }
   const col =
-    kind === "violet" || kind === "wave" || kind === "arrowV" || kind === "snow" || kind === "pellet" ? VIOLET : GOLD;
+    kind === "violet" ||
+    kind === "wave" ||
+    kind === "arrowV" ||
+    kind === "beatV" ||
+    kind === "snow" ||
+    kind === "pellet"
+      ? VIOLET
+      : GOLD;
   const halo = glow(col, kind === "pellet" ? 0.9 : 1.5, kind === "counter" ? 0.95 : 0.75);
   g.add(halo);
   const trail = [];
@@ -346,28 +406,43 @@ export function createFoesView(stage, fx = null) {
       ? "feather"
       : s.wave
         ? "wave"
-        : s.arrow
+        : s.beat
           ? s.kind === "violet"
-            ? "arrowV"
-            : "arrow"
-          : s.shard
-            ? "shard"
-            : s.roll
-              ? "snow"
-              : s.pellet
-                ? "pellet"
-                : s.kind;
+            ? "beatV"
+            : "beat"
+          : s.arrow
+            ? s.kind === "violet"
+              ? "arrowV"
+              : "arrow"
+            : s.shard
+              ? "shard"
+              : s.roll
+                ? "snow"
+                : s.pellet
+                  ? "pellet"
+                  : s.kind;
 
   function bind(G) {
     if (bound === G.foes) return;
     // the same creatures come back after a respawn: reuse the puppets by index
     G.foes.forEach((e, i) => {
-      if (!views[i] || views[i].kind !== e.kind) {
+      if (!views[i] || views[i].kind !== e.kind || views[i].style !== (e.first || null)) {
         if (views[i]) drop(views[i]);
-        views[i] = { kind: e.kind, ...BUILD[e.kind](G.def.chapter > 1), grow: 1 };
+        views[i] = { ...BUILD[e.kind](G.def.chapter > 1, e.first), kind: e.kind, style: e.first || null, grow: 1 };
         root.add(views[i].root);
+        if (e.first === "wrestler") {
+          views[i].bales = [buildBale(), buildBale()];
+          root.add(...views[i].bales);
+        }
       }
       views[i].root.visible = true;
+      // (a new life starts its clock again: nothing this one has felt so far counts)
+      views[i].hitAt = views[i].jarAt = undefined;
+      views[i].bales?.forEach((m, k) => {
+        const ring = ringOf(e);
+        m.position.set(k ? ring.hi + 0.35 : ring.lo - 0.35, e.home.y, -0.1);
+        m.scale.x = k ? 1 : -1;
+      });
     });
     for (let i = G.foes.length; i < views.length; i++) drop(views[i]);
     views.length = G.foes.length;
@@ -375,8 +450,29 @@ export function createFoesView(stage, fx = null) {
   }
   // a puppet no page needs any more: off the stage, and its own geometry and materials freed
   function drop(v) {
-    root.remove(v.root);
-    disposeTree(v.root);
+    for (const g of [v.root, ...(v.bales || [])]) {
+      root.remove(g);
+      disposeTree(g);
+    }
+  }
+
+  // the last of a creature runs into the page
+  function spill(e, v, x) {
+    if (v.spilt) return;
+    v.spilt = true;
+    if (fx && Math.abs(e.x - stage.view.x) < stage.halfW() + 2)
+      fx.scraps(x, e.y + 0.08, {
+        n: 4,
+        colors: e.kind === "shield" || e.kind === "roller" || e.kind === "icicle" ? FROST_DROPS : INK_DROPS,
+        speed: 2.4,
+        up: 0.6,
+        size: 0.11,
+        life: 0.55,
+        grav: 12,
+        dir: Math.PI / 2,
+        spread: 2.6,
+        flutter: 0.2,
+      });
   }
 
   function update(G, dt, t) {
@@ -387,6 +483,7 @@ export function createFoesView(stage, fx = null) {
     G.foes.forEach((e, i) => {
       const v = views[i];
       const R = v.root;
+      if (v.bales) for (const m of v.bales) m.visible = unfoldAt(m.position.x) >= 0.9;
       // (and none stands in the air before its bit of the page has stood up as the page opens)
       if (Math.abs(e.x - stage.view.x) > hw || unfoldAt(e.x) < 0.9) {
         R.visible = false;
@@ -396,8 +493,30 @@ export function createFoesView(stage, fx = null) {
         ey = e.ry ?? e.y;
       // dying: a white blink as the blow lands, a squash, then the ink sinks into the page and spreads flat
       if (e.dead) {
-        const k = clamp((G.t - e.deadT) / 0.45, 0, 1);
+        const fighter = !!v.torso;
+        const k = clamp((G.t - e.deadT) / (fighter ? 1.05 : 0.45), 0, 1);
         R.visible = k < 1;
+        if (fighter && k < 1) {
+          // the knees go, and it topples away from the blow; only then does the ink take it
+          const away = (v.fell ||= Math.sign(ex - hx) || 1);
+          poseFighter(e, v, R, dt, t, { x: 1, y: 0 }, fx);
+          const f = clamp((k - 0.08) / 0.42, 0, 1),
+            bump = k > 0.5 && k < 0.66 ? Math.sin(((k - 0.5) / 0.16) * Math.PI) * 0.09 : 0;
+          const sink = clamp((k - 0.62) / 0.38, 0, 1),
+            s2 = sink * sink * (3 - 2 * sink);
+          R.rotation.z = -away * (f * f * 1.42 - bump);
+          R.scale.set((Math.sign(R.scale.x) || 1) * Math.max(0.02, 1 - s2), 1 + s2 * 0.25, 1);
+          R.position.set(ex + away * f * f * 0.35, ey + f * f * 0.2 * (1 - s2) - s2 * 0.1, 0);
+          const w = G.t - e.deadT < 0.07 ? 0.6 : 0;
+          v.mat.emissive.setRGB(w, w, w);
+          if (f >= 1 && !v.thud) {
+            v.thud = true;
+            if (fx && Math.abs(e.x - stage.view.x) < stage.halfW() + 2)
+              fx.scraps(ex + away * 0.7, ey + 0.05, { n: 5, colors: DUST, speed: 2, up: 0.9, size: 0.09, life: 0.45 });
+          }
+          if (k >= 0.7) spill(e, v, ex + away * 0.7);
+          return;
+        }
         const pop = k < 0.25 ? Math.sin((k / 0.25) * Math.PI) : 0; // a quick swell before it gives way
         const sink = clamp((k - 0.2) / 0.8, 0, 1);
         const sy = Math.max(0.01, (1 + pop * 0.25) * (1 - sink * sink * (3 - 2 * sink)));
@@ -405,25 +524,12 @@ export function createFoesView(stage, fx = null) {
         R.position.set(ex, ey - sink * 0.25, 0);
         const w = k < 0.13 ? 0.6 : 0;
         v.mat.emissive.setRGB(w, w, w);
-        if (k >= 0.5 && !v.spilt) {
-          v.spilt = true;
-          if (fx && Math.abs(e.x - stage.view.x) < stage.halfW() + 2)
-            fx.scraps(e.x, e.y + 0.08, {
-              n: 4,
-              colors: e.kind === "shield" || e.kind === "roller" || e.kind === "icicle" ? FROST_DROPS : INK_DROPS,
-              speed: 2.4,
-              up: 0.6,
-              size: 0.11,
-              life: 0.55,
-              grav: 12,
-              dir: Math.PI / 2,
-              spread: 2.6,
-              flutter: 0.2,
-            });
-        }
+        if (k >= 0.5) spill(e, v, e.x);
         return;
       }
-      v.spilt = false;
+      v.spilt = v.thud = false;
+      v.fell = 0;
+      R.rotation.z = 0;
       R.visible = true;
       // turning round: the paper puppet flips like a card (mirrored, so its face and eyes stay towards the player).
       // This also brings a creature that sank away as ink back whole after the hero respawns (puppets are reused).
@@ -450,23 +556,50 @@ export function createFoesView(stage, fx = null) {
         case "still":
         case "shade":
         case "oni":
-          poseFighter(e, v, R, dt, t, { x: lookX, y: lookY });
+          poseFighter(e, v, R, dt, t, { x: lookX, y: lookY }, fx);
           break;
         case "crow": {
-          let flap = Math.sin(t * 14 + e.id) * 0.9;
+          // (the way down is quicker than the way up, and the body rises on it while the head stays where it is)
+          const w = t * 13 + e.id;
+          let flap = Math.sin(w + Math.sin(w) * 0.45) * 0.9,
+            tilt = clamp(e.vx * (e.face || 1) * -0.05, -0.3, 0.3),
+            spread = 1;
+          const lift = Math.cos(w) * 0.05;
           let glint = 0;
           if (e.mode === "aim") {
             glint = clamp(e.mt / (e.aimFor || PACE.crow.aim), 0, 1);
             R.position.x += Math.sin(t * 60) * 0.03 * glint;
             flap = Math.sin(t * 22) * 1.1;
           } else if (e.mode === "swoop") {
-            flap = 1.2;
+            // wings folded back, and only their tips shiver
+            flap = 1.75 + Math.sin(t * 60) * 0.05;
+            spread = 0.72;
             glint = 1;
-            v.body.rotation.z = Math.atan2(e.vy, Math.abs(e.vx));
+            tilt = Math.atan2(e.vy, Math.abs(e.vx));
+            v.body.rotation.z = damp(v.body.rotation.z, tilt, 26, dt);
           } else if (e.mode === "stunned") {
+            // it tumbles, one wing flung wide
             v.body.rotation.z += dt * 12;
-            flap = 0.3;
-          } else v.body.rotation.z = damp(v.body.rotation.z, 0, 8, dt);
+            flap = 0.3 + Math.sin(t * 31) * 0.5;
+          } else {
+            v.body.rotation.z = damp(v.body.rotation.z % (Math.PI * 2), tilt, 8, dt);
+            R.position.y += lift;
+            // the head keeps its eye on Kit whatever the body does
+            v.head.rotation.z =
+              clamp(Math.atan2(lookY, Math.abs(lookX) + 0.5) * 0.45, -0.6, 0.4) - v.body.rotation.z * 0.7;
+            v.head.position.y = 0.22 - lift * 0.7;
+          }
+          if (e.mode === "swoop" || e.mode === "stunned") v.head.rotation.z = damp(v.head.rotation.z, 0, 14, dt);
+          // coming out of a dive it throws its wings wide to brake
+          if (v.was === "swoop" && e.mode !== "swoop") v.brake = 0.35;
+          v.was = e.mode;
+          v.brake = Math.max(0, (v.brake || 0) - dt);
+          if (v.brake > 0 && e.mode !== "stunned") {
+            flap = -0.35 + Math.sin(t * 40) * 0.12;
+            spread = 1.15;
+          }
+          v.spread = damp(v.spread ?? 1, spread, 18, dt);
+          v.wn.scale.y = v.wf.scale.y = v.spread;
           v.wn.rotation.z = -0.4 + flap * 0.6;
           v.wf.rotation.z = -0.4 + flap * 0.55;
           v.wn.rotation.x = 0.5;
@@ -540,6 +673,7 @@ export function createFoesView(stage, fx = null) {
         sv.kind === "shard" ||
         sv.kind === "wave" ||
         sv.kind.startsWith("arrow") ||
+        sv.kind.startsWith("beat") ||
         sv.kind === "counter"
       )
         // (a feather hanging in the air already points where it will go)
@@ -547,6 +681,7 @@ export function createFoesView(stage, fx = null) {
       if (sv.kind === "counter")
         sv.core.rotation.x = Math.sin(t * 22) * 0.35; // the dart's wings rock as it flies
       else if (sv.kind.startsWith("arrow")) sv.core.rotation.x = t * 9;
+      else if (sv.kind.startsWith("beat")) sv.core.scale.setScalar(1 + Math.sin((G.t - s.born) * 22) * 0.12);
       else if (sv.kind === "wave") sv.core.scale.setScalar(Math.min(1, 0.5 + (G.t - s.born) * 5));
       else if (sv.kind === "snow") sv.core.rotation.z = s.spin || 0;
       else sv.core.rotation.set(t * 5, t * 7, 0);

@@ -146,7 +146,7 @@ export function createGame(def, { unlocks = {}, arts = null, practice = false, s
   function spawnFoes() {
     G.foes = L.ents
       .filter((e) => foeChars.includes(e.ch))
-      .map((e, i) => makeFoe(e, i, { fierce: def.chapter > 1 || !!def.dusk }));
+      .map((e, i) => makeFoe(e, i, { fierce: def.chapter > 1 || !!def.dusk, warden: def.warden }));
     for (const e of G.foes) {
       if (e.kind !== "warden") continue;
       const c = G.curtains.find((c) => c.x > e.x);
@@ -524,7 +524,7 @@ export function createGame(def, { unlocks = {}, arts = null, practice = false, s
     if (G.state !== "play") return;
     updateFoes(G, dt);
     for (const e of G.foes)
-      if (e.dead && e.curtain && !e.curtain.open) {
+      if (e.dead && e.curtain && !e.curtain.open && !G.foes.some((o) => o.curtain === e.curtain && !o.dead)) {
         e.curtain.open = true;
         G.emit("curtain", { x: e.curtain.x + 0.5, y: e.curtain.y });
       }

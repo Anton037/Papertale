@@ -1,6 +1,6 @@
 {
   "name": "papertale",
-  "version": "17.0.0",
+  "version": "17.2.0",
   "private": true,
   "type": "module",
   "description": "Papertale: a folded-paper samurai platformer in a pop-up storybook. Kit the fox paints itself ink wings, a great leap and a moon mallet, parry gold ink, slip past violet and free the inked Guardians (own WebGL2 engine, recorded score).",
@@ -45,7 +45,7 @@
     }
   },
   "papertale": {
-    "build": "r1700a1224a-r1"
+    "build": "r1720a1224a-r1"
   },
   "dependencies": {
     "earcut": "^3.3.0"
