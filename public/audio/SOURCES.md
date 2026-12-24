@@ -11,7 +11,7 @@ Papertale ships four offline-cached sound banks for its effects and the lands' a
 
 ## 1. Foley (`public/audio/foley.wav`)
 
-17 mono 44,100 Hz transients. Nine are recordings (landings, blows, parries, cracked paper, ice, the Hare's stomp and
+17 mono 44,100 Hz transients. Nine are recordings (landings, blows, parries, cracked paper, ice, the mallet and
 the arena gate), kept at their 22,050 Hz source rate and upsampled when the bank is built. The other eight are takes
 made for Papertale by `tools/synth-foley.py` from shaped noise and damped resonances (the menu's pencil ticks and the
 slap of a blow); they are original and dedicated to the public domain under CC0 like the rest of the bank.

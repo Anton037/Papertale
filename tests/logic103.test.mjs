@@ -5,7 +5,7 @@ import { createGame, STEP } from "../src/game/game.js";
 import { page } from "../src/levels/build.js";
 import { unfoldFrom, unfoldTick, unfoldAt, unfolding } from "../src/render/unfold.js";
 
-const idle = { x: 0, down: false, jumpHeld: false, jump: false, act: false, parry: false, dodge: false, form: null };
+const idle = { x: 0, down: false, jumpHeld: false, jump: false, act: false, parry: false, dodge: false };
 function run(G, sec, inp = () => ({})) {
   for (let t = 0; t < sec; t += STEP) {
     G.step(STEP, { ...idle, ...inp(G, t) });
@@ -16,7 +16,7 @@ function run(G, sec, inp = () => ({})) {
 test("a slip through an ink creature hurts it, and the hero comes through unhurt", () => {
   const p = page(40, 12);
   p.ground(0, 40, 3).at(2, 3, "P").at(9, 3, "b");
-  const G = createGame({ id: "t", name: "t", forms: ["fox"], theme: "pond", map: p.rows() });
+  const G = createGame({ id: "t", name: "t", arts: [], theme: "pond", map: p.rows() });
   const footman = G.foes.find((e) => e.kind === "footman");
   const hp0 = footman.hp;
   G.hero.x = 6.5;

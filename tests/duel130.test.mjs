@@ -10,7 +10,7 @@ import { CHAPTER1 } from "../src/levels/ch1.js";
 import { CHAPTER2 } from "../src/levels/ch2.js";
 
 const PAGES = [...CHAPTER1.levels, ...CHAPTER2.levels].filter((d) => !d.boss);
-const idle = { x: 0, down: false, jumpHeld: false, jump: false, act: false, parry: false, dodge: false, form: null };
+const idle = { x: 0, down: false, jumpHeld: false, jump: false, act: false, parry: false, dodge: false };
 
 /** Rolls the game's dice from a seed while `fn` runs, so a check gives the same answer on every run. */
 function seeded(seed, fn) {

@@ -1,5 +1,5 @@
 // Every page can be finished, and every glimmer and lost page can be reached, by a search over standing spots that
-// tries each form's moves through the real game physics (tools/reach.mjs). A level edit that strands a pickup or
+// tries every move Kit knows there through the real game physics (tools/reach.mjs). A level edit that strands a pickup or
 // blocks the way fails here, and so does one that lets the hero drop somewhere the finish can't be reached from.
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -44,7 +44,7 @@ test("the search notices a drop past an unlit lantern with no way back up", () =
     const p = page(44, 20);
     p.ground(0, 44, 3).ground(0, 14, 9).at(3, 9, "P").at(9, 9, "l").block(24, 3, 25, 20, "H").at(40, 3, "F");
     draw(p);
-    return check({ id: "t", chapter: 1, name: "t", forms: ["fox"], theme: "pond", map: p.rows() });
+    return check({ id: "t", chapter: 1, name: "t", arts: [], theme: "pond", map: p.rows() });
   };
   const shut = tower();
   assert.equal(shut.finished, true, "it can be finished by striking the lantern first");
@@ -52,7 +52,7 @@ test("the search notices a drop past an unlit lantern with no way back up", () =
   assert.deepEqual(tower((p) => p.ledge(14, 17, 5)).stuck, [], "a ledge to climb back by is enough");
 });
 
-test("every page has a name, forms, a finish or a boss, and the chapters run in order", () => {
+test("every page has a name, its ink arts, a finish or a boss, and the chapters run in order", () => {
   const ids = LEVELS.map((d) => d.id);
   assert.deepEqual(ids, [
     "1-1",
@@ -71,7 +71,7 @@ test("every page has a name, forms, a finish or a boss, and the chapters run in 
     "2-B",
   ]);
   for (const def of LEVELS) {
-    assert.ok(def.name && def.forms.length, def.id);
+    assert.ok(def.name && Array.isArray(def.arts), def.id);
     const rows = def.map;
     assert.ok(
       rows.every((r) => r.length === rows[0].length),

@@ -3,13 +3,12 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createGame, STEP } from "../src/game/game.js";
-import { makeHero } from "../src/game/hero.js";
 import { isSolid } from "../src/game/world.js";
 import { page } from "../src/levels/build.js";
 import { CHAPTER1 } from "../src/levels/ch1.js";
 import { CHAPTER2 } from "../src/levels/ch2.js";
 
-const idle = { x: 0, down: false, jumpHeld: false, jump: false, act: false, parry: false, dodge: false, form: null };
+const idle = { x: 0, down: false, jumpHeld: false, jump: false, act: false, parry: false, dodge: false };
 function run(G, sec, inp = () => ({})) {
   for (let t = 0; t < sec; t += STEP) {
     G.step(STEP, { ...idle, ...inp(G, t) });
@@ -17,11 +16,11 @@ function run(G, sec, inp = () => ({})) {
   }
 }
 /** A small test page from the level kit. */
-function pageOf(draw, forms = ["fox"]) {
+function pageOf(draw, arts = []) {
   const p = page(40, 24);
   p.ground(0, 40, 3).at(2, 3, "P");
   draw(p);
-  return createGame({ id: "t", name: "t", forms, theme: "pond", map: p.rows() });
+  return createGame({ id: "t", name: "t", arts, theme: "pond", map: p.rows() });
 }
 
 test("Lantern Pond has six pages before the Heron, and each Guardian is its chapter's last page", () => {
@@ -29,10 +28,10 @@ test("Lantern Pond has six pages before the Heron, and each Guardian is its chap
   assert.equal(CHAPTER1.levels.at(-1).boss, "heron");
   assert.equal(CHAPTER2.levels.at(-1).boss, "owl");
   assert.ok(
-    CHAPTER1.levels.slice(0, 3).every((d) => d.forms.join() === "fox"),
-    "the Crane comes on page four",
+    CHAPTER1.levels.slice(0, 3).every((d) => d.arts.length === 0),
+    "the wings come on page four",
   );
-  assert.deepEqual(CHAPTER1.levels[3].forms, ["fox", "crane"]);
+  assert.deepEqual(CHAPTER1.levels[3].arts, ["wings"]);
 });
 
 test("a spring reed flings whoever walks onto it about six cells up", () => {
@@ -55,7 +54,7 @@ test("striking a lantern opens its gate, and the gate stays open after a fall", 
   assert.ok(!isSolid(G.L, 12, 5), "still open");
 });
 
-test("the Fox clings to a reed wall, slides slowly, and kicks off it up and away", () => {
+test("Kit clings to a reed wall, slides slowly, and kicks off it up and away", () => {
   const G = pageOf((p) => p.block(14, 3, 15, 24, "Y"));
   G.hero.x = 12;
   let clung = false,
@@ -70,14 +69,6 @@ test("the Fox clings to a reed wall, slides slowly, and kicks off it up and away
   run(G, 0.02, () => ({ x: 1, jump: true, jumpHeld: true }));
   run(G, 0.15, () => ({ x: 1, jumpHeld: true }));
   assert.ok(G.hero.vx < 0 && G.hero.y > y0, "kicked up and away from the wall");
-});
-
-test("the Crane can't cling to reeds: only the Fox climbs them", () => {
-  const G = pageOf((p) => p.block(14, 3, 15, 24, "Y"), ["fox", "crane"]);
-  G.hero = makeHero(12, 3, "crane");
-  let clung = false;
-  run(G, 1, (G, t) => ((clung ||= !!G.hero.cling), { x: 1, jump: t < STEP * 1.5, jumpHeld: true }));
-  assert.equal(clung, false);
 });
 
 test("a shinobi leaps at the hero, but never into ink", () => {

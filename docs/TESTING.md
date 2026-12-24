@@ -23,8 +23,7 @@ three machines that share out the page search and the bug sweep, the browser tes
 ## Unit tests
 
 - **Rules** (`tests/rules.test.mjs`): a parry in its window reflects gold ink and the shot becomes the hero's; gold
-  ink that isn't parried hurts; violet ink can't be parried, but a slip lets it pass; refolding mid-jump keeps the
-  hero's speed; a press made during hit-stop, or a moment before the next slash can start, still counts; an ink
+  ink that isn't parried hurts; violet ink can't be parried, but a slip lets it pass; a press made during hit-stop, or a moment before the next slash can start, still counts; an ink
   creature never starts an attack while the player can't see it (off screen, under a button or the HUD); Guardian
   grades and personal bests (only better times and grades replace old ones); three perfect parries in a row charge a
   Counter-fold that Act throws, and it hits and creases the Guardian; a jump pressed mid-slip comes out after it and
@@ -40,15 +39,15 @@ three machines that share out the page search and the bug sweep, the browser tes
   was found before it; a broken resume in a save is dropped; a save code holds the whole save and anything else is
   refused; a fall in a Guardian fight respawns at the arena door, standing; Old Moth's reminders come after three
   gold or violet hits (once a visit) or three falls at one place, and a fall that ends the run counts once.
-- **Pages** (`tests/levels.test.mjs`): every page can be finished, and every glimmer and lost page can be reached by
-  some form, found by `tools/reach.mjs` (a search over standing spots that tries walks, jumps, glides, charged leaps,
-  stomps, dashes and refolds in the air through the real physics); every page has one start, one finish lantern or
+- **Pages** (`tests/levels.test.mjs`): every page can be finished, and every glimmer and lost page can be reached,
+  found by `tools/reach.mjs` (a search over standing spots that tries walks, jumps, glides, charged leaps,
+  plunges, pounds and dashes through the real physics); every page has one start, one finish lantern or
   an arena with its gate, and an even grid.
 - **11.1 fixes** (`tests/fixes111.test.mjs`): every icicle hangs low enough over the way to be seen on a phone (and so
   to fall), nothing covers a sign's words, a page mark never moves the checkpoint back, snowballs fall through warm
   air, a fall never puts the hero back on shattered ice, and a crow can be bounced on.
-- **Bug sweep** (`tests/sweep.test.mjs`, `tools/sweep.mjs`): four bots (a masher, a refolder that refolds every few
-  frames, a runner that plays towards the finish, and a chaos bot that presses everything every step, turns every step
+- **Bug sweep** (`tests/sweep.test.mjs`, `tools/sweep.mjs`): four bots (a masher, a painter that cuts one ink art
+  short with the next, a runner that plays towards the finish, and a chaos bot that presses everything every step, turns every step
   or holds everything at once) play every page for 40 runs of 25 s from spots all along it, and every Guardian from the
   start and from its second half, restarting now and then mid-move or mid-fall. After every step nothing may be NaN, the
   hero may not be inside the ground or out of the page, no move or fall may last for ever, the hero may not hang still in

@@ -68,7 +68,6 @@ function measure({ x, y, settle }) {
   const covers = [];
   const named = {
     "#tbtns .tb": (el) => `button ${el.dataset.a}`,
-    "#tforms .form-chip": (el) => `fold button ${el.dataset.f || el.textContent.trim() || ""}`.trim(),
     "#stickBase": () => "stick",
     "#hud .hud-left": () => "HUD (hearts)",
     "#hud .hud-right": () => "HUD (glimmers, pause)",

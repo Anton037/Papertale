@@ -1,11 +1,15 @@
 // The papers Kit can be folded from. Glimmers kept (the best of every page added up) open them one after another, and
 // one is made of the lost pages themselves. They change how Kit looks and nothing else.
 
-/** A whole paper from a few colours: the same shades fall on the Fox, the Crane and the Hare. */
-const paper = (l, m, d, cream, accent, ink = "#241a26", ear = d) => ({
-  fox: { l, m, d, cream, creamD: shadeOf(cream), ink, ear },
-  crane: { l, m, d, w: cream, wD: shadeOf(cream), beak: accent, crest: accent, ink },
-  hare: { l, m, d, cream, pink: accent, ink },
+/** A whole paper from a few colours: fur, belly and ears. */
+const paper = (l, m, d, cream, ink = "#241a26", ear = d) => ({
+  l,
+  m,
+  d,
+  cream,
+  creamD: shadeOf(cream),
+  ink,
+  ear,
 });
 const shadeOf = (h) =>
   "#" +
@@ -19,33 +23,33 @@ const shadeOf = (h) =>
 
 export const PAPERS = [
   { id: "own", name: "Kit's own", need: 0, look: null },
-  { id: "moss", name: "Moss garden", need: 40, look: paper("#d6ea8c", "#adcf5c", "#7fa642", "#f6f3d8", "#f0b04a") },
+  { id: "moss", name: "Moss garden", need: 40, look: paper("#d6ea8c", "#adcf5c", "#7fa642", "#f6f3d8") },
   {
     id: "blossom",
     name: "Cherry blossom",
     need: 85,
-    look: paper("#f7b9c6", "#e88fa4", "#c2667f", "#fff5f2", "#ffd25e"),
+    look: paper("#f7b9c6", "#e88fa4", "#c2667f", "#fff5f2"),
   },
-  { id: "river", name: "Great wave", need: 130, look: paper("#8ccbe8", "#559fcf", "#3474a6", "#f4fbff", "#ffb36b") },
-  { id: "plum", name: "Plum dusk", need: 180, look: paper("#b48ad6", "#8a5fb4", "#62418a", "#fbeefb", "#ffcf6b") },
-  { id: "frost", name: "First frost", need: 235, look: paper("#eef5fc", "#c9dcef", "#94b2d2", "#ffffff", "#7fc8ef") },
+  { id: "river", name: "Great wave", need: 130, look: paper("#8ccbe8", "#559fcf", "#3474a6", "#f4fbff") },
+  { id: "plum", name: "Plum dusk", need: 180, look: paper("#b48ad6", "#8a5fb4", "#62418a", "#fbeefb") },
+  { id: "frost", name: "First frost", need: 235, look: paper("#eef5fc", "#c9dcef", "#94b2d2", "#ffffff") },
   {
     id: "ember",
     name: "Ronin at night",
     need: 285,
-    look: paper("#54496e", "#3c3354", "#2a233d", "#ffb45e", "#ff8f4a", "#fff0cf", "#ff8f4a"),
+    look: paper("#54496e", "#3c3354", "#2a233d", "#ffb45e", "#fff0cf", "#ff8f4a"),
   },
   {
     id: "gold",
     name: "Golden screen",
     need: "all",
-    look: paper("#ffe07a", "#eab832", "#bd861a", "#fffbe4", "#e2574a"),
+    look: paper("#ffe07a", "#eab832", "#bd861a", "#fffbe4"),
   },
   {
     id: "story",
     name: "Lost pages",
     need: "pages",
-    look: paper("#fbf3df", "#e8d9b8", "#c4ad82", "#fffaf0", "#b04a4a", "#4a382c", "#8a6a4a"),
+    look: paper("#fbf3df", "#e8d9b8", "#c4ad82", "#fffaf0", "#4a382c", "#8a6a4a"),
   },
 ];
 

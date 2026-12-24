@@ -10,16 +10,16 @@ import { CHAPTER1 } from "../src/levels/ch1.js";
 import { CHAPTER2 } from "../src/levels/ch2.js";
 
 const PAGES = [...CHAPTER1.levels, ...CHAPTER2.levels].filter((d) => !d.boss);
-const idle = { x: 0, down: false, jumpHeld: false, jump: false, act: false, parry: false, dodge: false, form: null };
+const idle = { x: 0, down: false, jumpHeld: false, jump: false, act: false, parry: false, dodge: false };
 function run(G, sec, inp = () => ({})) {
   for (let t = 0; t < sec; t += STEP) G.step(STEP, { ...idle, ...inp(G, t) });
 }
-/** A Crane high over a long floor, wings open. */
+/** Kit high over a long floor, wings open. */
 function aloft(draw = () => {}) {
   const p = page(120, 40);
   p.ground(0, 120, 3).at(10, 3, "P");
   draw(p);
-  const G = createGame({ id: "t", name: "t", forms: ["crane"], theme: "pond", map: p.rows() });
+  const G = createGame({ id: "t", name: "t", arts: ["wings"], theme: "pond", map: p.rows() });
   Object.assign(G.hero, { x: 20, y: 25, vy: -1, ground: null, coyote: 0 });
   run(G, 0.2, () => ({ jumpHeld: true }));
   assert.ok(G.hero.gliding, "gliding");
@@ -71,10 +71,10 @@ test("the thumb can also leave Jump for Parry or Slip: the wings stay spread", (
   }
 });
 
-test("letting go of every button in the air still drops the Crane", () => {
+test("letting go of every button in the air still shuts the wings", () => {
   const p = page(60, 30);
   p.ground(0, 60, 3).at(10, 3, "P");
-  const G = createGame({ id: "t", name: "t", forms: ["crane"], theme: "pond", map: p.rows() });
+  const G = createGame({ id: "t", name: "t", arts: ["wings"], theme: "pond", map: p.rows() });
   Object.assign(G.hero, { y: 20, vy: -1, ground: null, coyote: 0 });
   run(G, 0.1);
   run(G, 0.2, (G, t) => ({ jump: t < STEP, jumpHeld: true }));
@@ -86,7 +86,7 @@ test("letting go of every button in the air still drops the Crane", () => {
 test("a crow waits out a jump before it swoops, and crows take turns", () => {
   const p = page(60, 24);
   p.ground(0, 60, 3).at(10, 3, "P").at(12, 8, "r").at(15, 8, "r");
-  const G = createGame({ id: "t", name: "t", forms: ["fox"], theme: "pond", map: p.rows() });
+  const G = createGame({ id: "t", name: "t", arts: [], theme: "pond", map: p.rows() });
   for (const e of G.foes) e.cd = 0;
   let early = 0,
     both = 0,

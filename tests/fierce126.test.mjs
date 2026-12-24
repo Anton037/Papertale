@@ -8,13 +8,13 @@ import { CHAPTER1 } from "../src/levels/ch1.js";
 import { CHAPTER2 } from "../src/levels/ch2.js";
 
 const PAGES = [...CHAPTER1.levels, ...CHAPTER2.levels].filter((d) => !d.boss);
-const idle = { x: 0, down: false, jumpHeld: false, jump: false, act: false, parry: false, dodge: false, form: null };
+const idle = { x: 0, down: false, jumpHeld: false, jump: false, act: false, parry: false, dodge: false };
 
 /** The Fox runs at a lone creature from out of its sight and strikes it; `parry`: it answers gold ink on the way. */
 function rush(ch, { parry = false, more = {} } = {}) {
   const p = page(60, 16);
   p.ground(0, 60, 3).at(4, 3, "P").at(30, 3, ch);
-  const G = createGame({ id: "t", name: "t", chapter: 1, forms: ["fox"], theme: "pond", map: p.rows(), ...more });
+  const G = createGame({ id: "t", name: "t", chapter: 1, arts: [], theme: "pond", map: p.rows(), ...more });
   const h = G.hero,
     e = G.foes[0];
   h.x = 12;
@@ -52,7 +52,7 @@ test("gold archers shoot twice on dusk pages and in the second chapter", () => {
 test("a footman that sees the hero comes at it, but not past the end of its own ground", () => {
   const p = page(60, 16);
   p.ground(0, 40, 3).at(4, 3, "P").at(30, 3, "b");
-  const G = createGame({ id: "t", name: "t", chapter: 1, forms: ["fox"], theme: "pond", map: p.rows() });
+  const G = createGame({ id: "t", name: "t", chapter: 1, arts: [], theme: "pond", map: p.rows() });
   const e = G.foes[0];
   G.hero.x = 36.5;
   G.hero.inv = 99;

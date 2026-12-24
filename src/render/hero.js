@@ -1,6 +1,6 @@
-// The hero as a folded paper puppet: Fox, Crane and Hare are each built from origami facets on hinged parts, and
-// every pose is animated from the game state (run cycles, jumps, attacks, glide, crouch-charge, the fan, the slip
-// flat into the page, hurt, and the refold between forms).
+// The hero as a folded paper puppet: a Fox built from origami facets on hinged parts, every pose animated from the game
+// state (run cycles, jumps, attacks, glide, the gathered leap, the fan, the slip flat into the page, hurt). What its
+// tail paints on it in the middle of a move, wings and all, is heroInk.js.
 import * as GFX from "../engine/index.js";
 import { part, creatureMat, damp, clamp } from "./origami.js";
 import { paperMat, glow, card } from "./paper.js";
@@ -8,49 +8,34 @@ import { Snip } from "./snip.js";
 import { C } from "../game/hero.js";
 import { cellAt } from "../game/world.js";
 import { makeDizzy } from "./bosses.js";
+import { createHeroInk } from "./heroInk.js";
 import { SHU, SHU_D, SUMI, KIN } from "./motifs.js";
 
 const TAU = Math.PI * 2;
+// where on the puppet its ink starts: the shoulder, between the ears, the hind leg
+const INK_AT = { sx: -0.02, sy: 0.64, ex: -0.02, ey: 1.0, lx: -0.14, ly: 0.34 };
 const PLAIN = {
-  fox: {
-    l: "#f39a4a",
-    m: "#de7430",
-    d: "#b65622",
-    cream: "#fff1dc",
-    creamD: "#ecd7bb",
-    ink: "#2b1b16",
-    ear: "#6b2f22",
-  },
-  crane: {
-    l: "#8fd0c9",
-    m: "#64b3ae",
-    d: "#3f8a8a",
-    w: "#fbf6ea",
-    wD: "#e5dccb",
-    beak: "#f2bd52",
-    crest: "#d9503f",
-    ink: "#1f2a2c",
-  },
-  hare: { l: "#d9c8ea", m: "#bba5d3", d: "#9580b1", cream: "#fbf3ff", pink: "#f3b3c4", ink: "#2b2238" },
+  l: "#f39a4a",
+  m: "#de7430",
+  d: "#b65622",
+  cream: "#fff1dc",
+  creamD: "#ecd7bb",
+  ink: "#2b1b16",
+  ear: "#6b2f22",
 };
-// Kit's look after freeing the Heron (10.1): deeper ember fur, a dusk-blue crane, and the lantern-keeper's teal
-// scarf on every form, so the three puppets still read as one hero.
+// Kit's look after freeing the Heron (10.1): deeper ember fur and the lantern-keeper's teal scarf.
 const SCARF = { scarf: "#3fb4a8", scarfD: "#2a857f", scarfL: "#7fd8cc" };
 const LOOKS = {
   plain: PLAIN,
   lantern: {
-    fox: {
-      ...PLAIN.fox,
-      l: "#ec7a3c",
-      m: "#c9532b",
-      d: "#93361d",
-      cream: "#fff6e4",
-      creamD: "#efd9b8",
-      ear: "#4a1f18",
-      ...SCARF,
-    },
-    crane: { ...PLAIN.crane, l: "#a9c9ec", m: "#7aa5d6", d: "#4f78ad", crest: "#f2b33d", ...SCARF },
-    hare: { ...PLAIN.hare, l: "#cdb6ea", m: "#a98fd0", d: "#7f66ad", cream: "#fff7ff", pink: "#f7a6bd", ...SCARF },
+    ...PLAIN,
+    l: "#ec7a3c",
+    m: "#c9532b",
+    d: "#93361d",
+    cream: "#fff6e4",
+    creamD: "#efd9b8",
+    ear: "#4a1f18",
+    ...SCARF,
   },
 };
 let PAL = PLAIN;
@@ -112,7 +97,7 @@ function scarf(P, mat, parent, x, y, s = 1) {
 }
 
 /**
- * The headband every fold wears: facets for the head (so they cost no draw of their own), from its back (x0, y0) to the
+ * The headband: facets for the head (so they cost no draw of their own), from its back (x0, y0) to the
  * brow (x1, y1), `w` wide, with a red blossom's dot over the eye. White, or red on a paper too pale to show it.
  */
 function headband(P, x0, y0, x1, y1, w) {
@@ -296,7 +281,7 @@ function buildBlade() {
 
 // ---------- Fox: a small upright fox with a big plume tail ----------
 function buildFox(mat) {
-  const P = PAL.fox;
+  const P = PAL;
   const root = new GFX.Group();
   const legs = [];
   const leg = (x, z, far) =>
@@ -417,6 +402,32 @@ function buildFox(mat) {
     { px: -0.2, py: 0.12, pz: -0.05 },
   );
   body.add(tail);
+  // the tail is Kit's brush: its tip is wet with ink once there is something to paint, and pales as the ink is used up
+  const brush = part(
+    [
+      {
+        p: [
+          [-0.02, -0.02],
+          [-0.27, 0.05],
+          [-0.12, 0.13],
+        ],
+        c: "#3a5cb0",
+      },
+      {
+        p: [
+          [-0.27, 0.05],
+          [-0.02, -0.02],
+          [0.03, 0.07],
+          [-0.1, 0.17],
+          [-0.21, 0.12],
+        ],
+        c: "#1f3074",
+      },
+    ],
+    mat,
+    { px: -0.36, py: 0.32, pz: 0.012 },
+  );
+  tail.add(brush);
   const head = part(
     [
       {
@@ -522,416 +533,7 @@ function buildFox(mat) {
   head.add(shine);
   const flap = scarf(P, mat, body, 0.06, 0.43, 1.25);
   const tails = knot(P, mat, head, -0.25, 0.235);
-  return { root, body, head, tail, legs, eye, ears: [earN, earF], spark: [0.18, 0.5], scarf: flap, tails };
-}
-
-// ---------- Crane: a folded crane with a long neck and two big wings ----------
-function buildCrane(mat) {
-  const P = PAL.crane;
-  const root = new GFX.Group();
-  const legs = [];
-  for (const [x, z] of [
-    [0.04, -0.05],
-    [-0.06, 0.05],
-  ]) {
-    const l = part(
-      [
-        {
-          p: [
-            [-0.018, 0],
-            [0.018, 0],
-            [0.015, -0.36],
-            [-0.015, -0.36],
-          ],
-          c: "#c0773a",
-        },
-        {
-          p: [
-            [-0.02, -0.34],
-            [0.1, -0.34],
-            [0.1, -0.37],
-            [-0.02, -0.37],
-          ],
-          c: "#9a5a2a",
-        },
-      ],
-      mat,
-      { px: x, py: 0.37, pz: z },
-    );
-    legs.push(l);
-    root.add(l);
-  }
-  const body = part(
-    [
-      {
-        p: [
-          [-0.34, 0.1],
-          [0.0, -0.04],
-          [0.0, 0.32],
-        ],
-        c: P.m,
-      },
-      {
-        p: [
-          [0.0, -0.04],
-          [0.26, 0.12],
-          [0.0, 0.32],
-        ],
-        c: P.l,
-      },
-      {
-        p: [
-          [-0.34, 0.1],
-          [0.26, 0.12],
-          [0.0, -0.04],
-        ],
-        c: P.d,
-      },
-    ],
-    mat,
-    { px: 0, py: 0.36 },
-  );
-  root.add(body);
-  const tail = part(
-    [
-      {
-        p: [
-          [0, 0],
-          [-0.12, 0.02],
-          [-0.44, 0.42],
-        ],
-        c: P.l,
-      },
-      {
-        p: [
-          [0, 0],
-          [-0.44, 0.42],
-          [-0.04, 0.1],
-        ],
-        c: P.d,
-      },
-    ],
-    mat,
-    { px: -0.22, py: 0.1, pz: -0.02 },
-  );
-  body.add(tail);
-  const neck = part(
-    [
-      {
-        p: [
-          [0, 0],
-          [0.09, 0.04],
-          [0.26, 0.46],
-          [0.2, 0.46],
-        ],
-        c: P.w,
-      },
-      {
-        p: [
-          [0.09, 0.04],
-          [0.14, 0.12],
-          [0.26, 0.46],
-        ],
-        c: P.wD,
-      },
-    ],
-    mat,
-    { px: 0.14, py: 0.12, pz: 0.03 },
-  );
-  body.add(neck);
-  const head = part(
-    [
-      {
-        p: [
-          [-0.05, -0.04],
-          [0.08, -0.02],
-          [0.06, 0.08],
-          [-0.04, 0.07],
-        ],
-        c: P.w,
-      },
-      {
-        p: [
-          [0.06, -0.02],
-          [0.24, -0.05],
-          [0.06, 0.05],
-        ],
-        c: P.beak,
-      },
-      {
-        p: [
-          [-0.03, 0.06],
-          [0.04, 0.07],
-          [0.0, 0.12],
-        ],
-        c: P.crest,
-      },
-      ...headband({ l: "#444444" }, -0.045, 0.045, 0.062, 0.045, 0.026).map((f) => ({
-        ...f,
-        c: f.c === SHU ? f.c : SHU,
-      })),
-    ],
-    mat,
-    { px: 0.23, py: 0.47, pz: 0.01 },
-  );
-  neck.add(head);
-  const eye = new GFX.Mesh(new GFX.CircleGeometry(0.025, 8), paperMat(P.ink));
-  eye.position.set(0.03, 0.025, 0.05);
-  head.add(eye);
-  const wing = (far) =>
-    part(
-      [
-        {
-          p: [
-            [-0.06, 0],
-            [0.12, 0.02],
-            [0.04, 0.56],
-          ],
-          c: far ? P.m : P.w,
-        },
-        {
-          p: [
-            [-0.06, 0],
-            [0.04, 0.56],
-            [-0.3, 0.66],
-          ],
-          c: far ? P.d : P.wD,
-        },
-        {
-          p: [
-            [0.04, 0.56],
-            [-0.3, 0.66],
-            [-0.08, 0.74],
-          ],
-          c: far ? P.d : P.l,
-        },
-      ],
-      mat,
-      { px: 0.0, py: 0.22, pz: far ? -0.12 : 0.1 },
-    );
-  const wingN = wing(false),
-    wingF = wing(true);
-  body.add(wingN, wingF);
-  const flap = scarf(P, mat, body, 0.15, 0.15, 0.9);
-  const tails = knot({ l: "#ffffff" }, mat, head, -0.045, 0.058, 0.5);
-  return { root, body, head, neck, tail, legs, eye, wings: [wingN, wingF], spark: [0.08, 0.6], scarf: flap, tails };
-}
-
-// ---------- Hare: a sturdy hare with long ears and a big hind foot ----------
-function buildHare(mat) {
-  const P = PAL.hare;
-  const root = new GFX.Group();
-  const foot = (far) =>
-    part(
-      [
-        {
-          p: [
-            [-0.1, 0.06],
-            [0.06, 0.08],
-            [0.04, -0.14],
-            [-0.12, -0.1],
-          ],
-          c: far ? P.d : P.m,
-        },
-        {
-          p: [
-            [-0.12, -0.1],
-            [0.04, -0.14],
-            [0.24, -0.23],
-            [-0.1, -0.23],
-          ],
-          c: far ? P.m : P.l,
-        },
-      ],
-      mat,
-      { px: -0.1, py: 0.23, pz: far ? -0.1 : 0.09 },
-    );
-  const footF = foot(true),
-    footN = foot(false);
-  root.add(footF, footN);
-  const paw = (far) =>
-    part(
-      [
-        {
-          p: [
-            [-0.04, 0],
-            [0.05, 0],
-            [0.06, -0.18],
-            [-0.03, -0.18],
-          ],
-          c: far ? P.m : P.cream,
-        },
-      ],
-      mat,
-      { px: 0.14, py: 0.3, pz: far ? -0.08 : 0.1 },
-    );
-  const pawF = paw(true),
-    pawN = paw(false);
-  root.add(pawF, pawN);
-  const body = part(
-    [
-      {
-        p: [
-          [-0.3, 0.0],
-          [0.2, 0.0],
-          [0.27, 0.24],
-          [-0.02, 0.2],
-        ],
-        c: P.d,
-      },
-      {
-        p: [
-          [-0.3, 0.0],
-          [-0.02, 0.2],
-          [-0.22, 0.44],
-          [-0.34, 0.22],
-        ],
-        c: P.m,
-      },
-      {
-        p: [
-          [-0.22, 0.44],
-          [-0.02, 0.2],
-          [0.27, 0.24],
-          [0.08, 0.48],
-        ],
-        c: P.l,
-      },
-      {
-        p: [
-          [0.12, 0.02],
-          [0.22, 0.02],
-          [0.27, 0.24],
-          [0.14, 0.3],
-        ],
-        c: P.cream,
-      },
-    ],
-    mat,
-    { px: 0, py: 0.16 },
-  );
-  root.add(body);
-  const tail = part(
-    [
-      {
-        p: [
-          [-0.07, -0.05],
-          [0.06, -0.06],
-          [0.07, 0.07],
-          [-0.02, 0.1],
-          [-0.09, 0.04],
-        ],
-        c: P.cream,
-      },
-    ],
-    mat,
-    { px: -0.32, py: 0.2, pz: -0.03 },
-  );
-  body.add(tail);
-  const head = part(
-    [
-      {
-        p: [
-          [-0.16, 0],
-          [0.06, 0.0],
-          [-0.02, 0.3],
-          [-0.14, 0.26],
-        ],
-        c: P.m,
-      },
-      {
-        p: [
-          [0.06, 0.0],
-          [0.26, 0.08],
-          [0.2, 0.2],
-          [-0.02, 0.3],
-        ],
-        c: P.l,
-      },
-      {
-        p: [
-          [0.06, 0.0],
-          [0.26, 0.08],
-          [0.12, -0.04],
-        ],
-        c: P.cream,
-      },
-      {
-        p: [
-          [0.24, 0.07],
-          [0.29, 0.1],
-          [0.25, 0.13],
-        ],
-        c: P.pink,
-      },
-      ...headband({ l: "#ffffff" }, -0.165, 0.19, 0.2, 0.19, 0.065),
-    ],
-    mat,
-    { px: 0.08, py: 0.42, pz: 0.01 },
-  );
-  body.add(head);
-  const ear = (far) =>
-    part(
-      far
-        ? [
-            {
-              p: [
-                [-0.05, 0],
-                [0.05, 0],
-                [0.0, 0.56],
-                [-0.1, 0.5],
-              ],
-              c: P.d,
-            },
-          ]
-        : [
-            {
-              p: [
-                [-0.05, 0],
-                [0.06, 0],
-                [0.02, 0.58],
-                [-0.09, 0.52],
-              ],
-              c: P.l,
-            },
-            {
-              p: [
-                [-0.025, 0.06],
-                [0.03, 0.06],
-                [0.0, 0.48],
-                [-0.06, 0.44],
-              ],
-              c: P.pink,
-            },
-          ],
-      mat,
-      { px: far ? -0.1 : -0.02, py: 0.26, pz: far ? -0.06 : 0.04 },
-    );
-  const earN = ear(false),
-    earF = ear(true);
-  head.add(earN, earF);
-  const eye = new GFX.Mesh(new GFX.CircleGeometry(0.04, 10), paperMat(P.ink));
-  eye.scale.y = 1.2;
-  eye.position.set(0.1, 0.15, 0.06);
-  head.add(eye);
-  const shine = new GFX.Mesh(new GFX.CircleGeometry(0.012, 6), paperMat("#ffffff"));
-  shine.position.set(0.108, 0.17, 0.062);
-  head.add(shine);
-  const flap = scarf(P, mat, body, 0.08, 0.41, 1.1);
-  return {
-    root,
-    body,
-    head,
-    tail,
-    scarf: flap,
-    tails: knot({ l: "#ffffff" }, mat, head, -0.16, 0.215, 0.95),
-    feet: [footN, footF],
-    paws: [pawN, pawF],
-    legs: [],
-    eye,
-    ears: [earN, earF],
-    spark: [0.2, 0.34],
-  };
+  return { root, body, head, tail, brush, legs, eye, ears: [earN, earF], spark: [0.18, 0.5], scarf: flap, tails };
 }
 
 // ---------- the war fan used to parry: gold and white paper on black ribs, a red sun across it ----------
@@ -992,21 +594,18 @@ function buildFan() {
 
 /**
  * The hero view. update() reads the game's hero every frame; events() reacts to the frame's game events
- * (refold, parry, hurt) for one-shot flourishes.
+ * (parry, hurt) for one-shot flourishes.
  */
 export function createHeroView(stage) {
   const root = new GFX.Group();
   stage.scene.add(root);
-  const mats = { fox: creatureMat(), crane: creatureMat({ rough: 0.8 }), hare: creatureMat() };
-  // The three puppets are built when first needed (the Fox at once, the others a moment after the page opens,
-  // while the browser is idle), so opening the game doesn't wait for forms the first pages never use.
-  const BUILD = { fox: buildFox, crane: buildCrane, hare: buildHare };
-  const rigs = {};
+  const mat = creatureMat();
+  let R = null; // the puppet
   const flip = new GFX.Group(); // turns to face left or right like a card turning
   const lean = new GFX.Group(); // tilts the whole puppet (dives, slips)
   root.add(flip);
   flip.add(lean);
-  // the lantern spark every form carries on its chest
+  // the lantern spark it carries on its chest
   const sparkMat = new GFX.UnlitMaterial({ color: "#ffe28a" });
   const spark = new GFX.Mesh(new GFX.OctahedronGeometry(0.05, 0), sparkMat);
   const sparkGlow = glow("#ffcc55", 0.55, 0.55);
@@ -1016,6 +615,7 @@ export function createHeroView(stage) {
   const fan = buildFan();
   const blade = buildBlade();
   lean.add(blade);
+  const ink = createHeroInk(lean);
   const hilt = glow("#ffd76a", 1.1, 0);
   hilt.position.set(0.16, 0.4, 0.22);
   hilt.visible = false;
@@ -1042,42 +642,46 @@ export function createHeroView(stage) {
     o.traverse((n) => a.push(n));
     return a;
   };
-  const liveNodes = {};
+  let liveNodes = [];
   for (let i = 0; i < 4; i++) {
     const g = new GFX.Group(),
       gf = new GFX.Group(),
       gl = new GFX.Group();
     g.add(gf);
     gf.add(gl);
-    const mat = new GFX.UnlitMaterial({ color: "#fff4dc", transparent: true, opacity: 0.35, depthWrite: false });
+    const film = new GFX.UnlitMaterial({ color: "#fff4dc", transparent: true, opacity: 0.35, depthWrite: false });
     g.visible = false;
     stage.scene.add(g);
-    ghosts.push({ g, gf, gl, mat, forms: {}, t: 0, life: 0.24, op: 0.4, sink: false, sy: 1 });
+    ghosts.push({ g, gf, gl, mat: film, copy: null, nodes: [], t: 0, life: 0.24, op: 0.4, sink: false, sy: 1 });
   }
-  /** The puppet for a form, built (with its afterimage copies) the first time it is asked for. */
-  function rig(k) {
-    if (rigs[k]) return rigs[k];
-    const r = (rigs[k] = BUILD[k](mats[k]));
-    r.root.visible = false;
-    lean.add(r.root);
-    liveNodes[k] = nodesOf(r.root);
+  // the top of the puppet's head: what comes to rest on Kit sits there (life.js)
+  const crown = new GFX.Object3D();
+  /** Fold the puppet (again, in a new paper), with its afterimage copies. */
+  function fold() {
+    if (R) {
+      lean.remove(R.root);
+      R.root.traverse((n) => n.isMesh && n.geometry.dispose()); // the afterimage copies share these
+      for (const gh of ghosts) gh.gl.remove(gh.copy);
+    }
+    R = buildFox(mat);
+    lean.add(R.root);
+    liveNodes = nodesOf(R.root);
     for (const gh of ghosts) {
-      const c = r.root.clone(true);
+      const c = (gh.copy = R.root.clone(true));
       c.traverse((n) => {
         if (n.isMesh) {
           n.material = gh.mat;
           n.castShadow = false;
         }
       });
-      c.visible = false;
       gh.gl.add(c);
-      gh.forms[k] = { root: c, nodes: nodesOf(c) };
+      gh.nodes = nodesOf(c);
     }
-    return r;
+    spark.position.set(R.spark[0], R.spark[1], 0.09);
+    R.head.add(crown);
+    crown.position.set(-0.06, 0.35, 0.05);
   }
-  rig("fox");
-  const later = globalThis.requestIdleCallback || ((f) => setTimeout(f, 200));
-  for (const k of ["crane", "hare"]) later(() => rig(k));
+  fold();
   let ghostT = 0,
     ghostI = 0;
   /** Leave a copy of the puppet, in its current pose, at (x, y, z). A sinking one drops and flattens into the ink. */
@@ -1091,9 +695,8 @@ export function createHeroView(stage) {
     g.gl.rotation.copy(lean.rotation);
     g.gl.scale.copy(lean.scale);
     g.sy = lean.scale.y;
-    for (const k in g.forms) g.forms[k].root.visible = k === st.shown;
-    const src = liveNodes[st.shown],
-      dst = g.forms[st.shown].nodes;
+    const src = liveNodes,
+      dst = g.nodes;
     for (let i = 0; i < src.length; i++) {
       dst[i].position.copy(src[i].position);
       dst[i].rotation.copy(src[i].rotation);
@@ -1107,7 +710,6 @@ export function createHeroView(stage) {
   const st = {
     face: 1,
     turn: 0,
-    shown: null,
     bob: 0,
     blink: 2,
     idle: 0,
@@ -1120,17 +722,15 @@ export function createHeroView(stage) {
     crumple: 0,
     earFlop: 0,
     earV: 0,
-    lastForm: null,
     tailV: 0,
     tail: 0,
     sit: 0,
     sx: 1, // eased width, like st.sq for height
     takeoff: 0, // a short stretch as the feet leave the ground
-    stompLand: 0, // a Hare stomp lands harder than a jump
-    tuck: 0, // the Hare tucks in for a moment as a stomp starts
-    stomping: false,
-    stompA: 0, // the stomp spin, counted from its own start
+    stompLand: 0, // the mallet lands harder than a jump
     spinRest: 0, // what is left of a spin, eased back to upright
+    paint: 0, // the tail comes up over the back to paint
+    hadWings: false,
     hurtInv: 0, // blinking is for damage only, not the parry's brief safety
     hurtDir: 0, // +1: the blow came from in front
     popIn: 0, // unfolding back onto the page after an ink pit or a respawn
@@ -1145,20 +745,6 @@ export function createHeroView(stage) {
     shake: 0,
     read: 0, // standing by a sign: the head tips up to read it
   };
-
-  // the top of the shown puppet's head: what comes to rest on Kit sits there (life.js)
-  const crown = new GFX.Object3D();
-  const CROWN = { fox: [-0.06, 0.35, 0.05], crane: [0.02, 0.1, 0.03], hare: [0.04, 0.29, 0.05] };
-
-  function show(form) {
-    if (st.shown === form) return;
-    const r = rig(form);
-    for (const k in rigs) rigs[k].root.visible = k === form;
-    st.shown = form;
-    spark.position.set(r.spark[0], r.spark[1], 0.09);
-    r.head.add(crown);
-    crown.position.set(...CROWN[form]);
-  }
 
   function floorY(G, x, y) {
     const L = G.L;
@@ -1175,21 +761,13 @@ export function createHeroView(stage) {
     lastHero = h;
     st.snow = G.def?.theme === "snow";
     const dead = G.state === "dead";
-    // refold: the old form folds edge-on, the new one unfolds with a little overshoot
-    const k = h.refold > 0 ? 1 - h.refold / 0.16 : 1;
-    const folding = h.refold > 0 && k < 0.45 && h.refoldFrom;
-    show(folding ? h.refoldFrom : h.form);
-    const R = rigs[st.shown];
-    const unfold = folding ? 1 - k / 0.45 : h.refold > 0 ? (k - 0.45) / 0.55 : 1;
-    const pop = h.refold > 0 && !folding ? 1 + Math.sin(unfold * Math.PI) * 0.18 : 1;
-
     // facing: turn like a card on its hinge
     st.face = h.face;
     st.turn = damp(st.turn, h.face > 0 ? 0 : Math.PI, 26, dt);
     // turning round, the puppet flips like a card: mirrored, so its face, eyes and chest spark stay towards the player
     const fx = Math.cos(st.turn);
     flip.scale.x = Math.sign(fx || 1) * Math.max(0.04, Math.abs(fx));
-    flip.rotation.y = folding ? (1 - unfold) * 1.4 : h.refold > 0 ? (1 - unfold) * -1.2 : 0;
+    flip.rotation.y = 0;
     // drawn between the last two game steps, so motion stays smooth whatever the screen's refresh rate
     const rx = h.rx ?? h.x,
       ry = h.ry ?? h.y;
@@ -1201,7 +779,6 @@ export function createHeroView(stage) {
       sy = 1;
     st.stompLand = Math.max(0, st.stompLand - dt);
     st.takeoff = Math.max(0, st.takeoff - dt);
-    st.tuck = Math.max(0, st.tuck - dt);
     if (h.landT > 0) {
       const q = h.landT / 0.18;
       const hard = st.stompLand > 0 ? 1.5 : 1;
@@ -1212,9 +789,9 @@ export function createHeroView(stage) {
       sy = 1 + Math.abs(s) * 0.18;
       sx = 1 - Math.abs(s) * 0.1;
     }
-    if (h.form === "hare" && h.ground && h.charge > 0) {
-      const q = h.charge / C.hareChargeMax;
-      sy *= 1 - q * 0.28;
+    if (h.ground && h.charge > 0) {
+      const q = h.charge / C.leapFull;
+      sy *= 1 - q * 0.2;
       sx *= 1 + q * 0.14;
     }
     if (st.takeoff > 0) {
@@ -1222,7 +799,6 @@ export function createHeroView(stage) {
       sy *= 1 + 0.25 * q;
       sx *= 1 - 0.15 * q;
     }
-    if (st.tuck > 0) sy *= 0.85;
     // hurt: knocked squat for a moment
     const hq = h.hurtT > 0 && !dead ? h.hurtT / 0.35 : 0;
     if (hq > 0) {
@@ -1231,15 +807,19 @@ export function createHeroView(stage) {
     }
     st.sq = damp(st.sq, sy, 30, dt);
     st.sx = damp(st.sx, sx, 30, dt);
-    lean.scale.set(st.sx * pop * (folding ? unfold : 1), st.sq * pop, pop);
+    lean.scale.set(st.sx, st.sq, 1);
 
     // tilt the whole puppet
     let tilt = 0,
       flat = 0;
     if (h.dodge) flat = 1;
-    if (h.dive) tilt = -1.05;
+    // (a plunge goes head first the way it falls)
+    if (h.dive) tilt = Math.max(-1.3, Math.atan2(h.vy, Math.abs(h.vx)) * 0.92);
+    else if (h.stomp) tilt = -0.42;
+    else if (h.gliding)
+      tilt = clamp(-0.16 + h.vy * 0.03 - Math.abs(h.vx) * 0.012, -0.3, 0.15) + Math.sin(t * 3.1) * 0.035;
     else if (h.dash || h.draw) tilt = -0.25;
-    else if (!h.ground && h.form !== "hare") tilt = clamp(h.vy * 0.012, -0.2, 0.18);
+    else if (!h.ground) tilt = clamp(h.vy * 0.012, -0.2, 0.18);
     else if (h.ground && Math.abs(h.vx) > 1) tilt = -0.06 * Math.sign(h.vx) * h.face;
     st.tilt = damp(st.tilt, tilt, 18, dt);
     st.fold = damp(st.fold, flat, flat ? 40 : 18, dt);
@@ -1270,21 +850,9 @@ export function createHeroView(stage) {
     if (reel > 0) lean.rotation.z += 0.5 * reel + Math.sin(t * 22) * 0.09;
     dizzy.g.visible = reel > 0;
     if (reel > 0) dizzy.update(t * 2);
-    // spins (the Hare's stomp, the third combo hit) turn about the middle of the body, so the head never swings
-    // through the floor. The stomp spin counts from its own start and eases back upright when it ends.
-    if (h.stomp) {
-      if (!st.stomping) st.stompA = 0;
-      st.stompA -= dt * 22;
-      st.spinRest = 0;
-    } else if (st.stomping) {
-      let a = st.stompA % TAU;
-      if (a < -Math.PI) a += TAU;
-      else if (a > Math.PI) a -= TAU;
-      st.spinRest = a;
-    }
-    st.stomping = !!h.stomp;
+    // a spin (the third combo hit) turns about the middle of the body, so the head never swings through the floor
     st.spinRest = damp(st.spinRest, 0, 18, dt);
-    let spin = h.stomp ? st.stompA : st.spinRest;
+    let spin = st.spinRest;
     if (h.atk && h.atk.kind === "slash" && h.atk.n === 3) spin += -Math.min(1, h.atk.t / 0.22) * TAU;
     lean.position.x = 0;
     if (Math.abs(spin) > 1e-4) {
@@ -1296,8 +864,7 @@ export function createHeroView(stage) {
 
     // standing about in the snow, Kit shivers now and then (until it settles down and tucks in)
     const idle = h.idleT || 0;
-    if (st.snow && idle > 1.2 && idle < 4 && h.form !== "crane" && t % 3.1 < 0.45)
-      lean.position.x += Math.sin(t * 70) * 0.014;
+    if (st.snow && idle > 1.2 && idle < 4 && t % 3.1 < 0.45) lean.position.x += Math.sin(t * 70) * 0.014;
 
     // out of the ink and standing still for a moment, Kit shakes itself dry, from the nose down
     st.still = h.ground && Math.abs(h.vx) < 0.3 && !h.atk && !h.dodge && !h.parry && st.popIn <= 0 ? st.still + dt : 0;
@@ -1334,8 +901,7 @@ export function createHeroView(stage) {
 
     // hurt: blink and flash
     st.flash = Math.max(0, st.flash - dt * 4);
-    const m = mats[st.shown];
-    m.emissive.setRGB(st.flash * 1.1, st.flash * 0.45, st.flash * 0.3);
+    mat.emissive.setRGB(st.flash * 1.1, st.flash * 0.45, st.flash * 0.3);
     st.hurtInv = Math.max(0, st.hurtInv - dt);
     root.visible = !(st.hurtInv > 0 && h.inv > 0 && !h.dodge && Math.floor(t * 20) % 2 === 0 && h.hurtT <= 0) || dead;
 
@@ -1347,14 +913,14 @@ export function createHeroView(stage) {
     // breathing, blinking
     st.blink -= dt;
     if (st.blink < 0) st.blink = 2 + Math.random() * 3;
-    R.eye.scale.y = (st.blink < 0.12 || doze > 0.5 ? 0.15 : 1 - st.sit * 0.25) * (st.shown === "crane" ? 1 : 1.25);
+    R.eye.scale.y = (st.blink < 0.12 || doze > 0.5 ? 0.15 : 1 - st.sit * 0.25) * 1.25;
     const moving = h.ground && Math.abs(h.vx) > 0.6;
     const ph = h.runPhase * TAU * 0.85;
     const breathe = Math.sin(t * (2.6 - doze * 1.3)) * (0.012 + doze * 0.01);
 
-    // ---- per-form poses ----
+    // ---- the pose ----
     const atk = h.atk;
-    if (st.shown === "fox") {
+    {
       const legs = R.legs;
       if (moving) {
         // eased a little so the first stride does not pop out of the standing pose
@@ -1423,110 +989,68 @@ export function createHeroView(stage) {
         for (const l of legs) l.rotation.z = 1.25;
         R.tail.rotation.z = -1.05;
       }
+      // on ink wings: stretched out long, paws ahead and hind legs trailing, the tail a rudder
+      if (h.gliding && !atk) {
+        const k = Math.sin(t * 3.1 - 0.6) * 0.07;
+        legs[0].rotation.z = damp(legs[0].rotation.z, 1.15 + k, 16, dt);
+        legs[2].rotation.z = damp(legs[2].rotation.z, 0.95 + k, 16, dt);
+        legs[1].rotation.z = damp(legs[1].rotation.z, -1.25 - k, 16, dt);
+        legs[3].rotation.z = damp(legs[3].rotation.z, -1.05 - k, 16, dt);
+        R.head.rotation.z = 0.16 + k * 0.6;
+      }
+      // the plunge: folded up tight behind the blade
+      if (h.dive) {
+        legs[0].rotation.z = legs[2].rotation.z = -0.9;
+        legs[1].rotation.z = legs[3].rotation.z = -1.35;
+        R.tail.rotation.z = 0.25 + Math.sin(t * 30) * 0.06;
+      }
+      // the leap being gathered: low over the ink legs, ears flat, the chest nearly on the page
+      if (h.ground && h.charge > 0.04) {
+        const q = clamp(h.charge / C.leapFull, 0, 1),
+          w = Math.min(1, q * 3);
+        R.body.position.y += (0.24 + (q >= 1 ? Math.sin(t * 38) * 0.006 : 0) - R.body.position.y) * w;
+        R.body.rotation.z += (-0.2 - R.body.rotation.z) * w;
+        legs[0].rotation.z += (0.7 - legs[0].rotation.z) * w;
+        legs[2].rotation.z += (0.55 - legs[2].rotation.z) * w;
+        R.head.rotation.z += 0.26 * w;
+        R.tail.rotation.z += (0.55 - R.tail.rotation.z) * w;
+      }
+      // the pound: both paws on the mallet, the hind legs drawn up
+      if (h.stomp || ink.mallet > 0.5) {
+        const drop = h.stomp ? 1 : 0;
+        R.body.rotation.z = damp(R.body.rotation.z, drop ? -0.1 : -0.38, 30, dt);
+        legs[0].rotation.z = legs[2].rotation.z = drop ? 0.9 : 1.15;
+        if (drop) legs[1].rotation.z = legs[3].rotation.z = 1.1;
+        R.tail.rotation.z = drop ? -0.9 : 0.35;
+      }
+      // the wings are painted: the tail whips up over the back, touches the shoulder and swings home
+      if (ink.open > 0 && !st.hadWings) st.paint = 0.26;
+      st.hadWings = ink.open > 0;
+      st.paint = Math.max(0, st.paint - dt);
+      if (st.paint > 0) R.tail.rotation.z += -1.5 * Math.sin((1 - st.paint / 0.26) * Math.PI);
+      const arts = G.arts?.length > 0;
+      R.brush.visible = arts;
+      if (arts) {
+        st.brush = damp(st.brush ?? 1, 0.25 + 0.75 * (h.wingInk ?? 1), 14, dt);
+        R.brush.scale.setScalar(st.brush);
+      }
       if (hq > 0) R.tail.rotation.z = Math.max(R.tail.rotation.z, 0.7 * hq);
       // an ink creature close by: the ears prick up and turn forward, wary
       const earW = hq > 0 ? -0.6 : moving ? -0.18 : !h.ground ? -0.3 : (st.wary || 0) * 0.3;
       R.ears[0].rotation.z = damp(R.ears[0].rotation.z, earW, 12, dt);
       R.ears[1].rotation.z = R.ears[0].rotation.z * 0.8;
-    } else if (st.shown === "crane") {
-      const [wn, wf] = R.wings;
-      let wa,
-        wx = 0;
-      if (hq > 0) {
-        wa = -1.0;
-        wx = 0.6;
-      } else if (h.parry?.wings) {
-        // the wing beat: up and hard down over the fan
-        const q = clamp(h.parry.t / 0.2, 0, 1);
-        wa = -1.1 + Math.sin(q * Math.PI) * 1.7;
-        wx = 0.9;
-      } else if (h.gliding) {
-        wa = -0.55 + Math.sin(t * 5) * 0.08;
-        wx = 1.05;
-      } else if (h.dive) {
-        wa = 0.6;
-        wx = 0;
-      } else if (atk && atk.kind === "flap") {
-        const q = clamp(atk.t / atk.dur, 0, 1);
-        wa = -1.2 + Math.sin(q * Math.PI) * 2.0;
-        wx = 0.8;
-      } else if (!h.ground) {
-        wa = -0.5 + Math.sin(t * 16) * 0.7;
-        wx = 0.7 + Math.sin(t * 16) * 0.3;
-      } else if (moving) {
-        wa = 0.35 + Math.sin(ph * 2) * 0.12;
-      } else wa = 0.25 + Math.sin(t * 2.2) * 0.05;
-      wn.rotation.z = damp(wn.rotation.z, wa, 28, dt);
-      wf.rotation.z = damp(wf.rotation.z, wa * 0.92, 28, dt);
-      wn.rotation.x = damp(wn.rotation.x, wx, 14, dt);
-      wf.rotation.x = damp(wf.rotation.x, -wx, 14, dt);
-      const legsUp = !h.ground;
-      R.legs.forEach((l, i) => {
-        const a = moving ? Math.sin(ph + i * Math.PI) * 0.6 : legsUp ? 1.25 : 0;
-        l.rotation.z = damp(l.rotation.z, a, 20, dt);
-      });
-      R.neck.rotation.z = damp(
-        R.neck.rotation.z,
-        h.dive
-          ? 0.5
-          : h.gliding
-            ? -0.55
-            : moving
-              ? -0.15 + Math.sin(ph * 2) * 0.08
-              : Math.sin(t * 1.4) * 0.06 * (1 - st.sit) + st.sit * (0.55 + doze * 0.25), // head tucked down to rest
-        12,
-        dt,
-      );
-      R.head.rotation.z = h.gliding ? 0.4 : 0;
-      R.body.position.y = 0.36 + (moving ? Math.abs(Math.sin(ph)) * 0.04 : breathe - st.sit * 0.06);
-      R.tail.rotation.z = Math.sin(t * 3) * 0.05 + (h.gliding ? -0.25 : 0);
-    } else {
-      // hare
-      const [fn, ff] = R.feet,
-        [pn, pf] = R.paws;
-      const crouch = (h.ground && h.charge > 0) || st.sit > 0.5;
-      if (h.stomp) {
-        fn.rotation.z = ff.rotation.z = 1.2;
-        pn.rotation.z = pf.rotation.z = -1;
-      } else if (atk && atk.kind === "kick") {
-        const q = clamp(atk.t / 0.14, 0, 1);
-        fn.rotation.z = -2.2 * Math.sin(Math.min(1, q) * Math.PI * 0.5) * (1 - clamp((atk.t - 0.14) / 0.14, 0, 1));
-        R.body.rotation.z = 0.35 * Math.sin(q * Math.PI * 0.5);
-      } else if (moving) {
-        // a hopping gait: both feet together, body arcs
-        const s = Math.sin(ph);
-        fn.rotation.z = ff.rotation.z = damp(fn.rotation.z, s * 0.8, 30, dt);
-        pn.rotation.z = pf.rotation.z = damp(pn.rotation.z, -s * 0.7, 30, dt);
-        R.body.position.y = damp(R.body.position.y, 0.16 + Math.max(0, s) * 0.1, 30, dt);
-        R.body.rotation.z = damp(R.body.rotation.z, -s * 0.12, 30, dt);
-      } else if (!h.ground) {
-        const w = (clamp(h.vy / 6, -1, 1) + 1) / 2;
-        fn.rotation.z = ff.rotation.z = damp(fn.rotation.z, 0.4 - 1.3 * w, 18, dt);
-        pn.rotation.z = pf.rotation.z = damp(pn.rotation.z, -0.4 + 1.0 * w, 18, dt);
-        R.body.rotation.z = damp(R.body.rotation.z, -0.1 + 0.25 * w, 18, dt);
-      } else {
-        for (const p of [fn, ff, pn, pf]) p.rotation.z = damp(p.rotation.z, crouch ? 0.3 : 0, 14, dt);
-        R.body.rotation.z = damp(R.body.rotation.z, crouch ? -0.2 : 0, 14, dt);
-        R.body.position.y = 0.16 + breathe;
-      }
-      // ears flop on a spring: they lag behind every jump and land
-      const target =
-        hq > 0 ? 1.2 : crouch ? 1.1 : !h.ground ? (h.vy > 0 ? 0.6 : -0.35) : moving ? 0.35 : Math.sin(t * 1.3) * 0.06;
-      st.earV += (target - st.earFlop) * 160 * dt - st.earV * 9 * dt;
-      st.earFlop += st.earV * dt;
-      R.ears[0].rotation.z = st.earFlop;
-      R.ears[1].rotation.z = st.earFlop * 0.85 + 0.12;
-      R.tail.rotation.z = Math.sin(t * 6) * 0.1;
     }
 
     // the sword: drawn for the length of a strike, its tip riding the crescent the strike leaves (fx.js), and held out
     // ahead in a dash
     const cut =
-      st.shown === "fox" &&
       !dead &&
-      ((atk && (atk.kind === "slash" || atk.kind === "sheathe" || atk.kind === "throw")) || !!h.dash || !!h.draw);
+      ((atk && (atk.kind === "slash" || atk.kind === "sheathe" || atk.kind === "throw")) ||
+        !!h.dash ||
+        !!h.draw ||
+        !!h.dive);
     if (cut) {
-      const through = h.dash || h.draw,
+      const through = h.dash || h.draw || h.dive,
         q = through ? 1 : clamp(atk.t / 0.12, 0, 1),
         e = 1 - (1 - q) * (1 - q);
       blade.rotation.z = through
@@ -1591,7 +1115,6 @@ export function createHeroView(stage) {
     st.wary = damp(st.wary || 0, wary, 5, dt);
     st.curious = damp(st.curious || 0, Math.min(1, cur * 1.6), 4, dt);
     st.lookA = damp(st.lookA || 0, lookA, 6, dt);
-    if (st.shown === "hare") R.head.rotation.z = 0;
     if (!atk && !h.dive && !h.gliding) R.head.rotation.z += st.curious * st.lookA + st.read * 0.32 * (1 - st.curious);
 
     // the spark glows brighter as hearts run low
@@ -1624,7 +1147,7 @@ export function createHeroView(stage) {
     // the fan: snaps open in the perfect window, then folds away. Charged by three perfect parries in a row, it
     // hangs half open over the hero's shoulder, glowing (flickering as the charge runs out), until the Counter-fold
     // snaps it shut and throws.
-    const p = h.parry;
+    const p = h.parry?.wings ? null : h.parry; // (on the wing it is the wings that beat it back)
     const charged = h.counter > 0 && !dead;
     // as the fan opens it turns towards the nearest ink coming at the hero, when there is one
     if (p && !st.parryOn) st.parrySide = threatSide(G, h);
@@ -1658,8 +1181,8 @@ export function createHeroView(stage) {
       const ember = charged ? (h.counter < 1 ? 0.3 + 0.3 * (Math.sin(t * 24) > 0) : 0.38 + Math.sin(t * 6) * 0.12) : 0;
       fan.flash.material.opacity = Math.max(st.parryFlash, ember);
       fan.flash.scale.setScalar(st.parryFlash > ember ? 1.5 + (1 - st.parryFlash) * 2.5 : 1.6);
-      if (!p && st.parryFlash <= 0 && !charged && st.throwT <= 0) fan.g.visible = false;
-    }
+      if (!p) fan.g.visible = charged || st.throwT > 0 || (st.parryFlash > 0 && !h.gliding);
+    } else fan.g.visible = false;
     // the chest spark burns gold while the fan is charged
     sparkMat.color.set(charged ? "#fff0a8" : "#ffe28a");
     sparkGlow.scale.setScalar(charged ? 0.95 + Math.sin(t * 6) * 0.12 : 0.55 + st.curious * 0.22);
@@ -1668,8 +1191,8 @@ export function createHeroView(stage) {
     ghostT -= dt;
     if ((h.dodge || h.dash || h.draw || (h.dive && h.dive.t < 0.3)) && ghostT <= 0) {
       ghostT = h.draw ? 0.025 : h.dive && !h.dodge && !h.dash ? 0.06 : 0.04;
-      // the slip's pale blue would vanish on snow; the crane's dive leaves a short teal streak
-      const col = h.dash || h.draw ? "#ffd98a" : h.dodge ? (st.snow ? "#7fa3d6" : "#dcecff") : "#64b3ae";
+      // the slip's pale blue would vanish on snow; the plunge leaves a streak of ink
+      const col = h.dash || h.draw ? "#ffd98a" : h.dodge ? (st.snow ? "#7fa3d6" : "#dcecff") : "#3a5cb0";
       ghost(root.position.x, root.position.y, -0.08, col);
     }
     for (const g of ghosts) {
@@ -1684,6 +1207,18 @@ export function createHeroView(stage) {
       }
       if (g.t <= 0) g.g.visible = false;
     }
+
+    // what the tail has painted
+    {
+      // (between the ears, wherever the head is just now)
+      const b = R.body.rotation.z,
+        n = b + R.head.rotation.z,
+        x = 0.06 - Math.sin(R.head.rotation.z) * 0.3 - 0.06,
+        y = 0.44 + Math.cos(n - b) * 0.3;
+      INK_AT.ex = R.body.position.x + x * Math.cos(b) - y * Math.sin(b);
+      INK_AT.ey = R.body.position.y + x * Math.sin(b) + y * Math.cos(b);
+    }
+    ink.update(h, dt, t, INK_AT, C, stage.mood?.light, dead);
 
     // contact shadow
     const fy = floorY(G, rx, ry + 0.2);
@@ -1727,7 +1262,6 @@ export function createHeroView(stage) {
     } else if (e.type === "counter") st.throwT = 0.22;
     else if (e.type === "jump" || e.type === "bigJump") st.takeoff = 0.1;
     else if (e.type === "stomp") st.stompLand = 0.18;
-    else if (e.type === "stompStart") st.tuck = 0.06;
     else if (e.type === "finish") st.cheer = 0.7;
     else if (e.type === "pit") {
       // the puppet sinks into the ink where it fell, and unfolds again on the safe spot
@@ -1746,35 +1280,18 @@ export function createHeroView(stage) {
   }
 
   let lookKey = "plain|";
-  /** Dress the hero in a look ("plain", or "lantern" once the Heron is freed): the puppets are rebuilt in it. */
+  /** Dress the hero in a look ("plain", or "lantern" once the Heron is freed): the puppet is folded again in it. */
   function setLook(name, paper = null) {
     const key = name + "|" + (paper?.id || "");
     if (key === lookKey) return PAL;
     lookKey = key;
     PAL = LOOKS[name] || PLAIN;
-    if (paper?.look) {
-      // a paper of the player's choosing, with the scarf over it once Kit has one
-      const own = PAL.fox.scarf ? SCARF : {};
-      PAL = Object.fromEntries(Object.entries(paper.look).map(([f, p]) => [f, { ...p, ...own }]));
-    }
-    const built = Object.keys(rigs);
-    for (const k of built) {
-      lean.remove(rigs[k].root);
-      rigs[k].root.traverse((n) => n.isMesh && n.geometry.dispose()); // the afterimage copies share these
-      for (const gh of ghosts) {
-        gh.gl.remove(gh.forms[k].root);
-        delete gh.forms[k];
-      }
-      delete rigs[k];
-      delete liveNodes[k];
-    }
-    const shown = st.shown;
-    st.shown = null;
-    for (const k of built) rig(k);
-    if (shown) show(shown);
+    // a paper of the player's choosing, with the scarf over it once Kit has one
+    if (paper?.look) PAL = { ...paper.look, ...(PAL.scarf ? SCARF : {}) };
+    fold();
     return PAL;
   }
 
-  const view = { root, update, onEvent, rigs, setLook, crown, onShake: null };
+  const view = { root, update, onEvent, ink, setLook, crown, onShake: null };
   return view;
 }

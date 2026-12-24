@@ -1,12 +1,9 @@
-// The paper hero: three forms it refolds between mid-move, the fan parry, the slip into the page, and every attack.
+// The paper hero: always the Fox. What the other animals taught it is an ink art, a shape its tail paints on itself in the
+// middle of a move: the Crane's wings (glide, beat, plunge) and the Moon Hare's legs and mallet (leap, pound). Then the fan
+// parry, the slip into the page, and every attack.
 import { move, touching, overlap, isSolid, cellAt } from "./world.js";
 
-export const FORMS = {
-  fox: { name: "Fox", w: 0.7, h: 1.1, run: 8.4, jump: 19, accel: 70 },
-  crane: { name: "Crane", w: 0.72, h: 1.0, run: 7.2, jump: 16.5, accel: 55 },
-  hare: { name: "Hare", w: 0.7, h: 1.1, run: 7, jump: 18, accel: 60 },
-};
-const ORDER = ["fox", "crane", "hare"];
+export const KIT = { w: 0.7, h: 1.1, run: 8.4, jump: 19, accel: 70 };
 export const C = {
   G: 52,
   fallMax: 27,
@@ -20,23 +17,32 @@ export const C = {
   coyote: 0.1,
   buffer: 0.13,
   glideFall: 2.2,
+  glideRun: 7.6,
+  glideAccel: 55,
+  // the wings are painted once a held jump has tipped over into a fall this fast, so a jump held a moment too long is
+  // still a crisp jump; ...and then they catch the fall this hard, instead of stopping it dead
+  wingOpen: 3.5,
+  wingCatch: 170,
+  wingTime: 3.4, // seconds of gliding in one coat of ink: the ground, warm air or a parry paints them afresh
+  wingDry: 7, // how fast Kit falls under wings that have run dry
   updraft: 15,
   parryWin: 0.16, // the perfect window
-  wingWin: 0.2, // ...a little wider for the Crane's wing beat: the thumb has to lift and come down again first
+  wingWin: 0.2, // ...a little wider for the wing beat: the thumb has to lift and come down again first
   wingHold: 0.45, // the wings stay spread this long after a parry or a slip in the glide, without Jump held
-  wingLift: 12, // a perfect parry in the glide lifts the Crane
+  wingLift: 12, // a perfect parry in the glide lifts Kit
   parryLen: 0.34, // how long the fan stays open
   parryWhiffCd: 0.22, // a missed parry can't be mashed
   slipLen: 0.28,
   slipSpeed: 11,
   slipCd: 0.38,
-  hareChargeMax: 0.55,
-  hareJumpMax: 29,
+  leapFull: 0.55, // crouched this long, the ink legs are at their strongest
+  leapMax: 29,
+  leapFrom: 0.2, // on a ledge, Down and Jump sooner than this drops through it
   stomp: 36,
   diveVx: 12,
   diveVy: 19,
   headBounce: 13, // coming down on an ink creature's head bounces the hero this high
-  // the Fox on a reed wall: it clings and slides slowly down, and a jump kicks it off and up the other way
+  // on a reed wall Kit clings and slides slowly down, and a jump kicks off and up the other way
   clingFall: 3,
   wallJumpVy: 17.5,
   wallJumpVx: 8.5,
@@ -56,7 +62,7 @@ export const C = {
   counterLen: 4,
   mendEvery: 5, // every fifth perfect parry in a row without a hit mends a heart
   counterSpeed: 23,
-  // the draw cut: Act held with the Fox standing still gathers it, letting go looses it
+  // the draw cut: Act held, standing still, gathers it, letting go looses it
   drawFrom: 0.2, // held this long, the hand goes to the sword (a slow tap never does)
   drawReady: 0.55, // ...and from here on it is ready
   drawSpeed: 40,
@@ -67,16 +73,14 @@ export const C = {
   waveSpeed: 21,
 };
 
-export function makeHero(x, y, form = "fox") {
-  const f = FORMS[form];
+export function makeHero(x, y) {
   return {
     x,
     y,
     vx: 0,
     vy: 0,
-    w: f.w,
-    h: f.h,
-    form,
+    w: KIT.w,
+    h: KIT.h,
     face: 1,
     ground: null,
     groundCell: null,
@@ -97,15 +101,14 @@ export function makeHero(x, y, form = "fox") {
     inv: 0,
     hp: C.maxHp,
     maxHp: C.maxHp,
-    refold: 0,
-    refoldFrom: null,
     safe: { x, y },
     dive: null,
-    stomp: false,
+    stomp: null, // the mallet coming down
     big: false,
     gliding: false,
     glided: false, // the wings have opened since the feet last left the ground
     wingT: 0, // the wings stay spread by themselves this much longer
+    wingInk: 1, // what is left of the coat of ink on them
     drop: 0,
     dash: null,
     want: { act: 0, parry: 0, dodge: 0 },
@@ -153,6 +156,7 @@ function attackBox(h) {
       dmg: 3,
       kind: "dash",
     };
+  if (h.stomp) return { x0: h.x - 0.7, x1: h.x + 0.7, y0: h.y - 0.7, y1: h.y + 0.7, dmg: 4, kind: "stomp" };
   if (h.dive) return { x0: h.x - 0.55, x1: h.x + 0.55, y0: h.y - 0.35, y1: h.y + 0.6, dmg: 4, kind: "dive" };
   // a slip cuts through what it passes: dodging a shot never means taking (or giving) nothing from the creature
   if (h.dodge)
@@ -163,44 +167,13 @@ function attackBox(h) {
     const x0 = h.face > 0 ? h.x - 0.2 : h.x - w + 0.2;
     return { x0, x1: x0 + w, y0: h.y - 0.25, y1: h.y + 1.45, dmg: a.n === 3 ? 3 : 2, kind: "slash" };
   }
-  if (a.kind === "flap") {
-    const x0 = h.face > 0 ? h.x - 0.3 : h.x - 1.6;
-    return { x0, x1: x0 + 1.9, y0: h.y - 0.2, y1: h.y + 1.4, dmg: 1, kind: "flap" };
-  }
-  if (a.kind === "kick") {
-    const x0 = h.face > 0 ? h.x : h.x - 1.6;
-    return { x0, x1: x0 + 1.6, y0: h.y, y1: h.y + 0.9, dmg: 2, kind: "kick" };
-  }
   return null;
 }
 
-export function refold(G, to) {
-  const h = G.hero;
-  if (!to || to === h.form || G.state !== "play") return;
-  const f = FORMS[to];
-  // keep the feet where they are; don't refold into a ceiling (in the air, a taller fold tucks its feet down instead)
-  if (f.h > h.h || f.w > h.w) {
-    const fits = (y) => !boxSolid(G, h.x, y, f.w, f.h);
-    if (!fits(h.y)) {
-      if (!h.ground && fits(h.y - (f.h - h.h))) h.y -= f.h - h.h;
-      else return G.emit("refoldBlocked", { x: h.x, y: h.y + h.h / 2, form: to });
-    }
-  }
-  h.refoldFrom = h.form;
-  h.form = to;
-  h.w = f.w;
-  h.h = f.h;
-  h.refold = 0.16;
-  h.atk = null;
-  h.dive = null;
-  h.stomp = false;
-  h.dash = h.draw = null;
-  h.charge = h.hold = 0;
-  h.big = h.glided = false;
-  h.wingT = 0;
-  if (!h.ground && h.vy < 0) h.vy *= 0.5; // a refold in the air catches you for a moment
-  G.emit("refold", { x: h.x, y: h.y + h.h / 2, form: to });
-}
+/** Has Kit been taught this ink art on this page ("wings", "moon")? */
+const knows = (G, art) => G.arts.includes(art);
+/** A coat of fresh ink on the wings. */
+const freshInk = (h) => (h.wingInk = 1);
 
 /** Is there floor (solid or one-way) under the feet within d? */
 function floorWithin(G, h, d) {
@@ -254,7 +227,7 @@ export function hurtHero(G, n, from, { pit = false } = {}) {
   h.stunT = 0;
   h.atk = h.dive = h.dash = h.draw = null;
   h.hold = h.soak = 0;
-  h.stomp = false;
+  h.stomp = null;
   if (!pit) {
     const dir = from && from.x > h.x ? -1 : 1;
     // knocked back, but not off a ledge into ink: on the ground near an edge, the shove only takes a step
@@ -297,14 +270,13 @@ export function updateHero(G, dt, inp) {
     h.stunT -= dt;
     // (a parry or a slip asked for at the very end of it still comes out)
     const late = h.stunT < 0.1;
-    inp = { ...inp, x: 0, jump: false, act: false, form: null, parry: late && inp.parry, dodge: late && inp.dodge };
+    inp = { ...inp, x: 0, jump: false, act: false, parry: late && inp.parry, dodge: late && inp.dodge };
   }
   const L = G.L;
-  let f = FORMS[h.form];
+  const f = KIT;
   h.inv = Math.max(0, h.inv - dt);
   h.parryCd = Math.max(0, h.parryCd - dt);
   h.dodgeCd = Math.max(0, h.dodgeCd - dt);
-  h.refold = Math.max(0, h.refold - dt);
   h.chainT = Math.max(0, h.chainT - dt);
   if (h.counter > 0) {
     h.counter -= dt;
@@ -322,32 +294,20 @@ export function updateHero(G, dt, inp) {
   want.dodge = inp.dodge ? C.bufDodge : Math.max(0, want.dodge - bdt);
   h.buffer = inp.jump ? C.buffer : Math.max(0, h.buffer - bdt);
 
-  // refold
-  if (inp.form) {
-    let to = inp.form;
-    // (only through the folds Kit has on this page)
-    if (to === "next" || to === "prev") {
-      const have = ORDER.filter((f) => G.forms.includes(f));
-      to = have[(have.indexOf(h.form) + (to === "next" ? 1 : have.length - 1)) % have.length];
-    }
-    if (G.forms.includes(to)) refold(G, to);
-    f = FORMS[h.form];
-  }
-
-  // one thumb holds the glide, so for the Crane in the air the same button also parries: let go of Jump, tap it again,
-  // and the wings beat.
-  // (Parry itself works too: the wings stay spread while the thumb is over there)
+  // one thumb holds the glide, so in the air the same button also parries: let go of Jump, tap it again, and the wings
+  // beat. (Parry itself works too: the wings stay spread while the thumb is over there)
   h.wingT = Math.max(0, h.wingT - dt);
-  const aloft = h.form === "crane" && !h.ground && h.coyote <= 0 && !h.dive;
-  const beat = aloft && inp.jump && !floorWithin(G, h, Math.max(0, -h.vy) * C.buffer + 0.05);
+  const aloft = knows(G, "wings") && !h.ground && h.coyote <= 0 && !h.dive && !h.stomp;
+  const beat = aloft && inp.jump && h.wallT <= 0 && !floorWithin(G, h, Math.max(0, -h.vy) * C.buffer + 0.05);
   if (beat) want.parry = C.bufParry;
+  const winged = aloft && (beat || h.glided);
 
   // parry: the paper fan snaps open; a perfect window, then it closes
   if (want.parry > 0 && h.stunT <= 0 && !h.parry && h.parryCd <= 0 && !h.dodge && !h.draw) {
     want.parry = h.hold = 0;
-    h.parry = { t: 0, win: aloft ? C.wingWin : C.parryWin, wings: aloft };
-    if (aloft && !inp.jumpHeld) h.wingT = C.wingHold;
-    G.emit("fan", { x: h.x, y: h.y });
+    h.parry = { t: 0, win: winged ? C.wingWin : C.parryWin, wings: winged };
+    if (winged && !inp.jumpHeld) h.wingT = C.wingHold;
+    G.emit(winged ? "beat" : "fan", { x: h.x, y: h.y });
   }
   if (h.parry) {
     h.parry.t += dt;
@@ -363,8 +323,7 @@ export function updateHero(G, dt, inp) {
     h.dodge = { t: 0, dir: inp.x || h.face, hit: new Set() };
     h.face = h.dodge.dir;
     if (!h.ground) h.airDodge = false;
-    h.atk = h.dive = h.dash = h.parry = null;
-    h.stomp = false;
+    h.atk = h.dive = h.dash = h.parry = h.stomp = null;
     h.charge = 0;
     G.emit("slip", { x: h.x, y: h.y });
   }
@@ -376,7 +335,7 @@ export function updateHero(G, dt, inp) {
     h.vy = -0.001;
     if (h.dodge.t > C.slipLen) {
       h.dodge = null;
-      if (aloft) h.wingT = C.wingHold;
+      if (aloft && h.glided) h.wingT = C.wingHold;
       h.dodgeCd = C.slipCd;
       h.vx *= 0.45;
     }
@@ -385,62 +344,58 @@ export function updateHero(G, dt, inp) {
   drawCut(G, dt, inp);
 
   // attacks
-  if (want.act > 0 && !h.dodge && (!h.atk || h.atk.t > h.atk.cancel) && !h.dash && !h.draw) {
+  // (a plunge or a pound on its way down is only left by a dash, with Down let go: a second tap must not cut it short)
+  const falling = (h.dive || h.stomp) && (inp.down || !G.unlocks.dash || h.dashUsed);
+  if (want.act > 0 && !h.dodge && (!h.atk || h.atk.t > h.atk.cancel) && !h.dash && !h.draw && !falling) {
     want.act = 0;
     h.lastAct = G.t;
-    // in the air Act is what carries a fold on (the dash, the dive, the stomp): what is loaded waits for the ground,
-    // or a dash meant to cross a gap threw a dart instead and Kit fell into the ink
-    const carries = !h.ground && (h.form !== "fox" || (G.unlocks.dash && !h.dashUsed));
-    if (h.counter > 0 && !carries) counterFold(G, inp);
-    else if (h.soak > 0 && !carries) inkWave(G, inp);
-    else if (h.form === "fox") {
-      if (!h.ground && G.unlocks.dash && !h.dashUsed) {
-        h.dash = { t: 0, hit: new Set() };
-        h.dashUsed = true;
-        h.atk = null;
-        if (inp.x) h.face = inp.x;
-        G.emit("dash", { x: h.x, y: h.y + 0.5, face: h.face });
-      } else {
-        if (inp.x) h.face = inp.x; // mashing Act while turning round strikes the new way
-        h.chain = h.chainT > 0 ? (h.chain % 3) + 1 : 1;
-        h.atk = {
-          kind: "slash",
-          n: h.chain,
-          t: 0,
-          active: [0.03, 0.12],
-          dur: h.chain === 3 ? 0.34 : 0.24,
-          cancel: 0.13,
-          hit: new Set(),
-        };
-        h.chainT = 0.42;
-        G.emit("slash", { x: h.x, y: h.y + 0.6, n: h.chain, face: h.face });
-      }
-    } else if (h.form === "crane") {
-      if (!h.ground) {
-        h.dive = { t: 0, hit: new Set() };
-        h.glided = false;
-        h.wingT = 0;
-        h.vx = h.face * C.diveVx;
-        h.vy = -C.diveVy;
-        G.emit("dive", { x: h.x, y: h.y });
-      } else {
-        if (inp.x) h.face = inp.x;
-        h.atk = { kind: "flap", t: 0, active: [0.02, 0.14], dur: 0.26, cancel: 0.2, hit: new Set() };
-        h.vy = 9.5;
-        h.ground = null;
-        G.emit("flap", { x: h.x, y: h.y });
-      }
-    } else if (h.form === "hare") {
-      if (!h.ground) {
-        h.stomp = true;
-        h.vy = -C.stomp;
-        h.vx *= 0.3;
-        G.emit("stompStart", { x: h.x, y: h.y });
-      } else {
-        if (inp.x) h.face = inp.x;
-        h.atk = { kind: "kick", t: 0, active: [0.05, 0.14], dur: 0.28, cancel: 0.2, hit: new Set() };
-        G.emit("kick", { x: h.x, y: h.y, face: h.face });
-      }
+    // in the air Act is what carries Kit on (the dash, and with Down the plunge or the pound): what is loaded waits for
+    // the ground, or a dash meant to cross a gap threw a dart instead and Kit fell into the ink
+    const down = !h.ground && inp.down && (knows(G, "moon") || knows(G, "wings"));
+    const dash = !h.ground && !down && G.unlocks.dash && !h.dashUsed;
+    // (the thumb has left Jump to press it: wings that were open stay open for the way back)
+    if (!h.ground && h.glided && !down) h.wingT = Math.max(h.wingT, C.wingHold);
+    if (h.counter > 0 && !down && !dash) counterFold(G, inp);
+    else if (h.soak > 0 && !down && !dash) inkWave(G, inp);
+    else if (down && knows(G, "moon")) {
+      // the pound: a mallet of ink, and all of Kit's weight behind it
+      h.stomp = { hit: new Set() };
+      h.atk = null;
+      h.glided = false;
+      h.wingT = 0;
+      h.vy = -C.stomp;
+      h.vx *= 0.3;
+      G.emit("stompStart", { x: h.x, y: h.y });
+    } else if (down) {
+      // the plunge: wings swept back, sword first. It goes where the stick points, or almost straight down
+      if (inp.x) h.face = inp.x;
+      h.dive = { t: 0, hit: new Set() };
+      h.atk = null;
+      h.glided = false;
+      h.wingT = 0;
+      h.vx = inp.x ? h.face * C.diveVx : h.face * 2;
+      h.vy = -C.diveVy;
+      G.emit("dive", { x: h.x, y: h.y });
+    } else if (dash) {
+      h.dash = { t: 0, hit: new Set() };
+      h.dashUsed = true;
+      h.atk = h.dive = h.stomp = null;
+      if (inp.x) h.face = inp.x;
+      G.emit("dash", { x: h.x, y: h.y + 0.5, face: h.face });
+    } else {
+      if (inp.x) h.face = inp.x; // mashing Act while turning round strikes the new way
+      h.chain = h.chainT > 0 ? (h.chain % 3) + 1 : 1;
+      h.atk = {
+        kind: "slash",
+        n: h.chain,
+        t: 0,
+        active: [0.03, 0.12],
+        dur: h.chain === 3 ? 0.34 : 0.24,
+        cancel: 0.13,
+        hit: new Set(),
+      };
+      h.chainT = 0.42;
+      G.emit("slash", { x: h.x, y: h.y + 0.6, n: h.chain, face: h.face });
     }
   }
   if (h.atk) {
@@ -457,46 +412,51 @@ export function updateHero(G, dt, inp) {
       if (G.shatter?.(ax, cy)) h.dashUsed = false;
     if (h.dash.t > C.dashLen) {
       h.dash = null;
+      if (h.glided) h.wingT = C.wingHold;
       h.vx = h.face * f.run;
     }
   }
 
   // movement
   if (!h.dodge && !h.dash && !h.draw) {
-    const crouch = h.form === "hare" && h.ground && inp.down;
-    const busy = h.ground && h.atk && h.atk.kind !== "flap";
+    // crouching gathers the leap, and digs in against the wind. (With the stick still pushed forward it takes a gust, or a
+    // crouch already begun: a thumb that sags in a run doesn't stop it)
+    const crouch = knows(G, "moon") && h.ground && inp.down && (!inp.x || h.charge > 0.12 || !!G.wind);
+    const busy = h.ground && h.atk;
     const stun = h.hurtT > 0.23; // the first moment of a hit carries you back; steering returns after it
     let target =
       crouch || stun
         ? stun
           ? h.vx
           : 0
-        : inp.x * f.run * (h.parry && !h.gliding && h.parry.t > h.parry.win ? 0.55 : 1);
+        : inp.x * (h.gliding ? C.glideRun : f.run) * (h.parry && !h.gliding && h.parry.t > h.parry.win ? 0.55 : 1);
     if (h.kick > 0) {
       h.kick -= dt;
       target = h.vx;
     }
     if (busy) target *= 0.3;
     if (h.hold > C.drawFrom) target = 0; // rooted, the hand on the sword
-    // wind: the hare is heavy and digs in (crouching, it barely moves); the crane's spread wings catch it
-    const heft = h.form === "hare" ? (crouch ? 0.04 : 0.33) : h.form === "crane" ? 1.2 : 1;
+    // wind: crouched on the hare's legs Kit barely moves; spread wings catch it
+    const heft = crouch ? 0.04 : h.gliding ? 1.2 : 1;
     if (G.wind) target += G.wind * heft * (h.gliding ? 0.42 : 0.3);
     if (h.dive) target = h.vx;
-    let accel = h.ground ? (h.onIce ? 9 : f.accel) : f.accel * (inp.x ? C.airMul : 0.55);
+    let accel = h.ground ? (h.onIce ? 9 : f.accel) : (h.gliding ? C.glideAccel : f.accel) * (inp.x ? C.airMul : 0.55);
     if (h.ground && h.vx * target < 0 && !h.onIce) accel *= C.turnMul;
     const dv = target - h.vx;
     h.vx += Math.sign(dv) * Math.min(Math.abs(dv), accel * dt);
     if (inp.x && !h.dive && !(h.atk && h.ground)) h.face = inp.x;
-    if (crouch) h.charge = Math.min(C.hareChargeMax, h.charge + dt);
+    if (crouch) h.charge = Math.min(C.leapFull, h.charge + dt);
     else if (h.ground) h.charge = Math.max(0, h.charge - dt * 3);
     h.coyote = h.ground ? C.coyote : Math.max(0, h.coyote - dt);
     // (only through a ledge: down and Jump on a lily pad would drop straight into the ink under it)
-    if (inp.down && inp.jump && h.form !== "hare" && h.ground === "=" && !h.platform?.lily && !h.platform?.ferry) {
+    // (held down longer, it is the leap being gathered)
+    if (inp.down && inp.jump && h.charge < C.leapFrom && h.ground === "=" && !h.platform?.lily && !h.platform?.ferry) {
       h.drop = 0.25;
+      h.charge = 0;
       h.buffer = 0;
     }
     h.wallT = Math.max(0, h.wallT - dt);
-    if (h.buffer > 0 && h.coyote <= 0 && h.wallT > 0 && h.form === "fox" && !h.ground) {
+    if (h.buffer > 0 && h.coyote <= 0 && h.wallT > 0 && !h.ground) {
       // kick off the reed wall: up and away from it
       h.vy = C.wallJumpVy;
       h.vx = -h.wallDir * C.wallJumpVx;
@@ -512,10 +472,10 @@ export function updateHero(G, dt, inp) {
     if (h.buffer > 0 && h.coyote > 0) {
       let v = f.jump;
       h.big = false;
-      if (h.form === "hare" && h.charge > 0.08) {
-        v = f.jump + (C.hareJumpMax - f.jump) * Math.min(1, h.charge / C.hareChargeMax);
+      if (h.charge > 0.08) {
+        v = f.jump + (C.leapMax - f.jump) * Math.min(1, h.charge / C.leapFull);
         h.big = true;
-        G.emit("bigJump", { x: h.x, y: h.y, k: h.charge / C.hareChargeMax });
+        G.emit("bigJump", { x: h.x, y: h.y, k: h.charge / C.leapFull });
       } else G.emit("jump", { x: h.x, y: h.y });
       h.vy = v;
       h.charge = 0;
@@ -525,10 +485,15 @@ export function updateHero(G, dt, inp) {
       h.jumpT = G.t;
     }
     let g = C.G;
-    // the crane's wings don't open for a jump that is buffered for the landing just below (the glide would delay it)
+    // the wings don't open for a jump that is buffered for the landing just below (the glide would delay it)
     const landing = h.buffer > 0 && h.vy < 0 && floorWithin(G, h, -h.vy * h.buffer + 0.05);
-    const spread = inp.jumpHeld || (h.airT > 0 && (h.wingT > 0 || inp.parryHeld || inp.dodgeHeld));
-    h.gliding = h.form === "crane" && spread && h.vy < 0 && !h.dive && !landing;
+    const spread =
+      knows(G, "wings") &&
+      !h.dive &&
+      !h.stomp &&
+      !h.cling &&
+      (inp.jumpHeld || (h.airT > 0 && (h.wingT > 0 || (h.glided && (inp.parryHeld || inp.dodgeHeld)))));
+    h.gliding = spread && h.vy < (h.glided ? 0 : -C.wingOpen) && !landing;
     if (h.vy <= 0) h.big = false;
     if (!inp.jumpHeld && h.vy > C.shortHopVy && !h.stomp && !h.big) g *= C.shortHop;
     else if (inp.jumpHeld && Math.abs(h.vy) < C.apexHang && !h.stomp && !h.dive) g *= 0.5;
@@ -537,20 +502,27 @@ export function updateHero(G, dt, inp) {
       h.dive.t += dt;
       if (h.dive.t > 0.55) h.dive = null;
     }
+    // (a jump just off a ledge, or a spring, that sends Kit up ends a pound or a plunge)
+    if (h.vy > 0) h.stomp = h.dive = null;
     if (!h.stomp && !h.dive) h.vy -= g * dt;
-    // updrafts lift a gliding crane high; everyone else feels a little of it
+    // updrafts lift open wings high; without them Kit feels a little of it
     const cells = touching(L, h, ["^"]);
     if (cells.has("^")) {
-      // a crane with its wings open rides the warm air up; everyone else only feels a little lift
-      const riding = h.form === "crane" && spread && !h.dive;
-      if (riding) {
+      // open wings ride the warm air up; without them there is only a little lift
+      if (spread) {
         h.gliding = true;
+        freshInk(h);
         h.vy = Math.min(9, h.vy + (g + C.updraft * 2) * dt);
       } else h.vy = Math.min(4, h.vy + C.updraft * dt);
     }
     if (h.gliding) {
+      if (!h.glided) G.emit("wings", { x: h.x, y: h.y + 0.6 });
       h.glided = true;
-      h.vy = Math.max(h.vy, -C.glideFall);
+      const was = h.wingInk;
+      if (h.vy < 0) h.wingInk = Math.max(0, h.wingInk - dt / C.wingTime);
+      if (was > 0 && h.wingInk <= 0) G.emit("wingsDry", { x: h.x, y: h.y + 0.6 });
+      const fall = h.wingInk > 0 ? C.glideFall : C.wingDry;
+      if (h.vy < -fall) h.vy = Math.min(-fall, h.vy + (C.wingCatch + g) * dt);
     }
     if (h.cling) h.vy = Math.max(h.vy, -C.clingFall);
     h.vy = Math.max(h.vy, h.stomp ? -C.stomp : h.dive ? -C.diveVy : -C.fallMax);
@@ -596,6 +568,7 @@ export function updateHero(G, dt, inp) {
     h.dashUsed = false;
     h.glided = false;
     h.wingT = 0;
+    freshInk(h);
     h.airT = 0;
     if (!wasGround) {
       h.landT = 0.18;
@@ -603,7 +576,7 @@ export function updateHero(G, dt, inp) {
     }
     if (h.dive) h.dive = null;
     if (h.stomp) {
-      h.stomp = false;
+      h.stomp = null;
       G.stompLand(h);
     }
     // the spot a fall into ink puts you back on: firm ground under both feet, so you never come back teetering
@@ -620,10 +593,10 @@ export function updateHero(G, dt, inp) {
   } else h.airT += dt;
   if (h.dodge && (hit.wallL || hit.wallR)) h.vx = 0;
 
-  // a reed wall beside the Fox, held into while in the air: it clings there
+  // a reed wall beside Kit, held into while in the air: it clings there
   const was = h.cling;
   h.cling = 0;
-  if (h.form === "fox" && !h.ground && inp.x && !h.dodge && !h.dash && !h.stomp && h.vy < 1.5 && h.kick <= 0) {
+  if (!h.ground && inp.x && !h.dodge && !h.dash && !h.stomp && h.vy < 1.5 && h.kick <= 0) {
     const cx = Math.floor(h.x + inp.x * (h.w / 2 + 0.06));
     for (let cy = Math.floor(h.y + 0.15); cy <= Math.floor(h.y + h.h - 0.15); cy++)
       if (cellAt(L, cx, cy) === "Y") h.cling = inp.x;
@@ -634,6 +607,8 @@ export function updateHero(G, dt, inp) {
     h.face = h.cling;
     h.airDodge = true;
     h.dashUsed = false;
+    h.glided = false;
+    freshInk(h);
     if (!was) G.emit("cling", { x: h.x + h.cling * 0.35, y: h.y + 0.5, dir: h.cling });
   }
 
@@ -672,7 +647,7 @@ function cornerSlip(G, h, dt) {
 }
 
 /**
- * The draw cut: the Fox stands still with Act held, the hand goes to the sword, and letting go sends it through whatever
+ * The draw cut: Kit stands still with Act held, the hand goes to the sword, and letting go sends it through whatever
  * stands ahead, out the other side. It cuts ink out of the air and fells straw walls, but never carries off a ledge.
  */
 function drawCut(G, dt, inp) {
@@ -698,7 +673,7 @@ function drawCut(G, dt, inp) {
     }
     return;
   }
-  const free = h.form === "fox" && h.ground && !h.dodge && !h.dash && !h.parry && h.hurtT <= 0 && h.stunT <= 0;
+  const free = h.ground && h.charge <= 0 && !h.dodge && !h.dash && !h.parry && h.hurtT <= 0 && h.stunT <= 0;
   // (steering keeps it from starting, so a thumb left on Act never stops a run; once it has, the stick only turns)
   if (inp.actHeld && free && (h.hold > C.drawFrom || !inp.x)) {
     const was = h.hold;
@@ -783,20 +758,23 @@ function counterFold(G, inp) {
 /** The hero's own attacks against anything with a box and a hurt(). */
 export function heroHits(G, target, hurt, { slip = true } = {}) {
   const h = G.hero;
+  // (the falling mallet knocks a crow out of the air; what stands on the ground feels it land, see stompLand)
+  if (h.stomp && target.kind !== "crow") return false;
   const ab = attackBox(h);
   if (!ab || (ab.kind === "slip" && !slip)) return false;
   const tb = target.box;
   if (!tb || !overlap(ab, tb)) return false;
-  const tag = h.draw || h.dash || h.dive || h.dodge || h.atk;
+  const tag = h.stomp || h.draw || h.dash || h.dive || h.dodge || h.atk;
   if (!tag || tag.hit.has(target)) return false;
   tag.hit.add(target);
   hurt(ab.dmg, ab.kind);
-  if (h.dive) {
-    // pogo: bounce off whatever the dive hit
-    h.dive = null;
+  if (h.dive || h.stomp) {
+    // pogo: bounce off whatever the plunge or the pound hit
+    h.dive = h.stomp = null;
     h.vy = 15;
     h.airDodge = true;
     h.dashUsed = false;
+    freshInk(h);
     G.emit("pogo", { x: h.x, y: h.y });
   }
   if (h.dash) h.dashUsed = false; // a dash that connects can be chained

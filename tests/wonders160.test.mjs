@@ -6,7 +6,7 @@ import { createGame, STEP, heartsOf } from "../src/game/game.js";
 import { page } from "../src/levels/build.js";
 import { LEVELS } from "../tools/reach.mjs";
 import { VERSES } from "../src/story.js";
-import { C, FORMS } from "../src/game/hero.js";
+import { C, KIT } from "../src/game/hero.js";
 import { hurtFoe } from "../src/game/foes.js";
 import { LAST } from "../src/game/bosses.js";
 import { cellAt, isSolid } from "../src/game/world.js";
@@ -24,14 +24,14 @@ function run(G, sec, inp = () => IDLE) {
 }
 const types = (said) => said.map((e) => e.type);
 /** A strip of ground with something drawn on it. */
-const strip = (draw = () => {}, w = 60, forms = ["fox", "crane", "hare"]) => {
+const strip = (draw = () => {}, w = 60, arts = ["wings", "moon"]) => {
   const p = page(w, 20);
   p.ground(0, w, 4)
     .at(4, 4, "P")
     .at(w - 3, 4, "F");
   draw(p);
   return createGame(
-    { id: "t", chapter: 1, name: "t", forms, theme: "pond", map: p.rows() },
+    { id: "t", chapter: 1, name: "t", arts, theme: "pond", map: p.rows() },
     { unlocks: { dash: true } },
   );
 };
@@ -116,7 +116,7 @@ test("a struck bell wakes its bridges for a while, and every bell's way can be r
       // the way it wakes, end to end at two thirds of a run, with time to spare
       const xs = b.cells.map((k) => k % G.L.w);
       const far = Math.max(...xs.map((x) => Math.abs(x - b.x)));
-      assert.ok(far / (FORMS.fox.run * 0.66) < G.ringFor - 1, `${def.id}: ${far} cells from the bell at ${b.x}`);
+      assert.ok(far / (KIT.run * 0.66) < G.ringFor - 1, `${def.id}: ${far} cells from the bell at ${b.x}`);
     }
     for (let k = 0; k < G.L.cells.length; k++)
       if (G.L.cells[k] === "e")

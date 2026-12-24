@@ -33,7 +33,7 @@ test("every page of the book and every story card has its picture", () => {
 });
 
 test("the pictures show Kit in the paper Kit wears, and a portrait shows its own", () => {
-  const moss = PAPERS.find((p) => p.id === "moss").look.fox;
+  const moss = PAPERS.find((p) => p.id === "moss").look;
   const own = same(storyArt("slip")),
     face = foxArt({});
   setKit(moss);

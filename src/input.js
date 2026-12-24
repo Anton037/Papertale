@@ -12,11 +12,6 @@ const KEYS = {
   act: ["KeyJ", "KeyX"],
   parry: ["KeyK", "KeyC"],
   dodge: ["KeyL", "ShiftLeft", "ShiftRight", "KeyZ"],
-  fox: ["Digit1", "Numpad1"],
-  crane: ["Digit2", "Numpad2"],
-  hare: ["Digit3", "Numpad3"],
-  prev: ["KeyQ"],
-  next: ["KeyE"],
   pause: ["Escape", "KeyP"],
   restart: ["KeyR"], // held: restart the page
 };
@@ -105,7 +100,6 @@ export function createInput(target = window) {
       act: pressed.has("act"),
       parry: pressed.has("parry"),
       dodge: pressed.has("dodge"),
-      form: ["fox", "crane", "hare", "prev", "next"].find((f) => pressed.has(f)) || null,
     };
     pressed.clear();
     return inp;

@@ -233,7 +233,7 @@ test("an ink creature beaten before the hero falls comes back whole and visible,
   await context.close();
 });
 
-test("pausing, refolding and restarting in the middle of a fall leaves a page that plays on", async () => {
+test("pausing, mashing and restarting in the middle of a fall leaves a page that plays on", async () => {
   const context = await browser.newContext({ viewport: VIEW });
   const { page, errors } = await open(context, "?lv=1-2&skip&unlock=all");
   await page.waitForFunction(() => window.__papertale?.mode === "play", null, { timeout: 60000 });
@@ -251,9 +251,9 @@ test("pausing, refolding and restarting in the middle of a fall leaves a page th
     await press(page, "resume");
     await page.waitForFunction(() => window.__papertale.mode === "play");
   }
-  // refold and strike through a fall, then hold R to restart the page before the hero is back
+  // jump and strike through a fall, then hold R to restart the page before the hero is back
   assert.equal(await fall(), "dead");
-  for (const k of ["2", "j", "1", "k", "l"]) await page.keyboard.press(k);
+  for (const k of ["Space", "j", "k", "l"]) await page.keyboard.press(k);
   await page.keyboard.down("r");
   await page.waitForFunction(
     () => window.__papertale.play.G.stats.deaths === 0 && window.__papertale.play.G.t > 0,
@@ -292,7 +292,7 @@ test("Copy bug report in the settings writes up the version, the page and where 
   const version = await game(page, () => window.__papertale.version);
   assert.ok(text.startsWith(`Papertale ${version} (build `), text.split("\n")[0]);
   assert.match(text, /Page: 2-1 Windy Steps, play/);
-  assert.match(text, /Hero: fox at x \d/);
+  assert.match(text, /Hero: at x \d/);
   assert.match(text, /Screen showing: paused/);
   assert.deepEqual(errors, []);
   await context.close();
@@ -831,7 +831,7 @@ test("on a phone every tap on a button counts, near misses too, and a held butto
     window.__got = [];
     input.read = () => {
       const r = read();
-      for (const k of ["jump", "act", "parry", "dodge", "form"]) if (r[k]) window.__got.push(k);
+      for (const k of ["jump", "act", "parry", "dodge"]) if (r[k]) window.__got.push(k);
       return r;
     };
   });
@@ -862,7 +862,7 @@ test("on a phone every tap on a button counts, near misses too, and a held butto
   await page.waitForTimeout(50);
   assert.equal(await got(), "jump", "a near miss");
   // a thumb that lands in the gap between two buttons presses the one it is nearer; one that lands just past Act,
-  // toward the folds, still strikes (and never refolds)
+  // away from the others, still strikes
   const j = await at("#tJump"),
     k = await at("#tAct");
   await touch("touchStart", [{ x: j.x + (k.x - j.x) * 0.4, y: j.y + (k.y - j.y) * 0.4, id: 6 }]);

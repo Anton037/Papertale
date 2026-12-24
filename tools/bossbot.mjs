@@ -9,7 +9,7 @@ import { CHAPTER2 } from "../src/levels/ch2.js";
 
 import { pathToFileURL } from "node:url";
 
-const base = { x: 0, down: false, jumpHeld: false, jump: false, act: false, parry: false, dodge: false, form: null };
+const base = { x: 0, down: false, jumpHeld: false, jump: false, act: false, parry: false, dodge: false };
 
 function brain(G, mem) {
   const SKILL = mem.skill;
@@ -124,10 +124,6 @@ function brain(G, mem) {
     inp.parry = parry;
     return inp;
   }
-  // gale: crouch as the hare to hold ground
-  if (b.id === "owl" && b.mode === "gale" && b.mt > 0.5 && G.forms.includes("hare") && h.form !== "hare")
-    inp.form = "hare";
-  if (b.id === "owl" && b.mode !== "gale" && h.form === "hare" && !(b.landed || b.mode === "folded")) inp.form = "fox";
   // ---- otherwise: close in and strike
   const bb = b.hitBox();
   const near = h.x > bb.x0 - 2.5 && h.x < bb.x1 + 2.5 && bb.y0 < h.y + 5;
@@ -160,7 +156,8 @@ function brain(G, mem) {
     const wind = 0.75 * (b.phase === 2 ? 0.82 : 1);
     if (b.mt > wind - 0.26 + 0.12 && Math.abs(b.diveP.tx - h.x) < 2.6) inp.x = h.x < b.diveP.tx ? -1 : 1;
   }
-  if (b.id === "owl" && b.mode === "gale" && h.form === "hare") inp.down = true;
+  // gale: dig in on ink legs to hold ground
+  if (b.id === "owl" && b.mode === "gale" && b.mt > 0.5) inp.down = true;
   // a charged fan: throw the Counter-fold at once
   if (h.counter > 0 && !mem.passive) inp.act = true;
   if (parry) inp.parry = true;

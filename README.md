@@ -1,7 +1,7 @@
 # Papertale
 
 A folded-paper platformer in a pop-up storybook. The Hush has spilled its ink across the pages, and you are Kit, a
-paper samurai folded as a fox, with a lantern spark in your chest. Refold between **Fox**, **Crane** and **Hare** in the middle of a move,
+paper samurai folded as a fox, with a lantern spark in your chest. Your tail is a brush: paint yourself **ink wings**, a **great leap** and a **moon mallet** in the middle of a move,
 parry gold ink back with your war fan, slip into the page to let violet ink pass, and free the inked Guardians so
 their pages turn back to paper. Plays in the browser on desktop (keyboard, or mouse for strikes and parries) and on
 phones and tablets held sideways (held upright, it asks you to turn the device). On a phone the first tap goes full
@@ -9,6 +9,22 @@ screen and locks to landscape, and on Android the book offers to install it as a
 offline after the first load. Nothing is ever sent anywhere: progress stays on the device.
 
 [Play Papertale](https://anton037.github.io/Papertale/)
+
+## Version 17.0
+
+**Kit is always the fox now, and paints itself.** The Crane and the Hare are gone as folds, and so are the fold
+buttons. Kit's tail is a brush, wet with ink, and what it paints comes alive for as long as it is needed.
+
+- **Ink wings** (from The Ink Pond on). Hold Jump in the air and the tail draws them, feather by feather. The ink runs
+  dry in a long glide: feathers fall away from the back, the tail's tip pales, and dry wings sink faster. Ground, reed
+  walls, warm air, springs, a parry and a bounce wet the brush again. Tap Jump again to beat the wings, which parries;
+  the feathers flash gold. Down and Act is a plunge, sword first, that bounces off whatever it hits.
+- **The Moon Hare's legs and mallet** (Snow Ridge). Hold Down and ink fills the hind legs and draws long ears: Kit digs
+  in against the wind, and Jump is then a great leap. Down and Act in the air swings a mallet of ink that breaks
+  cracked paper and ice, and knocks a crow out of the sky.
+- **Nothing to switch.** Every move belongs to the same fox: glide, beat, slip, dash and strike follow each other. Two
+  new stories tell where each one comes from.
+- **Put right.** A pad that sank with Kit could pull it into the ground after the fall.
 
 ## Version 16.1
 
@@ -261,11 +277,11 @@ page 1-4 now). Snow Ridge got the same treatment in 10.1.
 
 ## The game
 
-- **Three folds.** The **Fox** runs fast and strikes a three-hit slash combo (after the Heron, it also dashes in the
-  air, and a dash that hits can dash again). The **Crane** is light: hold Jump to glide, ride the warm air over the
-  pond, and dive in the air to bounce off whatever it hits. The **Hare** crouches to charge a high leap and stomps
-  through cracked paper. The Fox also clings to reed walls and kicks off them. You can refold at any moment, mid-jump included, and you keep your speed. In any fold,
-  coming down on an ink creature's head bounces off it and squashes it.
+- **One fox, and a brush for a tail.** Kit runs fast, strikes a three-hit slash combo, clings to reed walls and kicks
+  off them (after the Heron it also dashes in the air, and a dash that hits can dash again). From page 1-4 its tail
+  paints **ink wings**: hold Jump to glide, ride the warm air over the pond, plunge in the air to bounce off whatever it
+  hits. In the snow the Moon Hare adds a **great leap** (hold Down, then Jump) and a **mallet** that breaks cracked paper
+  and ice. Coming down on an ink creature's head bounces off it and squashes it.
 - **Gold and violet.** Gold ink glints before it strikes: open the fan just in time and it flies back at whoever sent
   it, and a parry in time resets the fan at once, so parries chain. Every third perfect parry in a row charges the
   fan: the next Act throws a **Counter-fold**, a gold paper dart that strikes hard and creases a Guardian (a hit, or
@@ -321,7 +337,9 @@ page 1-4 now). Snow Ridge got the same treatment in 10.1.
 | Draw cut     | Hold Act, let go      | Hold the same, let go     |
 | Parry        | Parry                 | `K` / `C` / right click   |
 | Slip         | Slip                  | `L` / `Shift` / `Z`       |
-| Refold       | Tap a fold (bottom)   | `1` `2` `3`, or `Q` / `E` |
+| Wing parry   | Tap Jump in a glide   | The same                  |
+| Plunge, pound | Pull down, Act in the air | Down and Act in the air |
+| Great leap   | Pull down, then Jump  | Hold Down, then Jump      |
 | Pause        | The pause button      | `Esc` / `P`               |
 | Restart page | Pause, then Restart   | Hold `R`                  |
 
@@ -363,7 +381,7 @@ The server prints its address. `npm run dev` watches the sources, assets and pac
 
 | Path          | Contents                                                                                                   |
 | ------------- | ---------------------------------------------------------------------------------------------------------- |
-| `src/game/`   | The game as pure logic (runs in Node too): the hero and its forms, the world, ink creatures, the Guardians |
+| `src/game/`   | The game as pure logic (runs in Node too): the hero and its ink arts, the world, ink creatures, the Guardians |
 | `src/levels/` | The pages of both chapters, drawn with a small level kit                                                   |
 | `src/engine/` | The game's own WebGL2 engine: scene, shapes, materials, shaders and the renderer                          |
 | `src/render/` | The paper diorama: stage and lighting moods, the level, origami puppets, effects                  |

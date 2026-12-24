@@ -9,7 +9,7 @@ import { asideSave, bringBack, loadSave, saveCode, readCode, startOver, writeSav
 import { createCoach } from "../src/coach.js";
 import { CHAPTER1 } from "../src/levels/ch1.js";
 
-const idle = { x: 0, down: false, jumpHeld: false, jump: false, act: false, parry: false, dodge: false, form: null };
+const idle = { x: 0, down: false, jumpHeld: false, jump: false, act: false, parry: false, dodge: false };
 const run = (G, sec, inp = () => ({})) => {
   for (let i = 0; i < sec / STEP; i++) G.step(STEP, { ...idle, ...inp(G) });
 };

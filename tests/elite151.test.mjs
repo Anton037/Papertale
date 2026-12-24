@@ -9,13 +9,13 @@ import { CHAPTER2 } from "../src/levels/ch2.js";
 
 const LEVELS = [...CHAPTER1.levels, ...CHAPTER2.levels];
 
-const idle = { x: 0, down: false, jumpHeld: false, jump: false, act: false, parry: false, dodge: false, form: null };
+const idle = { x: 0, down: false, jumpHeld: false, jump: false, act: false, parry: false, dodge: false };
 
 /** A flat page with one fighter on it, on guard, and Kit standing `far` in front of it. */
 function duel(char, far = 1.6) {
   const p = page(80, 20);
   p.ground(0, 80, 4).at(4, 4, "P").at(40, 4, char);
-  const G = createGame({ id: "t", name: "t", chapter: 1, forms: ["fox"], theme: "pond", map: p.rows() });
+  const G = createGame({ id: "t", name: "t", chapter: 1, arts: [], theme: "pond", map: p.rows() });
   const e = G.foes[0],
     h = G.hero;
   Object.assign(h, { x: e.x - far, y: e.y, face: 1, inv: 0 });
@@ -267,7 +267,7 @@ test("a shinobi leaves a log to be struck and leaps from Kit's other side, and o
 test("nobody springs back off a ledge", () => {
   const p = page(40, 16);
   p.ground(0, 22, 4).at(4, 4, "P").at(20, 4, "s");
-  const G = createGame({ id: "t", name: "t", chapter: 1, forms: ["fox"], theme: "pond", map: p.rows() });
+  const G = createGame({ id: "t", name: "t", chapter: 1, arts: [], theme: "pond", map: p.rows() });
   const e = G.foes[0];
   Object.assign(G.hero, { x: e.x - 1.3, y: e.y, face: 1 });
   hammer(G, 0.6, 9);

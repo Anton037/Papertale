@@ -1,6 +1,5 @@
 // The paper cards over the book: title, the chapter book, Old Moth's story cards, page results, pause and
 // settings. Each screen returns a promise that settles with the player's choice.
-import { FORM_ICON } from "./hud.js";
 import { featsOf, featTally } from "../feats.js";
 import { copyText } from "../report.js";
 import { keptSave, saveCode, readCode } from "../save.js";
@@ -256,7 +255,7 @@ export function createScreens(sfx) {
       const newPapers = papers
         .map(
           (p) =>
-            `<div class="newpaper">${foxArt(p.look?.fox || {})}<span>New paper for Kit: <b>${esc(p.name)}</b></span></div>`,
+            `<div class="newpaper">${foxArt(p.look || {})}<span>New paper for Kit: <b>${esc(p.name)}</b></span></div>`,
         )
         .join("");
       const btns = practice
@@ -352,7 +351,7 @@ export function createScreens(sfx) {
         on = paperOf(save, levels);
       const list = PAPERS.map((p) => {
         const st = paperState(p, t);
-        return `<button class="btn paper${p === on ? " on" : ""}${st.open ? "" : " shut"}" data-v="${p.id}" ${st.open ? "" : "disabled"}>${foxArt(p.look?.fox || {})}<b>${st.open ? esc(p.name) : "?"}</b><span>${p === on ? "worn now" : st.open ? "fold Kit from this" : st.ask}</span></button>`;
+        return `<button class="btn paper${p === on ? " on" : ""}${st.open ? "" : " shut"}" data-v="${p.id}" ${st.open ? "" : "disabled"}>${foxArt(p.look || {})}<b>${st.open ? esc(p.name) : "?"}</b><span>${p === on ? "worn now" : st.open ? "fold Kit from this" : st.ask}</span></button>`;
       }).join("");
       const el = mount(
         `<div class="card papers"><h2>Kit's papers <span class="ftally">✦ ${t.have} / ${t.total}</span></h2><p>Glimmers you keep open new papers. They only change how Kit looks.</p><div class="plist">${list}</div><div class="btns"><button class="btn primary" data-v="back" data-esc>Back to the book</button></div></div>`,
@@ -446,8 +445,8 @@ export function createScreens(sfx) {
         </div>
         ${
           coarse
-            ? '<div class="keys"><div><b>Move</b> left pad</div><div><b>Jump</b> big button</div><div><b>Crouch, drop</b> pull the pad down</div><div><b>Act</b> Act button</div><div><b>Draw cut</b> stand still, hold Act, let go</div><div><b>Refold</b> tap a fold</div><div><b>Parry, Slip</b> their buttons</div><div><b>Parry as the Crane</b> tap Jump again in the air</div></div>'
-            : `<div class="keys"><div><b>Move</b> ${k("KeyA", "A")} ${k("KeyD", "D")} / ← →</div><div><b>Jump</b> Space / ${k("KeyW", "W")} / ↑</div><div><b>Act</b> ${k("KeyJ", "J")} / ${k("KeyX", "X")} / left click</div><div><b>Draw cut</b> stand still, hold Act, let go</div><div><b>Parry</b> ${k("KeyK", "K")} / ${k("KeyC", "C")} / right click</div><div><b>Parry as the Crane</b> Jump again in the air</div><div><b>Slip</b> ${k("KeyL", "L")} / Shift / ${k("KeyZ", "Z")}</div><div><b>Refold</b> 1 2 3 / ${k("KeyQ", "Q")} ${k("KeyE", "E")}</div><div><b>Crouch, drop</b> ${k("KeyS", "S")} / ↓</div><div><b>Pause</b> Esc / ${k("KeyP", "P")}</div><div><b>Restart</b> hold ${k("KeyR", "R")}</div></div>`
+            ? '<div class="keys"><div><b>Move</b> left pad</div><div><b>Jump</b> big button</div><div><b>Crouch, drop</b> pull the pad down</div><div><b>Act</b> Act button</div><div><b>Draw cut</b> stand still, hold Act, let go</div><div><b>Parry, Slip</b> their buttons</div><div><b>Ink wings</b> hold Jump in the air</div><div><b>Wing parry</b> tap Jump again</div><div><b>Plunge, mallet</b> pull down and Act in the air</div><div><b>Great leap</b> hold down, then Jump</div></div>'
+            : `<div class="keys"><div><b>Move</b> ${k("KeyA", "A")} ${k("KeyD", "D")} / ← →</div><div><b>Jump</b> Space / ${k("KeyW", "W")} / ↑</div><div><b>Act</b> ${k("KeyJ", "J")} / ${k("KeyX", "X")} / left click</div><div><b>Draw cut</b> stand still, hold Act, let go</div><div><b>Parry</b> ${k("KeyK", "K")} / ${k("KeyC", "C")} / right click</div><div><b>Ink wings</b> hold Jump in the air</div><div><b>Wing parry</b> Jump again</div><div><b>Plunge, mallet</b> Down and Act in the air</div><div><b>Great leap</b> hold Down, then Jump</div><div><b>Slip</b> ${k("KeyL", "L")} / Shift / ${k("KeyZ", "Z")}</div><div><b>Crouch, drop</b> ${k("KeyS", "S")} / ↓</div><div><b>Pause</b> Esc / ${k("KeyP", "P")}</div><div><b>Restart</b> hold ${k("KeyR", "R")}</div></div>`
         }
         <div class="btns"><button class="btn" data-v="over">Start over</button><button class="btn" data-v="code">Save code</button>${bugReport ? '<button class="btn" id="sReport">Copy bug report</button>' : ""}<button class="btn primary" data-v="back" data-esc>Done</button></div>
         ${bugReport ? '<div class="bugmsg" role="status"></div>' : ""}
@@ -573,14 +572,6 @@ export function createScreens(sfx) {
         }
         load(got);
       });
-      return choose(el, sfx);
-    },
-
-    learned(form, text) {
-      const el = mount(
-        `<div class="card" style="text-align:center"><div style="width:96px;height:96px;margin:0 auto">${FORM_ICON[form] || ""}</div><h2>${esc(text.title)}</h2><p>${esc(text.body)}</p><div class="btns"><button class="btn primary" data-v="ok">Fold it</button></div></div>`,
-      );
-      sfx.play("refold", { form });
       return choose(el, sfx);
     },
   };
