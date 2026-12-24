@@ -2,10 +2,11 @@
 // that pop off the page. Everything is pooled; nothing is allocated while playing.
 import * as GFX from "../engine/index.js";
 import { grain, glowTexture } from "./paper.js";
+import { PATHS, along } from "./strokes.js";
 
 const MAX_BITS = 520;
 const SPARKS = ["#fffbe8", "#ffe28a", "#ffb84d"];
-const SUMI = "#241c30";
+const SUMI = "#141f52"; // (the dark of the ink under a stroke)
 
 /** One pull of a brush: full and wet where it ends, split into dry bristles where it began. */
 function brushTexture() {
@@ -96,6 +97,34 @@ function crescentGeo(r0, r1, a0, a1, seg = 28) {
     const w = Math.sin(k * Math.PI) * 0.75 + 0.25;
     const ri = r1 - (r1 - r0) * w;
     pos.push(Math.cos(a) * ri, Math.sin(a) * ri, 0, Math.cos(a) * r1, Math.sin(a) * r1, 0);
+    uv.push(k, 0, k, 1);
+    if (i < seg) idx.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2);
+  }
+  const g = new GFX.Geometry();
+  g.setAttribute("position", new GFX.Attribute(pos, 3));
+  g.setAttribute("uv", new GFX.Attribute(uv, 2));
+  g.setIndex(idx);
+  return g;
+}
+
+/** The mark a stroke of the tail leaves: a band along the way it went, wide and wet towards its end. */
+function markGeo({ at, w, from }, seg = 30) {
+  const pos = [],
+    uv = [],
+    idx = [],
+    a = [0, 0],
+    b = [0, 0];
+  for (let i = 0; i <= seg; i++) {
+    const k = i / seg,
+      u = from + (1 - from) * k;
+    along(at, u - 0.01, a);
+    along(at, u + 0.01, b);
+    const dx = b[0] - a[0],
+      dy = b[1] - a[1],
+      h = (w * 0.62 * (Math.sin(Math.min(1, k * 1.15) * Math.PI) * 0.75 + 0.25)) / (Math.hypot(dx, dy) || 1),
+      x = (a[0] + b[0]) / 2,
+      y = (a[1] + b[1]) / 2;
+    pos.push(x - dy * h, y + dx * h, 0, x + dy * h, y - dx * h, 0);
     uv.push(k, 0, k, 1);
     if (i < seg) idx.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2);
   }
@@ -347,16 +376,14 @@ export function createFx(stage, layer) {
   // ---------- slash crescents ----------
   const cTex = brushTexture();
   const slashGeos = {
-    1: crescentGeo(0.65, 1.35, 1.9, -0.9),
-    2: crescentGeo(0.65, 1.35, -1.6, 1.4),
-    3: crescentGeo(0.7, 1.55, 0, Math.PI * 2 - 0.3, 48),
+    ...Object.fromEntries(Object.entries(PATHS).map(([k, p]) => [k, markGeo(p)])),
     dash: crescentGeo(0.1, 0.5, 2.6, 3.7, 8),
     cut: cutGeo(3.4, 0.09),
   };
   const slashes = [];
   for (let i = 0; i < 8; i++) {
     const m = new GFX.Mesh(
-      slashGeos[1],
+      slashGeos.over,
       new GFX.UnlitMaterial({
         map: cTex,
         color: "#fff2c4",
@@ -372,18 +399,31 @@ export function createFx(stage, layer) {
     slashes.push({ m, t: 0, life: 0.18, follow: null });
   }
   let slashI = 0;
-  /** A stroke of the brush. `ink` lays the same stroke in black under it, a touch wider, so it reads on bright paper. */
+  /**
+   * A stroke of the brush. `ink` lays the same stroke in dark ink under it, which dries more slowly. `up`: how far over
+   * the feet of whoever it follows it is laid; `wait`: until the brush has been there.
+   */
   function slash(
     kind,
     x,
     y,
     face,
-    { color = "#fff2c4", life = 0.17, scale = 1, follow = null, ink = false, turn = 0, blend = "add" } = {},
+    {
+      color = "#fff2c4",
+      life = 0.17,
+      scale = 1,
+      follow = null,
+      ink = false,
+      turn = 0,
+      blend = "add",
+      up = 0.55,
+      wait = 0,
+    } = {},
   ) {
     if (ink) {
-      // (a drawn stroke, not a light: pale paint over the black)
+      // (a drawn stroke, not a light: pale paint over the dark)
       blend = "normal";
-      slash(kind, x, y, face, { color: SUMI, life: life * 1.35, scale: scale * 1.13, follow, turn, blend });
+      slash(kind, x, y, face, { color: SUMI, life: life * 1.8, scale: scale * 1.04, follow, turn, blend, up, wait });
     }
     const s = slashes[slashI++ % slashes.length];
     s.m.geometry = slashGeos[kind];
@@ -394,9 +434,10 @@ export function createFx(stage, layer) {
     s.m.position.set(x, y, s.z);
     s.m.rotation.set(0, 0, turn * face);
     s.m.scale.set(face * scale, scale, 1);
-    s.t = 0;
+    s.t = -wait;
     s.life = life;
     s.follow = follow;
+    s.up = up;
     s.base = scale;
     s.m.visible = true;
   }
@@ -549,13 +590,13 @@ export function createFx(stage, layer) {
     for (const s of slashes) {
       if (!s.m.visible) continue;
       s.t += dt * held;
-      const k = s.t / s.life;
+      const k = Math.max(0, s.t / s.life);
       if (k >= 1) {
         s.m.visible = false;
         continue;
       }
-      if (s.follow) s.m.position.set(s.follow.rx ?? s.follow.x, (s.follow.ry ?? s.follow.y) + 0.55, s.z);
-      s.m.material.opacity = s.top * (1 - k * k * k);
+      if (s.follow) s.m.position.set(s.follow.rx ?? s.follow.x, (s.follow.ry ?? s.follow.y) + s.up, s.z);
+      s.m.material.opacity = s.t < 0 ? 0 : s.top * (1 - k * k * k);
       const g = 1 + k * 0.12;
       s.m.scale.set(Math.sign(s.m.scale.x) * Math.abs(g * (s.base || 1)), g * (s.base || 1), 1);
     }

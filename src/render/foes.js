@@ -215,41 +215,27 @@ function buildShot(kind) {
       { depth: 0.02 },
     );
   } else if (kind === "counter") {
-    // the Counter-fold: a gold paper dart, nose first, with a bright crease down its middle
+    // the gold ring, thrown: one stroke of the brush round, thick where it began and dry where it ends
+    const band = (r0, r1, thin) => {
+      const pts = [];
+      for (let i = 0; i <= 18; i++) pts.push([Math.cos(i * 0.33) * r1, Math.sin(i * 0.33) * r1]);
+      for (let i = 18; i >= 0; i--) {
+        const r = r0 + (r1 - r0) * (i / 18) * thin;
+        pts.push([Math.cos(i * 0.33) * r, Math.sin(i * 0.33) * r]);
+      }
+      return pts;
+    };
     core = part(
       [
-        {
-          p: [
-            [0.62, 0],
-            [-0.5, 0.3],
-            [-0.32, 0.02],
-          ],
-          c: "#ffe08a",
-        },
-        {
-          p: [
-            [0.62, 0],
-            [-0.32, -0.02],
-            [-0.5, -0.26],
-          ],
-          c: "#f2b63c",
-        },
-        {
-          p: [
-            [0.6, 0.012],
-            [-0.36, 0.012],
-            [-0.36, -0.012],
-            [0.6, -0.012],
-          ],
-          c: "#fff6d6",
-        },
+        { p: band(0.27, 0.46, 0.8), c: "#f2b63c" },
+        { p: band(0.38, 0.45, 0.4), c: "#fff0b8", z: 0.02 },
       ],
       creatureMat({ emissive: "#b8700f" }),
       { depth: 0.03 },
     );
     core.scale.setScalar(1.25);
   } else if (kind === "wave") {
-    // the ink off Kit's blade: a tall crescent, bent forward, pale along its edge
+    // the violet ink off Kit's tail: a tall crescent, bent forward, pale along its edge
     const arc = (r0, r1, k) => {
       const pts = [];
       for (let i = 0; i <= 12; i++)
@@ -679,7 +665,7 @@ export function createFoesView(stage, fx = null) {
         // (a feather hanging in the air already points where it will go)
         sv.g.rotation.z = s.hold ? Math.atan2(hy - sy, hx - sx) : Math.atan2(s.vy, s.vx);
       if (sv.kind === "counter")
-        sv.core.rotation.x = Math.sin(t * 22) * 0.35; // the dart's wings rock as it flies
+        sv.core.rotation.z = -t * 20; // the ring rolls as it flies
       else if (sv.kind.startsWith("arrow")) sv.core.rotation.x = t * 9;
       else if (sv.kind.startsWith("beat")) sv.core.scale.setScalar(1 + Math.sin((G.t - s.born) * 22) * 0.12);
       else if (sv.kind === "wave") sv.core.scale.setScalar(Math.min(1, 0.5 + (G.t - s.born) * 5));

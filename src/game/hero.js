@@ -1,5 +1,5 @@
 // The paper hero: always the Fox. What the other animals taught it is an ink art, a shape its tail paints on itself in the
-// middle of a move: the Crane's wings (glide, beat, plunge) and the Moon Hare's legs and mallet (leap, pound). Then the fan
+// middle of a move: the Crane's wings (glide, beat, plunge) and the Moon Hare's legs and mallet (leap, pound). Then the ring
 // parry, the slip into the page, and every attack.
 import { move, touching, overlap, isSolid, cellAt } from "./world.js";
 
@@ -30,11 +30,13 @@ export const C = {
   wingWin: 0.2, // ...a little wider for the wing beat: the thumb has to lift and come down again first
   wingHold: 0.45, // the wings stay spread this long after a parry or a slip in the glide, without Jump held
   wingLift: 12, // a perfect parry in the glide lifts Kit
-  parryLen: 0.34, // how long the fan stays open
+  parryLen: 0.34, // how long the ring stays wet
   parryWhiffCd: 0.22, // a missed parry can't be mashed
   slipLen: 0.28,
   slipSpeed: 11,
   slipCd: 0.38,
+  afterSlip: 0.22, // a blow this soon after a slip rises out of it
+  afterParry: 0.45, // ...and this soon after a perfect parry it goes straight into the opening
   leapFull: 0.55, // crouched this long, the ink legs are at their strongest
   leapMax: 29,
   leapFrom: 0.2, // on a ledge, Down and Jump sooner than this drops through it
@@ -52,26 +54,63 @@ export const C = {
   dashLen: 0.17,
   stun: 0.45, // how long a blow turned aside by a duelist leaves Kit reeling
   invHurt: 1.0,
-  // a press that comes a moment too early (mid-slash, fan still closing) is kept this long instead of lost
+  // a press that comes a moment too early (mid-slash, ring still drying) is kept this long instead of lost
   bufAct: 0.14,
   bufParry: 0.09,
   bufDodge: 0.12,
   maxHp: 5,
-  // every third perfect parry in a row charges the fan: the next Act throws a Counter-fold, a gold paper dart
+  // every third perfect parry in a row leaves a gold ring: the next Act throws it (the Counter-fold)
   counterEvery: 3,
   counterLen: 4,
   mendEvery: 5, // every fifth perfect parry in a row without a hit mends a heart
   counterSpeed: 23,
-  // the draw cut: Act held, standing still, gathers it, letting go looses it
-  drawFrom: 0.2, // held this long, the hand goes to the sword (a slow tap never does)
+  // the great stroke: Act held, standing still, gathers it, letting go looses it
+  drawFrom: 0.2, // held this long, the tail goes up (a slow tap never does it)
   drawReady: 0.55, // ...and from here on it is ready
   drawSpeed: 40,
   drawLen: 0.15,
   drawDmg: 9,
-  // violet ink slipped through soaks the blade: the next Act throws it
+  // violet ink slipped through soaks the brush: the next Act throws it
   soakLen: 5,
   waveSpeed: 21,
 };
+
+/**
+ * The strokes of the ink tail. Act alone paints them all: which one comes out follows from what Kit is doing. `box`: how
+ * far it reaches in front (x0, x1, from Kit's middle) and in height (from its feet); `live`: when it cuts; `carry`: how
+ * much of a run it keeps.
+ */
+export const STROKES = {
+  over: { box: [-0.2, 1.55, -0.25, 1.45], dmg: 2, live: [0.03, 0.12], dur: 0.24, cancel: 0.13 },
+  under: { box: [-0.2, 1.55, -0.25, 1.45], dmg: 2, live: [0.03, 0.12], dur: 0.24, cancel: 0.13 },
+  ring: { box: [-0.2, 1.9, -0.25, 1.45], dmg: 3, live: [0.03, 0.12], dur: 0.34, cancel: 0.13 },
+  // at a full run: one long line ahead, without breaking step
+  line: { box: [-0.2, 2.35, 0, 1.3], dmg: 2, live: [0.03, 0.13], dur: 0.28, cancel: 0.15, carry: 0.92 },
+  // crouched: along the floor, under a shield
+  low: { box: [-0.3, 1.95, -0.25, 0.65], dmg: 2, live: [0.03, 0.13], dur: 0.28, cancel: 0.15 },
+  // out of a slip: up from the ground and over the head
+  rise: { box: [-0.4, 1.5, -0.1, 2.35], dmg: 2, live: [0.03, 0.14], dur: 0.28, cancel: 0.15 },
+  // on the heels of a perfect parry: straight into the opening
+  answer: { box: [-0.2, 2.25, 0, 1.35], dmg: 3, live: [0.02, 0.12], dur: 0.28, cancel: 0.14 },
+  // the third blow held back a beat: the tail goes up full of ink and comes down like a stamp
+  blot: { box: [0, 1.95, -0.35, 1.9], dmg: 4, live: [0.11, 0.2], dur: 0.44, cancel: 0.26, carry: 0.1 },
+  // in the air: once round, on every side
+  wheel: { box: [-1.25, 1.55, -0.55, 1.6], dmg: 2, live: [0.03, 0.15], dur: 0.3, cancel: 0.16 },
+};
+const CHAIN = 0.42, // the next blow belongs to the one before for this long
+  BEAT = 0.36, // the third blow later than this after the second is the blot...
+  HELD = 0.66; // ...until here
+
+/** Which stroke a press of Act paints. `n`: the how-manieth blow in a row it is. */
+function strokeFor(h, inp, n, waited) {
+  if (!h.ground) return "wheel";
+  if (h.openT > 0) return "answer";
+  if (h.slipT > 0) return "rise";
+  if (inp.down) return "low";
+  if (n === 3) return waited > BEAT ? "blot" : "ring";
+  if (n === 1 && inp.x === h.face && h.vx * h.face > KIT.run * 0.8) return "line";
+  return n === 2 ? "under" : "over";
+}
 
 export function makeHero(x, y) {
   return {
@@ -93,7 +132,9 @@ export function makeHero(x, y) {
     dashUsed: false,
     atk: null,
     chain: 0,
-    chainT: 0,
+    chainT: 0, // how long ago the last blow was
+    slipT: 0, // just out of a slip...
+    openT: 0, // ...or of a perfect parry: the next blow is one of its own
     parry: null,
     parryCd: 0,
     dodge: null,
@@ -116,15 +157,15 @@ export function makeHero(x, y) {
     runPhase: 0,
     landT: 0,
     hurtT: 0,
-    locked: false, // blade to blade with a foe: only a parry or a slip gets out of it
+    locked: false, // caught on a foe's weapon: only a parry or a slip gets out of it
     stunT: 0, // reeling from a parried blow: nothing answers until it is over
     jumpT: 0,
     airT: 0,
     lastAct: 0,
     counter: 0,
-    hold: 0, // how long Act has been held towards a draw cut
-    draw: null, // the draw cut under way
-    soak: 0, // violet ink on the blade, for this much longer
+    hold: 0, // how long Act has been held towards a great stroke
+    draw: null, // the great stroke under way
+    soak: 0, // violet ink on the tail, for this much longer
     pitHold: 0,
     cling: 0, // -1 / 1: on a reed wall to that side
     wallT: 0,
@@ -163,9 +204,15 @@ function attackBox(h) {
     return { x0: h.x - h.w / 2 - 0.2, x1: h.x + h.w / 2 + 0.2, y0: h.y, y1: h.y + h.h, dmg: 2, kind: "slip" };
   if (!a || a.t < a.active[0] || a.t > a.active[1]) return null;
   if (a.kind === "slash") {
-    const w = a.n === 3 ? 2.1 : 1.75;
-    const x0 = h.face > 0 ? h.x - 0.2 : h.x - w + 0.2;
-    return { x0, x1: x0 + w, y0: h.y - 0.25, y1: h.y + 1.45, dmg: a.n === 3 ? 3 : 2, kind: "slash" };
+    const [x0, x1, y0, y1] = STROKES[a.move].box;
+    return {
+      x0: h.face > 0 ? h.x + x0 : h.x - x1,
+      x1: h.face > 0 ? h.x + x1 : h.x - x0,
+      y0: h.y + y0,
+      y1: h.y + y1,
+      dmg: STROKES[a.move].dmg + (a.move === "low" && a.n === 3 ? 1 : 0),
+      kind: "slash",
+    };
   }
   return null;
 }
@@ -200,7 +247,7 @@ export function stunHero(G, from) {
   const dir = from.x > h.x ? -1 : 1;
   h.stunT = C.stun;
   h.atk = h.dash = h.dive = h.parry = h.draw = null;
-  h.chainT = 0;
+  h.chain = 0;
   h.charge = h.hold = 0;
   h.want.act = h.want.parry = h.want.dodge = h.buffer = 0;
   if (h.ground) h.vx = dir * 4;
@@ -212,7 +259,7 @@ export function hurtHero(G, n, from, { pit = false } = {}) {
   const h = G.hero;
   if (G.state !== "play") return false;
   if (!pit && h.dodge && h.inv <= 0 && !h.dodge.passed) {
-    // the blow passed straight through a slip, and violet ink leaves some of itself on the blade
+    // the blow passed straight through a slip, and violet ink leaves some of itself on the tail
     h.dodge.passed = true;
     G.emit("slipPast", { x: h.x, y: h.y + h.h / 2, fromX: from?.x });
     if (from?.kind === "violet") {
@@ -277,7 +324,9 @@ export function updateHero(G, dt, inp) {
   h.inv = Math.max(0, h.inv - dt);
   h.parryCd = Math.max(0, h.parryCd - dt);
   h.dodgeCd = Math.max(0, h.dodgeCd - dt);
-  h.chainT = Math.max(0, h.chainT - dt);
+  h.chainT += dt;
+  h.slipT = Math.max(0, h.slipT - dt);
+  h.openT = Math.max(0, h.openT - dt);
   if (h.counter > 0) {
     h.counter -= dt;
     if (h.counter <= 0) G.emit("counterLost", { x: h.x, y: h.y + h.h / 2 });
@@ -302,7 +351,7 @@ export function updateHero(G, dt, inp) {
   if (beat) want.parry = C.bufParry;
   const winged = aloft && (beat || h.glided);
 
-  // parry: the paper fan snaps open; a perfect window, then it closes
+  // parry: a ring of ink, painted in one go; a perfect window, then it dries
   if (want.parry > 0 && h.stunT <= 0 && !h.parry && h.parryCd <= 0 && !h.dodge && !h.draw) {
     want.parry = h.hold = 0;
     h.parry = { t: 0, win: winged ? C.wingWin : C.parryWin, wings: winged };
@@ -335,6 +384,7 @@ export function updateHero(G, dt, inp) {
     h.vy = -0.001;
     if (h.dodge.t > C.slipLen) {
       h.dodge = null;
+      h.slipT = C.afterSlip;
       if (aloft && h.glided) h.wingT = C.wingHold;
       h.dodgeCd = C.slipCd;
       h.vx *= 0.45;
@@ -350,7 +400,7 @@ export function updateHero(G, dt, inp) {
     want.act = 0;
     h.lastAct = G.t;
     // in the air Act is what carries Kit on (the dash, and with Down the plunge or the pound): what is loaded waits for
-    // the ground, or a dash meant to cross a gap threw a dart instead and Kit fell into the ink
+    // the ground, or a dash meant to cross a gap threw a ring instead and Kit fell into the ink
     const down = !h.ground && inp.down && (knows(G, "moon") || knows(G, "wings"));
     const dash = !h.ground && !down && G.unlocks.dash && !h.dashUsed;
     // (the thumb has left Jump to press it: wings that were open stay open for the way back)
@@ -367,7 +417,7 @@ export function updateHero(G, dt, inp) {
       h.vx *= 0.3;
       G.emit("stompStart", { x: h.x, y: h.y });
     } else if (down) {
-      // the plunge: wings swept back, sword first. It goes where the stick points, or almost straight down
+      // the plunge: wings swept back, Kit the point of a brush. It goes where the stick points, or almost straight down
       if (inp.x) h.face = inp.x;
       h.dive = { t: 0, hit: new Set() };
       h.atk = null;
@@ -384,18 +434,15 @@ export function updateHero(G, dt, inp) {
       G.emit("dash", { x: h.x, y: h.y + 0.5, face: h.face });
     } else {
       if (inp.x) h.face = inp.x; // mashing Act while turning round strikes the new way
-      h.chain = h.chainT > 0 ? (h.chain % 3) + 1 : 1;
-      h.atk = {
-        kind: "slash",
-        n: h.chain,
-        t: 0,
-        active: [0.03, 0.12],
-        dur: h.chain === 3 ? 0.34 : 0.24,
-        cancel: 0.13,
-        hit: new Set(),
-      };
-      h.chainT = 0.42;
-      G.emit("slash", { x: h.x, y: h.y + 0.6, n: h.chain, face: h.face });
+      const waited = h.chainT;
+      const next = h.chain === 2 ? HELD : CHAIN;
+      const n = (h.chain = waited < next && h.chain < 3 ? h.chain + 1 : 1);
+      const move = strokeFor(h, inp, n, waited),
+        S = STROKES[move];
+      const heavy = n === 3 || move === "answer";
+      h.atk = { kind: "slash", move, n, heavy, t: 0, active: S.live, dur: S.dur, cancel: S.cancel, hit: new Set() };
+      h.chainT = h.openT = h.slipT = 0;
+      G.emit("slash", { x: h.x, y: h.y + 0.6, n, move, heavy, face: h.face });
     }
   }
   if (h.atk) {
@@ -434,8 +481,8 @@ export function updateHero(G, dt, inp) {
       h.kick -= dt;
       target = h.vx;
     }
-    if (busy) target *= 0.3;
-    if (h.hold > C.drawFrom) target = 0; // rooted, the hand on the sword
+    if (busy) target *= STROKES[h.atk.move]?.carry ?? 0.3;
+    if (h.hold > C.drawFrom) target = 0; // rooted, the tail raised
     // wind: crouched on the hare's legs Kit barely moves; spread wings catch it
     const heft = crouch ? 0.04 : h.gliding ? 1.2 : 1;
     if (G.wind) target += G.wind * heft * (h.gliding ? 0.42 : 0.3);
@@ -647,7 +694,7 @@ function cornerSlip(G, h, dt) {
 }
 
 /**
- * The draw cut: Kit stands still with Act held, the hand goes to the sword, and letting go sends it through whatever
+ * The great stroke: Kit stands still with Act held, a drop swells on the raised tail, and letting go sends it through whatever
  * stands ahead, out the other side. It cuts ink out of the air and fells straw walls, but never carries off a ledge.
  */
 function drawCut(G, dt, inp) {
@@ -693,12 +740,12 @@ function drawCut(G, dt, inp) {
   G.emit("drawCut", { x: h.x, y: h.y + 0.6, face: h.face });
 }
 
-/** The violet ink on the blade, thrown in one long stroke that goes on through what it hits. */
+/** The violet ink on the tail, thrown in one long stroke that goes on through what it hits. */
 function inkWave(G, inp) {
   const h = G.hero;
   h.soak = 0;
   if (inp.x) h.face = inp.x;
-  h.atk = { kind: "throw", t: 0, active: [9, 9], dur: 0.26, cancel: 0.16, hit: new Set() };
+  h.atk = { kind: "throw", wet: true, t: 0, active: [9, 9], dur: 0.26, cancel: 0.16, hit: new Set() };
   G.shots.push({
     owner: "hero",
     kind: "wave",
@@ -716,7 +763,7 @@ function inkWave(G, inp) {
   G.emit("inkWave", { x: h.x, y: h.y + 0.7, face: h.face });
 }
 
-/** The charged fan snaps shut and throws a gold paper dart at the Guardian, or the nearest ink creature ahead. */
+/** The gold ring is thrown at the Guardian, or the nearest ink creature ahead. */
 function counterFold(G, inp) {
   const h = G.hero;
   h.counter = 0;
@@ -736,7 +783,7 @@ function counterFold(G, inp) {
   tgt ||= { x: c.x + h.face * 10, y: c.y };
   const d = Math.hypot(tgt.x - c.x, tgt.y - c.y) || 1;
   h.face = tgt.x < h.x ? -1 : 1;
-  h.atk = { kind: "throw", t: 0, active: [9, 9], dur: 0.3, cancel: 0.18, hit: new Set() };
+  h.atk = { kind: "throw", gold: true, t: 0, active: [9, 9], dur: 0.3, cancel: 0.18, hit: new Set() };
   G.shots.push({
     owner: "hero",
     kind: "counter",

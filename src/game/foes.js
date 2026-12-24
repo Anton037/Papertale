@@ -124,7 +124,7 @@ function evades(G, e, how) {
   const h = G.hero;
   if (how !== "slash") return false;
   if (e.kind === "shinobi" && e.leaping) {
-    // (a leap goes through a fan that is only swung at it: it has to be parried)
+    // (a leap goes through a tail that is only swung at it: it has to be parried)
     G.emit("clash", { x: e.x, y: e.y + 0.7 });
     return true;
   }
@@ -180,7 +180,7 @@ export function hurtFoe(G, e, n, how) {
   e.hp -= n;
   e.flash = G.t;
   // a finishing blow (the combo's third slash, or the kill) lands harder: a longer freeze and a bigger shove
-  const heavy = e.hp <= 0 || G.hero.atk?.n === 3;
+  const heavy = e.hp <= 0 || G.hero.atk?.heavy;
   if (e.kind !== "warden" && !isDuelist(e)) {
     e.vx = (e.x > G.hero.x ? 1 : -1) * (heavy ? 6 : 4.5);
     e.stagger = 0.28; // walkers reel back instead of walking straight into the next swing
@@ -195,7 +195,7 @@ export function hurtFoe(G, e, n, how) {
   }
 }
 
-/** The fan meets something at (x, y): a perfect parry if the fan is in its window and close enough. */
+/** The ring meets something at (x, y): a perfect parry if it is in its window and close enough. */
 export function tryParry(G, x, y, reach = 1.45) {
   const h = G.hero;
   if (!h.parry || h.parry.t > h.parry.win) return false;
@@ -210,6 +210,7 @@ export function tryParry(G, x, y, reach = 1.45) {
   }
   h.parry = null;
   h.parryCd = 0;
+  h.openT = C.afterParry;
   h.inv = Math.max(h.inv, 0.22);
   G.stats.parries++;
   G.stats.chain++;

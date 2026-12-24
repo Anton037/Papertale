@@ -674,6 +674,7 @@ async function boot() {
   }
   // a returning player is told once that the book was updated, so they know they are on the newest version
   const NEWS = {
+    18.1: "Papertale 18.1: no more sword. Kit fights with its ink tail, and how you move is how you strike: on the run, crouched, in the air, out of a slip, after a parry. Hold the third blow back for an ink stamp",
     "18.0":
       "Papertale 18.0: the pages are ink paintings until Kit brings the colour back. Watch for the hanging scrolls: what is painted on them comes alive and knows the way to a lost page",
     17.2: "Papertale 17.2: every page ends with its own warden. A wrestler to push out of the ring, a drummer whose beat you parry, an archer captain, a chain, twins and a marshal",

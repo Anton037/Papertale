@@ -37,7 +37,7 @@ const boss = (chain, secs) => [
   },
   {
     id: "unbroken",
-    name: "Unbroken fan",
+    name: "Unbroken ring",
     hint: `${chain} perfect parries in a row`,
     test: (r) => r.best >= chain,
     now: (s) => ({ open: true, note: `best run ${s.best} / ${chain}` }),

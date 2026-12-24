@@ -1,11 +1,14 @@
 // The ink arts: Kit's tail is a brush, and what it paints comes alive on the Fox for as long as a move lasts. Wings of
 // loose brush strokes to glide on, long hare's ears and legs that fill up as a leap is gathered, a moon mallet to pound
-// with. All of it is one mesh of strokes, laid afresh every frame, so any number of feathers is one draw call, every
+// with; and the tail itself, drawn out into a long lash of ink that paints every blow, a ring that turns shots aside and
+// the one great stroke. All of it is one mesh of strokes, laid afresh every frame, so any number of feathers is one draw call, every
 // stroke can be painted, bent and dried by itself, and nothing is drawn while no ink is out.
 import * as GFX from "../engine/index.js";
 import { clamp, damp } from "./origami.js";
+import { PATHS, along } from "./strokes.js";
+import { STROKES as BLOWS } from "../game/hero.js";
 
-const STROKES = 34, // the most at once
+const STROKES = 46, // the most at once
   N = 8; // places along a stroke
 const rgb = (h) => new GFX.Color(h).toArray([], 0);
 /** What the strokes are painted in: the wet body of the ink, and the light along its leading edge. */
@@ -14,6 +17,9 @@ const NEAR = { deep: rgb("#141f52"), body: rgb("#2b4796"), rim: rgb("#b9dcff") }
   WOOD = { deep: rgb("#18245c"), body: rgb("#30509f"), rim: rgb("#c4e2ff") },
   MOON = { deep: rgb("#d9ecff"), body: rgb("#eef7ff"), rim: rgb("#ffffff") },
   // the edges catch gold while a beat of the wings can still turn a blow
+  VIOLET = { deep: rgb("#2b1a52"), body: rgb("#6a35c9"), rim: rgb("#e6d4ff") },
+  RING = { deep: rgb("#c98a1c"), body: rgb("#f7c548"), rim: rgb("#fff6d0") },
+  LOADED = { deep: rgb("#141f52"), body: rgb("#2b4796"), rim: rgb("#ffd76a") },
   GOLD = { deep: rgb("#141f52"), body: rgb("#4a5a9a"), rim: rgb("#ffd76a") };
 /** The colours the drops fall in (fx.js scraps). */
 export const INK = ["#1b2a63", "#3a5cb0", "#a9d4ff"];
@@ -36,7 +42,7 @@ export function createHeroInk(parent) {
   geo.setAttribute("color", dyes);
   geo.setIndex(ix);
   // the room it needs is measured once, at its widest
-  pos.set([-2.4, -1.5, -0.4, 2.4, 3, 0.4]);
+  pos.set([-7, -2.5, -0.4, 7, 3.2, 0.4]);
   geo.bounds();
   const mat = new GFX.UnlitMaterial({ vertexColors: true, side: GFX.DOUBLE, transparent: true });
   const mesh = new GFX.Mesh(geo, mat);
@@ -86,7 +92,143 @@ export function createHeroInk(parent) {
     }
   }
 
-  const st = { open: 0, flap: 0, flapV: 0, legs: 0, ears: 0, earA: 0, earV: 0, mallet: 0, swing: 0, t: 0, fly: 0 };
+  // ---------- a line through any points: three strokes end to end ----------
+  const LONG = 22,
+    lx = new Float32Array(LONG),
+    ly = new Float32Array(LONG),
+    pt = [0, 0];
+  /** `at(u, out)`: the way it goes; `wide(u)`: how wide it is there; `alpha(u)`. */
+  function ribbon(at, wide, z, ink, alpha = null) {
+    if (used + 3 > STROKES) return;
+    for (let i = 0; i < LONG; i++) {
+      at(i / (LONG - 1), pt);
+      lx[i] = pt[0];
+      ly[i] = pt[1];
+    }
+    for (let s = 0; s < 3; s++) {
+      const slot = used++ * N * 3;
+      for (let i = 0; i < N; i++) {
+        const q = s * (N - 1) + i,
+          u = q / (LONG - 1),
+          a = Math.max(0, q - 1),
+          b = Math.min(LONG - 1, q + 1),
+          dx = lx[b] - lx[a],
+          dy = ly[b] - ly[a],
+          w = wide(u) / 2 / (Math.hypot(dx, dy) || 1),
+          nx = -dy * w,
+          ny = dx * w,
+          v = (slot + i * 3) * 3,
+          c = (slot + i * 3) * 4;
+        pos[v] = lx[q] + nx;
+        pos[v + 1] = ly[q] + ny;
+        pos[v + 3] = lx[q] + nx * 0.42;
+        pos[v + 4] = ly[q] + ny * 0.42;
+        pos[v + 6] = lx[q] - nx;
+        pos[v + 7] = ly[q] - ny;
+        pos[v + 2] = pos[v + 5] = pos[v + 8] = z;
+        for (let j = 0; j < 3; j++) {
+          col[c + j] = ink.rim[j];
+          col[c + 4 + j] = ink.body[j];
+          col[c + 8 + j] = ink.deep[j];
+        }
+        col[c + 3] = col[c + 7] = col[c + 11] = alpha ? alpha(u) : 1;
+      }
+    }
+  }
+  /** A drop of ink about to fall from (x, y): round, and pointed where it hangs on. */
+  function drop(x, y, z, r, a, ink) {
+    const c = Math.cos(a),
+      n = Math.sin(a);
+    stroke(x - c * r, y - n * r, z, a, r * 2.3, r * 1.9, 0, 1, ink, { blunt: true });
+    stroke(x + c * r * 0.7, y + n * r * 0.7, z, a, r * 1.5, r * 1.15, 0, 1, ink);
+  }
+
+  /**
+   * The tail lashes out: a line of ink from its tip (`p.tx`, `p.ty`) along the way of the blow, thin where it leaves the
+   * fur, full near its end, and split into bristles at the very tip.
+   */
+  function lash(a, p, ink) {
+    const P = PATHS[a.move],
+      S = BLOWS[a.move],
+      hit = clamp((a.t - (S.live[0] - 0.02)) / 0.085, 0, 1),
+      // (a stamp hangs in the air first, filling up)
+      head = a.move === "blot" ? 0.42 * ease(clamp(a.t / 0.09, 0, 1)) + 0.58 * hit * hit : 0.12 + 0.88 * ease(hit),
+      gone = clamp((a.t - S.live[1]) / (S.dur - S.live[1]), 0, 1),
+      from = head * Math.max(gone * gone, 0),
+      round = a.move === "ring" || a.move === "wheel";
+    const at = round
+      ? // the body does the turning: the tail streams after it
+        (u, out) => {
+          const back = (1 - u) * (0.4 + 2.7 * Math.sin(hit * Math.PI * 0.75)) * (1 - gone),
+            b = Math.PI + back,
+            rx = 0.55 + 0.75 * u ** 0.6;
+          out[0] = Math.cos(b) * rx;
+          out[1] = 0.55 + Math.sin(b) * rx * 0.92;
+        }
+      : (u, out) => {
+          along(P.at, from + (head - from) * u, out);
+          // it hangs on the fur at one end
+          const hold = (1 - u) ** 3 * (1 - gone);
+          out[0] += (p.tx - P.at[0][0]) * hold;
+          out[1] = Math.max(0.03, out[1] + (p.ty - P.at[0][1]) * hold);
+        };
+    const full = P.w * (1 - gone * 0.75) * (0.55 + 0.45 * Math.min(1, a.t / 0.06));
+    if (round) {
+      // (from the far end of the trail to the fur)
+      ribbon(
+        at,
+        (u) => full * Math.min(1, u * 2.2 + 0.05) * (1 - 0.55 * u ** 5),
+        0.2,
+        ink,
+        (u) => Math.min(1, u * 3),
+      );
+      return;
+    }
+    ribbon(at, (u) => full * (0.2 + 0.8 * u ** 0.8) * Math.min(1, (1 - u) * 5 + 0.16), 0.2, ink);
+    at(0.94, pt);
+    const x = pt[0],
+      y = pt[1];
+    at(1, pt);
+    const b = Math.atan2(pt[1] - y, pt[0] - x);
+    for (let i = -1; i <= 1; i++)
+      stroke(x, y, 0.21, b + i * 0.3, (0.34 - Math.abs(i) * 0.08) * (1 - gone), full * 0.42, i * 0.35, 1, ink);
+    if (a.move === "blot" && hit < 0.8) drop(pt[0], pt[1], 0.215, 0.23 * Math.min(1, a.t / 0.08), b, ink);
+  }
+
+  /** A ring of ink, painted in one go from below and round. `k`: how much of it; `dry`: how far it has broken up. */
+  function ring(x, y, rx, ry, w, z, turn, k, dry, ink, alpha = 1) {
+    ribbon(
+      (u, out) => {
+        const a = turn - u * k * 6.05,
+          // (a hand's ring: its end comes in a little inside its beginning)
+          s = 1.03 - 0.09 * u + Math.sin(u * 9 + turn) * 0.02 * (1 + dry * 3);
+        out[0] = x + Math.cos(a) * rx * s;
+        out[1] = y + Math.sin(a) * ry * s;
+      },
+      (u) => w * Math.min(1, 0.45 + u * 5) * (1 - 0.72 * u) * (1 - dry * (0.4 + 0.6 * Math.abs(Math.sin(u * 14)))),
+      z,
+      ink,
+      (u) => alpha * (1 - dry) * (1 - 0.35 * u),
+    );
+  }
+
+  const st = {
+    ring: 0,
+    ringX: 0,
+    load: 0,
+    wet: 0,
+    open: 0,
+    flap: 0,
+    flapV: 0,
+    legs: 0,
+    ears: 0,
+    earA: 0,
+    earV: 0,
+    mallet: 0,
+    swing: 0,
+    t: 0,
+    fly: 0,
+  };
 
   /**
    * A wing: strokes fanned out from the shoulder, the leading feather longest. `a0`..`a1` from the leading feather to the
@@ -106,7 +248,8 @@ export function createHeroInk(parent) {
 
   /**
    * Lay the strokes for this frame. `h`: the hero; `p`: where on the puppet they start from ({ sx, sy } the shoulder,
-   * { ex, ey } between the ears, { lx, ly } the hind leg); `C`: the hero's constants.
+   * { ex, ey } between the ears, { lx, ly } the hind leg, { tx, ty, ta } the tip
+   * of the tail and where it points; `side`: where the ring opens; `caught`: 1 to 0 after it has turned a blow); `C`: the hero's constants.
    */
   function update(h, dt, t, p, C, light, dead) {
     used = 0;
@@ -223,8 +366,10 @@ export function createHeroInk(parent) {
         for (let i = 0; i < 3; i++) stroke(px + Math.cos(a + 0.3) * (0.62 + i * 0.13), py + Math.sin(a + 0.3) * (0.62 + i * 0.13), 0.14, a + 1.7, 0.9 - i * 0.12, 0.09, 1.15, 1, NEAR, { alpha: 0.7 }); // prettier-ignore
     }
 
+    tail(h, dt, t, p, C, dead);
+
     mesh.visible = used > 0;
-    if (!used) return void (last = 0);
+    if (!used) return; // (what was laid last is cleared away the next time any is)
     // strokes laid last frame and not in this one fold up to nothing
     for (let i = used * N * 9; i < last * N * 9; i++) pos[i] = 0;
     last = used;
@@ -232,6 +377,78 @@ export function createHeroInk(parent) {
     dyes.changed();
     // half in the page's light, half its own: it has to be seen over a dark pond too
     if (light) mat.color.set(light).lerp(WHITE, 0.55);
+  }
+  /** Everything the tail does by itself: the blows, the dash and the plunge, the great stroke, and the rings. */
+  function tail(h, dt, t, p, C, dead) {
+    const wet = h.soak > 0 && !(h.soak < 1.2 && Math.sin(t * 22) > 0),
+      ink = wet ? VIOLET : NEAR,
+      a = h.atk;
+    if (dead) return void (st.ring = st.load = st.wet = 0);
+    if (a?.kind === "slash") lash(a, p, ink);
+    else if (a?.kind === "throw") lash({ move: "over", t: a.t }, p, a.gold ? RING : a.wet ? VIOLET : NEAR);
+
+    // Kit itself becomes the stroke: ink wrapped round it to a point ahead, long and ragged behind
+    const rush = h.dash || h.dive;
+    if (h.draw) {
+      // one line right across the page, from where it began: a full brush, its hairs spread by the speed
+      const back = -Math.min(6.4, Math.abs(h.x - h.draw.x0) + 0.5);
+      const line = (up, end, bend) => (u, out) => {
+        out[0] = back + (end - back) * u;
+        out[1] = 0.6 + up * (0.35 + 0.65 * u) + Math.sin(u * 5 + 0.6 + up * 3) * bend;
+      };
+      const ragged = (u) => Math.min(1, 0.15 + u * 1.3);
+      ribbon(line(0, 1.5, 0.07), (u) => 0.4 * ragged(u) * (1 - u ** 7) ** 0.7, -0.12, LOADED, ragged);
+      ribbon(line(0.24, 1.15, 0.05), (u) => 0.13 * ragged(u) * (1 - u ** 4), -0.13, FAR, ragged);
+      ribbon(line(-0.25, 1.3, 0.04), (u) => 0.15 * ragged(u) * (1 - u ** 4), 0.18, NEAR, ragged);
+    } else if (rush) {
+      const k = ease(clamp(rush.t / 0.06, 0, 1)),
+        len = h.dash ? 0.9 + Math.min(2.4, rush.t * 21) : 0.8 + Math.min(1.1, rush.t * 8);
+      for (const side of [1, -1])
+        ribbon(
+          (u, out) => {
+            out[0] = 0.98 - (0.98 + len) * k * u;
+            out[1] =
+              0.5 +
+              side * 0.42 * k * Math.sin(Math.min(1, u * 2.4) * Math.PI * 0.62) * (1 - 0.45 * u) +
+              Math.sin(u * 7 - t * 34 + side) * 0.05 * u;
+          },
+          (u) => 0.27 * Math.min(1, 0.1 + u * 3.2) * (1 - u) ** 0.6,
+          side > 0 ? 0.16 : -0.14,
+          side > 0 ? ink : FAR,
+          (u) => 1 - 0.5 * u * u,
+        );
+    }
+
+    // a drop swells on the raised tip while the great stroke is gathered, and trembles once it is full
+    const q = h.hold > 0 ? clamp((h.hold - C.drawFrom * 0.6) / (C.drawReady - C.drawFrom * 0.6), 0, 1) : 0;
+    st.load = q > 0 ? q : Math.max(0, st.load - dt * 9);
+    st.wet = damp(st.wet, h.soak > 0 ? 1 : 0, 14, dt);
+    const r = Math.max(0.05 + 0.17 * st.load, st.wet * (0.11 + Math.sin(t * 5) * 0.012));
+    if ((st.load > 0.02 || st.wet > 0.1) && !a && !rush && !h.draw && !h.dodge) {
+      const ready = h.hold >= C.drawReady;
+      const shake = ready ? Math.sin(t * 46) * 0.014 : 0;
+      drop(p.tx + shake, p.ty + r * 0.4, 0.14, r, p.ta, wet ? VIOLET : ready ? LOADED : NEAR);
+    }
+
+    // the ring: painted in one go as the button goes down, gold while it can turn a blow; it dries and breaks up, or
+    // bursts outward when it has caught one
+    const par = h.parry && !h.parry.wings ? h.parry : null;
+    if (par) {
+      st.ring = 1;
+      st.caught = 0;
+      const dry = clamp((par.t - par.win) / (C.parryLen - par.win), 0, 1);
+      ring(p.side * 0.5, 0.62, 0.52, 0.66, 0.2, 0.26, -1.9, ease(clamp(par.t / 0.055, 0, 1)), dry, dry > 0 ? FAR : RING); // prettier-ignore
+      ring(p.side * 0.5, 0.62, 0.4, 0.52, 0.07, 0.25, 0.6, ease(clamp(par.t / 0.07, 0, 1)), dry, NEAR);
+    } else if (p.caught > 0) {
+      const g = 1 - p.caught;
+      ring(p.side * (0.5 + g * 0.2), 0.62, 0.52 + g * 0.6, 0.66 + g * 0.7, 0.2, 0.26, -1.9 - g * 2, 1, g, RING);
+    }
+    // three caught in a row, and a small one stays: it hangs behind the shoulder until it is thrown
+    if (h.counter > 0) {
+      const low = h.counter < 1 && Math.sin(t * 24) > 0,
+        s = 0.27 + Math.sin(t * 6) * 0.012;
+      ring(-0.42, 1.12 + Math.sin(t * 2.4) * 0.04, s, s, 0.13, -0.2, t * -2.6, 1, 0, RING, low ? 0.35 : 1);
+    }
   }
   const WHITE = new GFX.Color("#ffffff");
 
