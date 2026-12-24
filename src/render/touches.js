@@ -57,6 +57,17 @@ const THROWS = {
   },
   sign: { h: 2.2, n: 4, colors: WOOD, size: 0.08, how: chips, sound: "knock" },
   mark: { h: 1.9, n: 0, sound: "knock" },
+  // what people left along the path (wares.js)
+  jizo: { h: 0.8, n: 4, colors: ["#b9b0a4", "#8d857b"], size: 0.06, how: chips, sound: "chink" },
+  cairn: { h: 0.6, n: 5, colors: ["#b9b0a4", "#8d857b"], size: 0.08, how: chips, sound: "chink" },
+  umbrella: { h: 1.5, n: 7, colors: ["#c8402f", "#f7ecd6", "#d9a53a"], size: 0.12, how: drift, sound: "knock" },
+  barrels: { h: 0.7, n: 8, colors: ["#f0e3bd", "#a98a4e", "#c8402f"], size: 0.1, how: chips, sound: "knock" },
+  drum: { h: 0.9, n: 5, colors: ["#f7ecd6", "#d9a53a"], size: 0.06, how: chips, sound: "drum" },
+  windbell: { h: 1.5, n: 2, colors: ["#eefaff", "#a9d8d8"], size: 0.05, how: chips, sound: "bellring" },
+  bamboo: { h: 0.6, n: 6, colors: ["#8fae58", "#dff3fa", "#dff3fa"], size: 0.07, how: chips, sound: "knock" },
+  blades: { h: 0.8, n: 0, sound: "steel" },
+  rack: { h: 1.2, n: 4, colors: WOOD, size: 0.08, how: chips, sound: "steel" },
+  snowman: { h: 0.7, n: 14, colors: ["#ffffff", "#eef4fb", "#dfe7f2"], size: 0.12, how: chips, sound: "down" },
 };
 /** On the ridge what grows is frosted: it throws ice and snow, not petals. */
 const SNOWY = { flowers: ICE, tuft: FROST, reeds: FROST, cattails: SNOW, bush: SNOW };
@@ -75,7 +86,13 @@ export function createTouches({ fx, sfx, level, snow, panAt }) {
     noteT = clock;
     sfx.play("ring", { n: TUNE[note % TUNE.length], glass: p.kind === "crystal", pan: panAt(p.x) });
   }
+  let chimes = 0;
+  const chime = (p) => sfx.play("windbell", { n: chimes++, pan: panAt(p.x) });
   level.onRing = (p) => {
+    if (p.kind === "windbell") {
+      p.swv += Math.sign(p.x - 0.01) * 0.6;
+      return chime(p);
+    }
     ring(p);
     fx.scraps(p.x, p.y + 0.6, {
       ...THROWS.shroom.how,
@@ -116,6 +133,11 @@ export function createTouches({ fx, sfx, level, snow, panAt }) {
         flutter: 0,
       });
     if (w.sound === "ring") return ring(p);
+    if (w.sound === "bellring") return chime(p);
+    if (w.sound === "steel") {
+      fx.sparks(p.x, p.y + w.h, { n: 7, speed: 9 });
+      return sfx.play("clash", { pan: panAt(p.x) });
+    }
     if (clock !== heardT) (heard.clear(), (heardT = clock));
     if (heard.has(w.sound)) return;
     heard.add(w.sound);

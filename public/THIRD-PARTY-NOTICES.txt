@@ -100,8 +100,9 @@ Source: https://github.com/sgossner/VSCO-2-CE
 License: CC0 1.0 Universal (https://creativecommons.org/publicdomain/zero/1.0/).
 
 ===============================================================================
-A songbird and crickets sourced from OpenGameArt.org, edited and included in
-audio/ambience.mp3.
+Sword sounds by StarNinjas ("20 Sword Sound Effects") and artisticdude ("RPG
+Sound Pack"), in audio/paper.mp3, and a songbird and crickets in
+audio/ambience.mp3, all sourced from OpenGameArt.org and edited.
 Source: https://opengameart.org/
 License: CC0 1.0 Universal (https://creativecommons.org/publicdomain/zero/1.0/).
 

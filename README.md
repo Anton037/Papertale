@@ -22,6 +22,17 @@ one is a heart for good. **The Ink Heron** sinks into its own pond and hunts as 
 the planks are dry. **The Frost Owl** goes white with the storm, and only its eyes tell where the next pass comes from.
 And both end in **one last stroke** before a red sun: wait for the flash, not a moment sooner.
 
+## Version 15.2
+
+15.2 takes **the samurai look into every corner**. **Along every path** stand things people left there: stone figures in red
+bibs, tea benches under umbrellas, a taiko drum, wind bells, a bamboo pipe that tips and knocks, old swords in the grass,
+snowmen with headbands. Most of them answer a blow. **Over the hills** cranes, geese or crows fly by, a fighting kite stands on its
+string on windy pages, and paper lanterns rise at night. **Fights** are drawn with a brush: slashes are strokes of ink,
+blades throw sparks, the beaten leave blots, and red stamps mark a strong foe cut down, a run of parries or a Guardian
+freed. **The inkfolk** wear crests, straw capes, shoulder wings and standards that say what they are from afar. **The
+sounds** of steel are real swords now. The buttons, the stick and the Guardian's ribbon are brush strokes too, and feats are
+pressed as red stamps.
+
 ## Version 15.1
 
 15.1 gives **every fighter a mind of its own**. Nobody dies before drawing any more: a fighter that is rushed has its blade

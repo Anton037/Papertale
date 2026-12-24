@@ -38,7 +38,7 @@ export function createWonderFx({ G, fx, hud, level, shake, vibrate, kick, stage,
         vibrate(12);
         break;
       case "drawCut":
-        fx.slash("dash", e.x + e.face * 0.6, e.y, e.face, { color: "#ffe9b0", scale: 2.6, life: 0.2 });
+        fx.slash("dash", e.x + e.face * 0.6, e.y, e.face, { color: "#fff0bd", scale: 2.6, life: 0.2, ink: true });
         level.strike(Math.min(e.x, e.x + e.face * 6), Math.max(e.x, e.x + e.face * 6), e.y);
         fx.stir(e.x + e.face * 3, e.y, 4, e.face * 9, 1.5, 0.8);
         kick(e.face * 0.35, 0);

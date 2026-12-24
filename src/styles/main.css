@@ -1,7 +1,7 @@
 @font-face { font-family: "Fredoka"; font-weight: 500; font-display: swap; src: url(./fonts/fredoka-latin-500-normal.woff2) format("woff2"); }
 @font-face { font-family: "Fredoka"; font-weight: 600; font-display: swap; src: url(./fonts/fredoka-latin-600-normal.woff2) format("woff2"); }
 @font-face { font-family: "Zen Antique"; font-weight: 400; font-display: swap; src: url(./fonts/zen-antique-latin-400-normal.woff2) format("woff2"); }
-@font-face { font-family: "Yuji Boku"; font-weight: 400; font-display: swap; src: url(./fonts/yuji-boku-kanji.woff2) format("woff2"); unicode-range: U+306e, U+4f11, U+58a8, U+591c, U+5c01, U+5c0f, U+5cb8, U+5d16, U+5dba, U+5ddd, U+67f1, U+689f, U+6bb5, U+6c17, U+6c37, U+6c60, U+6cbc, U+6d1e, U+6df1, U+6e08, U+6e6f, U+706f, U+70cf, U+7269, U+77f3, U+7c60, U+7d05, U+7d19, U+8449, U+8466, U+86cd, U+8a9e, U+8c37, U+9053, U+96ea, U+971c, U+9802, U+98a8, U+9dfa; }
+@font-face { font-family: "Yuji Boku"; font-weight: 400; font-display: swap; src: url(./fonts/yuji-boku-kanji.woff2) format("woff2"); unicode-range: U+306e, U+4e8b, U+4f11, U+52dd, U+58a8, U+591c, U+5c01, U+5c0f, U+5cb8, U+5d16, U+5dba, U+5ddd, U+65ac, U+67f1, U+689f, U+6bb5, U+6c17, U+6c37, U+6c60, U+6cbc, U+6d1e, U+6df1, U+6e08, U+6e6f, U+706f, U+70cf, U+7269, U+77f3, U+7c60, U+7d05, U+7d19, U+8449, U+8466, U+86cd, U+898b, U+8a9e, U+8c37, U+8ca0, U+9053, U+96ea, U+971c, U+9802, U+98a8, U+9dfa; }
 @font-face { font-family: "Baskervville"; font-weight: 400; font-display: swap; src: url(./fonts/baskervville-latin-400-normal.woff2) format("woff2"); }
 
 :root {
@@ -33,7 +33,11 @@ button { font: inherit; color: inherit; }
 .hud-right { position: absolute; right: calc(18px + var(--safe-r)); top: calc(12px + var(--safe-t)); display: flex; align-items: center; gap: 12px; }
 #hearts { display: flex; gap: 4px; }
 .heart { width: 30px; height: 28px; transition: transform .15s; filter: drop-shadow(0 2px 0 rgba(40,20,30,.35)); }
-.heart.lost { opacity: .35; transform: scale(.82) rotate(-8deg); }
+/* a heart lost is only its outline, brushed in ink */
+.heart.lost { opacity: .7; transform: scale(.82) rotate(-8deg); }
+.heart.lost path { fill: rgba(44,31,46,.22); }
+.heart.lost path:first-child { stroke: rgba(247,236,214,.75); stroke-width: 1.6; stroke-dasharray: 60 5; }
+.heart.lost path:last-child { fill: none; }
 .heart.pop { animation: heartPop .35s; }
 @keyframes heartPop { 0% { transform: scale(1.4); } 100% { transform: scale(.82) rotate(-8deg); } }
 #forms { display: flex; gap: 6px; }
@@ -41,8 +45,10 @@ button { font: inherit; color: inherit; }
 .form-chip.on { opacity: 1; transform: scale(1.05); box-shadow: 0 0 0 3px var(--gold), 0 2px 0 var(--paper-d), 0 4px 10px rgba(0,0,0,.3); }
 .form-chip svg { width: 34px; height: 34px; }
 .form-chip .key { position: absolute; right: -4px; bottom: -6px; font-size: 11px; font-weight: 600; background: var(--ink); color: var(--paper); border-radius: 6px; padding: 0 5px; }
-#glimmers { background: rgba(247,236,214,.92); border-radius: 14px; padding: 4px 12px; font-weight: 600; font-size: 18px; box-shadow: 0 2px 0 var(--paper-d), 0 4px 8px rgba(0,0,0,.25); }
-#glimmers .star { color: #e5a312; margin-right: 6px; }
+/* a wooden tag on a red cord */
+#glimmers { position: relative; background: rgba(247,236,214,.94); border-radius: 4px; outline: 1px solid rgba(47,36,46,.28); outline-offset: -4px; padding: 4px 12px; font-weight: 600; font-size: 18px; box-shadow: 0 2px 0 var(--paper-d), 0 4px 8px rgba(0,0,0,.25); }
+#glimmers::before { content: ""; position: absolute; left: 50%; top: -14px; width: 2px; height: 15px; margin-left: -1px; background: var(--red); }
+#glimmers .star { color: #d8920a; margin-right: 6px; }
 #glimmers .of { opacity: .5; font-size: 14px; }
 #glimmers.bump { animation: bump .25s; }
 #restartHold { position: absolute; left: 50%; top: calc(14px + var(--safe-t)); transform: translateX(-50%); padding: 6px 16px; border-radius: 14px; font-weight: 600; font-size: 15px; color: var(--ink); background: linear-gradient(90deg, rgba(255,214,110,.95) calc(var(--k, 0) * 100%), rgba(247,236,214,.92) 0); box-shadow: 0 2px 0 var(--paper-d), 0 4px 8px rgba(0,0,0,.25); }
@@ -58,14 +64,18 @@ button { font: inherit; color: inherit; }
 .round { pointer-events: auto; width: 44px; height: 44px; border-radius: 50%; border: 0; background: var(--paper); box-shadow: 0 2px 0 var(--paper-d), 0 4px 8px rgba(0,0,0,.25); font-size: 14px; cursor: pointer; }
 #bossBar { position: absolute; left: 50%; bottom: calc(18px + var(--safe-b)); transform: translateX(-50%); width: min(560px, 56vw); text-align: center; }
 #bossName { font-family: "Zen Antique", serif; font-size: 22px; color: var(--paper); text-shadow: 0 2px 4px rgba(0,0,0,.6); margin-bottom: 4px; }
-#bossBar .bar { position: relative; height: 16px; border-radius: 8px; background: rgba(30,20,40,.7); box-shadow: inset 0 0 0 2px rgba(247,236,214,.5); overflow: hidden; }
-#bossHp, #bossHpLag { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 8px; }
+#bossName::before { content: attr(data-seal); display: inline-block; font: 400 .72em/1.05 "Yuji Boku", serif; color: #fff3df; background: var(--red); border-radius: 3px; padding: .12em .2em .18em; margin-right: .5em; vertical-align: .08em; text-shadow: none; box-shadow: inset 0 0 0 1px rgba(255,243,223,.55); }
+#bossName:not([data-seal])::before { display: none; }
+/* the ribbon is one long stroke of a dry brush */
+#bossBar .bar { position: relative; height: 18px; filter: drop-shadow(0 1px 0 rgba(247,236,214,.75)) drop-shadow(0 -1px 0 rgba(247,236,214,.45)); }
+#bossBar .bar::before { content: ""; position: absolute; inset: 0; background: rgba(30,20,40,.72); clip-path: polygon(0 38%, 1.2% 12%, 4% 4%, 30% 0, 62% 5%, 88% 1%, 97% 10%, 99% 30%, 96% 44%, 100% 58%, 97.5% 74%, 99% 90%, 90% 95%, 58% 100%, 24% 95%, 3% 98%, .8% 78%); }
+#bossHp, #bossHpLag { position: absolute; left: 0; top: 0; bottom: 0; clip-path: polygon(0 38%, 1.2% 12%, 4% 4%, 30% 0, 62% 5%, 88% 1%, 97% 10%, 99% 30%, 96% 44%, 100% 58%, 97.5% 74%, 99% 90%, 90% 95%, 58% 100%, 24% 95%, 3% 98%, .8% 78%); }
 #bossHpLag { background: #f4e3b8; transition: width .6s .25s; z-index: 0; }
-#bossHp { background: linear-gradient(#7a64c8, #4c3a8e); z-index: 1; transition: width .08s; }
+#bossHp { background: repeating-linear-gradient(transparent 0 4px, rgba(255,240,220,.13) 4px 5px), linear-gradient(#d4523c, #9c2a1e); z-index: 1; transition: width .08s; }
 #creases { display: flex; justify-content: center; gap: 8px; margin-top: 6px; }
-.crease { width: 22px; height: 8px; border-radius: 4px; background: rgba(247,236,214,.3); transition: all .2s; }
+.crease { width: 11px; height: 11px; margin: 0 4px; border-radius: 2px; transform: rotate(45deg); background: rgba(247,236,214,.3); transition: all .2s; }
 .crease.on { background: var(--gold); box-shadow: 0 0 8px var(--gold); }
-#bossBar.folded .bar { box-shadow: inset 0 0 0 2px var(--gold), 0 0 14px var(--gold); }
+#bossBar.folded .bar { filter: drop-shadow(0 0 2px var(--gold)) drop-shadow(0 0 7px var(--gold)); }
 #chain { position: absolute; right: calc(20px + var(--safe-r)); top: calc(72px + var(--safe-t)); font-weight: 600; font-size: 22px; color: var(--gold); text-shadow: 0 2px 3px rgba(0,0,0,.6); }
 #perf { position: absolute; left: calc(18px + var(--safe-l)); bottom: calc(10px + var(--safe-b)); font: 12px ui-monospace, monospace; color: #fff; background: rgba(0,0,0,.45); padding: 3px 7px; border-radius: 6px; }
 #pageTitle { position: absolute; left: 50%; top: 17%; transform: translateX(-50%); text-align: center; pointer-events: none; color: var(--paper); text-shadow: 0 0 3px rgba(30,18,28,.95), 0 0 8px rgba(30,18,28,.7), 0 3px 14px rgba(30,18,28,.7); white-space: nowrap; }
@@ -85,9 +95,10 @@ button { font: inherit; color: inherit; }
   #pageTitle .pt-nm { font-size: 34px; }
   #pageTitle .pt-nm::after { margin-top: 3px; }
 }
-#toast { position: absolute; left: 50%; top: 22%; transform: translateX(-50%); background: var(--paper); padding: 10px 20px; border-radius: 12px; font-weight: 600; box-shadow: 0 3px 0 var(--paper-d), 0 8px 20px rgba(0,0,0,.35); animation: toastIn .3s; text-align: center; max-width: 80vw; }
+/* notes are slips of paper with a vermilion edge */
+#toast { position: absolute; left: 50%; top: 22%; transform: translateX(-50%); background: linear-gradient(90deg, var(--red) 5px, transparent 0) var(--paper); padding: 10px 20px 10px 24px; border-radius: 4px; font-weight: 600; box-shadow: 0 3px 0 var(--paper-d), 0 8px 20px rgba(0,0,0,.35); animation: toastIn .3s; text-align: center; max-width: 80vw; }
 /* a note over the book and the title: the version just installed, or a newer one ready to open */
-#note { position: fixed; left: 50%; top: calc(12px + var(--safe-t)); transform: translateX(-50%); z-index: 40; display: flex; align-items: center; gap: 14px; background: var(--paper); padding: 8px 10px 8px 18px; border-radius: 12px; font-weight: 600; font-size: 15px; box-shadow: 0 3px 0 var(--paper-d), 0 8px 20px rgba(0,0,0,.35); animation: toastIn .3s; max-width: 90vw; pointer-events: auto; }
+#note { position: fixed; left: 50%; top: calc(12px + var(--safe-t)); transform: translateX(-50%); z-index: 40; display: flex; align-items: center; gap: 14px; background: linear-gradient(90deg, var(--red) 5px, transparent 0) var(--paper); padding: 8px 10px 8px 20px; border-radius: 4px; font-weight: 600; font-size: 15px; box-shadow: 0 3px 0 var(--paper-d), 0 8px 20px rgba(0,0,0,.35); animation: toastIn .3s; max-width: 90vw; pointer-events: auto; }
 #note:not(:has(button)) { padding-right: 18px; }
 #note .btn { padding: 6px 14px; font-size: 15px; }
 @keyframes toastIn { from { transform: translate(-50%, -12px) rotate(-2deg); opacity: 0; } }
@@ -123,6 +134,7 @@ button { font: inherit; color: inherit; }
 .pop.violet { color: #d7b8ff; }
 .pop.frost { color: #dff3ff; }
 .pop.spot { font-size: 26px; font-weight: 700; }
+.pop.stamp { font-family: "Yuji Boku", serif; font-weight: 400; font-size: 25px; line-height: 1; letter-spacing: 0; padding: 5px; border-radius: 5px; color: #fff3df; background: #b8321f; box-shadow: inset 0 0 0 1.5px rgba(255,243,223,.75), 0 2px 6px rgba(40,20,30,.35); text-shadow: none; }
 .pop.zz { font-family: "Zen Antique", serif; font-size: 18px; color: rgba(255,248,232,.85); }
 
 /* ---------- touch controls ---------- */
@@ -130,28 +142,31 @@ button { font: inherit; color: inherit; }
 #stickZone { position: absolute; left: 0; bottom: 0; width: 42%; height: 70%; pointer-events: auto; }
 /* with folds to tap, the stick's zone ends short of the fold chips, so a thumb landing for the stick never refolds */
 body:has(#tforms .form-chip) #stickZone { width: min(42%, calc(100% - 440px - var(--safe-r))); }
-#stickBase { position: absolute; width: 120px; height: 120px; border-radius: 50%; background: rgba(247,236,214,.16); border: 2px solid rgba(247,236,214,.35); left: calc(40px + var(--safe-l)); bottom: calc(34px + var(--safe-b)); transition: opacity .2s; }
+#stickBase { position: absolute; width: 120px; height: 120px; border-radius: 50%; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' fill='none' stroke='%23fff8e8' stroke-linecap='round' stroke-opacity='0.6'%3E%3Cpath d='M57 5.5A45 45 0 1 1 36 7' stroke-width='5'/%3E%3Cpath d='M66 9A43 43 0 0 1 88 70' stroke-width='3.0'/%3E%3Cpath d='M12 34A42 42 0 0 0 30 87' stroke-width='3.5'/%3E%3C/svg%3E") center / 100% 100% no-repeat, rgba(247,236,214,.14); left: calc(40px + var(--safe-l)); bottom: calc(34px + var(--safe-b)); transition: opacity .2s; }
 #stickKnob { position: absolute; left: 50%; top: 50%; width: 56px; height: 56px; margin: -28px 0 0 -28px; border-radius: 50%; background: rgba(247,236,214,.45); box-shadow: 0 3px 6px rgba(0,0,0,.18); transition: background-color .12s; }
+#stickKnob::after { content: ""; position: absolute; inset: 17px; border-radius: 50%; background: rgba(200,64,47,.6); }
 /* at rest the stick is only a faint mark; under a thumb it firms up */
-#stickBase.on { background: rgba(247,236,214,.22); border-color: rgba(247,236,214,.6); }
+#stickBase.on { background-color: rgba(247,236,214,.26); }
 #stickBase.on #stickKnob { background: rgba(247,236,214,.88); box-shadow: 0 3px 6px rgba(0,0,0,.3); }
 /* the buttons sit low in the corner and let the page show through them: the play line stays above them */
 /* the buttons' shared touch area: a press anywhere in it goes to the nearest button (see touch.js) */
 #tbtns { position: absolute; right: calc(6px + var(--safe-r)); bottom: calc(4px + var(--safe-b)); width: 206px; height: 200px; pointer-events: auto; touch-action: none; -webkit-tap-highlight-color: transparent; }
-.tb { position: absolute; pointer-events: auto; border: 2px solid rgba(255,248,232,.8); border-radius: 50%; width: 64px; height: 64px; padding: 0; background: rgba(247,236,214,.4); box-shadow: 0 3px 0 rgba(120,90,60,.45), 0 5px 10px rgba(0,0,0,.18); font-weight: 600; font-size: 13px; color: var(--ink); text-shadow: 0 1px 0 rgba(255,248,232,.85); display: grid; place-items: center; touch-action: none; -webkit-tap-highlight-color: transparent; transition: transform .06s, background-color .06s; }
+.tb { position: absolute; pointer-events: auto; border: 0; border-radius: 50%; width: 64px; height: 64px; padding: 0; background: rgba(247,236,214,.4); box-shadow: 0 3px 0 rgba(120,90,60,.45), 0 5px 10px rgba(0,0,0,.18); font-weight: 600; font-size: 13px; color: var(--ink); text-shadow: 0 1px 0 rgba(255,248,232,.85); display: grid; place-items: center; touch-action: none; -webkit-tap-highlight-color: transparent; transition: transform .06s, background-color .06s; }
 /* every press shows (there is no buzz on Firefox or an iPhone): the button dips and brightens, and a ring flicks out */
+/* each is drawn with one turn of the brush, like the stick */
+.tb::before { content: ""; position: absolute; inset: -5px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' fill='none' stroke='%232c1f2e' stroke-linecap='round' stroke-opacity='0.72'%3E%3Cpath d='M57 5.5A45 45 0 1 1 36 7' stroke-width='4.6'/%3E%3Cpath d='M66 9A43 43 0 0 1 88 70' stroke-width='2.8'/%3E%3Cpath d='M12 34A42 42 0 0 0 30 87' stroke-width='3.2'/%3E%3C/svg%3E") center / 100% 100% no-repeat; pointer-events: none; transform: rotate(var(--turn, 0deg)); }
 .tb::after { content: ""; position: absolute; inset: -3px; border-radius: 50%; border: 3px solid rgba(255,248,232,.95); opacity: 0; pointer-events: none; }
 .tb.hit::after { animation: tbHit .26s ease-out; }
 @keyframes tbHit { from { opacity: .9; transform: scale(.9); } to { opacity: 0; transform: scale(1.35); } }
 .tb.down { transform: translateY(2px) scale(.93); background: rgba(255,246,223,.88); box-shadow: 0 1px 0 rgba(120,90,60,.45); }
 /* spaced out so a thumb meant for one button is never closer to another: at least 18px between any two */
 .tb.big { width: 92px; height: 92px; right: 8px; bottom: 8px; font-size: 16px; }
-#tAct { right: 118px; bottom: 6px; width: 74px; height: 74px; }
-#tAct.charged { background: rgba(255,214,110,.8); border-color: #fff0b8; animation: charged .5s ease-in-out infinite alternate; }
+#tAct { --turn: 80deg; right: 118px; bottom: 6px; width: 74px; height: 74px; }
+#tAct.charged { background: rgba(255,214,110,.8); animation: charged .5s ease-in-out infinite alternate; }
 @keyframes charged { from { box-shadow: 0 3px 0 rgba(120,90,60,.45), 0 0 6px 2px rgba(255,200,90,.55); } to { box-shadow: 0 3px 0 rgba(120,90,60,.45), 0 0 18px 6px rgba(255,200,90,.9); } }
-#tParry { right: 21px; bottom: 120px; width: 66px; height: 66px; background: rgba(255,214,110,.5); border-color: rgba(255,226,150,.9); }
+#tParry { --turn: 200deg; right: 21px; bottom: 120px; width: 66px; height: 66px; background: rgba(255,214,110,.5); }
 #tParry.down { background: rgba(255,214,110,.92); }
-#tSlip { right: 124px; bottom: 102px; width: 62px; height: 62px; background: rgba(206,180,255,.5); border-color: rgba(226,208,255,.9); }
+#tSlip { --turn: 300deg; right: 124px; bottom: 102px; width: 62px; height: 62px; background: rgba(206,180,255,.5); }
 #tSlip.down { background: rgba(206,180,255,.92); }
 /* the folds sit well apart from Act, so a strike never refolds by accident (and a fold chip is pressed only on it) */
 #tforms { position: absolute; right: calc(250px + var(--safe-r)); bottom: calc(14px + var(--safe-b)); display: flex; gap: 12px; }
@@ -299,10 +314,10 @@ body.touch-play #hud:has(#bossBar:not(.hidden)) #toast { top: calc(8px + var(--s
 .newpaper { display: flex; align-items: center; justify-content: center; gap: 10px; margin-top: 6px; font-size: 15px; animation: cardIn .6s .9s both cubic-bezier(.2,1.4,.4,1); }
 .newpaper .kit { width: 44px; height: 38px; }
 .pmiss { color: #8a6416; font-weight: 600; }
-/* feat seals: little wax seals, gold once earned */
+/* feat seals: small red stamps, pressed once earned */
 .seals { display: inline-flex; gap: 3px; margin-left: 8px; vertical-align: -1px; }
-.seals i, .feat i, .rfeat i, .pfeat i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; border: 1.5px solid rgba(138,100,22,.55); background: transparent; flex: none; }
-.seals i.on, .feat.on i, .rfeat.on i, .pfeat.earned i { background: radial-gradient(circle at 35% 35%, #ffe7a0, #d9a024 70%); border-color: #8a6416; box-shadow: 0 0 4px rgba(255,200,90,.6); }
+.seals i, .feat i, .rfeat i, .pfeat i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; border: 1.5px solid rgba(143,42,31,.45); background: transparent; flex: none; }
+.seals i.on, .feat.on i, .rfeat.on i, .pfeat.earned i { background: linear-gradient(135deg, transparent 44%, #fff3df 44% 56%, transparent 56%), var(--red); border-color: var(--red); transform: rotate(-5deg); }
 .featbook { max-width: min(860px, 94vw); }
 .featbook h2 { text-align: center; }
 .ftally { font-family: Fredoka, sans-serif; font-size: 18px; color: var(--ink-soft); margin-left: 8px; }
@@ -318,7 +333,7 @@ body.touch-play #hud:has(#bossBar:not(.hidden)) #toast { top: calc(8px + var(--s
 /* the results card: the page's three feats, new ones pressed on after the numbers count up */
 .feats-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 14px; margin: -2px 0 2px; font-size: 14px; color: var(--ink-soft); }
 .rfeat { display: inline-flex; align-items: center; gap: 6px; }
-.rfeat.on { color: #8a6416; font-weight: 600; }
+.rfeat.on { color: var(--red-d); font-weight: 600; }
 .rfeat.fresh { opacity: 0; }
 .rfeat.fresh.stamped { opacity: 1; transform: rotate(-2deg); animation: stamp .42s cubic-bezier(.2,1.6,.4,1); }
 /* pause: this page's feats as they stand */
@@ -365,10 +380,12 @@ body.touch-play #hud:has(#bossBar:not(.hidden)) #toast { top: calc(8px + var(--s
 #pageTurn.out .sheet { transform: translateX(-112%) skewX(8deg); transition: transform .43s cubic-bezier(.25,.6,.4,1); }
 
 /* the turn-your-device card (portrait phones) */
-#turn { display: none; background: #1a1420; z-index: 50; place-items: center; pointer-events: auto; }
-.turn-card { text-align: center; color: var(--paper); font-size: 20px; }
-.turn-icon { font-size: 60px; animation: spin 2.4s infinite ease-in-out; }
-@keyframes spin { 50% { transform: rotate(-90deg); } }
+#turn { display: none; background: linear-gradient(#f3dfbd, #f0c9a0 58%, #d99a78); z-index: 50; place-items: center; pointer-events: auto; }
+.turn-card { text-align: center; color: var(--ink); font-size: 20px; }
+.turn-card p { font-family: "Zen Antique", serif; margin: 14px 24px; }
+.turn-pic { width: min(64vw, 300px); overflow: visible; display: block; margin: 0 auto; }
+.turn-pic .phone { transform-origin: 100px 92px; animation: turnOver 3.4s infinite cubic-bezier(.6,0,.3,1); }
+@keyframes turnOver { 0%, 20% { transform: none; } 55%, 85% { transform: rotate(-90deg); } 100% { transform: rotate(-90deg); opacity: 0; } }
 @media (orientation: portrait) and (pointer: coarse) { #turn { display: grid; } }
 
 /* phones: tighter HUD */

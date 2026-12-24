@@ -4,21 +4,84 @@ import * as GFX from "../engine/index.js";
 import { grain, glowTexture } from "./paper.js";
 
 const MAX_BITS = 520;
+const SPARKS = ["#fffbe8", "#ffe28a", "#ffb84d"];
+const SUMI = "#241c30";
 
-function crescentTexture() {
+/** One pull of a brush: full and wet where it ends, split into dry bristles where it began. */
+function brushTexture() {
   const c = document.createElement("canvas");
   c.width = 256;
-  c.height = 8;
+  c.height = 32;
   const g = c.getContext("2d");
-  const gr = g.createLinearGradient(0, 0, 256, 0);
-  gr.addColorStop(0, "rgba(255,255,255,0)");
-  gr.addColorStop(0.55, "rgba(255,255,255,.55)");
-  gr.addColorStop(0.92, "rgba(255,255,255,1)");
-  gr.addColorStop(1, "rgba(255,255,255,.2)");
-  g.fillStyle = gr;
-  g.fillRect(0, 0, 256, 8);
-  const t = new GFX.Texture(c);
-  return t;
+  const wet = g.createLinearGradient(90, 0, 256, 0);
+  wet.addColorStop(0, "rgba(255,255,255,0)");
+  wet.addColorStop(0.7, "rgba(255,255,255,.9)");
+  wet.addColorStop(1, "rgba(255,255,255,.7)");
+  g.fillStyle = wet;
+  g.fillRect(90, 3, 166, 26);
+  const hairs = 32;
+  for (let i = 0; i < hairs; i++) {
+    // each bristle takes up the ink at its own moment, and runs dry for a stretch here and there
+    const edge = Math.abs(i / (hairs - 1) - 0.62) * 1.3,
+      from = 20 + Math.random() * 90 + edge * 70,
+      gr = g.createLinearGradient(from, 0, 256, 0),
+      full = 0.6 + Math.random() * 0.4;
+    gr.addColorStop(0, "rgba(255,255,255,0)");
+    gr.addColorStop(0.25, `rgba(255,255,255,${0.45 * full})`);
+    gr.addColorStop(0.8, `rgba(255,255,255,${full})`);
+    gr.addColorStop(1, `rgba(255,255,255,${0.35 * full})`);
+    g.fillStyle = gr;
+    g.fillRect(from, i, 256 - from, 1.2);
+    if (Math.random() < 0.55) g.clearRect(from + Math.random() * 90, i, 8 + Math.random() * 40, 0.8);
+  }
+  return new GFX.Texture(c);
+}
+/** A straight cut, thin at both ends. */
+function cutGeo(len, w, seg = 12) {
+  const pos = [],
+    uv = [],
+    idx = [];
+  for (let i = 0; i <= seg; i++) {
+    const k = i / seg,
+      h = w * Math.sin(Math.PI * Math.min(1, k * 0.94 + 0.03)) ** 0.7,
+      x = (k - 0.5) * len;
+    pos.push(x, -h, 0, x, h, 0);
+    uv.push(k, 0, k, 1);
+    if (i < seg) idx.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2);
+  }
+  const g = new GFX.Geometry();
+  g.setAttribute("position", new GFX.Attribute(pos, 3));
+  g.setAttribute("uv", new GFX.Attribute(uv, 2));
+  g.setIndex(idx);
+  return g;
+}
+/** A blot of ink: a round pool with a few runs thrown out of it, lying flat. */
+function blotGeo() {
+  const pos = [0, 0, 0],
+    n = 44,
+    idx = [],
+    // (where the runs go: angle in steps, how far out, how wide)
+    runs = [
+      [3, 1, 1.5],
+      [12, 0.55, 1.2],
+      [21, 1.15, 1.3],
+      [27, 0.4, 1.6],
+      [36, 0.75, 1.2],
+    ];
+  for (let i = 0; i < n; i++) {
+    const a = (i / n) * Math.PI * 2,
+      r =
+        0.5 *
+        runs.reduce((m, [at, far, w]) => m + far * Math.exp(-(((i - at) / w) ** 2)), 0.85 + Math.sin(i * 1.7) * 0.06);
+    pos.push(Math.cos(a) * r, 0, Math.sin(a) * r);
+    idx.push(0, 1 + ((i + 1) % n), 1 + i);
+  }
+  const g = new GFX.Geometry();
+  g.setAttribute("position", new GFX.Attribute(pos, 3));
+  g.setAttribute("uv", new GFX.Attribute(new Array((n + 1) * 2).fill(0.5), 2));
+  g.setIndex(idx);
+  g.computeNormals();
+  return g;
 }
 
 /** A crescent band whose uv.x runs along the arc, so the gradient fades the tail of the swipe. */
@@ -89,6 +152,7 @@ export function createFx(stage, layer) {
       dir = 0,
       z = 0.3,
       flutter = 1,
+      long = 0,
     } = {},
   ) {
     for (let i = 0; i < n; i++) {
@@ -130,9 +194,43 @@ export function createFx(stage, layer) {
         grav,
         drag,
         flutter,
+        long,
         color: colorOf(colors[Math.floor(Math.random() * colors.length)]),
       });
     }
+  }
+
+  /** Sparks off steel: thin streaks that fly the way they point. `dir` and `spread` aim them. */
+  function sparks(
+    x,
+    y,
+    { n = 10, colors = SPARKS, speed = 11, dir = Math.PI / 2, spread = 3, life = 0.32, size = 0.05 } = {},
+  ) {
+    scraps(x, y, { n, colors, speed, up: 1, size, life, grav: 16, drag: 3, dir, spread, z: 0.5, flutter: 0, long: 9 });
+  }
+
+  // ---------- ink that lands and soaks into the page ----------
+  const blots = new GFX.InstancedMesh(blotGeo(), new GFX.LitMaterial({ side: GFX.DOUBLE, roughness: 1 }), 18);
+  blots.castShadow = false;
+  blots.count = 0;
+  scene.add(blots);
+  const inks = Array.from({ length: 18 }, () => ({ on: false }));
+  blots.setColorAt(0, new GFX.Color());
+  let inkI = 0;
+  /** A few blots of ink on the ground at (x, y), which soak away. */
+  function blot(x, y, { n = 3, size = 0.5, color = "#2b2140", wide = 1 } = {}) {
+    for (let i = 0; i < n; i++)
+      Object.assign(inks[inkI++ % inks.length], {
+        on: true,
+        t: -i * 0.05,
+        life: 2.6 + Math.random(),
+        x: x + (i ? (Math.random() - 0.5) * 2 * wide : 0),
+        y: y + 0.115 + (inkI % 5) * 0.002,
+        z: -0.35 - Math.random() * 0.8 * (i ? 1 : 0.3),
+        turn: Math.random() * 6,
+        size: size * (i ? 0.25 + Math.random() * 0.35 : 1),
+        color: colorOf(color),
+      });
   }
 
   /**
@@ -247,7 +345,7 @@ export function createFx(stage, layer) {
   }
 
   // ---------- slash crescents ----------
-  const cTex = crescentTexture();
+  const cTex = brushTexture();
   const slashGeos = {
     1: crescentGeo(0.65, 1.35, 1.9, -0.9),
     2: crescentGeo(0.65, 1.35, -1.6, 1.4),
@@ -255,9 +353,10 @@ export function createFx(stage, layer) {
     dash: crescentGeo(0.1, 0.5, 2.6, 3.7, 8),
     kick: crescentGeo(0.4, 1.0, -0.4, 0.9, 16),
     flap: crescentGeo(0.6, 1.3, 2.2, 0.6, 20),
+    cut: cutGeo(3.4, 0.09),
   };
   const slashes = [];
-  for (let i = 0; i < 6; i++) {
+  for (let i = 0; i < 8; i++) {
     const m = new GFX.Mesh(
       slashGeos[1],
       new GFX.UnlitMaterial({
@@ -275,11 +374,27 @@ export function createFx(stage, layer) {
     slashes.push({ m, t: 0, life: 0.18, follow: null });
   }
   let slashI = 0;
-  function slash(kind, x, y, face, { color = "#fff2c4", life = 0.17, scale = 1, follow = null } = {}) {
+  /** A stroke of the brush. `ink` lays the same stroke in black under it, a touch wider, so it reads on bright paper. */
+  function slash(
+    kind,
+    x,
+    y,
+    face,
+    { color = "#fff2c4", life = 0.17, scale = 1, follow = null, ink = false, turn = 0, blend = "add" } = {},
+  ) {
+    if (ink) {
+      // (a drawn stroke, not a light: pale paint over the black)
+      blend = "normal";
+      slash(kind, x, y, face, { color: SUMI, life: life * 1.35, scale: scale * 1.13, follow, turn, blend });
+    }
     const s = slashes[slashI++ % slashes.length];
     s.m.geometry = slashGeos[kind];
     s.m.material.color.set(color);
-    s.m.position.set(x, y, 0.45);
+    s.m.material.additive = blend !== "normal";
+    s.z = color === SUMI ? 0.42 : 0.45;
+    s.top = color === SUMI ? 0.7 : 1;
+    s.m.position.set(x, y, s.z);
+    s.m.rotation.set(0, 0, turn * face);
     s.m.scale.set(face * scale, scale, 1);
     s.t = 0;
     s.life = life;
@@ -301,6 +416,7 @@ export function createFx(stage, layer) {
       layer.appendChild(el);
       w = { el };
     }
+    w.stamp = cls === "stamp";
     w.el.className = "pop " + cls;
     w.el.textContent = text;
     w.el.style.display = "";
@@ -371,16 +487,42 @@ export function createFx(stage, layer) {
       b.rz += b.sz * dt;
       // grow in over a few frames, then shrink away at the end of life
       const k = Math.min(1, b.age / 0.06) * (1 - Math.max(0, (b.age - b.life * 0.7) / (b.life * 0.3)));
-      e.set(b.rx, b.ry, b.rz);
+      if (b.long) e.set(0, 0, Math.atan2(b.vy, b.vx));
+      else e.set(b.rx, b.ry, b.rz);
       q.setFromEuler(e);
       v.set(b.x, b.y, b.z);
       sc.setScalar(b.size * k);
+      if (b.long) sc.x *= b.long;
       m4.compose(v, q, sc);
       bits.setMatrixAt(n, m4);
       bits.setColorAt(n, b.color);
       n++;
     }
     bits.count = n;
+
+    let k0 = 0;
+    for (const b of inks) {
+      if (!b.on) continue;
+      b.t += dt;
+      if (b.t >= b.life) {
+        b.on = false;
+        continue;
+      }
+      if (b.t < 0) continue;
+      // it lands with a jump, spreads a little, and the paper drinks it from the edge in
+      const k = b.t / b.life,
+        grow = (0.7 + 0.3 * Math.min(1, b.t / 0.12)) * (1 - Math.max(0, (k - 0.45) / 0.55) ** 2);
+      e.set(0, b.turn, 0);
+      q.setFromEuler(e);
+      v.set(b.x, b.y, b.z);
+      sc.set(b.size * grow * 1.25, 1, b.size * grow * 0.7);
+      m4.compose(v, q, sc);
+      blots.setMatrixAt(k0, m4);
+      blots.setColorAt(k0, b.color);
+      k0++;
+    }
+    blots.count = k0;
+    blots.visible = k0 > 0;
 
     for (const r of rings) {
       if (!r.m.visible) continue;
@@ -414,8 +556,8 @@ export function createFx(stage, layer) {
         s.m.visible = false;
         continue;
       }
-      if (s.follow) s.m.position.set(s.follow.rx ?? s.follow.x, (s.follow.ry ?? s.follow.y) + 0.55, 0.45);
-      s.m.material.opacity = 1 - k * k;
+      if (s.follow) s.m.position.set(s.follow.rx ?? s.follow.x, (s.follow.ry ?? s.follow.y) + 0.55, s.z);
+      s.m.material.opacity = s.top * (1 - k * k * k);
       const g = 1 + k * 0.12;
       s.m.scale.set(Math.sign(s.m.scale.x) * Math.abs(g * (s.base || 1)), g * (s.base || 1), 1);
     }
@@ -443,16 +585,20 @@ export function createFx(stage, layer) {
         freeWords.push(w);
         continue;
       }
-      const p = stage.project(w.x, w.y + w.t * 1.2);
+      const p = stage.project(w.x, w.y + (w.stamp ? 0 : w.t * 1.2));
       // a word near the edge of the screen slides in so it is read whole
       w.half ??= w.el.offsetWidth / 2 + 8;
       const x = Math.max(w.half, Math.min(innerWidth - w.half, p.x));
-      w.el.style.transform = `translate(${x}px, ${p.y}px) translate(-50%, -50%) scale(${w.t < 0.1 ? 0.6 + w.t * 4 : 1})`;
+      w.el.style.transform = `translate(${x}px, ${p.y}px) translate(-50%, -50%) ${
+        // (a seal comes down on the page, and stays where it was pressed)
+        w.stamp ? `rotate(-4deg) scale(${1 + Math.max(0, 0.09 - w.t) * 12})` : `scale(${w.t < 0.1 ? 0.6 + w.t * 4 : 1})`
+      }`;
       w.el.style.opacity = w.t > 0.6 ? (0.9 - w.t) / 0.3 : 1;
     }
   }
   function clear() {
     for (const b of B) b.on = false;
+    for (const b of inks) b.on = false;
     for (const w of words) {
       w.el.style.display = "none";
       freeWords.push(w);
@@ -463,5 +609,5 @@ export function createFx(stage, layer) {
     for (const b of bursts) b.s.visible = false;
     for (const s of slashes) s.m.visible = false;
   }
-  return { scraps, stir, ring, burst, slash, word, pop, update, clear };
+  return { scraps, sparks, blot, stir, ring, burst, slash, word, pop, update, clear };
 }

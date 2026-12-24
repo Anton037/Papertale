@@ -3,6 +3,7 @@
 // a pale cut edge and throws a soft shadow on the layer behind it, and the farther a layer is, the more it takes on
 // the colour of the air. Each layer is one mesh, unlit and coloured by the light of the hour (stage.js moods), so the
 // whole view costs less to draw than the lit hills it replaced.
+import { createSkyfolk } from "./skyfolk.js";
 import * as GFX from "../engine/index.js";
 import { card, ellipsePts, glow, glowTexture, grain, keep, rectPts, rng, shapeOf, wobble } from "./paper.js";
 import { fringe, lobes, shade } from "./snip.js";
@@ -628,6 +629,8 @@ export function createBackdrop({ root, stage, G, snow, r, anims, id, yref }) {
     return m;
   });
 
+  const skyfolk = createSkyfolk(root, stage, id, { D, halfH: HH });
+
   let lastMood = null,
     orbS = 0.5;
   const c = new GFX.Color();
@@ -663,6 +666,7 @@ export function createBackdrop({ root, stage, G, snow, r, anims, id, yref }) {
     orb.position.set(v.x + hw * (0.42 - u * 0.5), v.y - (2.3 * -oz) / D + orbS * HH * (1 + -oz / D), oz);
     const mz = -66;
     mount.position.set(v.x - hw * (0.34 + u * 0.55), v.y - (2.3 * -mz) / D + 0.13 * HH * (1 + -mz / D) - dy * 0.03, mz);
+    skyfolk.update(t, u);
     stars.position.set(v.x * 0.94 + W * 0.03, v.y + 4, -78);
     starMat.size = 0.362 + Math.sin(t * 1.3) * 0.054;
     beams.forEach((b, i) => {

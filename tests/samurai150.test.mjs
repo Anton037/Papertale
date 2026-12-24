@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import { KANJI } from "../src/kanji.js";
 import { LEAVES, floraOf } from "../src/render/motifs.js";
+import { ALONG, layWares } from "../src/render/wares.js";
 import { LEVELS } from "../tools/reach.mjs";
 import { SONGS } from "../src/audio/songs.js";
 import { TRACKS } from "../src/audio/tracks.js";
@@ -20,7 +21,16 @@ test("every page has its name in brush signs and its own trees", () => {
 test("the brush font holds every sign the game shows", () => {
   const range = read("src/styles/main.css").match(/yuji-boku-kanji\.woff2[^}]*unicode-range: ([^;]*);/)[1];
   const has = new Set(range.split(", ").map((u) => String.fromCodePoint(parseInt(u.slice(2), 16))));
-  const words = [KANJI.title, KANJI.done, KANJI.shut, KANJI.rest, ...Object.values(KANJI.chapters)];
+  const words = [
+    KANJI.title,
+    KANJI.done,
+    KANJI.shut,
+    KANJI.rest,
+    KANJI.cut,
+    KANJI.fine,
+    KANJI.won,
+    ...Object.values(KANJI.chapters),
+  ];
   for (const c of [...words, ...Object.values(KANJI.pages)].join(""))
     if (!/[\u3040-\u30ff\u4e00-\u9fff]/.test(c)) assert.fail(`${c} is no sign`);
     else assert.ok(has.has(c), `${c} is not in the font: run tools/subset-kanji.py`);
@@ -44,4 +54,21 @@ test("every recording that plays is shipped, and none lies unused", () => {
   assert.deepEqual(Object.keys(TRACKS).sort(), files);
   const sources = read("public/audio/SOURCES.md");
   for (const f of files) assert.ok(sources.includes(`| \`${f}\` |`), `${f} is credited`);
+});
+
+test("people left things along every page's path, spread out and on the spots that are free", () => {
+  const row = [{ x0: 0, x1: 200, y: 4 }];
+  for (const { id } of LEVELS) {
+    if (id.endsWith("B")) continue; // (a Guardian's page is kept clear)
+    assert.ok(ALONG[id]?.length >= 3, `${id} has things of its own`);
+    const out = layWares(
+      id,
+      row,
+      (x) => x < 80 || x > 120,
+      () => 0.5,
+    );
+    assert.ok(out.length >= 6, `${id}: ${out.length} things on 200 cells`);
+    for (const [kind, x] of out) assert.ok(x < 80 || x > 120, `${id}: ${kind} at ${x} stands where it may not`);
+    for (let i = 1; i < out.length; i++) assert.ok(out[i][1] - out[i - 1][1] >= 14, `${id}: too close at ${out[i][1]}`);
+  }
 });

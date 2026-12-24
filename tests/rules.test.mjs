@@ -288,7 +288,8 @@ test("a footman that notices the hero draws once, and again only after losing it
     count();
   }
   assert.equal(spots, 1);
-  for (let i = 0; i < 2.5 / STEP; i++) ((G.hero.x = e.x - 16), G.step(STEP, idle), count());
+  // (long enough for it to finish a charge it had just begun, and then to give up)
+  for (let i = 0; i < 4 / STEP; i++) ((G.hero.x = e.x - 16), G.step(STEP, idle), count());
   for (let i = 0; i < 0.5 / STEP; i++) ((G.hero.x = e.x - 4), G.step(STEP, idle), count());
   assert.equal(spots, 2);
 });

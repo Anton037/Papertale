@@ -53,6 +53,11 @@ const MIX = {
   refold: -6.5,
   refoldBlocked: -5,
   slash: -5,
+  drawSword: -5,
+  sheathe: -6,
+  windbell: -8,
+  drum: -3,
+  knockBamboo: -7,
   dash: -5.5,
   dive: -5,
   pogo: -1,
@@ -267,15 +272,40 @@ export function createSfx(A) {
     slash: ({ n = 1 }) => {
       rec("cut", 0.34 + n * 0.05, { rate: 1.05 + n * 0.08 });
       rec("scissors", 0.2 + n * 0.03, { rate: 1.05 });
+      rec("blade", 0.07 + n * 0.025, { rate: 1.1 + n * 0.06 });
       A.noise({ dur: 0.1, freq: (4600 + n * 500) * r(0.9, 0.2), sweep: 0.35, q: 1.4, gain: 0.07 });
       if (n === 3) {
         rec("tear", 0.24, { rate: 1.7 });
         A.note("celesta", 88, { dur: 0.3, gain: 0.08 });
       }
     },
+    // the sword comes out for the first blow after a while, and goes home once it is quiet again
+    drawSword: () => rec("draw", 0.17, { rate: 1.1 }),
+    sheathe: () => {
+      rec("draw", 0.05, { rate: 1.5 });
+      rec("sheathe", 0.16, { rate: 0.85, at: 0.13 });
+      A.foley("felt_tap", { gain: 0.1, rate: 0.8, when: A.now + 0.14 });
+    },
+    // a wind bell answers whoever runs past it
+    windbell: ({ n = 0 }) => {
+      rec("windbell", 0.2, { rate: 0.8 + (n % 3) * 0.12, vary: 0.04 });
+      A.note("celesta", ladder(A, 91, n % 4), { dur: 0.9, gain: 0.07 });
+    },
+    // the festival drum answers a blow
+    drum: () => {
+      A.drum("taiko", { gain: 0.42, rate: r(0.95, 0.06) });
+      rec("pat", 0.2, { rate: 0.8 });
+    },
+    // a bamboo pipe fills, tips and knocks on its stone
+    knockBamboo: () => {
+      rec("drip", 0.1, { rate: 0.8 });
+      A.foley("wooden_resonator", { gain: 0.3, rate: 0.62, when: A.now + 0.12 });
+      A.foley("wooden_resonator", { gain: 0.09, rate: 0.7, when: A.now + 0.34 });
+    },
     dash: () => {
       rec("cut", 0.42, { rate: 1.2 });
       rec("flutter", 0.3, { rate: 1.6 });
+      rec("blade", 0.16, { rate: 0.95 });
       A.note("harp", 79, { dur: 0.25, gain: 0.1 });
     },
     dive: () => {
@@ -387,6 +417,7 @@ export function createSfx(A) {
       A.note("celesta", m, { dur: 0.8, gain: 0.22 });
       A.note("harp", m - 12, { dur: 0.6, gain: 0.14 });
       A.foley("brass_plate", { gain: 0.3, rate: r(1.1, 0.1) });
+      rec("clash", 0.2, { rate: 1.12 }); // steel on the fan's iron ribs
       rec("sheet", 0.3, { rate: 1.4 }); // the fan's own snap under the ring
       A.drum("triangle", { gain: 0.14 });
       A.duck(3, 0.6);
@@ -731,7 +762,12 @@ export function createSfx(A) {
       }
       if (kind === "shield") rec("crunch", 0.36, { rate: 0.85 });
       else if (kind === "roller") rec("foot_snow", 0.4, { rate: 0.75 });
-      else rec("splash", 0.3, { rate: 0.9 });
+      else {
+        // the cut, and a drum far off counts it
+        rec("splash", 0.3, { rate: 0.9 });
+        rec("blade", 0.14, { rate: 0.9 });
+        A.drum("taiko", { gain: 0.16, rate: 1.15, when: A.now + 0.05 });
+      }
       flurry("crinkle", 3, 0.06, 0.24, { at: 0.03, rate: 1.1 });
       run.forEach((m, i) => A.note("kalimba", m, { when: A.now + 0.04 + i * 0.05, dur: 0.4, gain: 0.1 }));
     },
@@ -890,12 +926,14 @@ export function createSfx(A) {
     // --- the inkfolk ---
     // Kit's fan glances off a raised blade: a hard, dry knock with no ring to it
     clash: () => {
+      rec("clash", 0.3, { rate: 0.98 });
       A.foley("ceramic_knock_000", { gain: 0.26, rate: r(1.5, 0.12) });
       rec("sheet", 0.3, { rate: 1.3 });
       A.foley("clay_thump", { gain: 0.2, rate: r(1.2, 0.1) });
     },
     // Kit's own blow parried: the parry's knock turned round, low and falling
     foeParry: () => {
+      rec("clash", 0.34, { rate: 0.8 });
       A.foley("brass_plate", { gain: 0.2, rate: r(0.8, 0.06) });
       A.foley("ceramic_knock_000", { gain: 0.3, rate: 0.75 });
       rec("cut", 0.3, { rate: 0.7 });
@@ -937,7 +975,7 @@ export function createSfx(A) {
     // --- 16.0: the draw cut, the bells and what else is new along the way ---
     // the thumb pushes the guard: a hair of steel shows, and once it is ready, one small clear note
     drawStance: () => {
-      rec("slide", 0.2, { rate: 1.5 });
+      rec("draw", 0.1, { rate: 0.8 });
       A.foley("ceramic_knock_000", { gain: 0.08, rate: r(2.1, 0.1) });
     },
     drawReady: () => {
@@ -946,8 +984,9 @@ export function createSfx(A) {
     },
     // out, through, and nothing for a moment
     drawCut: () => {
-      rec("cut", 0.55, { rate: 0.85 });
-      rec("scissors", 0.3, { rate: 1.3 });
+      rec("cut", 0.5, { rate: 0.85 });
+      rec("draw", 0.2, { rate: 1.5 });
+      rec("blade", 0.22, { rate: 0.85 });
       A.noise({ dur: 0.22, freq: 6200, sweep: 0.25, q: 1.6, gain: 0.1 });
       A.foley("brass_plate", { gain: 0.12, rate: r(1.7, 0.08) });
       A.duck(4, 0.5);
@@ -1043,6 +1082,7 @@ export function createSfx(A) {
     },
     lastCut: () => {
       rec("cut", 0.7, { rate: 0.7 });
+      rec("blade", 0.3, { rate: 0.75 });
       rec("tear", 0.5, { rate: 0.7, at: 0.05 });
       A.foley("brass_plate", { gain: 0.34, rate: 1.3 });
     },

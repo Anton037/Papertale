@@ -22,6 +22,7 @@ LEVEL = 0.16  # the loudest 40 ms of every clip has this RMS...
 PEAK = 0.89  # ...unless that would take its peak past this
 
 E, K, M = "earshot/{}.mp3", "sfx-kit/{}.flac", "minetest/default_{}.ogg"
+S, SF = "steel/{}.ogg", "steel/{}.flac"
 
 
 def clip(pack, name, start=0.0, dur=9.0, lo=60, hi=0, out=0.06):
@@ -140,6 +141,14 @@ CLIPS = {
     "wings": [clip(E, "wings-flap", 0.01, 0.62, 100, 0, 0.12)],
     "gust": [clip(E, "whoosh_big-gust", 0.03, 1.1, 60, 0, 0.3)],
     "flare": [clip(E, "match-strike", 0, 0.8, 150, 0, 0.35)],
+    # ---- steel ----
+    # two blades meeting; a sword through the air with its ring; drawn, and clicked home again
+    "clash": [clip(S, f"clash-{i}", 0, 0.75, 250, 8500, 0.25) for i in (1, 2, 4, 5, 10)],
+    "blade": [clip(S, "blade-5", 0, 0.7, 400, 7500, 0.25), clip(S, "blade-8", 0, 0.8, 400, 7500, 0.3)],
+    "draw": [clip(SF, "draw-1", 0, 0.5, 300, 8500, 0.15), clip(SF, "draw-4", 0, 0.45, 300, 8500, 0.15)],
+    "sheathe": [clip(SF, "click", 0, 0.2, 200, 7000, 0.1)],
+    # a small bell under the eaves, turned by the wind
+    "windbell": [clip(SF, "ringing", 0, 0.5, 300, 7000, 0.3)],
     # ---- voices ----
     "caw": [clip(E, "crow-caw", 0.06, 0.6, 200, 0, 0.12), clip(E, "crow-caw", 0.8, 0.55, 200, 0, 0.12)],
     "hoot": [clip(E, "owl-hoot", 0.03, 0.72, 150, 0, 0.15)],

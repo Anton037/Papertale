@@ -603,6 +603,151 @@ const plates = (x, w, c, d, rows = 3) =>
     c: i % 2 ? d : c,
   }));
 
+/** A three-comma crest, `r` across, as the houses wear it. */
+const crest = (x, y, r, c, z) => [
+  ...[0, 1, 2].map((i) => {
+    const a = 0.5 + i * 2.09;
+    return { p: ellipsePts(x + Math.cos(a) * r * 0.55, y + Math.sin(a) * r * 0.55, r * 0.46, r * 0.36, 6, a), c, z };
+  }),
+];
+/** The cloth's small work, class by class: hems, pleats, crests, straw, shoulder wings, a sheath at the hip. */
+function trimmings(kind, P, w, frost) {
+  const pale = frost ? "#eef6ff" : PAPER,
+    out = [];
+  const pleats = (c) => {
+    for (const x of [-0.24, -0.02, 0.22])
+      out.push({
+        p: [
+          [x * 0.6 * w, 0.1],
+          [x * 0.6 * w + 0.025, 0.1],
+          [x * 1.25 * w + 0.035, -0.12],
+          [x * 1.25 * w, -0.12],
+        ],
+        c,
+        z: 0.012,
+      });
+  };
+  // the pale edge of the under-robe, where the chest crosses over
+  const collar = (c) =>
+    out.push({
+      p: [
+        [0.0, 0.2],
+        [0.05, 0.2],
+        [0.17, 0.62],
+        [0.09, 0.62],
+      ],
+      c,
+      z: 0.012,
+    });
+  // stiff shoulder wings, as worn at court
+  const wings = (c, d) =>
+    out.push(
+      {
+        p: [
+          [-0.08, 0.66],
+          [-0.52, 0.6],
+          [-0.4, 0.46],
+          [-0.1, 0.3],
+        ],
+        c: d,
+        z: -0.02,
+        d: 0.36,
+      },
+      {
+        p: [
+          [0.14, 0.66],
+          [0.46, 0.58],
+          [0.36, 0.46],
+          [0.14, 0.32],
+        ],
+        c,
+        z: 0.02,
+        d: 0.34,
+      },
+    );
+  const sheath = (c) =>
+    out.push(
+      {
+        p: [
+          [-0.82, -0.2],
+          [-0.77, -0.27],
+          [0.16, 0.12],
+          [0.13, 0.19],
+        ],
+        c,
+        z: 0.16,
+        d: 0.05,
+      },
+      {
+        p: [
+          [-0.82, -0.2],
+          [-0.77, -0.27],
+          [-0.68, -0.23],
+          [-0.73, -0.16],
+        ],
+        c: BRASS,
+        z: 0.17,
+        d: 0.05,
+      },
+    );
+  // layers of straw over the shoulders, against rain and snow
+  const straw = (c, d) => {
+    for (let k = 0; k < 2; k++) {
+      const y = 0.68 - k * 0.15,
+        r = 0.3 * w + k * 0.09,
+        pts = [
+          [r * 0.6, y],
+          [-r * 0.6, y],
+        ];
+      for (let i = 0; i <= 8; i++) pts.push([-r + (i / 8) * r * 2, y - 0.2 - (i % 2 ? 0.09 : 0)]);
+      out.push({ p: pts, c: k ? c : d, z: 0.05 - k * 0.02, d: 0.36 });
+    }
+  };
+  switch (kind) {
+    case "footman":
+      straw("#c9a86a", "#b08d52");
+      break;
+    case "roller":
+      straw(frost ? "#dfe9f4" : "#c9a86a", frost ? "#c2d2e4" : "#b08d52");
+      break;
+    case "blade":
+      pleats(P.d);
+      collar(pale);
+      sheath(P.leg);
+      out.push(...crest(-0.11, 0.48, 0.085, pale, 0.014));
+      break;
+    case "lancer":
+      collar(pale);
+      for (let i = 0; i < 2; i++)
+        out.push({ p: rect(-0.24, 0.27 + i * 0.1, 0.2, 0.31 + i * 0.1), c: i ? RED : BRASS, z: 0.014 });
+      out.push(...plates(-0.3, 0.12, P.l, P.d));
+      break;
+    case "archer":
+    case "archerV":
+      collar(pale);
+      // the guard over the bow shoulder
+      out.push(...plates(0.28, 0.11, P.l, P.sash, 2).map((q) => ({ ...q, z: 0.04 })));
+      break;
+    case "master":
+      pleats(BRASS);
+      wings("#e06a4c", RED_D);
+      out.push(...crest(0.33, 0.55, 0.075, BRASS, 0.05));
+      break;
+    case "still":
+      pleats("#a9b7cc");
+      wings("#3a56a6", "#22356e");
+      out.push(...crest(0.31, 0.55, 0.075, pale, 0.05));
+      break;
+    case "shinobi":
+      // bandages round the middle, and a small pouch
+      for (let i = 0; i < 3; i++)
+        out.push({ p: rect(-0.17, 0.24 + i * 0.08, 0.17, 0.262 + i * 0.08), c: P.l, z: 0.012 });
+      out.push({ p: rect(-0.24, 0.0, -0.08, 0.12), c: WOOD_D, z: 0.03 });
+      break;
+  }
+  return out;
+}
+
 /** One of the inkfolk, by class ("knight" is a warden). About 1.6 high before its scale. */
 export function buildFighter(kind, frost) {
   const P = frost ? frosted(DYE[kind]) : DYE[kind];
@@ -768,7 +913,37 @@ export function buildFighter(kind, frost) {
   }
   if (kind === "roller")
     body.push({ p: ellipsePts(0, 0.3, 0.3, 0.3, 9), c: P.m }, { p: ellipsePts(0.08, 0.28, 0.2, 0.22, 8), c: P.l });
+  body.push(...trimmings(kind, P, w, frost));
   torso.add(part(body, mat, { depth: heavy ? 0.42 : 0.3 }));
+  // a standard on its back, with the crest of its house: whoever carries one is worth a duel
+  let flag = null;
+  if (knight || kind === "lancer") {
+    const c = frost ? "#3f6fae" : RED,
+      h = knight ? 1.5 : 1.35;
+    flag = part(
+      [
+        { p: rect(-0.025, 0, 0.025, h + 0.06), c: WOOD_D, d: 0.05 },
+        { p: rect(-0.44, h - 0.03, 0.03, h + 0.02), c: WOOD_D, d: 0.05 },
+        {
+          p: [
+            [-0.42, h - 0.03],
+            [-0.02, h - 0.03],
+            [-0.02, h - 0.84],
+            [-0.2, h - 0.9],
+            [-0.42, h - 0.82],
+          ],
+          c: PAPER,
+          z: -0.01,
+        },
+        { p: rect(-0.42, h - 0.2, -0.02, h - 0.03), c, z: 0.012 },
+        { p: rect(-0.42, h - 0.8, -0.02, h - 0.74), c, z: 0.012 },
+        ...crest(-0.22, h - 0.46, 0.15, c, 0.014),
+      ],
+      mat,
+      { px: -0.16, py: 0.2, pz: -0.24, depth: 0.03 },
+    );
+    torso.add(flag);
+  }
   // a sword at rest is in its sheath, through the belt
   if (kind === "still")
     torso.add(
@@ -1108,6 +1283,7 @@ export function buildFighter(kind, frost) {
     nock,
     cracks,
     ribbon,
+    flag,
     trail,
     streak,
     trailM,
@@ -1315,6 +1491,7 @@ export function poseFighter(e, v, R, dt, t, look) {
   v.armF.rotation.z = j.off;
   v.head.rotation.z = j.nod - j.lean * 0.6 + clamp(look.y * 0.08, -0.25, 0.35);
   v.ribbon.rotation.z = Math.sin(t * 3 + e.id) * 0.12 + clamp(e.vx * (e.face || 1) * -0.03, -0.4, 0.4);
+  if (v.flag) v.flag.rotation.z = 0.1 + v.ribbon.rotation.z * 0.35;
   v.ribbon.scale.y = 1 + Math.sin(t * 5 + e.id) * 0.12;
   if (v.board) {
     // the board is up while it stands its guard, and swings aside when it strikes or is beaten open

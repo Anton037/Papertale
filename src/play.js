@@ -12,6 +12,7 @@ import { damp, clamp } from "./render/origami.js";
 import { createCoach } from "./coach.js";
 import { VERSES } from "./story.js";
 import { unfoldAt, unfolding } from "./render/unfold.js";
+import { KANJI } from "./kanji.js";
 
 const FORM_COLORS = {
   fox: ["#f39a4a", "#de7430", "#fff1dc"],
@@ -29,6 +30,8 @@ const AIR = {
   "2-3": { rate: 6, colors: ["#ffffff", "#cfeaff"], size: 0.05, fall: 0.7, flutter: 0.9 }, // bright, thin frost
   "2-4": { rate: 16, colors: ["#ffffff", "#f3e8d8"], size: 0.08, fall: 1.9, flutter: 1.4 }, // the storm coming in
 };
+// fighters who take some beating: the seal goes down when one falls
+const WORTHY = new Set(["blade", "lancer", "master", "warden", "still", "shade", "oni"]);
 const INK_BITS = ["#2b2140", "#3a2d57", "#160f26", "#5b4a86"];
 
 export function createPlay(
@@ -67,6 +70,12 @@ export function createPlay(
       });
     };
   }
+  // a bamboo pipe tips and knocks, for whoever is near enough to hear it
+  if (!backdrop)
+    level.onKnock = (x, y) => {
+      if (G.state === "play" && Math.abs(x - G.hero.x) < 11 && Math.abs(y - G.hero.y) < 7)
+        sfx.play("knockBamboo", { pan: panAt(x) });
+    };
   // running into grass, flowers or reeds: a soft rustle (frosted blades in the snow sound crisper)
   if (!backdrop) level.onBrush = (x, k) => sfx.play("rustle", { k, snow: def.theme === "snow", pan: panAt(x) });
   // a thump by a snowy pine: a little snow slides off its boughs and sifts down
@@ -355,10 +364,13 @@ export function createPlay(
         fx.scraps(e.x, e.y + 0.4, { n: 5, colors: FORM_COLORS[e.form], speed: 2, up: 1, size: 0.08, life: 0.4 });
         break;
       case "slash":
+        if (drawn <= 0) sfx.play("drawSword", { pan: panAt(h.x) });
+        drawn = 1.5;
         fx.slash(e.n, h.x, h.y + 0.55, h.face, {
           follow: h,
           scale: e.n === 3 ? 1.25 : 1.05,
-          color: e.n === 3 ? "#ffe6a0" : "#fff4d4",
+          color: e.n === 3 ? "#fff0bd" : "#fffdf2",
+          ink: true,
         });
         kick(h.face * 0.08, 0);
         // the swing's wind bends the grass in front of the blade
@@ -367,7 +379,7 @@ export function createPlay(
         if (!backdrop) sweep(e.n === 3 ? 1.7 : 1.45, e.n === 3);
         break;
       case "dash":
-        fx.slash("dash", h.x, h.y + 0.55, h.face, { follow: h, scale: 2.4, life: 0.22, color: "#ffd98a" });
+        fx.slash("dash", h.x, h.y + 0.55, h.face, { follow: h, scale: 2.4, life: 0.22, color: "#fff0bd", ink: true });
         if (!backdrop) sweep(3.2);
         fx.scraps(h.x, h.y + 0.5, {
           n: 8,
@@ -588,8 +600,9 @@ export function createPlay(
         fx.scraps(e.x, e.y + 0.1, { n: 4, colors: DUST, speed: 2.5, up: 1, size: 0.1, life: 0.4 });
         break;
       case "clash":
-        // steel on paper: Kit's blow glances off a raised guard
+        // steel on steel: Kit's blow glances off a raised guard, and the sparks fly back at Kit
         fx.burst(e.x, e.y, { color: "#ffffff", size: 1.3, life: 0.1 });
+        fx.sparks(e.x, e.y, { n: 9, dir: Math.PI / 2 + Math.sign(e.x - h.x || 1) * 0.7, spread: 1.7 });
         fx.scraps(e.x, e.y, {
           n: 6,
           colors: ["#fff3d8", "#eef1f6", "#ffd25e"],
@@ -622,6 +635,7 @@ export function createPlay(
         break;
       case "foeParry":
         fx.burst(e.x, e.y, { color: "#dfe8ff", size: 3.4, life: 0.25 });
+        fx.sparks(e.x, e.y, { n: 16, speed: 13 });
         fx.ring(e.x, e.y, { color: "#e0453a", r1: 2.4, life: 0.32, blend: "normal", outline: true });
         fx.word(e.x, e.y + 1.5, "Parried!", "violet");
         shake(0.5);
@@ -848,6 +862,8 @@ export function createPlay(
           size: 0.13,
           life: 0.7,
         });
+        fx.sparks(e.x, e.y, { n: 14, speed: 13, dir: h.face > 0 ? 0.6 : Math.PI - 0.6, spread: 2 });
+        if (e.chain > 2 && e.chain % 3 === 0) fx.word(e.x + h.face * 1.5, e.y + 1.7, KANJI.fine, "stamp");
         // the page feels it: grass rocks back and the petals in the air are blown clear
         level.nudge(e.x, h.y, 3, 0.8);
         fx.stir(e.x, e.y, 3.2, 0, 0, 0.9, 7);
@@ -1017,10 +1033,21 @@ export function createPlay(
         fx.scraps(e.x, e.y, { n: 18, colors: INK_BITS, speed: 7, up: 3, size: 0.15, life: 0.9 });
         fx.ring(e.x, e.y, { color: "#b277ff", r1: 1.8, life: 0.3, opacity: 0.6 });
         level.nudge(e.x, e.y - 0.6, 1.6, 0.8);
+        // one white cut right through it, and the ink it was drawn in lands on the page
+        if (e.kind !== "icicle")
+          fx.slash("cut", e.x, e.y, h.face, {
+            color: "#fffdf4",
+            life: 0.24,
+            scale: WORTHY.has(e.kind) ? 1.35 : 0.9,
+            turn: -0.45 - Math.random() * 0.3,
+            ink: true,
+          });
+        if (WORTHY.has(e.kind)) fx.word(e.x + 0.9, e.y + 1.5, KANJI.cut, "stamp");
         {
           // the ink lets go of the paper creature it had: it shakes itself off and is away
           const f = G.foes.find((q) => q.dead && q.kind === e.kind && Math.abs(q.x - e.x) < 0.1);
           const floor = f && f.kind !== "crow" ? f.y : G.hero.y;
+          if (f && !["icicle", "crow"].includes(f.kind)) fx.blot(f.x, f.y, { n: 5, size: 0.95, wide: 1.3 });
           const how = freed.free(e.kind, e.x, e.y, floor, G.hero.x);
           // a warden was a whole flock
           if (e.kind === "warden")
@@ -1093,6 +1120,7 @@ export function createPlay(
           fx.ring(e.x, e.y + 3, { color: "#fff0c4", r0: 0.5, r1: 6 + i * 6, life: 0.8 + i * 0.35 });
         shake(1.2);
         vibrate(150);
+        fx.word(e.x + 2.2, e.y + 4.6, KANJI.won, "stamp");
         fx.burst(e.x, e.y + 3, { color: "#fff6dc", size: 14, life: 1.2 });
         fx.scraps(e.x, e.y + 3, {
           n: 60,
@@ -1309,7 +1337,8 @@ export function createPlay(
   }
 
   const actBtn = document.getElementById("tAct");
-  let tension = 0;
+  let tension = 0,
+    drawn = 0; // seconds until the sword is sheathed
   let wasCharged = false;
   function update(dt, t, read) {
     measureCovers(t);
@@ -1377,6 +1406,9 @@ export function createPlay(
           });
       }
     }
+    // the sword goes home once there is nothing left to cut
+    if (drawn > 0 && !h.atk && (drawn -= dt) <= 0 && G.state === "play" && !backdrop)
+      sfx.play("sheathe", { pan: panAt(h.x) });
     // a hero left alone settles down, then dozes (the picture reads idleT); a soft "z" floats up while it sleeps
     const still =
       G.state === "play" &&
