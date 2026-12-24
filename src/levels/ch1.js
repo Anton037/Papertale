@@ -151,7 +151,7 @@ function crowMarsh() {
         text: ["Violet ink can't be parried.", "Jump it, or Slip: L or Shift."],
         touch: ["Violet ink can't be parried.", "Jump it, or tap Slip."],
       },
-      3: { text: ["Reed walls! Hold toward one to cling,", "then Jump to kick off it."] },
+      3: { text: ["Bamboo walls! Hold toward one to cling,", "then Jump to kick off it."] },
       4: { text: ["Kick from wall to wall", "to climb between them."] },
       5: { text: ["No blow stops a wrestler.", "Every parry shoves it: out of the ring!"] },
     },
@@ -236,7 +236,7 @@ function frogHollow() {
     signs: {
       1: { text: ["Shinobi leap at you.", "Parry them out of the air."] },
       2: { text: ["A spring reed flings you high:", "open your wings at the top."] },
-      3: { text: ["Kick your way up the reeds,", "then open your wings and look around."] },
+      3: { text: ["Kick your way up the bamboo,", "then open your wings and look around."] },
       4: { text: ["A shade goes up in smoke.", "Strike when its eyes open behind you."] },
       5: { text: ["Listen: the drummer taps its tune once,", "then beats it. Parry gold, jump violet."] },
     },

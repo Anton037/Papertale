@@ -26,6 +26,8 @@ import { grainPost, into, lanternFrame, makeProp } from "./props.js";
 import { WARE_WIDE, layWares } from "./wares.js";
 import { AI, SHU, SHU_D, SUMI, chochinPts, crest, floraOf, shide, torii } from "./motifs.js";
 import { Snip, fringe, shade } from "./snip.js";
+import { bambooWall, crackedRun, iceBlock, wardenSeal, wetInk } from "./breakables.js";
+import { createCaveLife, layCaves } from "./caveLife.js";
 import { buryThings, caveTeeth, findCaves } from "./earth.js";
 import { createWonders } from "./wonders.js";
 import { createScroll, scrollSpot } from "./scrolls.js";
@@ -811,35 +813,24 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
       if (L.cells[y * L.w + x] !== "C" || (x > 0 && L.cells[y * L.w + x - 1] === "C")) continue;
       let x1 = x;
       while (x1 < L.w && L.cells[y * L.w + x1] === "C") x1++;
-      const g = new GFX.Group();
-      const m = new GFX.Mesh(new GFX.BoxGeometry(x1 - x, 0.9, Z.front - Z.back), [
-        paperMat(T.crack),
-        paperMat(T.crack),
-        paperMat(T.crack),
-        paperMat(T.crack),
-        paperMat(T.crack),
-        paperMat(T.crack),
-      ]);
-      planarUV(m.geometry, 0.4);
-      m.position.set((x + x1) / 2, y + 0.55, (Z.front + Z.back) / 2);
-      m.castShadow = m.receiveShadow = true;
-      g.add(m);
-      // the crack itself: a dark jagged line cut across the front and top
-      const pts = [];
-      const n = Math.max(3, (x1 - x) * 3);
-      for (let i = 0; i <= n; i++)
-        pts.push([x + ((x1 - x) * i) / n, y + 0.55 + (i % 2 ? 0.28 : -0.22) * (0.6 + r() * 0.5)]);
-      const line = [...pts.map((p) => [p[0], p[1] + 0.05]), ...pts.reverse().map((p) => [p[0], p[1] - 0.05])];
-      const cl = sheet(line, "#3a2414", { amp: 0, cast: false });
-      cl.position.z = Z.front + 0.01;
-      g.add(cl);
-      root.add(hinge(g));
-      cracks.push({ x0: x, x1, y, g });
+      const run = crackedRun({
+        x0: x,
+        x1,
+        y,
+        color: T.crack,
+        back: Z.back,
+        front: Z.front,
+        under: cellAt(L, x, y - 1) === " ",
+        over: cellAt(L, x, y + 1) === "C",
+        sunk: cellAt(L, x, y - 1) === "C",
+      });
+      root.add(hinge(run.g));
+      cracks.push({ x0: x, x1, y, ...run });
     }
 
   // ---------- ice blocks and snow bridges ----------
-  // Every cell is its own piece (each breaks or falls on its own), so each is kept to one or two draw calls: the
-  // facets and edges are merged into one geometry with the colours in its vertices, a few variants shared by all.
+  // Every cell of a snow bridge is its own piece (each falls on its own), so each is kept to one draw call: its edges
+  // are merged into one geometry with the colours in its vertices, a few variants shared by all.
   const tint = (geo, color, under) => {
     const c = new GFX.Color(color),
       u = new GFX.Color(under || color);
@@ -854,55 +845,39 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
     g.translate(0, 0, z);
     return tint(g, color);
   };
-  // ice: a clear block, and one opaque piece for its bright facet and frost crack
-  const iceGeo = new GFX.BoxGeometry(0.98, 0.98, D - 0.1);
+  // ice: a block always shatters whole, so it is one piece (breakables.js)
   const iceMat = new GFX.LitMaterial({
     color: "#cdeefa",
     roughness: 0.15,
     metalness: 0.05,
     transparent: true,
-    opacity: 0.78,
+    opacity: 0.32,
     emissive: new GFX.Color("#5fb6dc"),
-    emissiveIntensity: 0.22,
+    emissiveIntensity: 0.18,
   });
-  const decalMat = new GFX.LitMaterial({ vertexColors: true, roughness: 0.4, side: GFX.DOUBLE });
-  const iceDecals = [0, 1, 2, 3].map(() => {
-    const cx0 = -0.3 + r() * 0.2;
-    return GFX.mergeGeometries([
-      flat(
-        [
-          [-0.4, 0.42 - r() * 0.2],
-          [0.1 + r() * 0.2, 0.42],
-          [-0.4, -0.1 - r() * 0.2],
-        ],
-        "#f4fcff",
-        D / 2 - 0.03,
-      ),
-      flat(
-        [
-          [cx0, -0.45],
-          [cx0 + 0.05, -0.45],
-          [cx0 + 0.25, 0.05],
-          [cx0 + 0.12, 0.3],
-          [cx0 + 0.2, 0.05],
-        ],
-        "#8fc6dd",
-        D / 2 - 0.02,
-      ),
-    ]);
-  });
-  finishes.add(iceMat).add(decalMat);
-  const iceCells = [];
+  const iceBlocks = [],
+    inIce = new Set();
   for (let y = 0; y < L.h; y++)
     for (let x = 0; x < L.w; x++) {
-      if (L.cells[y * L.w + x] !== "X") continue;
-      const g = new GFX.Group();
-      const m = new GFX.Mesh(iceGeo, iceMat);
-      m.castShadow = m.receiveShadow = true;
-      g.add(m, new GFX.Mesh(iceDecals[(x * 7 + y * 3) % 4], decalMat));
-      g.position.set(x + 0.5, y + 0.5, (Z.front + Z.back) / 2);
-      root.add(hinge(g));
-      iceCells.push({ k: y * L.w + x, g });
+      const ice = (a, b) => L.cells[b * L.w + a] === "X" && !inIce.has(b * L.w + a);
+      if (!ice(x, y)) continue;
+      let x1 = x,
+        y1 = y;
+      while (x1 < L.w && ice(x1, y)) x1++;
+      while (y1 < L.h && ice(x, y1)) y1++;
+      for (let b = y; b < y1; b++) for (let a = x; a < x1; a++) inIce.add(b * L.w + a);
+      const block = iceBlock({
+        x0: x,
+        x1,
+        y0: y,
+        y1,
+        depth: D - 0.1,
+        z: (Z.front + Z.back) / 2,
+        mat: iceMat,
+        open: cellAt(L, x, y - 1) === " ",
+      });
+      root.add(hinge(block.g));
+      iceBlocks.push({ k: y * L.w + x, ...block });
     }
 
   // snow bridges: packed snow on a paper strip with a drippy front edge, one mesh a cell
@@ -948,7 +923,7 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
       x = x1;
     }
   function syncBreakables(dt, t) {
-    for (const c of iceCells) c.g.visible = !L.broken.has(c.k);
+    for (const c of iceBlocks) c.update(L.broken.has(c.k), dt);
     for (const c of snowCells) {
       const gone = L.broken.has(c.k);
       const cr = G.crumbles?.find((q) => q.y === c.y && c.x >= q.x0 && c.x < q.x1);
@@ -1760,6 +1735,42 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
       was = k;
     });
   }
+  // what people left in the caves, long ago and yesterday (caveLife.js); what grows there makes room for it
+  const rinks = []; // (their floors of ice are no `tops`)
+  for (let y = 1; y < L.h; y++)
+    for (let x = 0; x < L.w; x++) {
+      if (cellAt(L, x, y - 1) !== "I" || !caves.has(x, y)) continue;
+      const x0 = x;
+      while (x < L.w && cellAt(L, x, y - 1) === "I" && caves.has(x, y)) x++;
+      rinks.push({ x0, x1: x, y });
+    }
+  const caveSpots = scenery
+    ? []
+    : layCaves({
+        caves,
+        tops: [...tops, ...rinks],
+        free: (x, y, half, kind) => {
+          const near = (list, d) => list.some((e) => Math.abs(e.x - x) < half + d && Math.abs(e.y - y) < 4);
+          if (near(G.signs, 2.6) || near([...keys, ...G.curtains], kind === "mural" ? 0.6 : 1.4)) return false;
+          for (let cx = Math.floor(x - half); cx <= x + half; cx++)
+            for (let cy = y; cy < y + 3; cy++) if (cellAt(L, cx, cy) !== " ") return false;
+          if (kind === "mural") return true;
+          if (kind === "lamps")
+            return !L.ents.some((e) => e.ch === "i" && Math.abs(e.x - x) < half + 0.8) && !near(G.lanterns, 4);
+          return !nearGate(x, y, half + 1) && !wares.some(([, wx, wy]) => wy === y && Math.abs(wx - x) < half + 0.8);
+        },
+      });
+  for (const c of caveSpots) {
+    const half = c.kind === "mural" ? 2.2 : c.kind === "lamps" ? 0 : c.h + 0.35;
+    for (let i = pops.length - 1; i >= 0; i--) {
+      const p = pops[i];
+      if (p.y !== c.y || Math.abs(p.x - c.x) > half || p.obj.position.z > -0.5) continue;
+      if (c.kind === "mural" ? p.kind !== "crystal" && p.kind !== "lantern" : p.kind === "sign") continue;
+      root.remove(p.obj);
+      pops.splice(i, 1);
+    }
+  }
+  createCaveLife({ spots: caveSpots, G, back: Z.back, still, move: (o) => root.add(hinge(o)), anims });
   const scroll = hung && createScroll({ G, at: hung, z: Z.back + 0.35, still, root, anims });
   // ---------- signs ----------
   const touchUI = matchMedia("(pointer: coarse)").matches;
@@ -2041,46 +2052,13 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
     });
     pops.push({ obj: g, x: G.finish.x, y: G.finish.y, p: 0, v: 0, s: 1, flex: 0, sw: 0, swv: 0 });
   }
-  // ---------- reed walls: stalks down the front, ties round them, cattail heads on top ----------
+  // ---------- walls of tied bamboo ----------
   for (let x = 0; x < L.w; x++)
     for (let y = 0; y < L.h; y++) {
       if (cellAt(L, x, y) !== "Y" || cellAt(L, x, y - 1) === "Y") continue;
       let y1 = y;
       while (cellAt(L, x, y1) === "Y") y1++;
-      const g = new GFX.Group();
-      for (let i = 0; i < 4; i++) {
-        const sx = x + 0.12 + i * 0.25 + (r() - 0.5) * 0.06;
-        const top = y1 + 0.15 + r() * 0.5;
-        const st = sheet(
-          [
-            [sx - 0.07, y],
-            [sx + 0.07, y],
-            [sx + 0.05 + (r() - 0.5) * 0.08, top],
-            [sx - 0.04, top - 0.1],
-          ],
-          i % 2 ? "#5f8a3c" : "#89ad55",
-          { amp: 0, cast: false },
-        );
-        st.position.z = Z.front + 0.02 + i * 0.004;
-        g.add(st);
-        if (i % 2 === 0) {
-          // a cattail: its head well up on a thin stalk, and a blade beside it
-          const f = new Snip(),
-            lean = i ? 0.06 : -0.05;
-          f.strip(sx, top - 0.3, sx + lean, top + 1.02, 0.045, "#7f9a4c", 0);
-          f.flat(ellipsePts(sx + lean * 0.75, top + 0.66, 0.085, 0.24, 12), "#6b4126", 0.01);
-          f.blade(sx + 0.05, top - 0.3, 0.95, i ? 0.3 : -0.3, 0.09, "#7d9a4a", -0.01);
-          const m = f.mesh();
-          m.position.z = Z.front - 0.05;
-          g.add(m);
-        }
-      }
-      for (let ty = y + 0.7; ty < y1 - 0.2; ty += 2.2) {
-        const tie = sheet(rectPts(x - 0.04, ty, 1.08, 0.16), "#c9a46a", { amp: 0.01, cast: false });
-        tie.position.z = Z.front + 0.04;
-        g.add(tie);
-      }
-      still(g);
+      still(bambooWall({ x, y0: y, y1, z: Z.front, snow, free: cellAt(L, x, y - 1) === " " }));
       y = y1;
     }
 
@@ -2304,7 +2282,8 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
   // ---------- the wardens' curtains: strips of wet ink hanging across the way, that run off once the warden falls ----------
   for (const c of G.curtains) {
     const g = new GFX.Group();
-    const H = 11;
+    const H = 11,
+      q = rng(c.x * 3.1 + 7);
     const strips = [];
     for (let i = 0; i < 5; i++) {
       const w = 0.17 + r() * 0.08,
@@ -2323,32 +2302,32 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
         { depth: 0.05 },
       );
       m.position.set(0.08 + i * 0.21, 0, -0.9 + (i % 3) * 0.7);
+      const wet = wetInk(w, H, cols[i % 3], q);
+      wet.position.z = 0.055;
+      m.add(wet);
       g.add(m);
       strips.push(m);
     }
-    // the warden's mark on it: a pale paper seal
-    const seal = card(ellipsePts(0, 0, 0.42, 0.42, 9), "#f2e6cc", { depth: 0.05 });
-    seal.position.set(0.5, 1.7, 0.75);
-    const eye = card(ellipsePts(0, 0, 0.2, 0.13, 8), snow ? "#36507c" : "#4a2f86", { depth: 0.03, amp: 0 });
-    eye.position.set(0, 0, 0.05);
-    seal.add(eye);
-    g.add(seal);
+    // the warden's mark on it: a painted charm on a straw rope
+    const seal = wardenSeal({ snow, x: c.x + 0.5, y: c.y + 2.2 });
+    seal.g.position.set(0.5, 1.75, 0.78);
+    g.add(seal.g);
     g.position.set(c.x, c.y, 0);
     root.add(hinge(g));
     let up = c.open ? 0 : 1;
     anims.push((t, dt) => {
       // (it hangs again when the page is begun afresh)
-      up = c.open ? Math.max(0, up - dt * 1.6) : 1;
-      g.visible = up > 0.01;
+      up = c.open ? Math.max(0, up - dt * 1.1) : 1.25; // (first the seal rips, then the ink lets go)
+      seal.update(c.open, t, dt, G.hero.x, G.hero.y + 0.6);
+      g.visible = up > 0.01 || seal.g.visible;
       if (!g.visible) return;
-      const k = up * up * (3 - 2 * up);
+      const u = Math.min(1, up),
+        k = u * u * (3 - 2 * u);
       strips.forEach((m, i) => {
         m.scale.y = Math.max(0.01, k);
         m.rotation.z = Math.sin(t * 1.3 + i * 1.7) * 0.006;
         m.scale.x = 1 + Math.sin(t * 2.2 + i) * 0.08;
       });
-      seal.scale.setScalar(Math.max(0.01, k));
-      seal.rotation.z = Math.sin(t * 1.1) * 0.05 + (1 - k) * 2;
     });
   }
 
@@ -2624,7 +2603,7 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
     back.update(dt, t, woken);
     runWave(dt);
     for (const a of anims) a(t, dt);
-    for (const c of cracks) c.g.visible = !L.broken.has(c.y * L.w + c.x0);
+    for (const c of cracks) c.update(L.broken.has(c.y * L.w + c.x0), dt);
     syncBreakables(dt, t);
     syncBossPlats(dt);
   }
@@ -2654,6 +2633,7 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
     onKnock: null,
     scroll,
     caves,
+    caveSpots,
     roadside,
     cracks,
     pools,
