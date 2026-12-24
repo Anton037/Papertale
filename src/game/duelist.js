@@ -14,6 +14,8 @@
 //  - the oni isn't stopped by blades or fans, only fooled: jump its slam, and the club sticks in the ground.
 // None of them lets itself be hammered down. The first blow of a rush may land; at the second the fighter catches Kit's
 // fan on its weapon and leans in: the blades are locked, and only a parry (or a slip away) wins that.
+// No two of a class fight alike either: each has a temper (`TEMPERS`). The bold crowd Kit, the wary slip out of a blow
+// and come back into the gap it leaves, the sly pretend, and dash past to strike from behind.
 // Every strike flashes its colour (gold: parry, violet: jump or slip) the same moment before it lands. What varies is
 // how long the weapon is held before that: the flash is to be trusted, the pose is not.
 import { move, overlap } from "./world.js";
@@ -46,6 +48,22 @@ export const DUEL = {
   stuck: 1.7, // how long the oni's club stays in the ground
   pinned: 1.3, // how long a spear that was landed on stays down
 };
+/**
+ * How somebody fights, whatever the class. `far`: how much more room it keeps; `wait`: how long it stands between
+ * attacks; `dodge`: how often it is out of the way of a blow it sees coming; `fake`: how often it only pretends;
+ * `pass`: how often it goes past Kit instead of at it.
+ */
+const TEMPERS = {
+  bold: { far: -0.3, wait: 0.65, dodge: 0.2, fake: 0.08, pass: 0.12 },
+  wary: { far: 0.7, wait: 1.1, dodge: 0.6, fake: 0.16, pass: 0.05 },
+  sly: { far: 0.2, wait: 0.9, dodge: 0.38, fake: 0.32, pass: 0.3 },
+};
+const temperOf = (e) => TEMPERS[(e.temper ||= Object.keys(TEMPERS)[(e.id * 7 + Math.floor(e.home.x)) % 3])];
+// who is light enough on its feet for that (a shield is not, a storm parries, and the others have ways of their own)
+const LIGHT = { footman: 0.7, blade: 1, lancer: 1, master: 0 };
+const DART = 17; // how fast a dodge or a quick step is
+const DODGE_CD = 1.9; // whoever has just dodged can't do it again for this long
+
 // `guard`: what becomes of a blow it sees coming; `flash`: a master's is shorter than everyone else's; `stride`: how
 // fast it steps into a strike; `stroll`: it walks its ground while nobody is about
 const TYPES = {
@@ -59,15 +77,22 @@ const TYPES = {
   oni: { hp: 56, hpFierce: 68, far: 2.4, walk: 1.8, reach: 2.4, guard: "hide", rest: 0.6, w: 1.1, h: 2.1 },
 };
 /** How long this fighter's weapon flashes before the strike. */
-export const flashOf = (e, m) => (m.kind === "violet" ? DUEL.flashViolet : TYPES[e.kind].flash || DUEL.flash);
+export const flashOf = (e, m) =>
+  // (what comes down out of a leap flashes on the ground and lands when any other blow would)
+  (m.leap ? -m.leap : 0) + (m.kind === "violet" ? DUEL.flashViolet : TYPES[e.kind].flash || DUEL.flash);
 // the strings: `hold` is how long each strike is held back before its flash
 const cut = (hold) => ({ kind: "gold", hold });
 const low = { kind: "violet", hold: 0.1, low: true };
+// a leap that comes down with the blade, a dash right past Kit, a thrust while stepping back, a ram with the board
+const LEAPCUT = { kind: "gold", hold: 0.12, leap: 0.24 };
+const PASS = { kind: "gold", hold: 0.15, dash: true, through: true };
+const BACKCUT = { kind: "gold", hold: 0, back: true };
+const BASH = { kind: "gold", hold: 0.2, dash: true, bash: true };
 const MOVES = {
   footman: [[cut(0.2)], [cut(0.45)]],
-  footmanFierce: [[cut(0.2)], [cut(0.4)], [cut(0.2), cut(0.15)]],
+  footmanFierce: [[cut(0.2)], [cut(0.4)], [cut(0.2), cut(0.15)], [low], [cut(0.1), BACKCUT], [LEAPCUT]],
   shield: [[cut(0.15)], [cut(0.4)]],
-  shieldFierce: [[cut(0.15)], [cut(0.4)], [cut(0.1), cut(0.2)], [low]],
+  shieldFierce: [[cut(0.15)], [cut(0.4)], [cut(0.1), cut(0.2)], [low], [BASH, cut(0.05)], [BASH, low]],
   master: [
     [cut(0.1), cut(0), cut(0)],
     [cut(0.1), cut(0), cut(0.25), cut(0)],
@@ -78,8 +103,9 @@ const MOVES = {
     [cut(0.05), cut(0.25), cut(0), cut(0)],
     [cut(0.4), cut(0), cut(0)],
     [cut(0.1), cut(0), low, cut(0), cut(0)],
+    [cut(0.1), low, cut(0.2), cut(0)],
   ],
-  blade: [[cut(0.1)], [cut(0.1), cut(0.02)], [cut(0.45)]],
+  blade: [[cut(0.1)], [cut(0.1), cut(0.02)], [cut(0.45)], [cut(0.1), BACKCUT]],
   bladeFierce: [
     [cut(0.1), cut(0.02)],
     [cut(0.1), cut(0.35)],
@@ -87,18 +113,31 @@ const MOVES = {
     [cut(0.5)],
     [low],
     [cut(0.1), low],
+    [low, cut(0)],
+    [LEAPCUT, low],
+    [LEAPCUT, cut(0.2)],
+    [cut(0.1), cut(0), BACKCUT],
   ],
-  lancer: [[cut(0.12)], [cut(0.12), cut(0.05)], [low]],
-  lancerFierce: [[cut(0.12), cut(0.05)], [cut(0.05), cut(0.4)], [low, cut(0.1)], [cut(0.45)]],
+  lancer: [[cut(0.12)], [cut(0.12), cut(0.05)], [low], [cut(0.12), BACKCUT]],
+  lancerFierce: [
+    [cut(0.12), cut(0.05)],
+    [cut(0.05), cut(0.4)],
+    [low, cut(0.1)],
+    [cut(0.45)],
+    [cut(0.12), cut(0), cut(0)],
+    [low, BACKCUT],
+    [LEAPCUT],
+  ],
 };
 // one draw, held back for any length of time; now and then the sword clicks loose first and nothing follows
 const drawCut = (hold, feint = 0) => ({ kind: "gold", hold, feint, heavy: true, long: true });
 MOVES.still = [[drawCut(0.5)], [drawCut(0.9)], [drawCut(1.5)], [drawCut(1.1, 0.45)], [drawCut(1.6, 0.6)]];
 MOVES.stillFierce = MOVES.still;
 MOVES.shade = MOVES.shadeFierce = [[cut(0)]];
+const CRASH = { kind: "violet", hold: 0.3, slam: true, leap: 0.22 };
 const slam = (hold) => ({ kind: "violet", hold, slam: true });
 MOVES.oni = [[slam(0.3)], [cut(0.3), slam(0.3)], [slam(0.6)]];
-MOVES.oniFierce = [[slam(0.3)], [cut(0.3), slam(0.3)], [cut(0.3), cut(0.2), slam(0.3)], [slam(0.7)]];
+MOVES.oniFierce = [[CRASH], [slam(0.3)], [cut(0.3), slam(0.3)], [cut(0.3), cut(0.2), slam(0.3)], [slam(0.7)]];
 const CHARGE = { kind: "gold", hold: 0.25, dash: true };
 const DASH = { kind: "gold", hold: 0.15, dash: true };
 const RUSH = [DASH, cut(0), cut(0)];
@@ -129,6 +168,9 @@ export function duelistStats(kind, fierce) {
     stuck: false, // the oni's club is in the ground
     turnT: 0,
     hopCd: 0,
+    dodgeCd: 0,
+    stepCd: 1,
+    sawAtk: null, // the last blow of Kit's it has made up its mind about
   };
 }
 
@@ -209,6 +251,7 @@ export function duelTakes(G, e, n, how) {
     return 0;
   }
   if (how === "parry") return n;
+  if ((e.mode === "dart" || e.mode === "skip") && how === "slash" && e.mt < 0.16) return 0; // (it isn't there any more)
   if (e.mode === "lock" || (attacking(e) && e.str[e.n].locked)) return 0;
   if (guard === "shade" && !sentBack) {
     if (e.mode === "vanish") return 0;
@@ -346,6 +389,46 @@ function hop(G, e) {
   G.emit("duelHop", { x: e.x, y: e.y });
 }
 
+/** A quick step along the ground, as far as there is ground for it: out of a blow's way, or right up to Kit. */
+function dart(G, e, dist, then = null) {
+  const to = Math.max(e.range.lo, Math.min(e.range.hi, e.x + dist)) - e.x;
+  if (Math.abs(to) < 0.6) return false;
+  e.str = null;
+  e.glint = null;
+  e.dartV = Math.sign(to) * DART;
+  e.dartFor = Math.abs(to) / DART;
+  e.then = then;
+  set(e, "dart");
+  G.emit("dart", { x: e.x, y: e.y, dir: Math.sign(to) });
+  return true;
+}
+
+/** Kit has just struck at it: does it see that coming, and what does it do? (Asked once for every blow.) */
+function dodges(G, e, far) {
+  const h = G.hero,
+    a = h.atk;
+  if (!a || a === e.sawAtk || a.kind !== "slash") return false;
+  e.sawAtk = a;
+  const light = LIGHT[e.kind] || 0;
+  if (!light || e.dodgeCd > 0 || far > 3 || !e.ground || !h.ground || behind(e, h) || h.face === e.face) return false;
+  if (Math.random() > temperOf(e).dodge * light * (e.fierce ? 1 : 0.6)) return false;
+  // the answer to the gap it has left: some are straight back in it, the others take their time
+  const back = Math.random() < (e.fierce ? 0.65 : 0.4);
+  if (a.move === "low") {
+    // over a sweep, and down on whoever made it
+    e.dodgeCd = DODGE_CD;
+    e.vy = 9;
+    e.vx = 0;
+    e.then = back ? [cut(0)] : null;
+    set(e, "skip");
+    G.emit("duelHop", { x: e.x, y: e.y });
+    return true;
+  }
+  if (!dart(G, e, -e.face * (a.move === "line" ? 3 : 2.1), back ? [far > 2 ? DASH : cut(0)] : null)) return false;
+  e.dodgeCd = DODGE_CD;
+  return true;
+}
+
 /** The shade is gone. Where it comes back is settled when its smoke starts to gather. */
 function vanish(G, e) {
   e.str = null;
@@ -377,6 +460,12 @@ function begin(e, str) {
   set(e, "hold");
 }
 
+/** Is there ground behind Kit to come to a stop on? */
+const passes = (e, h) => {
+  const x = h.x + Math.sign(h.x - e.x) * 1.8;
+  return h.ground && x > e.range.lo && x < e.range.hi;
+};
+
 /** What it does next, from where the hero is and what the hero has just done. */
 function choose(G, e, far, dy) {
   const h = G.hero;
@@ -384,13 +473,20 @@ function choose(G, e, far, dy) {
   const pick = (l) => l[Math.floor(Math.random() * l.length)];
   const master = e.kind === "master",
     plain = e.kind === "footman" || e.kind === "shield"; // (no tricks: they walk up and swing)
-  if (e.kind === "oni") return far > 4 ? [CHARGE] : pick(list);
+  if (e.kind === "oni") return far > 4 ? [Math.random() < 0.5 ? CHARGE : CRASH] : pick(list);
   if (e.kind === "still") return far > 5.5 ? [KNIFE] : pick(list);
   if (dy > 1.1 && far < 2.4) return [UPCUT];
   // the fan has just closed on nothing: now, before it opens again
   if (!plain && h.parryCd > 0 && far < TYPES[e.kind].reach + 1) return master ? [cut(0), cut(0), cut(0)] : [cut(0)];
   if (far > 7) return [KNIFE];
-  if (far > TYPES[e.kind].reach + 1.4) return Math.random() < 0.75 ? (master ? RUSH : [DASH]) : [KNIFE];
+  const T = temperOf(e),
+    r = Math.random();
+  if (!plain && far > 1.5 && far < 5 && r < T.pass && passes(e, h)) return [PASS, cut(e.fierce ? 0 : 0.12)];
+  if (far > TYPES[e.kind].reach + 1.4) {
+    if (r > 0.82) return [KNIFE];
+    if (r > 0.5) return [LEAPCUT, ...(e.fierce && Math.random() < 0.5 ? [cut(0.05)] : [])];
+    return master ? RUSH : [DASH, ...(e.fierce && r < 0.25 ? [cut(0.1)] : [])];
+  }
   let str = pick(list);
   if (str === e.last) str = pick(list);
   e.last = str;
@@ -405,6 +501,8 @@ export function updateDuelist(G, e, dt, { hc, hb, resting, seen, hurtFoe, taken 
     dy = h.y - e.y;
   e.mt += dt;
   e.hopCd -= dt;
+  e.dodgeCd -= dt;
+  e.stepCd -= dt;
   e.vy -= C.G * dt;
   const slow = (k = 0.0005) => (e.vx *= Math.pow(k, dt));
   const turn = () => (e.face = dx < 0 ? -1 : 1);
@@ -459,8 +557,17 @@ export function updateDuelist(G, e, dt, { hc, hb, resting, seen, hurtFoe, taken 
         e.turnT -= dt;
         if (e.turnT <= 0) turn();
       } else e.turnT = 0;
+      if (dodges(G, e, far)) break;
+      const temper = temperOf(e),
+        light = LIGHT[e.kind] || 0;
+      // light feet are never quite still: a quick step in or out while the other one is at it, or to try Kit's nerve
+      if (light && e.stepCd <= 0 && e.ground && !behind(e, h) && far < 7) {
+        e.stepCd = 1.3 + Math.random() * 1.6;
+        const closing = far > T.far + 1.2;
+        if (Math.random() < 0.6 && dart(G, e, e.face * (closing ? Math.min(2, far - T.reach) : -1.3))) break;
+      }
       // footwork: it holds its own measure, drifting in and out of it, and gives ground to a rush
-      const want = T.far + Math.sin(G.t * 1.7 + e.id) * 0.5;
+      const want = T.far + (light ? temper.far : 0) + Math.sin(G.t * 1.7 + e.id) * 0.5;
       const step = far > want + 0.3 ? 1 : far < want - 0.5 ? -0.75 : 0;
       const v = Math.sign(dx || 1) * step * T.walk;
       const next = e.x + v * 0.1;
@@ -486,6 +593,11 @@ export function updateDuelist(G, e, dt, { hc, hb, resting, seen, hurtFoe, taken 
         began = true;
         if (e.kind === "shade" && Math.random() < 0.7) {
           vanish(G, e);
+          break;
+        }
+        // now and then a light one only pretends: the blade goes up and never flashes, and the real blow follows it
+        if (light && far < T.reach + 1.4 && h.parryCd <= 0 && Math.random() < temper.fake * (e.fierce ? 1 : 0.5)) {
+          set(e, "fake");
           break;
         }
         const str = choose(G, e, far, dy);
@@ -529,6 +641,25 @@ export function updateDuelist(G, e, dt, { hc, hb, resting, seen, hurtFoe, taken 
       }
       break;
     }
+    case "dart":
+      e.vx = e.mt < e.dartFor ? e.dartV : e.vx * Math.pow(0.0001, dt);
+      // (it doesn't run into Kit on its way in)
+      if (e.dartV * dx > 0 && far < 1.2) e.vx = 0;
+      if (e.mt < e.dartFor + 0.1) break;
+      turn();
+      after(e);
+      break;
+    case "skip":
+      if (e.mt > 0.12 && e.ground) after(e);
+      break;
+    case "fake":
+      slow();
+      turn();
+      if (e.mt < 0.34) break;
+      // a fan opened at nothing is an invitation; otherwise it is back out of reach, or in with the real one
+      if (h.parry || h.parryCd > 0) begin(e, [cut(h.parry ? 0.16 : 0)]);
+      else if (Math.random() < 0.5 || !dart(G, e, -e.face * 1.8, [DASH])) begin(e, [cut(0.12)]);
+      break;
     case "hop":
       if (e.mt > 0.12 && e.ground) {
         e.vx = e.read.taken = 0;
@@ -585,19 +716,35 @@ export function updateDuelist(G, e, dt, { hc, hb, resting, seen, hurtFoe, taken 
       e.dashLen = m.dash ? Math.max(0.06, Math.min(0.34, (far - T.reach * 0.7) / DUEL.dash)) : 0;
       if (m.long) e.dashLen = Math.max(0, Math.min(0.2, (far - T.reach * 0.7) / T.stride));
       if (m.up) e.vy = 7;
+      if (m.through) e.dashLen = Math.min(0.42, (far + 1.8) / DUEL.dash);
+      if (m.leap) {
+        // up, and down again a blade's length short of where Kit is now
+        const air = m.slam ? 0.46 : 0.36,
+          to = Math.max(e.range.lo, Math.min(e.range.hi, h.x - e.face * (m.slam ? 1.6 : T.reach * 0.75)));
+        e.leapV = (to - e.x) / air;
+        e.vy = (C.G * air) / 2;
+        e.dashLen = air;
+      }
+      if (m.leap) G.emit("frogLeap", { x: e.x, y: e.y });
       G.emit(m.dash ? "lunge" : "slashFoe", { x: e.x, y: e.y + 0.9, dir: e.face, low: !!m.low });
       break;
     }
     case "strike": {
       const m = e.str[e.n];
       const len = DUEL.active + e.dashLen;
-      // a stride into the blow, but never through the hero
+      // a stride into the blow, but never through the hero (unless that is just what it is after)
       e.vx =
         (dx * e.face > 1 || !!m.dash) && !m.low && !m.slam && !m.up && !m.knife
           ? e.face * (m.dash ? DUEL.dash : T.stride || 6)
           : 0;
       const past = dx * e.face < -0.6;
       if (past) e.vx = 0;
+      if (m.through) e.vx = e.mt < e.dashLen ? e.face * DUEL.dash : 0;
+      if (m.back) e.vx = -e.face * 7;
+      if (m.leap) {
+        e.vx = e.ground && e.mt > 0.1 ? 0 : e.leapV;
+        if (e.mt < e.dashLen * 0.6 || (m.slam && !e.ground)) break; // (nothing to fear until it comes down)
+      }
       if (!e.hit && !m.knife) {
         const tip = m.low ? T.reach + 0.5 : T.reach;
         const top = m.low ? 0.55 : m.slam ? 1 : m.up ? 3.2 : e.h;
@@ -719,6 +866,14 @@ export function updateDuelist(G, e, dt, { hc, hb, resting, seen, hurtFoe, taken 
   e.x = Math.max(lo, Math.min(hi, e.x));
   return began;
 }
+/** The quick step is over: on with whatever it was for. */
+function after(e) {
+  e.vx = 0;
+  const then = e.then;
+  e.then = null;
+  if (then) begin(e, then);
+  else set(e, "guard");
+}
 function follow(e) {
   e.n++;
   e.glint = null;
@@ -727,6 +882,6 @@ function follow(e) {
 function again(e) {
   e.baited = e.feinted = e.stuck = e.hasty = false;
   e.read.taken = 0;
-  e.cd = (e.fierce ? 0.3 : 0.5) + Math.random() * 0.6;
+  e.cd = ((e.fierce ? 0.3 : 0.5) + Math.random() * 0.6) * temperOf(e).wait;
   set(e, "guard");
 }

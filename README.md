@@ -10,6 +10,20 @@ offline after the first load. Nothing is ever sent anywhere: progress stays on t
 
 [Play Papertale](https://anton037.github.io/Papertale/)
 
+## Version 17.3
+
+**Enemies on their toes.** Fighters no longer stand and trade blows.
+
+- **Tempers.** Neighbours of one class differ. The bold crowd Kit, the wary slip out of a blow and come back into the
+  gap it leaves, and the sly pretend and strike from behind.
+- **Footwork.** Footmen, samurai and spearmen take quick steps in and out, sidestep a blow they see coming and hop over
+  a low one. Whoever has just dodged can't do it again for about two seconds.
+- **More ways to strike.** A leap that comes down with the blade, a dash right past Kit with a cut from behind, a thrust
+  while stepping back, a ram with the shield, an oni that jumps in with its club, and stars from a shinobi's crouch.
+- **A feint never flashes.** The blade goes up and nothing follows, except for whoever parried it. Every real blow still
+  shows its colour first.
+- Archers and snowballers change their place after a shot, and on the later pages a second snowball may follow the first.
+
 ## Version 17.2
 
 **No two pages end with the same fight.** The wardens still wear the same armour and bar the way behind a curtain of

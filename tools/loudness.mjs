@@ -51,6 +51,7 @@ const LIST = [
     "gather",
     "feint",
     "slam",
+    "dart",
     "ringOut",
     "teeter",
     "drumKnock",

@@ -1540,6 +1540,12 @@ const LOCKED = at(0.75, 1.75, 0.9, -0.3, 0.14, 0.75, -0.75);
 const REEL = at(-2.1, -2.5, 2.3, 0.42, 0.16, 0.4, -0.1, 0.35);
 const HOP = at(0.2, 1.0, -0.6, -0.12, -0.06, 0.7, 0.3);
 const LEAP = at(1.6, 1.75, 1.5, -0.1, -0.08, 0.6, 0.2);
+// a quick step: low, the weapon trailing; in it leans, back it sits on its heels
+const DART_IN = at(-0.9, -2.4, -1.4, -0.42, 0.26, 0.95, -0.95, 0.15);
+const DART_OUT = at(0.35, 0.7, 0.6, 0.3, 0.22, 0.95, -0.6, -0.1);
+const SKIP = at(1.4, 1.9, 1.2, -0.05, -0.04, 1.15, 0.7);
+const RAM = at(-0.5, 0.2, 0.05, -0.5, 0.2, 0.9, -0.95);
+const LEAPUP = at(2.5, 2.7, 1.5, 0.18, -0.02, 0.9, -0.9);
 const DOWN = at(-1.9, -2.9, -2.0, 0.55, 0.42, 0.9, 0.5, 0.4);
 const STAMP = at(-0.6, -0.6, -0.7, 0.3, 0.02, 1.5, -0.12);
 const BRACE = at(-0.9, -0.9, -0.8, -0.62, 0.38, 0.8, -0.8);
@@ -1553,12 +1559,14 @@ function simplePose(e, v, look) {
   const S = POSES[v.type];
   if (e.stun > 0) return REEL;
   if (e.stagger > 0) return at(-1.2, -0.8, 1.6, 0.3, 0.06, 0.35, -0.2);
+  if (e.hopFor > 0) return e.hopV * (e.face || 1) > 0 ? DART_IN : DART_OUT;
   const w = e.wind > 0 ? clamp(e.wind / (e.windFor || 0.42), 0, 1) : 0;
   if (v.type === "roller") {
     if (w) return at(1.6 + w * 0.6, 0, 1.5 + w * 0.5, 0.1 + w * 0.2, 0.08, 0.3, -0.35);
     return v.loosed > 0 ? at(-0.7, 0, -0.9, -0.35, 0.14, 0.5, -0.5) : Math.abs(look.x) < 13 ? S.guard : S.idle;
   }
   if (v.type === "shinobi") {
+    if (e.crouch > 0 && e.star) return THROW;
     if (e.crouch > 0) return at(2.4, 0.4, -0.6, -0.3, 0.34, 0.7, -0.7);
     if (e.leaping)
       return e.vy > -2 ? at(1.5, 2.4, -2.2, 0.0, -0.05, 1.1, 0.5) : at(-0.2, -0.4, -2.6, -0.4, 0, 0.6, -0.6);
@@ -1608,6 +1616,13 @@ function poseOf(e, v, look, t) {
     case "guard":
     case "stalk":
       return S.guard;
+    case "dart":
+      return e.dartV * (e.face || 1) > 0 ? DART_IN : DART_OUT;
+    case "skip":
+      return SKIP;
+    case "fake":
+      // everything but the flash
+      return e.mt < 0.24 ? S.wind : S.guard;
     // what only some wardens do
     case "vault":
       return LEAP;
@@ -1651,6 +1666,8 @@ function poseOf(e, v, look, t) {
     case "flash":
       return m?.slam ? S.slam : m?.low ? LOW : m?.up ? RISE : m?.knife ? THROW : m?.dash ? S.coil : S.wind;
     case "strike":
+      if (m?.leap && !e.ground) return m.slam ? S.slam : e.mt < 0.2 ? LEAPUP : S.strike;
+      if (m?.bash) return RAM;
       return m?.slam
         ? S.slammed
         : m?.low
@@ -1727,7 +1744,19 @@ export function poseFighter(e, v, R, dt, t, look, fx = null) {
     v.jolt = 1;
   }
   v.jolt = damp(v.jolt || 0, 0, 14, dt);
-  const quick = ["strike", "lunge", "leap", "hop", "cast", "sweep", "charge", "shoved", "drum"].includes(e.mode);
+  const quick = [
+    "strike",
+    "lunge",
+    "leap",
+    "hop",
+    "cast",
+    "sweep",
+    "charge",
+    "shoved",
+    "drum",
+    "dart",
+    "skip",
+  ].includes(e.mode);
   const k = quick ? 48 : e.mode === "open" || e.dead ? 26 : e.mode === "rest" ? 15 : 21;
   // (a swing goes a little past its end and comes back, a guard settles, and held blows stand like stone)
   const z = quick ? 0.72 : e.mode === "hold" || e.mode === "flash" || e.mode === "wind" ? 0.95 : 0.62;
@@ -1798,7 +1827,7 @@ export function poseFighter(e, v, R, dt, t, look, fx = null) {
   if (v.board) {
     // the board is up while it stands its guard, and swings aside when it strikes or is beaten open
     const up =
-      e.mode === "guard" || e.mode === "draw" || e.mode === "hold" || e.mode === "hop"
+      e.mode === "guard" || e.mode === "draw" || e.mode === "hold" || e.mode === "hop" || e.str?.[e.n]?.bash
         ? 1
         : e.mode === "idle"
           ? 0.5

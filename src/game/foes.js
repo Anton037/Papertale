@@ -31,7 +31,7 @@ export const PACE = {
   roller: { first: 0.12, wind: 0.42, cd: 1.35, speed: 7.5 },
   close: 3.6, // this near, a thrower doesn't wait: it answers at once
   crow: { aim: 0.58, speed: 16, cd: 0.9 },
-  shinobi: { crouch: 0.3, cd: 0.7 },
+  shinobi: { crouch: 0.3, star: 0.42, cd: 0.7 },
   wary: 2.4, // whoever has just got away from a blow can't do it again for this long
   stun: 1.3, // how long a parried shinobi lies there
 };
@@ -113,6 +113,31 @@ export function patrol(G, e) {
   return { lo: Math.min(e.x, scan(-1, inset)), hi: Math.max(e.x, scan(1, inset)) };
 }
 
+/** Could this one stand at `x`? */
+const standsAt = (G, e, x) =>
+  floorBelow(G.L, x, e.y + 0.01, 1) &&
+  !isSolid(G.L, Math.floor(x), Math.floor(e.y + 0.5)) &&
+  !isSolid(G.L, Math.floor(x), Math.floor(e.y + 1.2));
+
+/** How far there is ground to go from here in direction `dir`, up to `most`. */
+function roomFor(G, e, dir, most) {
+  let room = 0;
+  while (room < most && standsAt(G, e, e.x + dir * (room + 0.8))) room += 0.2;
+  return room;
+}
+
+/** A thrower doesn't shoot twice from the same spot: a quick step after its shot, away from Kit if Kit is close. */
+function shifts(G, e, dx) {
+  const toKit = dx < 0 ? -1 : 1,
+    dir = Math.abs(dx) < 5.5 || Math.random() < 0.5 ? -toKit : toKit;
+  const post = e.home.x - e.x; // (never far from its post)
+  const room = Math.min(roomFor(G, e, dir, 1.8), post * dir + 2.4);
+  if (room < 0.6) return;
+  e.hopFor = 0.18;
+  e.hopV = (dir * room) / e.hopFor;
+  G.emit("dart", { x: e.x, y: e.y, dir });
+}
+
 const LOG = 1.8; // how far past Kit a shinobi is when Kit's blow has hit nothing but a log
 
 /**
@@ -129,14 +154,10 @@ function evades(G, e, how) {
     return true;
   }
   if (e.stun > 0 || e.stagger > 0) return false;
-  const safe = (x) =>
-    floorBelow(G.L, x, e.y + 0.01, 1) &&
-    !isSolid(G.L, Math.floor(x), Math.floor(e.y + 0.5)) &&
-    !isSolid(G.L, Math.floor(x), Math.floor(e.y + 1.2));
   const away = e.x > h.x ? 1 : -1;
   if (e.kind === "shinobi") {
     const x = h.x - away * LOG;
-    if (G.t < (e.wary || 0) || !e.ground || !safe(x)) return false;
+    if (G.t < (e.wary || 0) || !e.ground || !standsAt(G, e, x)) return false;
     e.wary = G.t + PACE.wary;
     G.emit("log", { x: e.x, y: e.y + 0.6, x1: x });
     e.x = x;
@@ -148,8 +169,7 @@ function evades(G, e, how) {
   if (e.kind !== "archer" && e.kind !== "archerV" && e.kind !== "roller") return false;
   if (G.t < (e.wary || 0)) return false;
   e.wary = G.t + PACE.wary;
-  let room = 0;
-  while (room < 2.6 && safe(e.x + away * (room + 0.8))) room += 0.2;
+  const room = roomFor(G, e, away, 2.6);
   e.hopFor = 0.22;
   e.hopV = (away * room) / e.hopFor;
   e.wind = 0;
@@ -312,6 +332,7 @@ export function updateFoes(G, dt) {
               src: e,
             });
             G.emit("spit", { x: sx, y: sy, kind: e.violet ? "violet" : "gold", arrow: true });
+            if (!twice && Math.random() < (e.fierce ? 0.6 : 0.35)) shifts(G, e, dx);
           }
         } else if (near) {
           e.cd -= dt;
@@ -460,7 +481,25 @@ export function updateFoes(G, dt) {
           const near = Math.abs(dx) < 8 && Math.abs(dy) < 4;
           if (e.crouch > 0) {
             e.crouch += dt;
-            if (e.crouch > PACE.shinobi.crouch) {
+            if (e.star && e.crouch > PACE.shinobi.star) {
+              // not a leap this time: a star, thrown out of the crouch, and the leap comes right behind it
+              e.crouch = 0;
+              e.star = false;
+              e.cd = e.fierce ? 0.2 : 0.6;
+              const x = e.x + e.face * 0.5,
+                y = e.y + 0.8,
+                d = Math.hypot(hc.x - x, hc.y - y) || 1;
+              shoot(G, {
+                x,
+                y,
+                vx: ((hc.x - x) / d) * 12,
+                vy: ((hc.y - y) / d) * 12,
+                kind: "gold",
+                shard: true,
+                src: e,
+              });
+              G.emit("spit", { x, y, kind: "gold", shard: true });
+            } else if (!e.star && e.crouch > PACE.shinobi.crouch) {
               e.crouch = 0;
               const reach = Math.min(3.2, Math.max(1.2, Math.abs(dx)));
               let land = reach;
@@ -468,7 +507,9 @@ export function updateFoes(G, dt) {
               if (land > 0.9 && !isSolid(L, Math.floor(e.x + e.face * 0.8), Math.floor(e.y + 0.5))) {
                 e.vy = 12.5;
                 e.vx = e.face * land * 2.2;
-                e.cd = PACE.shinobi.cd + Math.random() * 0.3;
+                // (now and then it is up again as soon as it lands)
+                e.twice = !e.twice && Math.random() < (e.fierce ? 0.4 : 0.2);
+                e.cd = e.twice ? 0.05 : PACE.shinobi.cd + Math.random() * 0.3;
                 e.ground = false;
                 e.leaping = true;
                 e.stagger = 0;
@@ -480,7 +521,8 @@ export function updateFoes(G, dt) {
             e.cd -= dt;
             if (e.cd <= 0 && !resting && seen(e)) {
               e.crouch = 0.001;
-              G.emit("shinobiCrouch", { x: e.x, y: e.y });
+              e.star = Math.abs(dx) > 2.6 && Math.random() < 0.4;
+              G.emit(e.star ? "windup" : "shinobiCrouch", { x: e.x, y: e.y + (e.star ? 1.2 : 0), kind: "gold" });
             }
           }
         }
@@ -514,7 +556,10 @@ export function updateFoes(G, dt) {
           e.wind += dt;
           if (e.wind > PACE.roller.wind) {
             e.wind = 0;
-            e.cd = PACE.roller.cd + Math.random() * 0.4;
+            // (the later pages' sometimes have a second one ready)
+            const twice = e.fierce && !e.second && Math.random() < 0.35;
+            e.second = twice;
+            e.cd = twice ? 0.12 : PACE.roller.cd + Math.random() * 0.4;
             shoot(G, {
               x: e.x + e.face * 0.7,
               y: e.y + 0.35,
@@ -527,6 +572,7 @@ export function updateFoes(G, dt) {
               life: 6,
             });
             G.emit("rollerThrow", { x: e.x, y: e.y });
+            if (!twice && Math.random() < 0.4) shifts(G, e, dx);
           }
         } else if (near) {
           e.cd -= dt;
