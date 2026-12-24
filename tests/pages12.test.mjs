@@ -95,10 +95,11 @@ test("every page has its own sights, and the Steam Caves are caves", () => {
     const L = parseLevel(LEVELS.find((l) => l.id === id));
     return findCaves(L, (x, y) => cellAt(L, x, y));
   };
-  assert.ok(caves("2-5").runs.length >= 3);
-  // (the tunnel of Windy Steps: dark in the middle, daylight well before it)
-  const c = caves("2-1");
-  const [a, b] = c.runs[0];
-  assert.ok(c.depth((a + b) / 2) > 0.5 && c.depth(a - 30) === 0);
+  const steam = caves("2-5").runs.reduce((n, [a, b]) => n + b - a, 0);
+  assert.ok(steam > 0.8 * LEVELS.find((l) => l.id === "2-5").map[0].length, `${steam} columns under rock`);
+  // (the long tunnel of Frozen Falls: dark in the middle, daylight well before it)
+  const c = caves("2-2");
+  const [a, b] = c.runs.reduce((m, r) => (r[1] - r[0] > m[1] - m[0] ? r : m));
+  assert.ok(c.depth((a + b) / 2) > 0.5 && c.depth(c.runs[0][0] - 12) === 0);
   assert.equal(caves("1-1").runs.length, 0);
 });

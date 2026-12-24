@@ -5,6 +5,7 @@ import { makeHero, updateHero, hurtHero, heroHits, C } from "./hero.js";
 import { makeFoe, foeChars, patrol, updateFoes, updateShots, hurtFoe } from "./foes.js";
 import { BOSSES } from "./bosses.js";
 import { curtainFor } from "./warden.js";
+import { makeTrials, resetTrials, beforeHero, updateTrials, sunk } from "./trials.js";
 import { makeWonders, strikeBell, resetWonders, moveFerries, updateWonders } from "./wonders.js";
 
 export const STEP = 1 / 120;
@@ -98,7 +99,10 @@ export function createGame(def, { unlocks = {}, arts = null, practice = false, s
   // lantern gates: each run of gate cells opens when the lantern nearest to it is struck
   {
     const seen = new Set();
-    for (let i = 0; i < L.cells.length; i++) {
+    let rows = 0;
+    // (column by column, so the rows of a great gate are met from left to right)
+    for (let n = 0; n < L.cells.length; n++) {
+      const i = (n % L.h) * L.w + Math.floor(n / L.h);
       if (L.cells[i] !== "H" || seen.has(i)) continue;
       const cells = [],
         todo = [i];
@@ -122,6 +126,11 @@ export function createGame(def, { unlocks = {}, arts = null, practice = false, s
         }
       }
       const gx = cells.reduce((a, k) => a + (k % L.w), 0) / cells.length + 0.5;
+      if (def.locks) {
+        // a great gate: its rows stand one behind the other, and each of the page's lanterns holds one of them
+        [...G.lanterns].sort((a, b) => a.x - b.x)[rows++]?.cells.push(...cells);
+        continue;
+      }
       const lamp = G.lanterns.reduce((b, l) => (!b || Math.abs(l.x - gx) < Math.abs(b.x - gx) ? l : b), null);
       if (lamp) lamp.cells.push(...cells);
     }
@@ -137,9 +146,12 @@ export function createGame(def, { unlocks = {}, arts = null, practice = false, s
   };
   G.hero = born(start.x, start.y);
   makeWonders(G, L);
+  makeTrials(G, def);
   // the wardens' curtains of ink ("|" in the map): each hangs shut until the warden before it is beaten, for good
   G.curtains = L.ents.filter((e) => e.ch === "|").map((e) => ({ ...curtainFor(L, e, e.cx), warden: null }));
-  const curtainAt = (cx, cy) => G.curtains.some((c) => !c.open && c.x === cx && cy >= c.y);
+  const curtainAt = (cx, cy) =>
+    G.curtains.some((c) => !c.open && c.x === cx && cy >= c.y) ||
+    G.rings.some((r) => r.state === "on" && (cx === r.x0 || cx === r.x1 - 1) && cy >= r.y);
   G.extraSolid = (cx, cy) =>
     curtainAt(cx, cy) || (G.door && G.door.closed && cx === G.door.x && cy >= G.door.y && cy < G.door.y + 6);
 
@@ -147,6 +159,16 @@ export function createGame(def, { unlocks = {}, arts = null, practice = false, s
     G.foes = L.ents
       .filter((e) => foeChars.includes(e.ch))
       .map((e, i) => makeFoe(e, i, { fierce: def.chapter > 1 || !!def.dusk, warden: def.warden }));
+    // those who wait for a duel ground to shut: folded away until their turn comes (see trials.js)
+    G.rings.forEach((r, ri) =>
+      r.waves.forEach((wave, wi) =>
+        wave.forEach(([ch, dx]) => {
+          const at = { ch, x: r.x0 + dx + 0.5, y: r.y };
+          const e = makeFoe(at, G.foes.length, { fierce: def.chapter > 1 || !!def.dusk, warden: def.warden });
+          G.foes.push(Object.assign(e, { ring: ri, wave: wi, dead: true, deadT: -9 }));
+        }),
+      ),
+    );
     for (const e of G.foes) {
       if (e.kind !== "warden") continue;
       const c = G.curtains.find((c) => c.x > e.x);
@@ -159,6 +181,10 @@ export function createGame(def, { unlocks = {}, arts = null, practice = false, s
       if (!e.speed && e.kind !== "warden") continue;
       e.range = patrol(G, e);
       if (e.curtain) e.range.hi = Math.min(e.range.hi, e.curtain.x - 1);
+      if (e.ring !== undefined) {
+        const r = G.rings[e.ring];
+        e.range = { lo: Math.max(e.range.lo, r.x0 + 2), hi: Math.min(e.range.hi, r.x1 - 2) };
+      }
     }
   }
   spawnFoes();
@@ -181,6 +207,7 @@ export function createGame(def, { unlocks = {}, arts = null, practice = false, s
     G.shots = [];
     G.duel = null;
     resetWonders(G);
+    resetTrials(G);
     spawnFoes();
     // a glimmer that had started flying to the hero as it fell goes back to its place (it would otherwise chase the
     // hero all the way back to the page mark, through the ground)
@@ -216,6 +243,7 @@ export function createGame(def, { unlocks = {}, arts = null, practice = false, s
       h.safe = { ...G.slide.back };
       G.slide.x = null;
     }
+    sunk(G);
     // back on firm ground, a step further from the ink than where it last stood if there is room, and the held
     // direction only counts again after a moment: a thumb still on the stick doesn't walk straight back in
     h.x = roomy(h.safe.x, h.safe.y, h.w);
@@ -251,12 +279,14 @@ export function createGame(def, { unlocks = {}, arts = null, practice = false, s
    */
   G.resume = (r) => {
     const m = G.marks[r.mark];
-    if (!m || G.state !== "play" || def.boss) return false;
+    // (a place kept on a page that has been redrawn since is a place on another page)
+    if (!m || G.state !== "play" || def.boss || r.w !== L.w) return false;
     for (const k of G.marks) if (k.x <= m.x) k.on = true;
     for (const c of G.curtains) if (c.x <= m.x) c.open = true;
     for (const e of G.foes) if (e.curtain?.open) Object.assign(e, { dead: true, deadT: -9 });
     // the lantern gates on the way to it were opened then
-    for (const l of G.lanterns) if (l.x <= m.x) lightLantern(l, true);
+    G.lanterns.forEach((l, i) => (l.x <= m.x || r.lamps?.includes(i)) && lightLantern(l, true));
+    for (const q of G.rings) if (q.x1 <= m.x) q.state = "won";
     G.checkpoint = { x: m.x, y: m.y };
     G.hero = born(m.x, m.y);
     G.hero.inv = RESPAWN_INV;
@@ -273,7 +303,9 @@ export function createGame(def, { unlocks = {}, arts = null, practice = false, s
     const s = G.stats;
     return {
       id: def.id,
+      w: L.w,
       mark,
+      lamps: G.lanterns.flatMap((l, i) => (l.lit ? [i] : [])),
       taken: G.glimmers.flatMap((g, i) => (g.taken ? [i] : [])),
       page: !!G.page?.taken,
       time: s.time,
@@ -333,6 +365,7 @@ export function createGame(def, { unlocks = {}, arts = null, practice = false, s
     while (todo.length) {
       const [x, y] = todo.pop();
       L.broken.add(y * L.w + x);
+      if (L.cells[y * L.w + x] === "k") G.frost.push({ k: y * L.w + x, x, y, t: 0 });
       x0 = Math.min(x0, x);
       x1 = Math.max(x1, x);
       y0 = Math.min(y0, y);
@@ -504,6 +537,7 @@ export function createGame(def, { unlocks = {}, arts = null, practice = false, s
       if (G.hero.platform === p && G.hero.ground) G.hero.y = p.y;
     }
     moveFerries(G, dt);
+    beforeHero(G);
     updateHero(G, dt, G.duel ? standOff(inp) : inp);
     if (G.state !== "play") return;
     const h = G.hero;
@@ -521,6 +555,7 @@ export function createGame(def, { unlocks = {}, arts = null, practice = false, s
     for (const l of G.lanterns) if (!l.lit) heroHits(G, l, () => lightLantern(l));
     for (const b of G.bells) heroHits(G, b, () => strikeBell(G, b));
     updateWonders(G, dt, bow);
+    updateTrials(G, dt);
     if (G.state !== "play") return;
     updateFoes(G, dt);
     for (const e of G.foes)

@@ -4,7 +4,7 @@
 // Usage: node tools/reach.mjs [level-id ...]
 import { createGame, STEP } from "../src/game/game.js";
 import { makeHero } from "../src/game/hero.js";
-import { floorBelow, touching } from "../src/game/world.js";
+import { cellAt, floorBelow, touching } from "../src/game/world.js";
 import { CHAPTER1 } from "../src/levels/ch1.js";
 import { CHAPTER2 } from "../src/levels/ch2.js";
 import { pathToFileURL } from "node:url";
@@ -15,7 +15,7 @@ const base = { x: 0, down: false, jumpHeld: false, jump: false, act: false, parr
 const spotKey = (x, y) => `${Math.round(x * 2)}:${Math.round(y)}`;
 
 /** Move plans: functions of time (s) returning input, for what Kit can do on the page. */
-function plans(arts, dash, straw) {
+function plans(arts, dash, { straw, frost }) {
   const P = [];
   const wings = arts.includes("wings"),
     moon = arts.includes("moon");
@@ -44,6 +44,24 @@ function plans(arts, dash, straw) {
         P.push((t) => ({ x: dir, jump: t < 1 / 60, jumpHeld: t < 0.4, act: t > at && t < at + 1 / 60 }));
       // a short hop and a low dash (through ice at the ground)
       P.push((t) => ({ x: dir, jump: t < 1 / 60, jumpHeld: t < 0.05, act: t > 0.1 && t < 0.1 + 1 / 60 }));
+      // from the edge, one dash after another: each bloom of ice gone through lets Kit dash again
+      if (frost)
+        for (const glide of [false, true])
+          P.push((t, G, st) => {
+            const h = G.hero;
+            if (st.at === undefined) {
+              if (h.ground && floorBelow(G.L, h.x + dir * 0.45, h.y + 0.01, 1)) return { x: dir };
+              st.at = t;
+            }
+            const k = t - st.at,
+              ice = [1, 2, 3].some((d) => cellAt(G.L, Math.floor(h.x + dir * d), Math.floor(h.y + 0.5)) === "X");
+            return {
+              x: dir,
+              jump: k < 1 / 60,
+              jumpHeld: glide || k < 0.4,
+              act: k > 0.12 && ice && !h.dash && !h.dashUsed,
+            };
+          });
     }
   }
   // the great stroke, where there is straw to fell
@@ -60,7 +78,7 @@ function plans(arts, dash, straw) {
       down: t < 0.5 || t > 0.9,
     }));
   }
-  P.push((t) => ({ down: t < 0.1, jump: t < 1 / 60 })); // drop through a ledge
+  P.push((t) => ({ down: t < 0.1, jump: t > 0.04 && t < 0.04 + STEP * 0.9 })); // drop through a ledge
   // strike where it stands, and a jump with a strike at the top (lanterns open their gates)
   P.push((t) => ({ act: t < 1 / 60 }));
   P.push((t) => ({ jump: t < 1 / 60, jumpHeld: t < 0.3, act: t > 0.22 && t < 0.22 + 1 / 60 }));
@@ -139,21 +157,27 @@ function plans(arts, dash, straw) {
  * walking past a lantern without striking it is a different state from having struck it. Every state that can be
  * reached must still be able to reach the finish: one that can't is a soft lock (`stuck`).
  */
-export function check(def, { spots = false } = {}) {
-  const flat = { ...def, wind: null };
+export function check(def, { spots = false, marks = true, route = null } = {}) {
+  // (a wind at Kit's back is a way over, so in the air it blows whenever it is wanted; one against Kit can be waited out)
+  let G = null;
+  const back = (def.winds || []).filter((z) => z.power > 0);
+  const tail = (t, x) => (G && !G.hero.ground && back.find((z) => x > z.x0 && x < z.x1)?.power) || 0;
+  const flat = { ...def, wind: back.length ? tail : null, rings: null, tide: null };
   const dash = def.chapter >= 2;
-  const G = createGame(flat, { unlocks: { dash } });
+  G = createGame(flat, { unlocks: { dash } });
+  G.steady = true; // (whoever waits a beat has either paint underfoot, and any vent blowing)
   G.foes = [];
   // a bell can be struck again and again, a ferry comes back for whoever waits, and nothing chases anybody here
   G.ringFor = Infinity;
   G.slide = null;
+  G.slides = [];
   for (const p of G.platforms) if (p.ferry) Object.assign(p, { x0: p.lo, x1: p.hi, moored: true });
   for (const c of G.curtains) c.open = true; // (the wardens are taken as beaten)
   const glimSeen = new Set();
   let pageSeen = false;
   let sims = 0;
   // What has been opened, as a sorted list of cells. Snow bridges grow back by themselves, so they never count.
-  const openNow = () => [...G.L.broken].filter((k) => G.L.cells[k] !== "S").sort((a, b) => a - b);
+  const openNow = () => [...G.L.broken].filter((k) => !"Sk".includes(G.L.cells[k])).sort((a, b) => a - b);
   // the opened cells that matter between two columns: a gate matters at its own place and at its lantern's
   const lampX = new Map([...G.lanterns, ...G.bells].flatMap((l) => l.cells.map((k) => [k, l.x])));
   const matters = (k, x0, x1) => {
@@ -186,6 +210,7 @@ export function check(def, { spots = false } = {}) {
     G.L.broken = new Set(open);
     for (const l of G.lanterns) l.lit = l.cells.length > 0 && l.cells.every((k) => G.L.broken.has(k));
     for (const b of G.bells) b.t = 0;
+    G.frost.length = 0;
     G.crumbles.length = 0; // snow bridges stand whole again
     G.hero = makeHero(n.x, n.y);
     G.hero.ground = "#";
@@ -206,7 +231,7 @@ export function check(def, { spots = false } = {}) {
       t = 0;
     const added = () => openNow().filter((k) => !open.includes(k));
     // (thorns are no place to stand: they throw the hero off again)
-    const land = () => touching(G.L, G.hero, ["x"]).size || to.push({ x: G.hero.x, y: G.hero.y, added: added() });
+    const land = () => touching(G.L, G.hero, ["x"]).size || to.push({ x: G.hero.x, y: G.hero.y, added: added(), t });
     const st = {};
     for (let i = 0; i < 5.5 / STEP; i++) {
       t += STEP;
@@ -240,7 +265,7 @@ export function check(def, { spots = false } = {}) {
   }
 
   // a move from a spot is tried again only when something near its path has been opened since
-  const all = plans(G.arts, dash, G.L.cells.includes("u"));
+  const all = plans(G.arts, dash, { straw: G.L.cells.includes("u"), frost: G.L.cells.includes("k") });
   const known = new Map();
   function* movesFrom(n, open) {
     const k = spotKey(n.x, n.y);
@@ -253,7 +278,7 @@ export function check(def, { spots = false } = {}) {
     for (let i = 0; i < all.length; i++) {
       let m = tried[i].find((m) => m.near === within(open, m.x0, m.x1));
       if (!m) {
-        m = tryMove(n, open, all[i]);
+        m = { ...tryMove(n, open, all[i]), plan: i };
         m.near = within(open, m.x0, m.x1);
         tried[i].push(m);
       }
@@ -267,15 +292,16 @@ export function check(def, { spots = false } = {}) {
     const k = `${spotKey(x, y)}|${names.get(open)}`;
     let s = states.get(k);
     if (!s) {
-      s = { x, y, open, from: new Set(), ok: false };
+      s = { x, y, open, from: new Set(), ok: false, out: [] };
       states.set(k, s);
       queue.push(s);
     }
     if (from) s.from.add(from);
+    return s;
   };
   push(G.start.x, G.start.y, opening([]));
   // carrying on from a page mark in a later visit: the lanterns before it are lit, but ice and cracks are whole again
-  for (const m of G.marks) {
+  for (const m of marks ? G.marks : []) {
     push(m.x, m.y, opening(G.lanterns.filter((l) => l.x <= m.x).flatMap((l) => l.cells)));
   }
   const ends = [];
@@ -285,11 +311,13 @@ export function check(def, { spots = false } = {}) {
       if (m.done && ends.at(-1) !== s) ends.push(s);
       for (const to of m.to) {
         const open = to.added.length ? opening([...s.open, ...to.added]) : s.open;
-        push(to.x, to.y, open, s);
+        const next = push(to.x, to.y, open, s);
+        if (route) s.out.push({ to: next, plan: m.plan, t: to.t });
       }
     }
     if (states.size > 60000) throw new Error(`${def.id}: too many states to search`);
   }
+  if (route) return quickest(queue, route, all);
   // back from the finish: whatever isn't found this way can never get there
   for (const s of ends) s.ok = true;
   for (const s of ends) for (const f of s.from) if (!f.ok) ((f.ok = true), ends.push(f));
@@ -313,6 +341,33 @@ export function check(def, { spots = false } = {}) {
     sims,
     ...(spots ? { list: seen } : {}),
   };
+}
+
+/**
+ * The quickest way over the page this search knows, from the first standing spot `route.from(x, y)` holds for to the first
+ * `route.to(x, y)` does: a list of { x, y, open, plan, t }, each the spot a move starts from, the move, and how long it takes.
+ */
+function quickest(states, { from, to }, all) {
+  const best = new Map(),
+    todo = [];
+  for (const s of states) if (from(s.x, s.y) && !todo.length) (best.set(s, { t: 0, way: [] }), todo.push(s));
+  const done = new Set();
+  while (todo.length) {
+    let i = 0;
+    for (let k = 1; k < todo.length; k++) if (best.get(todo[k]).t < best.get(todo[i]).t) i = k;
+    const [s] = todo.splice(i, 1);
+    if (done.has(s)) continue;
+    done.add(s);
+    const b = best.get(s);
+    if (to(s.x, s.y)) return { t: b.t, way: b.way };
+    for (const e of s.out) {
+      const t = b.t + e.t;
+      if (best.has(e.to) && best.get(e.to).t <= t) continue;
+      best.set(e.to, { t, way: [...b.way, { x: s.x, y: s.y, open: s.open, plan: all[e.plan], t: e.t }] });
+      todo.push(e.to);
+    }
+  }
+  return null;
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

@@ -3,6 +3,7 @@
 
 const STRAW = ["#e6cb86", "#c9a456", "#b98f45"];
 const VIOLETS = ["#6a35c9", "#a35cff", "#2b1a52", "#e6d4ff"];
+const SPILL = ["#271d3e", "#4a2f80", "#8a63d6"];
 const SNOW = ["#ffffff", "#e9f1fb", "#c4d4ec"];
 
 /** `tell(key, text)`: a line of advice, shown once a visit. `duck(db, sec)`: the music draws back. */
@@ -151,6 +152,54 @@ export function createWonderFx({ G, fx, hud, level, shake, vibrate, kick, stage,
         onShrine?.();
         break;
 
+      case "drumTurn":
+        level.nudge(h.x, h.y, 5, 0.25);
+        break;
+      case "ringShut":
+        shake(0.5);
+        vibrate(60);
+        for (const x of [e.x0 + 0.5, e.x1 - 0.5])
+          fx.scraps(x, e.y + 0.2, { n: 16, colors: SPILL, speed: 5, up: 6, size: 0.14, life: 0.9, grav: 11 });
+        fx.word(e.x, e.y + 4.4, "Settle it!", "big");
+        break;
+      case "foeRise":
+        fx.ring(e.x, e.y + 0.08, { color: "#8a63d6", r0: 0.3, r1: 1.8, flat: true, life: 0.45, blend: "normal" });
+        fx.scraps(e.x, e.y + 0.3, { n: 14, colors: SPILL, speed: 3.5, up: 4.5, size: 0.13, life: 0.7, grav: 9 });
+        break;
+      case "wave":
+        if (e.n > 1) fx.word(h.x, h.y + 2.3, e.n === e.of ? "The last of them" : "More of them", "");
+        break;
+      case "ringWon":
+        fx.word(h.x, h.y + 2.2, "Settled", "big");
+        for (const x of [e.x0 + 0.5, e.x1 - 0.5])
+          fx.scraps(x, e.y + 3, {
+            n: 12,
+            colors: ["#ffd98a", "#c8402f", "#fff3d8"],
+            speed: 4,
+            up: 2,
+            size: 0.11,
+            life: 1.2,
+            grav: 3,
+            flutter: 1.2,
+          });
+        vibrate(40);
+        break;
+      case "tideRise":
+        hud.toast("The ink is coming up. Climb!", 2.6);
+        shake(0.8);
+        vibrate(120);
+        break;
+      case "tideFalls":
+        fx.word(e.x, e.y + 3, "It draws back", "");
+        shake(0.35);
+        break;
+      case "tideOver":
+        fx.word(h.x, h.y + 2, "Out of its reach!", "big");
+        break;
+      case "bloom":
+        fx.ring(e.x, e.y, { color: "#cdeefa", r0: 0.2, r1: 1.2, life: 0.3 });
+        break;
+
       case "shadowStops":
         fx.ring(e.x, e.y + 0.1, { color: "#ffd25e", r0: 2.6, r1: 0.6, life: 0.4, flat: true });
         break;
@@ -208,6 +257,22 @@ export function createWonderFx({ G, fx, hud, level, shake, vibrate, kick, stage,
           grav: 9,
           dir: 0.4,
           spread: 1.6,
+        });
+    }
+    // the tide spits at whoever it is close to
+    const w = G.tide;
+    if (w && w.y !== null && !w.over && h.y - w.y < 6) {
+      slideT += dt * 10;
+      stage.view.shake = Math.max(stage.view.shake, (6 - h.y + w.y) * 0.25);
+      for (; slideT > 1; slideT--)
+        fx.scraps(h.x + (Math.random() * 2 - 1) * 7, w.y, {
+          n: 1,
+          colors: SPILL,
+          speed: 2,
+          up: 5,
+          size: 0.13,
+          life: 0.8,
+          grav: 9,
         });
     }
     // the ferry draws its wake

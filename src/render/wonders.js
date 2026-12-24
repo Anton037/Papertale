@@ -19,7 +19,7 @@ export function createWonders({ G, L, snow, still, root, anims }) {
   strawWalls();
   G.bells.forEach(bell);
   for (const p of G.platforms) if (p.ferry) (snow ? floe : boat)(p);
-  if (G.slide) avalanche(G.slide);
+  G.slides.forEach(avalanche);
   G.shrines.forEach(shrine);
 
   // ---------- straw: a mat rolled tight, as swordsmen stand up to cut ----------

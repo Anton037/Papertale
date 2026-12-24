@@ -130,8 +130,16 @@ test("the colour comes back wherever the fighters are beaten, also when Kit has 
         settle(1);
       }
       assert.ok(
-        stage.wash.spills.every((s) => s.r > 0),
+        stage.wash.spills.every((s) => s.r > 0 || s.held.every((e) => e.ring !== undefined)),
         `${def.id}: grey while they stand`,
+      );
+      // (a duel ground is clear until its fighters come up out of the paper)
+      const waiting = G.foes.filter((e) => e.ring !== undefined);
+      for (const e of waiting) e.dead = false;
+      settle(1);
+      assert.ok(
+        stage.wash.spills.every((s) => s.r > 0),
+        `${def.id}: grey as soon as they rise`,
       );
       // a warden's own ground is clear as soon as the warden is beaten
       const wardens = G.foes.filter((e) => e.kind === "warden");

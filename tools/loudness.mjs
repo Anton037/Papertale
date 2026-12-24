@@ -97,6 +97,9 @@ const LIST = [
     .concat(" bossFight bossPhase bossDown rain feathers gustSlow gustFast owlScreech page build restore lamp")
     .split(" ")
     .map((n) => S(n)),
+  S("drumTurn", { turn: "p" }),
+  S("wave", { n: 2 }),
+  ..."drumSoon ventBlow bloom ringShut foeRise ringWon tideRise tideFalls tideOver".split(" ").map((n) => S(n)),
 ].filter(([label, name]) => !only || only.includes(name) || only.includes(label));
 const SLOT = 3.2; // seconds each one gets
 
