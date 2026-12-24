@@ -30,6 +30,12 @@ layers in the ink. To pay for it the engine **paints front to back and leaves ou
 so all that detail adds no work per pixel; if a device still falls behind, the picture gets a little softer first, and
 the sharpness a device settles on is remembered.
 
+12.4.1 is a pass over every page for things out of place. Nothing sticks to the screen any more (a clump of leaves along
+the bottom did), and **everything stands on something**: lily pads on stalks, far buildings behind a bank of their hill.
+Trees keep clear of ledges and gates, signs no longer cover page marks, and caves have no slits of daylight. Two lantern
+gates hid a pit where they had stood, a dash into a spring reed now flings Kit, and on a phone the view no longer jumps
+after a fall.
+
 ## Version 12.3
 
 12.3 is about light and air. **Every light in the book now falls on the paper round it**: Kit's spark, the roadside

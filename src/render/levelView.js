@@ -24,7 +24,7 @@ import { createBackdrop } from "./backdrop.js";
 import { createBatch, hinge } from "./batch.js";
 import { grainPost, lanternFrame, makeProp } from "./props.js";
 import { Snip, fringe, shade } from "./snip.js";
-import { buryThings, caveTeeth, findCaves, foreground } from "./earth.js";
+import { buryThings, caveTeeth, findCaves } from "./earth.js";
 
 const THEMES = {
   pond: {
@@ -76,6 +76,8 @@ const RIBBON_ON = new GFX.Color("#e0a93a"),
 const ease = (f, dt) => 1 - Math.pow(1 - f, 60 * dt);
 // how freely each kind of prop sways when the hero brushes past or a blow lands near it (0: it stands firm)
 const FLEX = { tuft: 1, flowers: 0.9, reeds: 0.7, cattails: 0.6, bush: 0.3, lantern: 0.25, tree: 0.08, pine: 0.08 };
+// how far a roadside lantern keeps from the middle of each
+const ROOM = { tree: 2.4, pine: 2, bush: 1.5, rock: 1.2, crystal: 0.8, reeds: 0.7, cattails: 0.7, shroom: 0.8 };
 // small props cast no shadow (it would be a smudge under them anyway): fewer draws in the shadow pass
 const NO_SHADOW = new Set(["flowers", "tuft", "reeds", "cattails"]);
 
@@ -495,9 +497,13 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
       layer: 2,
     },
     { test: (c, x, y) => deep(c, x, y, 2), color: dim(T.earth, 0.76), side: T.crack, tex: "earth", layer: 1 },
-    // (it runs on a cell up behind the roof: cut along the same line, the two left slits of daylight between them)
+    // (it runs on a cell behind the roof, the floor and the side walls: cut along the same line, the two left slits of
+    // daylight between them)
     {
-      test: (c, x, y) => caves.has(x, y) || (c === "R" && caves.has(x, y - 1)),
+      test: (c, x, y) =>
+        caves.has(x, y) ||
+        ("#RI".includes(c) &&
+          (caves.has(x, y - 1) || caves.has(x, y + 1) || caves.has(x - 1, y) || caves.has(x + 1, y))),
       color: "#6a7490",
       side: "#4c556b",
       tex: "rock",
@@ -1528,9 +1534,19 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
       root.add(s);
       motes.push(s);
     }
-    // paper streamers
+    // scraps of paper tumbling up in it
+    const scrap = paperMat("#fff0cf", { emissive: "#ffc67a", emissiveIntensity: 0.45, side: GFX.DOUBLE });
     for (let i = 0; i < x1 - x + 1; i++) {
-      const strip = sheet(rectPts(-0.04, 0, 0.08, 1.4), snow ? "#ffe9cc" : "#ffe7b8", { amp: 0, cast: false });
+      const strip = sheet(
+        [
+          [-0.13, 0],
+          [0, -0.07],
+          [0.13, 0.01],
+          [0.02, 0.09],
+        ],
+        "#fff0cf",
+        { amp: 0, cast: false, mat: scrap },
+      );
       strip.userData = { x: x + 0.2 + r() * (x1 - x - 0.4), ph: r(), z: -0.5 + r() };
       root.add(hinge(strip));
       motes.push(strip);
@@ -1542,7 +1558,7 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
         const k = (t * 0.32 + s.userData.ph) % 1;
         s.position.set(s.userData.x + Math.sin(t * 2 + s.userData.ph * 9) * 0.15, y0 + k * (y1 - y0 + 1), s.userData.z);
         if (s.isSprite) s.material.opacity = Math.sin(k * Math.PI) * 0.75;
-        else s.rotation.z = Math.sin(t * 3 + s.userData.ph * 6) * 0.4;
+        else s.rotation.set(Math.sin(t * 2.1 + s.userData.ph * 5) * 0.9, 0, t * 1.6 + s.userData.ph * 6);
       }
     });
     drafts.push({ x0: x, x1, y0, y1 });
@@ -1573,6 +1589,16 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
   // and no roadside lantern stands near the finish to be mistaken for it
   const keys = [G.finish, ...G.marks].filter(Boolean);
   const nearKey = (x, y, d) => keys.some((e) => Math.abs(e.x - x) < d && Math.abs(e.y - y) < 3);
+  // a gate must read as a gate: no canopy or bush grows through its stakes, and none pokes through a ledge's planks
+  const nearGate = (x, y, d) =>
+    G.lanterns.some((l) =>
+      l.cells.some((k) => Math.abs((k % L.w) + 0.5 - x) < d && Math.abs(Math.floor(k / L.w) - y) < 3),
+    );
+  const underLedge = (x, y) => {
+    for (let cx = Math.floor(x - 1.8); cx <= x + 1.8; cx++)
+      for (let cy = Math.max(1, y); cy < y + 5; cy++) if (cellAt(L, cx, cy) === "=") return true;
+    return false;
+  };
   const roadside = [];
   function placeProp(kind, x, y, z, s) {
     const p = hinge(makeProp(kind, T, r, s, x * 7.31 + y));
@@ -1608,8 +1634,9 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
       const k = kinds[Math.floor(r() * kinds.length)];
       if ((k === "tree" || k === "pine") && (t.x1 - t.x0 < 4 || r() < 0.4 || nearSign(x, t.y, 4) || inArena(x)))
         continue;
-      if ((k === "tree" || k === "pine") && nearKey(x, t.y, 4)) continue;
-      if (k === "bush" && nearKey(x, t.y, 2)) continue;
+      if ((k === "tree" || k === "pine") && (nearKey(x, t.y, 4) || nearGate(x, t.y, 3) || underLedge(x, t.y))) continue;
+      if (k === "bush" && (nearKey(x, t.y, 2) || nearGate(x, t.y, 1.8))) continue;
+      if ((k === "reeds" || k === "cattails") && (nearKey(x, t.y, 1.2) || nearGate(x, t.y, 1.2))) continue;
       placeProp(k, x, t.y, Z.back + 0.3 + r() * 0.5, k === "tree" || k === "pine" ? 1 : 0.9 + r() * 0.3);
     }
     for (let x = t.x0 + 0.5; x < t.x1 - 0.5; x += 2.5 + r() * 4) {
@@ -1617,10 +1644,19 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
       placeProp(kindsFront[Math.floor(r() * kindsFront.length)], x, t.y, Z.front - 0.15, 0.55 + r() * 0.2);
     }
     if (t.x1 - t.x0 > 10 && r() < 0.6) {
-      const lx = t.x0 + 2 + r() * (t.x1 - t.x0 - 4);
+      // (on open ground: not behind a sign's board, nor growing out of a bush, a rock or a tree)
+      const want = t.x0 + 2 + r() * (t.x1 - t.x0 - 4);
+      const open = (x) =>
+        x > t.x0 + 1.5 &&
+        x < t.x1 - 1.5 &&
+        !nearSign(x, t.y, 4) &&
+        !pops.some((p) => p.y === t.y && Math.abs(p.x - x) < (ROOM[p.kind] ?? 0));
+      let lx = want;
+      for (let d = 0; d < 12 && !open(lx); d += 0.25) lx = want + (Math.round(d * 4) % 2 ? d : -d);
       // (never by a lantern gate's lantern: a lit one beside it would read as the one to strike)
       const byGate = G.lanterns.some((l) => Math.abs(l.x - lx) < 14 && Math.abs(l.y - t.y) < 10);
       if (
+        open(lx) &&
         !(G.finish && Math.abs(G.finish.x - lx) < 8 && Math.abs(G.finish.y - t.y) < 3) &&
         !nearKey(lx, t.y, 1.5) &&
         !byGate
@@ -1698,10 +1734,16 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
     );
     face.position.set(0, 1.9 + h / 2, 0.07);
     g.add(face);
-    g.position.set(s.x, s.y, Z.back + 1.05);
+    // (a board wide enough to cover a page mark beside it stands a little farther along)
+    let sx = s.x;
+    for (const m of G.marks) {
+      const clear = w / 2 + 1;
+      if (Math.abs(m.y - s.y) < 2 && Math.abs(m.x - sx) < clear) sx = m.x + Math.sign(sx - m.x || 1) * clear;
+    }
+    g.position.set(sx, s.y, Z.back + 1.05);
     root.add(hinge(g));
-    signBoards.push({ x: s.x, y0: s.y + 1.9, y1: s.y + 1.9 + h, w, z: Z.back + 1.05 });
-    pops.push({ obj: g, x: s.x, y: s.y, p: 0, v: 0, s: 1, flex: 0.12, sw: 0, swv: 0 });
+    signBoards.push({ x: sx, y0: s.y + 1.9, y1: s.y + 1.9 + h, w, z: Z.back + 1.05 });
+    pops.push({ obj: g, x: sx, y: s.y, p: 0, v: 0, s: 1, flex: 0.12, sw: 0, swv: 0 });
   }
 
   // ---------- pickups, page marks, the finish lantern, lily pads ----------
@@ -1907,9 +1949,15 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
         st.position.z = Z.front + 0.02 + i * 0.004;
         g.add(st);
         if (i % 2 === 0) {
-          const head = card(rectPts(sx - 0.07, top - 0.05, 0.14, 0.38), "#6b4126", { depth: 0.06, amp: 0.01 });
-          head.position.z = Z.front - 0.02;
-          g.add(head);
+          // a cattail: its head well up on a thin stalk, and a blade beside it
+          const f = new Snip(),
+            lean = i ? 0.06 : -0.05;
+          f.strip(sx, top - 0.3, sx + lean, top + 1.02, 0.045, "#7f9a4c", 0);
+          f.flat(ellipsePts(sx + lean * 0.75, top + 0.66, 0.085, 0.24, 12), "#6b4126", 0.01);
+          f.blade(sx + 0.05, top - 0.3, 0.95, i ? 0.3 : -0.3, 0.09, "#7d9a4a", -0.01);
+          const m = f.mesh();
+          m.position.z = Z.front - 0.05;
+          g.add(m);
         }
       }
       for (let ty = y + 0.7; ty < y1 - 0.2; ty += 2.2) {
@@ -2070,6 +2118,28 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
       m.rotation.x = -Math.PI / 2;
       m.castShadow = m.receiveShadow = true;
       g.add(m);
+      // its stalk goes down into the ink, so it never seems to hang in the air
+      {
+        const f = new Snip();
+        if (snow)
+          f.flat(
+            [
+              [-0.5, 0],
+              [0.5, 0],
+              [0.16, -1.1],
+              [0.1, -2.4],
+              [-0.12, -2.4],
+              [-0.2, -1.1],
+            ],
+            "#a8c3da",
+            0,
+          );
+        else {
+          f.strip(0, 0, 0.1, -0.7, 0.09, "#5b8a45", 0);
+          f.strip(0.1, -0.7, 0.02, -2.4, 0.09, "#4f7a3c", 0);
+        }
+        g.add(f.mesh());
+      }
       if (i % 2 === 0 && !snow) {
         const fl = makeProp("flowers", T, r, 0.7, p.x0 + 3);
         fl.position.set(0.25, 0.05, 0);
@@ -2148,21 +2218,6 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
     }
   }
 
-  // near leaves along the foot of the frame, sinking away whenever Kit is low in it
-  const near = foreground({ tops, r, snow, L, caves });
-  let nearK = 0;
-  const NEAR_Z = 4.6;
-  function syncNear(dt) {
-    const v = stage.view,
-      hh = stage.viewH / 2 / v.zoom,
-      dist = hh / Math.tan((15 * Math.PI) / 180);
-    const low = clamp((v.y - hh * 0.62 - G.hero.y) / 0.5, 0, 1);
-    const show = opening || v.zoom < 0.95 || (G.boss && !G.boss.dead) ? 0 : 1 - low;
-    nearK += (show - nearK) * ease(0.05, dt);
-    near.visible = nearK > 0.02;
-    near.position.set(0, v.y + (2.3 * NEAR_Z) / dist - hh * (1 - NEAR_Z / dist) - (1 - nearK) * 1.6, NEAR_Z);
-  }
-
   // every pop-up starts folded flat; update() raises the ones in view
   for (const p of pops) p.obj.visible = false;
 
@@ -2233,7 +2288,6 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
     batch.build();
     stage.renderer.setPage(batch.page);
   }
-  root.add(near);
   let opening = unfold;
   // how far past the frame the page is kept standing: what is just outside still throws its shadow in, and sways
   const BESIDE = 8;
@@ -2336,7 +2390,6 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
     lastHx = G.state === "play" ? G.hero.x : null;
     if (G.state === "play" && !scenery) reached = Math.max(reached, G.hero.x);
     back.update(dt, t, woken);
-    syncNear(dt);
     runWave(dt);
     for (const a of anims) a(t, dt);
     for (const c of cracks) c.g.visible = !L.broken.has(c.y * L.w + c.x0);

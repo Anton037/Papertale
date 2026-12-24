@@ -67,7 +67,7 @@ function glowwormBanks() {
   // the second gate's lantern waits up two ledges, and a blot walks round and round it: time the climb
   p.at(69, 4, "3").ground(72, 82, 6).ledge(73, 76, 8).ledge(76, 82, 11).at(80, 12, "l").at(78, 12, "b").at(74, 11, "g");
   p.block(82, 6, 83, 20, "H");
-  p.ground(83, 102, 6).at(85, 6, "K").at(92, 6, "b").at(97, 6, "s").ledge(94, 100, 8).arc(95, 9, 99, 9, 3, 0.5);
+  p.ground(82, 102, 6).at(85, 6, "K").at(92, 6, "b").at(97, 6, "s").ledge(94, 100, 8).arc(95, 9, 99, 9, 3, 0.5);
   p.ink(102, 114).at(104, 2, "o").at(109, 2, "o").arc(103, 7, 112, 7, 4, 1.2);
   // the third gate's lantern sits on a high shelf: a spring reed between two blots gets you up to it
   p.ground(114, 134, 4).at(118, 4, "b").at(122, 4, "*").at(126, 4, "b").ledge(126, 131, 9).at(129, 10, "l");
@@ -233,7 +233,7 @@ function lanternNight() {
   // the first gate's lantern hangs on a shelf, and a crow waits over that shelf: a spring reed up to it
   p.ground(18, 34, 4).at(21, 4, "j").at(26, 4, "*").at(31, 13, "r").ledge(29, 34, 9).at(31, 10, "l");
   p.block(34, 4, 35, 24, "H");
-  p.ground(35, 50, 4).at(41, 4, "s").at(47, 4, "K");
+  p.ground(34, 50, 4).at(41, 4, "s").at(47, 4, "K");
   // a pond of lily pads under a crow
   p.ink(50, 72).at(53, 2, "o").at(58, 2, "o").at(63, 2, "o").at(68, 2, "o").at(62, 8, "r");
   p.arc(52, 6, 70, 6, 6, 1.5);

@@ -1,6 +1,5 @@
 // What the page keeps under and around the path: things folded into the earth long ago (shells, fish, lost lanterns,
-// a mole asleep in its burrow), the rock teeth and glowing crystals of the caves, and the dark cut-out leaves that
-// slide past in front as the camera moves.
+// a mole asleep in its burrow), and the rock teeth and glowing crystals of the caves.
 import * as GFX from "../engine/index.js";
 import { ellipsePts, glow, paperMat, rectPts, sheet } from "./paper.js";
 
@@ -403,63 +402,4 @@ export function caveTeeth({ caves, r, z }) {
       if (g.children.length) out.push(g);
     }
   return out;
-}
-
-/** Dark leaves and grass very near the eye, along the foot of the frame: they slide past faster than the page. */
-export function foreground({ tops, r, snow, L, caves }) {
-  const root = new GFX.Group();
-  const mat = new GFX.UnlitMaterial({ color: "#ffffff", side: GFX.DOUBLE, fog: false, vertexColors: true });
-  const col = snow ? ["#7f93b5", "#6b80a5"] : ["#2f4a2c", "#3c5b33"];
-  for (const t of tops) {
-    if (t.x1 - t.x0 < 10 || t.x0 < 0 || t.x1 > L.w) continue;
-    for (let x = t.x0 + 4 + r() * 3; x < t.x1 - 3; x += 13 + r() * 9) {
-      if (caves.has(Math.floor(x), t.y)) continue;
-      const pos = [],
-        cols = [];
-      const c = new GFX.Color();
-      const blade = (bx, dx, h, w, k) => {
-        c.set(col[k]);
-        let px = bx,
-          py = -0.8;
-        for (let i = 1; i <= 5; i++) {
-          const t2 = i / 5,
-            nx = bx + dx * t2 * t2,
-            ny = -0.8 + (h + 0.8) * Math.sin(t2 * 1.45),
-            w0 = w * (1 - ((i - 1) / 5) ** 2),
-            w1 = w * (1 - t2 ** 2);
-          pos.push(px - w0, py, 0, px + w0, py, 0, nx + w1, ny, 0, px - w0, py, 0, nx + w1, ny, 0, nx - w1, ny, 0);
-          for (let q = 0; q < 6; q++) cols.push(c.r, c.g, c.b);
-          px = nx;
-          py = ny;
-        }
-      };
-      const n = 7 + Math.floor(r() * 5);
-      if (snow) {
-        // frosted stalks
-        for (let i = 0; i < 9; i++)
-          blade(
-            -1.3 + i * 0.3 + r() * 0.2,
-            (i / 9 - 0.5) * 1.6 + (r() - 0.5) * 0.7,
-            0.45 + r() * 0.6,
-            0.05 + r() * 0.03,
-            i % 2,
-          );
-      } else
-        for (let i = 0; i < n; i++)
-          blade(
-            (i / n - 0.5) * 2.6 + r() * 0.2,
-            (i / n - 0.5) * 2.4 + (r() - 0.5) * 0.6,
-            0.5 + r() * 0.62,
-            0.09 + r() * 0.06,
-            i % 2,
-          );
-      const g = new GFX.Geometry();
-      g.setAttribute("position", new GFX.Attribute(pos, 3));
-      g.setAttribute("color", new GFX.Attribute(cols, 3));
-      const m = new GFX.Mesh(g, mat);
-      m.position.x = x;
-      root.add(m);
-    }
-  }
-  return root;
 }

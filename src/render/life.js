@@ -67,7 +67,7 @@ export function createLife(root, def) {
     wr.scale.x = -1;
     g.add(wl, wr);
     g.visible = false;
-    flutters.push({ g, wl, wr, hx: 0, hy: 0, ph: Math.random() * 100, fly: 0, vx: 0, vy: 0, placed: false });
+    flutters.push({ g, wl, wr, hx: 0, hy: 0, z: 0.5, ph: Math.random() * 100, fly: 0, vx: 0, vy: 0, placed: false });
   }
   // all their wings in one draw
   let wings = null;
@@ -219,7 +219,10 @@ export function createLife(root, def) {
       const flap = Math.sin(t * (b.fly > 0 ? 34 : 16) + b.ph * 3);
       b.wl.rotation.y = 0.2 + flap * 1.1;
       b.wr.rotation.y = -0.2 - flap * 1.1;
-      b.g.position.set(x, y, 0.5 + Math.sin(b.ph * 0.6) * 0.4);
+      // (behind a sign's board, never over its words)
+      const read = G.signs.some((s) => Math.abs(s.x - x) < 5 && y > s.y + 1.2 && y < s.y + 4);
+      b.z += ((read ? -1.6 : 0.5) - b.z) * Math.min(1, dt * 5);
+      b.g.position.set(x, y, b.z + Math.sin(b.ph * 0.6) * (read ? 0.1 : 0.4));
       b.g.rotation.z = Math.sin(b.ph * 0.8 + 1.5) * 0.3;
     }
 

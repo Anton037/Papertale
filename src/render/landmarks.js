@@ -770,10 +770,6 @@ const S = {
       );
       lamp(o, P, rectPts(cx - 0.2 * k, cy + 0.05, 0.4 * k, 0.42 * k), 0.7);
     });
-    const drift = [[-8, -3]];
-    for (let k = 0; k <= 16; k++) drift.push([-8 + k, 0.05 + Math.sin(k * 0.9) * 0.35 - Math.abs(k - 8) * 0.08]);
-    drift.push([8, -3]);
-    add(drift, "#e9f0f8", 0.1);
   },
   /** The observatory: a dome with its great telescope trained on the moon. */
   observatory(o, x, y, s) {

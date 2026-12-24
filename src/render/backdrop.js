@@ -181,6 +181,33 @@ function litter(cut, x, y, s, snow, color, q) {
   }
 }
 
+/**
+ * A fold of the hill in front of a sight's foot, so that it stands in the ground and never hangs over the slope with
+ * its cut-off foot showing. `from`: where the sight's own corners begin in the cut.
+ */
+function bank(cut, from, s, color) {
+  const { pos } = cut;
+  let foot = Infinity,
+    x0 = Infinity,
+    x1 = -Infinity;
+  for (let i = from; i < pos.length; i += 3) foot = Math.min(foot, pos[i + 1]);
+  for (let i = from; i < pos.length; i += 3)
+    if (pos[i + 1] < foot + 0.9 * s) ((x0 = Math.min(x0, pos[i])), (x1 = Math.max(x1, pos[i])));
+  const cx = (x0 + x1) / 2,
+    w = (x1 - x0) / 2 + 1.8 * s,
+    n = 24,
+    top = [],
+    lip = [];
+  for (let i = 0; i <= n; i++) {
+    const u = (i / n) * 2 - 1,
+      y = foot + s * (0.6 - 1.1 * u ** 4 + Math.sin(u * 5 + from) * 0.07);
+    top.push([cx + u * w, y]);
+    lip.push([cx + u * w, y + 0.11 * s * (1 - u * u)]);
+  }
+  cut.add([...top].reverse(), color, 0.16, 0);
+  cut.add([...top, ...lip.slice(1, -1).reverse()], "#fffaf0", 0.16, 0);
+}
+
 export function createBackdrop({ root, stage, G, snow, r, anims, id, yref }) {
   const W = G.L.w,
     q = rng(G.L.w + 3), // (for looks only: r places things)
@@ -298,6 +325,7 @@ export function createBackdrop({ root, stage, G, snow, r, anims, id, yref }) {
       buildSight(name, o, x, ridge(x) - 0.4 * size, size, r, snow);
       // (in front of the hill's own paper)
       for (let i = before + 2; i < cut.pos.length; i += 3) cut.pos[i] += 0.06;
+      bank(cut, before, size, "#" + new GFX.Color(colors[li]).multiplyScalar(snow ? 0.93 : 0.9).getHexString());
       taken.push([x, size * 7]);
     }
     // woods in clumps with open ground between them, and none in front of a sight
