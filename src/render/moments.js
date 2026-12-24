@@ -4,6 +4,7 @@
 import * as GFX from "../engine/index.js";
 import { ellipsePts, glow, shapeOf } from "./paper.js";
 import { clamp, damp } from "./origami.js";
+import { ensoGeo, strokeMat } from "./brushwork.js";
 
 const veilMat = (color) =>
   new GFX.UnlitMaterial({ color, transparent: true, opacity: 0, depthWrite: false, side: GFX.DOUBLE });
@@ -16,8 +17,8 @@ const C_SNOW = new GFX.Color("#eef4fb"),
 export function createMoments(stage) {
   const root = new GFX.Group();
   stage.scene.add(root);
-  const add = (geo, color, order = 0) => {
-    const m = new GFX.Mesh(geo, veilMat(color));
+  const add = (geo, color, order = 0, mat = veilMat) => {
+    const m = new GFX.Mesh(geo, mat(color));
     m.visible = false;
     m.renderOrder = order;
     root.add(m);
@@ -52,7 +53,7 @@ export function createMoments(stage) {
   // (and a breath of the same light rising off the water: on a phone the shape alone is a thin line)
   const mist = glow("#a77bff", 1, 0);
   root.add(mist);
-  const rim = add(new GFX.RingGeometry(0.86, 1, 40), "#ffd25e", 3);
+  const rim = add(ensoGeo(0.82, 1.02), "#ffd25e", 3, strokeMat);
   rim.rotation.x = -Math.PI / 2;
 
   // the tide: its face towards the reader, its surface, and a bright line where the two meet

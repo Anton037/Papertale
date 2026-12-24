@@ -52,7 +52,7 @@ three machines that share out the page search and the bug sweep, the browser tes
   resting at a page mark or a sign; one thumb is enough to parry in a glide.
 - **Kit** (`ink170`, `strokes181`, `pose171`): the ink wings, the great leap and the mallet; which of the nine strokes
   comes out of which movement; joints that never leave their range.
-- **Pages and their looks** (`pond10`, `snow101`, `wonders160`, `pages12`, `samurai150`, `painted180`): the things
+- **Pages and their looks** (`pond10`, `snow101`, `wonders160`, `pages12`, `samurai150`, `painted180`, `plumage184`): the things
   a page is built from (gates, reeds, ice, bells, ferry, avalanche, shrines), and what a new page needs so nothing of its
   picture, wares, warden or colour is missing.
 - **Kept fixed** (`fixes91`, `logic103`, `fixes124`, `fixes161`), **the engine and the clock** (`engine`, `clock`) and

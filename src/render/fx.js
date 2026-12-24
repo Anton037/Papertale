@@ -3,40 +3,12 @@
 import * as GFX from "../engine/index.js";
 import { grain, glowTexture } from "./paper.js";
 import { PATHS, along } from "./strokes.js";
+import { brushTexture, ensoGeo, strokeMat } from "./brushwork.js";
 
 const MAX_BITS = 520;
 const SPARKS = ["#fffbe8", "#ffe28a", "#ffb84d"];
 const SUMI = "#141f52"; // (the dark of the ink under a stroke)
 
-/** One pull of a brush: full and wet where it ends, split into dry bristles where it began. */
-function brushTexture() {
-  const c = document.createElement("canvas");
-  c.width = 256;
-  c.height = 32;
-  const g = c.getContext("2d");
-  const wet = g.createLinearGradient(90, 0, 256, 0);
-  wet.addColorStop(0, "rgba(255,255,255,0)");
-  wet.addColorStop(0.7, "rgba(255,255,255,.9)");
-  wet.addColorStop(1, "rgba(255,255,255,.7)");
-  g.fillStyle = wet;
-  g.fillRect(90, 3, 166, 26);
-  const hairs = 32;
-  for (let i = 0; i < hairs; i++) {
-    // each bristle takes up the ink at its own moment, and runs dry for a stretch here and there
-    const edge = Math.abs(i / (hairs - 1) - 0.62) * 1.3,
-      from = 20 + Math.random() * 90 + edge * 70,
-      gr = g.createLinearGradient(from, 0, 256, 0),
-      full = 0.6 + Math.random() * 0.4;
-    gr.addColorStop(0, "rgba(255,255,255,0)");
-    gr.addColorStop(0.25, `rgba(255,255,255,${0.45 * full})`);
-    gr.addColorStop(0.8, `rgba(255,255,255,${full})`);
-    gr.addColorStop(1, `rgba(255,255,255,${0.35 * full})`);
-    g.fillStyle = gr;
-    g.fillRect(from, i, 256 - from, 1.2);
-    if (Math.random() < 0.55) g.clearRect(from + Math.random() * 90, i, 8 + Math.random() * 40, 0.8);
-  }
-  return new GFX.Texture(c);
-}
 /** A straight cut, thin at both ends. */
 function cutGeo(len, w, seg = 12) {
   const pos = [],
@@ -283,20 +255,11 @@ export function createFx(stage, layer) {
   }
 
   // ---------- rings and bursts ----------
-  const ringGeo = new GFX.RingGeometry(0.82, 1, 40);
+  // (each drawn in one turn of the brush, begun at its own place)
+  const ringGeo = ensoGeo(0.8, 1.02);
   const rings = [];
   for (let i = 0; i < 16; i++) {
-    const m = new GFX.Mesh(
-      ringGeo,
-      new GFX.UnlitMaterial({
-        color: "#ffffff",
-        transparent: true,
-        opacity: 0,
-        depthWrite: false,
-        additive: true,
-        side: GFX.DOUBLE,
-      }),
-    );
+    const m = new GFX.Mesh(ringGeo, strokeMat("#ffffff", { additive: true }));
     m.visible = false;
     scene.add(m);
     rings.push({ m, t: 0, life: 1, r0: 0, r1: 1, squash: 1 });
@@ -320,6 +283,7 @@ export function createFx(stage, layer) {
       z = 0.4,
       blend = flat ? "normal" : "add",
       outline = false,
+      turn = Math.random() * Math.PI * 2,
     } = {},
   ) {
     if (outline)
@@ -332,6 +296,7 @@ export function createFx(stage, layer) {
         opacity: opacity * 0.4,
         z: z - 0.01,
         blend: "normal",
+        turn,
       });
     const r = rings[ringI++ % rings.length];
     // the ground strip runs from z=-2.2 to 1.1: a flat ring is squashed in depth to stay on it
@@ -342,7 +307,7 @@ export function createFx(stage, layer) {
     mat.additive = blend !== "normal";
     mat.onGround = flat;
     r.m.position.set(x, flat ? y + 0.12 : y, flat ? -0.55 : z);
-    r.m.rotation.set(flat ? -Math.PI / 2 : 0, 0, 0);
+    r.m.rotation.set(flat ? -Math.PI / 2 : 0, 0, flat ? 0 : turn);
     r.m.renderOrder = flat ? 3 : 0;
     r.m.visible = true;
   }
