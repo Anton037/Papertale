@@ -56,6 +56,29 @@ export function makeFoe(e, i) {
   return base;
 }
 
+const INSET = 2.2; // walkers turn this far short of a drop, so a jump over a gap has somewhere to land
+const QUIET = 3; // ...and this far short of a page mark
+
+/** Where a walker walks to and fro: its stretch of ground, less the landing at each open end and any page mark. */
+export function patrol(G, e) {
+  const L = G.L;
+  const scan = (dir, inset) => {
+    let y = Math.floor(e.y + 0.01),
+      cx = Math.floor(e.x);
+    for (; ; cx += dir) {
+      const nx = cx + dir;
+      const edge = dir > 0 ? cx + 1 : cx;
+      if (nx < 0 || nx >= L.w || isSolid(L, nx, y)) return edge - dir * (e.w / 2 + 0.1);
+      if (!floorBelow(L, nx + 0.5, y + 0.01, 1)) return edge - dir * inset;
+      if (!isSolid(L, nx, y - 1) && cellAt(L, nx, y - 1) !== "=") y--;
+      if (G.marks.some((m) => Math.floor(m.x) === nx && Math.abs(m.y - y) < 1)) return nx + 0.5 - dir * QUIET;
+    }
+  };
+  // a small stone has no room for landings: there the walker has all of it
+  const inset = scan(1, INSET) - scan(-1, INSET) > 1.5 ? INSET : e.w / 2 + 0.1;
+  return { lo: Math.min(e.x, scan(-1, inset)), hi: Math.max(e.x, scan(1, inset)) };
+}
+
 export function hurtFoe(G, e, n, how) {
   if (e.dead) return;
   e.hp -= n;
@@ -77,9 +100,15 @@ export function hurtFoe(G, e, n, how) {
 /** The fan meets something at (x, y): a perfect parry if the fan is in its window and close enough. */
 export function tryParry(G, x, y, reach = 1.45) {
   const h = G.hero;
-  if (!h.parry || h.parry.t > C.parryWin) return false;
+  if (!h.parry || h.parry.t > h.parry.win) return false;
   const c = heroCentre(h);
   if (Math.hypot(x - c.x, y - c.y) > reach) return false;
+  if (h.parry.wings && !h.ground) {
+    // struck in the glide: the beat of the wings carries the Crane up a little, and they stay spread
+    h.vy = Math.max(h.vy, C.wingLift);
+    h.wingT = C.wingHold + 0.2;
+    h.airDodge = true;
+  }
   h.parry = null;
   h.parryCd = 0;
   h.inv = Math.max(h.inv, 0.22);
@@ -94,6 +123,8 @@ export function tryParry(G, x, y, reach = 1.45) {
   }
   return true;
 }
+
+const CROW_WAIT = 0.9; // a crow holds its swoop for a jump at most this long
 
 export function shoot(G, s) {
   G.shots.push({ r: 0.3, life: 5, owner: "foe", grav: 0, ...s, born: G.t });
@@ -119,6 +150,11 @@ export function updateFoes(G, dt) {
     h.inv = Math.max(h.inv, 0.12);
     G.emit("pogo", { x: h.x, y: h.y });
   };
+  // crows take turns, and one that has taken aim waits out a jump: over a pond the thumb is on Jump, so it comes once
+  // the feet are down (or the Crane is gliding, where the wings can answer it)
+  const busy = G.foes.some((e) => e.kind === "crow" && !e.dead && (e.mode === "aim" || e.mode === "swoop"));
+  let taken = busy;
+  const jumping = !h.ground && !h.gliding && !h.glided;
   for (const e of G.foes) {
     e.box = boxOf(e);
     if (e.dead) continue;
@@ -149,6 +185,8 @@ export function updateFoes(G, dt) {
           const wall = isSolid(L, Math.floor(ahead), Math.floor(e.y + 0.3));
           const edge = !floorBelow(L, ahead, e.y + 0.01, 1);
           if (wall || edge) e.face *= -1;
+          else if (e.range && e.x < e.range.lo) e.face = 1;
+          else if (e.range && e.x > e.range.hi) e.face = -1;
           e.vx = e.face * e.speed;
         }
         e.vy -= C.G * dt;
@@ -193,7 +231,8 @@ export function updateFoes(G, dt) {
           e.y = e.home.y + Math.sin(e.t * 2.6) * 0.3;
           e.face = dx < 0 ? -1 : 1;
           e.cd -= dt;
-          if (Math.abs(dx) < 8.5 && Math.abs(dy) < 6 && e.cd <= 0 && seen(e)) {
+          if (Math.abs(dx) < 8.5 && Math.abs(dy) < 6 && e.cd <= 0 && !taken && seen(e)) {
+            taken = true;
             e.mode = "aim";
             e.mt = 0;
             G.emit("crowCaw", { x: e.x, y: e.y });
@@ -205,7 +244,10 @@ export function updateFoes(G, dt) {
             // the player lost sight of it while it took aim: it circles back up rather than strike unseen
             e.mode = "return";
             e.mt = 0;
-          } else if (e.mt > 0.75) {
+          } else if (e.mt > 0.75 && (!jumping || e.mt > 0.75 + CROW_WAIT)) {
+            // a glide is slow and straight, so it aims at where the Crane will be: it really arrives, and always in the
+            // same beat, which is what makes it something to parry
+            if (h.gliding) e.aim.x += h.vx * Math.min(0.5, Math.hypot(e.aim.x - e.x, e.aim.y - e.y) / 14);
             const d = Math.hypot(e.aim.x - e.x, e.aim.y - e.y) || 1;
             e.vx = ((e.aim.x - e.x) / d) * 14;
             e.vy = ((e.aim.y - e.y) / d) * 14;

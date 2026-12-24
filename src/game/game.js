@@ -2,7 +2,7 @@
 // and the events the picture and the sound read each frame. Pure logic, so bots can play it in Node.
 import { parseLevel, cellAt, isSolid } from "./world.js";
 import { makeHero, updateHero, hurtHero, heroHits } from "./hero.js";
-import { makeFoe, foeChars, updateFoes, updateShots, hurtFoe } from "./foes.js";
+import { makeFoe, foeChars, patrol, updateFoes, updateShots, hurtFoe } from "./foes.js";
 import { BOSSES } from "./bosses.js";
 
 export const STEP = 1 / 120;
@@ -116,6 +116,7 @@ export function createGame(def, { unlocks = {}, forms = null, practice = false }
 
   function spawnFoes() {
     G.foes = L.ents.filter((e) => foeChars.includes(e.ch)).map((e, i) => makeFoe(e, i));
+    for (const e of G.foes) if (e.speed) e.range = patrol(G, e);
   }
   spawnFoes();
 

@@ -647,6 +647,7 @@ async function boot() {
   }
   // a returning player is told once that the book was updated, so they know they are on the newest version
   const NEWS = {
+    12.5: "Papertale 12.5: one thumb is enough. Tap Jump again while the Crane glides to beat gold ink and crows away, and creatures stand in fairer places",
     12.4: "Papertale 12.4: a sharper picture with smooth cut edges on every screen, and leaves, folds, bark and blades of grass on everything along the path",
     12.2: "Papertale 12.2: the same pages on a new engine made just for this game: smoother, lighter, and a smaller download",
     12.1: "Papertale 12.1: the same pages drawn with less than half the work, for a smoother, steadier frame rate",

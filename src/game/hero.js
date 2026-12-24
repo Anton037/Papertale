@@ -22,6 +22,9 @@ export const C = {
   glideFall: 2.2,
   updraft: 15,
   parryWin: 0.16, // the perfect window
+  wingWin: 0.2, // ...a little wider for the Crane's wing beat: the thumb has to lift and come down again first
+  wingHold: 0.45, // the wings stay spread this long after a parry or a slip in the glide, without Jump held
+  wingLift: 12, // a perfect parry in the glide lifts the Crane
   parryLen: 0.34, // how long the fan stays open
   parryWhiffCd: 0.22, // a missed parry can't be mashed
   slipLen: 0.28,
@@ -90,6 +93,8 @@ export function makeHero(x, y, form = "fox") {
     stomp: false,
     big: false,
     gliding: false,
+    glided: false, // the wings have opened since the feet last left the ground
+    wingT: 0, // the wings stay spread by themselves this much longer
     drop: 0,
     dash: null,
     want: { act: 0, parry: 0, dodge: 0 },
@@ -166,7 +171,8 @@ export function refold(G, to) {
   h.stomp = false;
   h.dash = null;
   h.charge = 0;
-  h.big = false;
+  h.big = h.glided = false;
+  h.wingT = 0;
   if (!h.ground && h.vy < 0) h.vy *= 0.5; // a refold in the air catches you for a moment
   G.emit("refold", { x: h.x, y: h.y + h.h / 2, form: to });
 }
@@ -224,7 +230,7 @@ export function hurtHero(G, n, from, { pit = false } = {}) {
   // what struck: gold ink (a parry would have sent it back), violet ink (a slip or a jump), or anything else
   const k = from?.kind;
   const ink = k === "crow" ? "gold" : k === "gold" || k === "violet" ? k : null;
-  G.emit("hurt", { x: h.x, y: h.y + h.h / 2, fromX: from?.x, fromY: from?.y, pit, ink });
+  G.emit("hurt", { x: h.x, y: h.y + h.h / 2, fromX: from?.x, fromY: from?.y, pit, ink, glide: h.gliding });
   if (h.hp <= 0) G.die();
   return true;
 }
@@ -265,10 +271,19 @@ export function updateHero(G, dt, inp) {
     f = FORMS[h.form];
   }
 
+  // one thumb holds the glide, so for the Crane in the air the same button also parries: let go of Jump, tap it again,
+  // and the wings beat.
+  // (Parry itself works too: the wings stay spread while the thumb is over there)
+  h.wingT = Math.max(0, h.wingT - dt);
+  const aloft = h.form === "crane" && !h.ground && h.coyote <= 0 && !h.dive;
+  const beat = aloft && inp.jump && !floorWithin(G, h, Math.max(0, -h.vy) * C.buffer + 0.05);
+  if (beat) want.parry = C.bufParry;
+
   // parry: the paper fan snaps open; a perfect window, then it closes
   if (want.parry > 0 && !h.parry && h.parryCd <= 0 && !h.dodge) {
     want.parry = 0;
-    h.parry = { t: 0 };
+    h.parry = { t: 0, win: aloft ? C.wingWin : C.parryWin, wings: aloft };
+    if (aloft && !inp.jumpHeld) h.wingT = C.wingHold;
     G.emit("fan", { x: h.x, y: h.y });
   }
   if (h.parry) {
@@ -298,6 +313,7 @@ export function updateHero(G, dt, inp) {
     h.vy = -0.001;
     if (h.dodge.t > C.slipLen) {
       h.dodge = null;
+      if (aloft) h.wingT = C.wingHold;
       h.dodgeCd = C.slipCd;
       h.vx *= 0.45;
     }
@@ -333,6 +349,8 @@ export function updateHero(G, dt, inp) {
     } else if (h.form === "crane") {
       if (!h.ground) {
         h.dive = { t: 0, hit: new Set() };
+        h.glided = false;
+        h.wingT = 0;
         h.vx = h.face * C.diveVx;
         h.vy = -C.diveVy;
         G.emit("dive", { x: h.x, y: h.y });
@@ -379,7 +397,12 @@ export function updateHero(G, dt, inp) {
     const crouch = h.form === "hare" && h.ground && inp.down;
     const busy = h.ground && h.atk && h.atk.kind !== "flap";
     const stun = h.hurtT > 0.23; // the first moment of a hit carries you back; steering returns after it
-    let target = crouch || stun ? (stun ? h.vx : 0) : inp.x * f.run * (h.parry && h.parry.t > C.parryWin ? 0.55 : 1);
+    let target =
+      crouch || stun
+        ? stun
+          ? h.vx
+          : 0
+        : inp.x * f.run * (h.parry && !h.gliding && h.parry.t > h.parry.win ? 0.55 : 1);
     if (h.kick > 0) {
       h.kick -= dt;
       target = h.vx;
@@ -434,7 +457,8 @@ export function updateHero(G, dt, inp) {
     let g = C.G;
     // the crane's wings don't open for a jump that is buffered for the landing just below (the glide would delay it)
     const landing = h.buffer > 0 && h.vy < 0 && floorWithin(G, h, -h.vy * h.buffer + 0.05);
-    h.gliding = h.form === "crane" && inp.jumpHeld && h.vy < 0 && !h.dive && !landing;
+    const spread = inp.jumpHeld || (h.airT > 0 && (h.wingT > 0 || inp.parryHeld || inp.dodgeHeld));
+    h.gliding = h.form === "crane" && spread && h.vy < 0 && !h.dive && !landing;
     if (h.vy <= 0) h.big = false;
     if (!inp.jumpHeld && h.vy > C.shortHopVy && !h.stomp && !h.big) g *= C.shortHop;
     else if (inp.jumpHeld && Math.abs(h.vy) < C.apexHang && !h.stomp && !h.dive) g *= 0.5;
@@ -448,13 +472,16 @@ export function updateHero(G, dt, inp) {
     const cells = touching(L, h, ["^"]);
     if (cells.has("^")) {
       // a crane with its wings open rides the warm air up; everyone else only feels a little lift
-      const riding = h.form === "crane" && inp.jumpHeld && !h.dive;
+      const riding = h.form === "crane" && spread && !h.dive;
       if (riding) {
         h.gliding = true;
         h.vy = Math.min(9, h.vy + (g + C.updraft * 2) * dt);
       } else h.vy = Math.min(4, h.vy + C.updraft * dt);
     }
-    if (h.gliding) h.vy = Math.max(h.vy, -C.glideFall);
+    if (h.gliding) {
+      h.glided = true;
+      h.vy = Math.max(h.vy, -C.glideFall);
+    }
     if (h.cling) h.vy = Math.max(h.vy, -C.clingFall);
     h.vy = Math.max(h.vy, h.stomp ? -C.stomp : h.dive ? -C.diveVy : -C.fallMax);
   }
@@ -497,6 +524,8 @@ export function updateHero(G, dt, inp) {
   if (h.ground) {
     h.airDodge = true;
     h.dashUsed = false;
+    h.glided = false;
+    h.wingT = 0;
     h.airT = 0;
     if (!wasGround) {
       h.landT = 0.18;
