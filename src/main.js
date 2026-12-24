@@ -120,7 +120,15 @@ async function boot() {
   function open(def, { backdrop = false, practice = false, resume = null } = {}) {
     play?.dispose();
     const forms = def.forms;
-    play = createPlay(app, def, { unlocks: { dash: save.dash }, forms, practice, backdrop, resume, touch: touchUI });
+    play = createPlay(app, def, {
+      unlocks: { dash: save.dash },
+      forms,
+      practice,
+      backdrop,
+      resume,
+      touch: touchUI,
+      shrines: save.shrines,
+    });
     dress();
     lastCp = play.G.checkpoint;
     stage.setMood(def.id);
@@ -185,6 +193,10 @@ async function boot() {
     }
   };
   // a fall in a Guardian fight keeps the best try: how little of the Guardian's ink was left (practice doesn't count)
+  app.onShrine = (G) => {
+    save.shrines[G.def.id] = true;
+    writeSave(save);
+  };
   app.onFall = (G) => {
     const b = G.boss;
     if (!b || b.dead || !b.maxHp || G.practice) return;
@@ -331,6 +343,10 @@ async function boot() {
         );
       if (G.page && !G.page.taken && G.page.x < hx - 2)
         out.push('<span class="pmiss">The lost page is somewhere behind you</span>');
+      if (G.shrines.length)
+        out.push(
+          G.shrines[0].found ? "Fox shrine found" : '<span class="pmiss">A fox shrine is hidden on this page</span>',
+        );
     }
     // this page's feats with this visit's progress (glimmers, the lost page, hits); a gold seal = earned before
     if (!G.practice)

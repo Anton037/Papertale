@@ -54,7 +54,8 @@ export function createBatch(renderer) {
     const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material],
       geo = mesh.geometry;
     if (!geo.attributes.normal || !mats.every((m) => pourable(m, others))) return false;
-    const slot = slotOf(node);
+    const slot = slotOf(node),
+      reach = node.userData.reach;
     inv.copy(node.matrixWorld).invertAffine();
     local.multiplyAffine(inv, mesh.matrixWorld);
     const nm = normalsOf(local);
@@ -66,7 +67,7 @@ export function createBatch(renderer) {
     for (const g of groups) {
       const mat = mats[g.materialIndex],
         group = groupOf(mat),
-        kind = `${set}|${group}|${mesh.castShadow}|`;
+        kind = `${set}|${group}|${mesh.castShadow}|${reach || ""}|`;
       let k = null,
         kAt = NaN;
       // each triangle goes to the chunk its middle stands on
@@ -74,14 +75,22 @@ export function createBatch(renderer) {
         const x0 = far(a),
           x1 = far(b),
           x2 = far(c),
-          at = Math.floor((x0 + x1 + x2) / 3 / CHUNK);
+          at = Math.floor((reach ? reach[0] : (x0 + x1 + x2) / 3) / CHUNK);
         if (at !== kAt) {
           kAt = at;
           k = chunks.get(kind + at);
           if (!k)
             chunks.set(
               kind + at,
-              (k = { bucket: new Bucket(), set, group, cast: mesh.castShadow, at, x0: Infinity, x1: -Infinity }),
+              (k = {
+                bucket: new Bucket(),
+                set,
+                group,
+                cast: mesh.castShadow,
+                at,
+                x0: reach ? reach[0] : Infinity,
+                x1: reach ? reach[1] : -Infinity,
+              }),
             );
         }
         k.x0 = Math.min(k.x0, x0, x1, x2);
@@ -153,8 +162,12 @@ export function createBatch(renderer) {
   }
   return { take, build, cull, drop, dispose, page };
 }
-/** Mark a piece that moves on its own (its matrix, or its being shown, changes while the page is played). */
-export function hinge(o) {
+/**
+ * Mark a piece that moves on its own (its matrix, or its being shown, changes while the page is played). One that
+ * travels says how far: `reach` is the stretch of the page [x0, x1] it may be seen in.
+ */
+export function hinge(o, reach = null) {
   o.userData.hinged = true;
+  if (reach) o.userData.reach = reach;
   return o;
 }

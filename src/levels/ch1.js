@@ -8,6 +8,7 @@
 // the inkfolk, from weak to strong: b footman, f shield bearer, s archer, v archer with violet ink, j shinobi,
 // T spearman, B samurai, M sword master, W warden; and r crow.
 import { page } from "./build.js";
+import { sew, strawWalls, firstBell, ferryRide, mapleTower, twoBells } from "./stretches.js";
 
 /** 1-1: moving, jumping, striking footmen, sinking lily pads and the first spring reeds. */
 function reedPath() {
@@ -299,9 +300,9 @@ function heronArena() {
       x1: 45,
       floor: 3,
       plats2: [
-        [17, 7, 4],
-        [38, 7, 4],
-        [27, 10.5, 5],
+        [17, 6, 4],
+        [38, 6, 4],
+        [27, 9, 5],
       ],
     },
   };
@@ -310,5 +311,13 @@ function heronArena() {
 export const CHAPTER1 = {
   id: 1,
   name: "Lantern Pond",
-  levels: [reedPath(), glowwormBanks(), crowMarsh(), inkPond(), frogHollow(), lanternNight(), heronArena()],
+  levels: [
+    reedPath(),
+    sew(glowwormBanks(), 38, strawWalls),
+    sew(crowMarsh(), 86, firstBell),
+    sew(inkPond(), 161, ferryRide),
+    sew(frogHollow(), 59, mapleTower),
+    sew(lanternNight(), 119, twoBells),
+    heronArena(),
+  ],
 };

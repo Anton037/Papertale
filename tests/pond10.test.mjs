@@ -103,6 +103,8 @@ test("the blow that starts a Guardian's second half doesn't also fold it over (1
     run(G, 3, () => ({}));
     const b = G.boss;
     assert.ok(b && b.state === "fight", def.id);
+    b.endMove(); // (out in the open, whatever it had begun: under the ink or in the snow nothing reaches it)
+    b.mode = "idle";
     b.crease = 4; // one crease short of folding
     b.hp = b.maxHp / 2 + 1;
     b.hurt(4, "parry");

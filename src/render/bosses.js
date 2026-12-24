@@ -6,6 +6,7 @@ import { part, creatureMat, damp, clamp } from "./origami.js";
 import { paperMat, glow, ellipsePts, card, disposeTree } from "./paper.js";
 import { GOLD, VIOLET } from "./foes.js";
 import { SUMI } from "./motifs.js";
+import { createMoments } from "./moments.js";
 
 const TAU = Math.PI * 2;
 // tell colours, parsed once (set per frame without re-parsing a CSS string)
@@ -894,6 +895,8 @@ export function createBossView(stage, fx) {
   diveMark.visible = false;
   stage.scene.add(diveMark);
 
+  const moments = createMoments(stage);
+
   function ensure(b) {
     if (kind === b.id) return;
     if (R) {
@@ -938,6 +941,7 @@ export function createBossView(stage, fx) {
 
   function update(G, dt, t) {
     const b = G.boss;
+    moments.update(G, dt, t);
     if (!b) {
       if (R) R.root.visible = false;
       marks.forEach((m) => (m.visible = false));
@@ -945,7 +949,7 @@ export function createBossView(stage, fx) {
       return;
     }
     ensure(b);
-    R.root.visible = true;
+    R.root.visible = !(b.hidden && (b.id === "owl" || b.sunk > 0.98)); // (under the ink, or in the snow)
     const flash = clamp(1 - (G.t - b.flash) / 0.1, 0, 1);
     R.mat.emissive.setRGB(flash * 0.9, flash * 0.85, flash * 0.7);
     // the freed boss drains to paper
@@ -1024,7 +1028,7 @@ export function createBossView(stage, fx) {
     const rushing = b.mode === "rush" && !!b.rushP;
     st.walk = damp(st.walk || 0, rushing ? 2.1 : b.mode === "idle" && Math.abs(vx) > 0.2 ? 1 : 0, rushing ? 20 : 8, dt);
     st.walkPh = (st.walkPh || 0) + Math.min(Math.abs(vx), rushing ? 13 : 6) * dt * 2.4;
-    R.root.position.set(bx, (b.ry ?? b.y) - (1 - intro) * 7, -0.6);
+    R.root.position.set(bx, (b.ry ?? b.y) - (1 - intro) * 7 - (b.sunk || 0) * 9.5, -0.6);
     // turning round, the Heron flips like a card on its hinge (as the hero and the ink creatures do)
     const want = f > 0 ? 0 : Math.PI;
     st.turn = intro < 1 || st.turn === undefined ? want : damp(st.turn, want, 12, dt);
@@ -1089,18 +1093,22 @@ export function createBossView(stage, fx) {
               ? 0.55
               : b.mode === "hunt"
                 ? 0.45
-                : b.mode === "rise"
-                  ? 0.9 + Math.sin(t * 10) * 0.1
-                  : b.dead
-                    ? 0.7 + Math.sin(t * 6) * 0.3
-                    : 0.05;
+                : b.mode === "tide" || b.sinkP?.up
+                  ? 0.95
+                  : b.mode === "last"
+                    ? 0.3
+                    : b.mode === "rise"
+                      ? 0.9 + Math.sin(t * 10) * 0.1
+                      : b.dead
+                        ? 0.7 + Math.sin(t * 6) * 0.3
+                        : 0.05;
     R.wingN.rotation.z = damp(R.wingN.rotation.z, -spread * 1.6, 10, dt);
     R.wingF.rotation.z = damp(R.wingF.rotation.z, -spread * 1.3, 10, dt);
     R.wingN.rotation.x = damp(R.wingN.rotation.x, spread * 0.9, 10, dt);
     R.wingF.rotation.x = damp(R.wingF.rotation.x, -spread * 0.9, 10, dt);
     // neck and head follow the game's head point (in local, face-relative space)
     const hx = (b.head.x - b.x) * f - st.lunge,
-      hy = b.head.y - b.y;
+      hy = b.head.y - b.y + (b.mode === "sink" ? (b.sunk || 0) * 9.5 : 0);
     const base = { x: 0.85 - (folded ? 0.6 : 0), y: R.body.position.y + 1.6 + lift * 0.0 };
     const head = { x: hx, y: hy };
     const ctrl = { x: (base.x + head.x) * 0.5 - 0.9, y: Math.max(base.y, head.y) + 0.9 };
@@ -1109,7 +1117,7 @@ export function createBossView(stage, fx) {
     const aim =
       b.mode === "jab" && b.aim
         ? Math.atan2(b.aim.y - b.head.y, (b.aim.x - b.head.x) * f)
-        : b.mode === "rain" || b.mode === "hunt"
+        : b.mode === "rain" || b.mode === "hunt" || b.sinkP?.up
           ? 1.0
           : folded
             ? -0.9
@@ -1121,7 +1129,7 @@ export function createBossView(stage, fx) {
     const open =
       b.mode === "volley" && b.glint
         ? 0.35
-        : (b.mode === "rain" && b.mt < 1) || b.mode === "hunt"
+        : (b.mode === "rain" && b.mt < 1) || b.mode === "hunt" || (b.mode === "tide" && b.rising)
           ? 0.45
           : b.mode === "rise"
             ? 0.5
@@ -1169,7 +1177,7 @@ export function createBossView(stage, fx) {
 
   function owlPose(b, G, dt, t, intro) {
     const f = b.face;
-    R.root.position.set(b.rx ?? b.x, (b.ry ?? b.y) + (1 - intro) * 9, -0.4);
+    R.root.position.set(b.rx ?? b.x, (b.ry ?? b.y) + (1 - intro) * 9, b.mode === "white" ? -0.1 : -0.4);
     R.root.rotation.y = damp(R.root.rotation.y, f > 0 ? 0.25 : -0.25, 8, dt);
     const folded = b.mode === "folded";
     const flying = b.flying || b.state === "intro";
@@ -1231,6 +1239,7 @@ export function createBossView(stage, fx) {
   return {
     update,
     prepare,
+    onEvent: moments.onEvent,
     get rig() {
       return R;
     },

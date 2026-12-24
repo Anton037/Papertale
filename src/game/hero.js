@@ -1,7 +1,7 @@
 // The paper hero: three forms it refolds between mid-move, the fan parry, the slip into the page, and every attack.
 import { move, touching, overlap, isSolid, cellAt } from "./world.js";
 
-const FORMS = {
+export const FORMS = {
   fox: { name: "Fox", w: 0.7, h: 1.1, run: 8.4, jump: 19, accel: 70 },
   crane: { name: "Crane", w: 0.72, h: 1.0, run: 7.2, jump: 16.5, accel: 55 },
   hare: { name: "Hare", w: 0.7, h: 1.1, run: 7, jump: 18, accel: 60 },
@@ -56,6 +56,15 @@ export const C = {
   counterLen: 4,
   mendEvery: 5, // every fifth perfect parry in a row without a hit mends a heart
   counterSpeed: 23,
+  // the draw cut: Act held with the Fox standing still gathers it, letting go looses it
+  drawFrom: 0.2, // held this long, the hand goes to the sword (a slow tap never does)
+  drawReady: 0.55, // ...and from here on it is ready
+  drawSpeed: 40,
+  drawLen: 0.15,
+  drawDmg: 9,
+  // violet ink slipped through soaks the blade: the next Act throws it
+  soakLen: 5,
+  waveSpeed: 21,
 };
 
 export function makeHero(x, y, form = "fox") {
@@ -109,6 +118,9 @@ export function makeHero(x, y, form = "fox") {
     airT: 0,
     lastAct: 0,
     counter: 0,
+    hold: 0, // how long Act has been held towards a draw cut
+    draw: null, // the draw cut under way
+    soak: 0, // violet ink on the blade, for this much longer
     pitHold: 0,
     cling: 0, // -1 / 1: on a reed wall to that side
     wallT: 0,
@@ -122,6 +134,15 @@ export const heroCentre = (h) => ({ x: h.x + h.face * 0.15, y: h.y + h.h * 0.5 }
 /** The hit box of the attack that is live right now, or null. */
 function attackBox(h) {
   const a = h.atk;
+  if (h.draw)
+    return {
+      x0: Math.min(h.draw.x0, h.x + h.face * 1.1) - 0.3,
+      x1: Math.max(h.draw.x0, h.x + h.face * 1.1) + 0.3,
+      y0: h.y - 0.1,
+      y1: h.y + 1.5,
+      dmg: C.drawDmg,
+      kind: "draw",
+    };
   if (h.dash)
     return {
       x0: Math.min(h.x, h.x + h.face * 1.2) - 0.4,
@@ -172,8 +193,8 @@ export function refold(G, to) {
   h.atk = null;
   h.dive = null;
   h.stomp = false;
-  h.dash = null;
-  h.charge = 0;
+  h.dash = h.draw = null;
+  h.charge = h.hold = 0;
   h.big = h.glided = false;
   h.wingT = 0;
   if (!h.ground && h.vy < 0) h.vy *= 0.5; // a refold in the air catches you for a moment
@@ -204,9 +225,9 @@ export function stunHero(G, from) {
   const h = G.hero;
   const dir = from.x > h.x ? -1 : 1;
   h.stunT = C.stun;
-  h.atk = h.dash = h.dive = h.parry = null;
+  h.atk = h.dash = h.dive = h.parry = h.draw = null;
   h.chainT = 0;
-  h.charge = 0;
+  h.charge = h.hold = 0;
   h.want.act = h.want.parry = h.want.dodge = h.buffer = 0;
   if (h.ground) h.vx = dir * 4;
   G.hitstop = Math.max(G.hitstop, 0.08);
@@ -217,16 +238,21 @@ export function hurtHero(G, n, from, { pit = false } = {}) {
   const h = G.hero;
   if (G.state !== "play") return false;
   if (!pit && h.dodge && h.inv <= 0 && !h.dodge.passed) {
-    // the blow passed straight through a slip: a little reward for the read (it changes nothing in play)
+    // the blow passed straight through a slip, and violet ink leaves some of itself on the blade
     h.dodge.passed = true;
     G.emit("slipPast", { x: h.x, y: h.y + h.h / 2, fromX: from?.x });
+    if (from?.kind === "violet") {
+      if (h.soak <= 0) G.emit("soak", { x: h.x, y: h.y + h.h / 2 });
+      h.soak = C.soakLen;
+    }
   }
   if (!pit && (h.inv > 0 || h.dodge)) return false;
   h.hp -= n;
   h.inv = C.invHurt;
   h.hurtT = 0.35;
   h.stunT = 0;
-  h.atk = h.dive = h.dash = null;
+  h.atk = h.dive = h.dash = h.draw = null;
+  h.hold = h.soak = 0;
   h.stomp = false;
   if (!pit) {
     const dir = from && from.x > h.x ? -1 : 1;
@@ -276,12 +302,13 @@ export function updateHero(G, dt, inp) {
     h.counter -= dt;
     if (h.counter <= 0) G.emit("counterLost", { x: h.x, y: h.y + h.h / 2 });
   }
+  h.soak = Math.max(0, h.soak - dt);
   h.hurtT = Math.max(0, h.hurtT - dt);
   h.landT = Math.max(0, h.landT - dt);
   h.drop = Math.max(0, h.drop - dt);
   const want = h.want;
   // a press made mid-slip or mid-dash is kept (its buffer waits) and comes out on the first free step
-  const bdt = h.dodge || h.dash || h.stunT > 0 ? 0 : dt;
+  const bdt = h.dodge || h.dash || h.draw || h.stunT > 0 ? 0 : dt;
   want.act = inp.act ? C.bufAct : Math.max(0, want.act - bdt);
   want.parry = inp.parry ? C.bufParry : Math.max(0, want.parry - bdt);
   want.dodge = inp.dodge ? C.bufDodge : Math.max(0, want.dodge - bdt);
@@ -304,8 +331,8 @@ export function updateHero(G, dt, inp) {
   if (beat) want.parry = C.bufParry;
 
   // parry: the paper fan snaps open; a perfect window, then it closes
-  if (want.parry > 0 && h.stunT <= 0 && !h.parry && h.parryCd <= 0 && !h.dodge) {
-    want.parry = 0;
+  if (want.parry > 0 && h.stunT <= 0 && !h.parry && h.parryCd <= 0 && !h.dodge && !h.draw) {
+    want.parry = h.hold = 0;
     h.parry = { t: 0, win: aloft ? C.wingWin : C.parryWin, wings: aloft };
     if (aloft && !inp.jumpHeld) h.wingT = C.wingHold;
     G.emit("fan", { x: h.x, y: h.y });
@@ -319,8 +346,8 @@ export function updateHero(G, dt, inp) {
   }
 
   // slip: fold flat into the page and slide through whatever is coming
-  if (want.dodge > 0 && h.stunT <= 0 && !h.dodge && h.dodgeCd <= 0 && (h.ground || h.airDodge)) {
-    want.dodge = 0;
+  if (want.dodge > 0 && h.stunT <= 0 && !h.dodge && !h.draw && h.dodgeCd <= 0 && (h.ground || h.airDodge)) {
+    want.dodge = h.hold = 0;
     h.dodge = { t: 0, dir: inp.x || h.face, hit: new Set() };
     h.face = h.dodge.dir;
     if (!h.ground) h.airDodge = false;
@@ -343,11 +370,14 @@ export function updateHero(G, dt, inp) {
     }
   }
 
+  drawCut(G, dt, inp);
+
   // attacks
-  if (want.act > 0 && !h.dodge && (!h.atk || h.atk.t > h.atk.cancel) && !h.dash) {
+  if (want.act > 0 && !h.dodge && (!h.atk || h.atk.t > h.atk.cancel) && !h.dash && !h.draw) {
     want.act = 0;
     h.lastAct = G.t;
     if (h.counter > 0) counterFold(G, inp);
+    else if (h.soak > 0) inkWave(G, inp);
     else if (h.form === "fox") {
       if (!h.ground && G.unlocks.dash && !h.dashUsed) {
         h.dash = { t: 0, hit: new Set() };
@@ -417,7 +447,7 @@ export function updateHero(G, dt, inp) {
   }
 
   // movement
-  if (!h.dodge && !h.dash) {
+  if (!h.dodge && !h.dash && !h.draw) {
     const crouch = h.form === "hare" && h.ground && inp.down;
     const busy = h.ground && h.atk && h.atk.kind !== "flap";
     const stun = h.hurtT > 0.23; // the first moment of a hit carries you back; steering returns after it
@@ -432,6 +462,7 @@ export function updateHero(G, dt, inp) {
       target = h.vx;
     }
     if (busy) target *= 0.3;
+    if (h.hold > C.drawFrom) target = 0; // rooted, the hand on the sword
     // wind: the hare is heavy and digs in (crouching, it barely moves); the crane's spread wings catch it
     const heft = h.form === "hare" ? (crouch ? 0.04 : 0.33) : h.form === "crane" ? 1.2 : 1;
     if (G.wind) target += G.wind * heft * (h.gliding ? 0.42 : 0.3);
@@ -445,7 +476,7 @@ export function updateHero(G, dt, inp) {
     else if (h.ground) h.charge = Math.max(0, h.charge - dt * 3);
     h.coyote = h.ground ? C.coyote : Math.max(0, h.coyote - dt);
     // (only through a ledge: down and Jump on a lily pad would drop straight into the ink under it)
-    if (inp.down && inp.jump && h.form !== "hare" && h.ground === "=" && !h.platform?.lily) {
+    if (inp.down && inp.jump && h.form !== "hare" && h.ground === "=" && !h.platform?.lily && !h.platform?.ferry) {
       h.drop = 0.25;
       h.buffer = 0;
     }
@@ -565,7 +596,7 @@ export function updateHero(G, dt, inp) {
     if (h.ground !== "C" && h.ground !== "S" && h.ground !== "=" && !hit.platform && !G.boss) {
       const fy = Math.floor(h.y - 0.5);
       // (never on something that can give way later: an ice block shattered since left the spot hanging over the ink)
-      const firm = (x) => isSolid(L, Math.floor(x), fy) && !"SXCH".includes(cellAt(L, Math.floor(x), fy));
+      const firm = (x) => isSolid(L, Math.floor(x), fy) && !"SXCHu".includes(cellAt(L, Math.floor(x), fy));
       if (firm(h.x - h.w / 2 - 0.1) && firm(h.x + h.w / 2 + 0.1)) {
         h.safe.x = h.x;
         h.safe.y = h.y;
@@ -625,6 +656,76 @@ function cornerSlip(G, h, dt) {
   if (!boxSolid(G, nx, h.y, h.w, h.h) && !solid(Math.floor(nx + (blockedL ? -hw + 0.001 : hw - 0.001)))) h.x = nx;
 }
 
+/**
+ * The draw cut: the Fox stands still with Act held, the hand goes to the sword, and letting go sends it through whatever
+ * stands ahead, out the other side. It cuts ink out of the air and fells straw walls, but never carries off a ledge.
+ */
+function drawCut(G, dt, inp) {
+  const h = G.hero;
+  if (h.draw) {
+    const d = h.draw;
+    d.t += dt;
+    h.vx = h.face * C.drawSpeed;
+    h.vy = -0.001;
+    const ahead = h.x + h.face * (h.w / 2 + C.drawSpeed * dt + 0.05);
+    for (let cy = Math.floor(h.y + 0.05); cy <= Math.floor(h.y + h.h - 0.05); cy++) G.fell?.(Math.floor(ahead), cy);
+    for (const s of G.shots)
+      if (s.owner === "foe" && Math.abs(s.x - h.x) < 1.6 && s.y > h.y - 0.3 && s.y < h.y + 1.9) {
+        s.life = 0;
+        G.emit("cutShot", { x: s.x, y: s.y, kind: s.kind });
+      }
+    // (the drop ahead is seen in time: the last step stays on the ground)
+    const drop = !floorWithin(G, { ...h, x: h.x + h.face * 0.6 }, 1.2);
+    if (d.t > C.drawLen || drop) {
+      h.draw = null;
+      h.vx = drop ? 0 : h.face * 3;
+      h.atk = { kind: "sheathe", t: 0, active: [9, 9], dur: 0.26, cancel: 0.16, hit: new Set() };
+    }
+    return;
+  }
+  const free = h.form === "fox" && h.ground && !h.dodge && !h.dash && !h.parry && h.hurtT <= 0 && h.stunT <= 0;
+  // (steering keeps it from starting, so a thumb left on Act never stops a run; once it has, the stick only turns)
+  if (inp.actHeld && free && (h.hold > C.drawFrom || !inp.x)) {
+    const was = h.hold;
+    h.hold += dt;
+    if (inp.x && h.hold > C.drawFrom) h.face = inp.x;
+    if (was <= C.drawFrom && h.hold > C.drawFrom) G.emit("drawStance", { x: h.x, y: h.y });
+    if (was < C.drawReady && h.hold >= C.drawReady) G.emit("drawReady", { x: h.x, y: h.y + 0.5, face: h.face });
+    return;
+  }
+  const ready = h.hold >= C.drawReady && free && !inp.actHeld;
+  h.hold = 0;
+  if (!ready) return;
+  h.draw = { t: 0, x0: h.x, hit: new Set() };
+  h.atk = null;
+  h.want.act = 0;
+  h.inv = Math.max(h.inv, C.drawLen + 0.08);
+  G.emit("drawCut", { x: h.x, y: h.y + 0.6, face: h.face });
+}
+
+/** The violet ink on the blade, thrown in one long stroke that goes on through what it hits. */
+function inkWave(G, inp) {
+  const h = G.hero;
+  h.soak = 0;
+  if (inp.x) h.face = inp.x;
+  h.atk = { kind: "throw", t: 0, active: [9, 9], dur: 0.26, cancel: 0.16, hit: new Set() };
+  G.shots.push({
+    owner: "hero",
+    kind: "wave",
+    wave: new Set(),
+    ghost: true,
+    r: 0.7,
+    life: 0.6,
+    grav: 0,
+    x: h.x + h.face * 0.6,
+    y: h.y + 0.75,
+    vx: h.face * C.waveSpeed,
+    vy: 0,
+    born: G.t,
+  });
+  G.emit("inkWave", { x: h.x, y: h.y + 0.7, face: h.face });
+}
+
 /** The charged fan snaps shut and throws a gold paper dart at the Guardian, or the nearest ink creature ahead. */
 function counterFold(G, inp) {
   const h = G.hero;
@@ -671,7 +772,7 @@ export function heroHits(G, target, hurt, { slip = true } = {}) {
   if (!ab || (ab.kind === "slip" && !slip)) return false;
   const tb = target.box;
   if (!tb || !overlap(ab, tb)) return false;
-  const tag = h.dash || h.dive || h.dodge || h.atk;
+  const tag = h.draw || h.dash || h.dive || h.dodge || h.atk;
   if (!tag || tag.hit.has(target)) return false;
   tag.hit.add(target);
   hurt(ab.dmg, ab.kind);

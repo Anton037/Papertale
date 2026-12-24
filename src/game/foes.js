@@ -545,6 +545,11 @@ export function updateShots(G, dt) {
           s.y < e.box.y1 + 0.2 &&
           e.kind !== "icicle"
         ) {
+          if (s.wave) {
+            // a stroke of ink goes on through: each thing it meets, once
+            if (!s.wave.has(e)) (s.wave.add(e), hurtFoe(G, e, 4, "wave"));
+            continue;
+          }
           hurtFoe(G, e, s.counter ? 8 : 5, s.counter ? "counter" : "reflect");
           s.life = 0;
         }
@@ -552,7 +557,7 @@ export function updateShots(G, dt) {
     }
     // ink splashes against the scenery
     const c = cellAt(L, Math.floor(s.x), Math.floor(s.y));
-    if ("#RICXSYH".includes(c) && !s.ghost) {
+    if ("#RICXSYHu".includes(c) && !s.ghost) {
       s.life = 0;
       G.emit("splat", { x: s.x, y: s.y, kind: s.kind });
     }

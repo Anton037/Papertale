@@ -8,6 +8,7 @@ const DEFAULT = {
   best: {},
   dash: false,
   feats: {}, // page id -> feats earned there (src/feats.js)
+  shrines: {}, // page id -> true: the fox shrine hidden there is found
   lows: {}, // Guardian page id -> the least of its ink left in a lost fight
   paper: "own", // the paper Kit is folded from (src/papers.js)
   resume: null, // the page left part way: { id, mark, taken, page, form, time, deaths, hits, parries, best }
@@ -60,6 +61,7 @@ function sanitize(raw) {
     feats: Object.fromEntries(
       Object.entries(only(raw.feats, Array.isArray)).map(([k, l]) => [k, l.filter((x) => typeof x === "string")]),
     ),
+    shrines: only(raw.shrines, (x) => x === true),
     lows: only(raw.lows, Number.isFinite),
     resume: resumeOf(raw.resume),
     settings: {

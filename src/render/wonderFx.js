@@ -1,0 +1,259 @@
+// The effects of what's new since 16.0: the draw cut and the soaked blade, the bells, the ferry, the avalanche, the
+// fox shrines, and the Guardians' last stroke, shadow, tide and whiteout. play.js hands every event here once.
+
+const STRAW = ["#e6cb86", "#c9a456", "#b98f45"];
+const VIOLETS = ["#6a35c9", "#a35cff", "#2b1a52", "#e6d4ff"];
+const SNOW = ["#ffffff", "#e9f1fb", "#c4d4ec"];
+
+/** `tell(key, text)`: a line of advice, shown once a visit. `duck(db, sec)`: the music draws back. */
+export function createWonderFx({ G, fx, hud, level, shake, vibrate, kick, stage, touch, duck, onShrine, poem }) {
+  const told = new Set();
+  const tell = (key, text, sec = 5) => {
+    if (told.has(key)) return;
+    told.add(key);
+    hud.toast(text, sec);
+  };
+  const press = () => (touch() ? "Parry or Act" : "Parry or Act (K or J)");
+  const h = G.hero;
+  let slideT = 0,
+    rippleT = 0,
+    snowT = 0;
+
+  function onEvent(e) {
+    switch (e.type) {
+      case "drawStance":
+        fx.scraps(h.x - h.face * 0.3, h.y + 0.05, {
+          n: 4,
+          colors: ["#f3e3c4"],
+          speed: 1.2,
+          up: 0.8,
+          size: 0.07,
+          life: 0.5,
+          grav: 4,
+        });
+        break;
+      case "drawReady":
+        fx.ring(e.x + e.face * 0.2, e.y, { color: "#ffd76a", r0: 1.3, r1: 0.25, life: 0.22 });
+        fx.burst(e.x + e.face * 0.2, e.y - 0.05, { color: "#ffe9b0", size: 1.5, life: 0.25 });
+        vibrate(12);
+        break;
+      case "drawCut":
+        fx.slash("dash", e.x + e.face * 0.6, e.y, e.face, { color: "#ffe9b0", scale: 2.6, life: 0.2 });
+        level.strike(Math.min(e.x, e.x + e.face * 6), Math.max(e.x, e.x + e.face * 6), e.y);
+        fx.stir(e.x + e.face * 3, e.y, 4, e.face * 9, 1.5, 0.8);
+        kick(e.face * 0.35, 0);
+        break;
+      case "cutShot":
+        fx.ring(e.x, e.y, { color: e.kind === "violet" ? "#a35cff" : "#ffd76a", r1: 1, life: 0.22 });
+        fx.scraps(e.x, e.y, {
+          n: 8,
+          colors: e.kind === "violet" ? VIOLETS : ["#ffd25e", "#fff3d8"],
+          speed: 5,
+          size: 0.1,
+          life: 0.5,
+        });
+        break;
+      case "strawCut":
+        fx.scraps(e.x, e.y0 + 1.2, {
+          n: 18,
+          colors: STRAW,
+          speed: 5,
+          up: 2.5,
+          size: 0.12,
+          life: 1,
+          grav: 7,
+          flutter: 0.8,
+        });
+        fx.scraps(e.x, (e.y0 + e.y1) / 2, {
+          n: 10,
+          colors: STRAW,
+          speed: 1.5,
+          up: 0.4,
+          size: 0.1,
+          life: 1.8,
+          grav: 1.6,
+          flutter: 1.6,
+        });
+        shake(0.25);
+        break;
+      case "soak":
+        fx.ring(e.x, e.y, { color: "#a35cff", r0: 1.6, r1: 0.3, life: 0.35, blend: "normal" });
+        fx.scraps(e.x, e.y, { n: 8, colors: VIOLETS, speed: 3, up: 1, size: 0.09, life: 0.6 });
+        fx.word(e.x, e.y + 1.3, "Blade soaked", "");
+        tell("soak", `The violet ink stays on your blade. ${touch() ? "Act" : "Act (J or click)"} throws it back.`);
+        break;
+      case "inkWave":
+        fx.burst(e.x + e.face * 0.7, e.y, { color: "#8a4df0", size: 2.4, life: 0.25, blend: "normal", opacity: 0.6 });
+        fx.scraps(e.x + e.face * 0.6, e.y, {
+          n: 10,
+          colors: VIOLETS,
+          speed: 6,
+          size: 0.1,
+          life: 0.5,
+          dir: e.face > 0 ? 0 : Math.PI,
+          spread: 1.2,
+        });
+        kick(-e.face * 0.15, 0);
+        break;
+
+      case "bell":
+        for (let i = 0; i < 3; i++)
+          fx.ring(e.x, e.y, {
+            color: "#ffe0a0",
+            r0: 0.4,
+            r1: 2.5 + i * 2.5,
+            life: 0.6 + i * 0.35,
+            opacity: 0.42 - i * 0.1,
+          });
+        fx.scraps(e.x, e.y, { n: 8, colors: ["#ffd98a", "#ffb09a", "#e2503a"], speed: 4, up: 1, size: 0.1, life: 0.8 });
+        level.nudge(e.x, e.y - 1.2, 4, 0.7);
+        shake(0.2);
+        vibrate(30);
+        break;
+      case "bellFades":
+        fx.ring(e.x, e.y, { color: "#ffb09a", r1: 2, life: 0.5, opacity: 0.6 });
+        break;
+      case "ferry":
+        level.stir(e.x, 3, 0.8);
+        break;
+      case "avalanche":
+        slideT = 1;
+        shake(1);
+        vibrate(120);
+        hud.toast(h.form === "fox" ? "Run!" : "Run! The Fox is the fastest.", 2.2);
+        break;
+      case "slideOver":
+        fx.scraps(e.x, G.hero.y + 1, { n: 40, colors: SNOW, speed: 9, up: 3, size: 0.2, life: 1.4, grav: 7 });
+        fx.word(h.x, h.y + 1.9, "Outrun!", "big");
+        shake(0.6);
+        break;
+      case "buried":
+        fx.scraps(e.x, e.y + 0.6, { n: 36, colors: SNOW, speed: 7, up: 3, size: 0.22, life: 1 });
+        shake(0.8);
+        break;
+      case "shrine":
+        fx.burst(e.x, e.y + 1.8, { color: "#ffd76a", size: 6, life: 0.9 });
+        for (let i = 0; i < 2; i++) fx.ring(e.x, e.y + 1.8, { color: "#ffe9a8", r1: 2.4 + i * 2, life: 0.6 + i * 0.3 });
+        fx.scraps(e.x, e.y + 1.8, {
+          n: 24,
+          colors: ["#ffe6a8", "#ffb347", "#c8402f"],
+          speed: 3.5,
+          up: 2,
+          size: 0.1,
+          life: 2,
+          grav: 0.5,
+          flutter: 1.4,
+        });
+        fx.word(e.x, e.y + 3, e.more ? "One heart more" : "A fox shrine", "big");
+        hud.hearts(G);
+        hud.toast(poem + (e.more ? "" : " (One more shrine, and Kit grows a heart.)"), 8);
+        vibrate(60);
+        onShrine?.();
+        break;
+
+      case "shadowStops":
+        fx.ring(e.x, e.y + 0.1, { color: "#ffd25e", r0: 2.6, r1: 0.6, life: 0.4, flat: true });
+        break;
+      case "tide":
+        tell("tide", "The ink is rising. Up on the planks!", 3);
+        shake(0.4);
+        break;
+      case "eyes":
+        tell("eyes", "Watch for its eyes, and parry as it comes through.", 4);
+        break;
+      case "lastStroke":
+        duck(16, 4.5);
+        hud.toast(`The last stroke. Stand still, wait for the gold flash, then ${press()}.`, 3.6);
+        shake(0.5);
+        break;
+      case "lastFlash":
+        fx.burst(e.x, e.y, { color: "#ffe9b0", size: 9, life: 0.4 });
+        fx.ring(e.x, e.y, { color: "#fff6dc", r1: 5, life: 0.35 });
+        fx.word(e.x, e.y + 1, "Now!", "big");
+        vibrate(40);
+        break;
+      case "lastCut":
+        shake(1);
+        fx.scraps((e.from + e.to) / 2, e.y, {
+          n: 30,
+          colors: ["#ffffff", "#ffe9b0", "#c8402f"],
+          speed: 12,
+          up: 1,
+          size: 0.12,
+          life: 0.9,
+        });
+        break;
+      case "lastMissed":
+        fx.word(e.x, e.y + 1.8, e.why === "early" ? "Too soon" : "Too late", "");
+        break;
+    }
+  }
+
+  function update(dt) {
+    if (G.state !== "play") return;
+    // the avalanche throws snow up before it, and the ground trembles the nearer it is
+    const s = G.slide;
+    if (s && s.x !== null && !s.over) {
+      const near = Math.max(0, 1 - (h.x - s.x) / 12);
+      stage.view.shake = Math.max(stage.view.shake, 1 + near * 3);
+      slideT += dt * 26;
+      for (; slideT > 1; slideT--)
+        fx.scraps(s.x + Math.random() * 1.6, s.y + Math.random() * 4.5 - 0.5, {
+          n: 1,
+          colors: SNOW,
+          speed: 6,
+          up: 3,
+          size: 0.2,
+          life: 0.8,
+          grav: 9,
+          dir: 0.4,
+          spread: 1.6,
+        });
+    }
+    // the ferry draws its wake
+    const p = h.platform;
+    if (p?.ferry && Math.abs(p.v) > 1) {
+      rippleT -= dt;
+      if (rippleT <= 0) {
+        rippleT = 0.4;
+        level.stir(p.dir > 0 ? p.x0 : p.x1, 2.5, p.dir * 0.4);
+      }
+    }
+    const b = G.boss;
+    if (!b || b.dead) return;
+    if (b.hidden && b.id === "heron") {
+      rippleT -= dt;
+      if (rippleT <= 0) {
+        rippleT = 0.16;
+        fx.ring(b.x, G.def.arena.floor + 0.05, {
+          color: "#c8b0ff",
+          r0: 0.6,
+          r1: 2.4,
+          flat: true,
+          life: 0.55,
+          opacity: 0.7,
+        });
+      }
+    }
+    // the whiteout: snow driven across the summit
+    if (b.white > 0.2) {
+      snowT += dt * 60 * b.white;
+      const v = stage.view,
+        hw = stage.halfW();
+      for (; snowT > 1; snowT--)
+        fx.scraps(v.x + hw + 1, v.y + (Math.random() * 2 - 1) * 6, {
+          n: 1,
+          colors: SNOW,
+          speed: 24,
+          dir: Math.PI,
+          spread: 0.2,
+          up: 0,
+          size: 0.1,
+          life: 1.3,
+          grav: 0.4,
+          drag: 0.1,
+        });
+    }
+  }
+  return { onEvent, update };
+}

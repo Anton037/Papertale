@@ -25,6 +25,9 @@ test("every icicle hangs low enough over the way under it to be seen, and so to 
       const cx = Math.floor(e.x);
       let y = Math.floor(e.y);
       while (y > 0 && !isSolid(G.L, cx, y - 1)) y--;
+      // (over a pool with a floe on it, the way is the floe)
+      const ferry = G.platforms.find((p) => p.ferry && cx > p.lo && cx < p.hi);
+      if (ferry) y = Math.max(y, ferry.y);
       // the phone's frame ends 5.5 cells over the ground Kit stands on; the HUD takes a little of that
       if (e.y + 0.15 - y > 4.5) high.push(`${def.id} x${cx}: ${(e.y - y).toFixed(1)} up`);
       assert.ok(isSolid(G.L, cx, Math.ceil(e.y) + 1), `${def.id}: the icicle at x${cx} hangs from something`);

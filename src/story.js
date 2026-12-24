@@ -1,4 +1,13 @@
 // The story, told by Old Moth between pages: short cards, a few lines each.
+
+/** What is carved on the fox shrines (one hidden on some pages), a verse each. */
+export const VERSES = {
+  "1-3": "The bell has stopped. The bridge forgets its colour. The fox does not look down.",
+  "1-5": "One stroke, and the straw lies in two. Behind it, all along, someone was waiting.",
+  "2-2": "Under the ice the pond is still a pond. Bow lower, little fox.",
+  "2-5": "So dark, and yet the stair knew where it was going. So did you.",
+};
+
 export const STORY = {
   /**
    * The lost pages: a diary torn out of the book, a page of it hidden on every page but the Guardians'. Together they
