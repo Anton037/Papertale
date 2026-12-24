@@ -3,7 +3,7 @@
 // (Their rules are in game/wonders.js, their effects in wonderFx.js.)
 import * as GFX from "../engine/index.js";
 import { card, ellipsePts, glow, paperMat, rectPts, rng } from "./paper.js";
-import { hinge } from "./batch.js";
+import { hinge, vivid } from "./batch.js";
 import { into } from "./props.js";
 import { KIN, SHU, SHU_D, SUMI, WASHI, roof, shide, torii } from "./motifs.js";
 import { Snip, lobes, shade } from "./snip.js";
@@ -77,7 +77,7 @@ export function createWonders({ G, L, snow, still, root, anims }) {
           h - at,
           1,
         );
-      root.add(hinge(foot), hinge(top));
+      root.add(hinge(vivid(foot)), hinge(vivid(top)));
       let t0 = 0;
       const dir = x % 2 ? 1 : 0.8;
       anims.push((t, dt) => {
@@ -179,7 +179,7 @@ export function createWonders({ G, L, snow, still, root, anims }) {
     gl.position.set(0, -0.8, 0.5);
     swing.add(gl);
     swing.position.set(b.x, b.y + 2.5, z + 0.1);
-    root.add(hinge(swing));
+    root.add(hinge(vivid(swing)));
     let was = 0,
       sw = 0,
       v = 0;
@@ -258,7 +258,7 @@ export function createWonders({ G, L, snow, still, root, anims }) {
     s.strip(0, -0.02, n, -0.02, 0.045, "#ffe9b0", 0.815);
     g.add(s.mesh());
     g.position.set(x, top, 0);
-    root.add(hinge(g));
+    root.add(hinge(vivid(g)));
     const wait = Math.min(0.35, Math.abs(x + n / 2 - b.x) * 0.012);
     let on = 0;
     anims.push((t, dt) => {
@@ -276,7 +276,7 @@ export function createWonders({ G, L, snow, still, root, anims }) {
   /** Where a platform is drawn: between its last two steps, as the hero on it is. */
   const between = (p) => (p.x0 + p.x1) / 2 - p.dx * (1 - (G.between ?? 1));
   function sail(p, g, bob) {
-    root.add(hinge(g, [p.lo - 1, p.hi + 1]));
+    root.add(hinge(vivid(g), [p.lo - 1, p.hi + 1]));
     let lean = 0;
     anims.push((t, dt) => {
       lean += ((p.x0 > p.lo && p.x0 < p.hi - 3.4 ? -p.v * 0.008 : 0) - lean) * Math.min(1, dt * 3);

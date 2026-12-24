@@ -16,6 +16,7 @@ class Material {
     this.additive = false; // adds its light to what is behind it instead of covering it
     this.depthWrite = true;
     this.fog = true;
+    this.painted = false; // part of the picture of the page: the ink wash takes its colour (scene.wash)
     this.onGround = false; // laid on the ground: drawn as if a hair nearer, so it doesn't flicker with it
     this.set(o);
   }
