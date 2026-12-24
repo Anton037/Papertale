@@ -40,6 +40,15 @@ export async function makePostcard(stage, def, r) {
   g.fillRect(fx - 10, fy - 10, fw + 20, fh + 20);
   g.restore();
   g.drawImage(shot, sx, sy, sw, sh, fx, fy, fw, fh);
+  // one brush stroke under the picture
+  g.fillStyle = "#2c1f2e";
+  g.beginPath();
+  g.moveTo(48, 627);
+  g.quadraticCurveTo(500, 614, 1010, 622);
+  g.lineTo(980, 625);
+  g.lineTo(1040, 627);
+  g.quadraticCurveTo(500, 622, 50, 634);
+  g.fill();
   await document.fonts.ready;
   g.fillStyle = "#2c1f2e";
   g.font = '60px "Zen Antique", serif';
@@ -49,7 +58,7 @@ export async function makePostcard(stage, def, r) {
   g.fillText("Papertale · a page restored", 50, 740);
   g.textAlign = "right";
   g.font = "600 44px Fredoka, sans-serif";
-  g.fillStyle = "#b8860b";
+  g.fillStyle = "#c8402f";
   g.fillText(r.grade, W - 48, 680);
   g.font = "500 28px Fredoka, sans-serif";
   g.fillStyle = "#2c1f2e";

@@ -1,11 +1,12 @@
 // The HUD: paper hearts, the three folds, glimmers, the lost page, the boss's ribbon and creases, the parry
 // chain and the performance overlay.
+import { KANJI } from "../kanji.js";
 import { seal } from "../kanji.js";
 
 const $ = (id) => document.getElementById(id);
 
 export const FORM_ICON = {
-  fox: `<svg viewBox="0 0 40 40"><path d="M8 8 L15 16 L25 16 L32 8 L31 22 L20 33 L9 22 Z" fill="#de7430"/><path d="M15 16 L20 33 L9 22 Z" fill="#f39a4a"/><path d="M20 26 L24 30 L20 33 L16 30Z" fill="#fff1dc"/><circle cx="15.5" cy="21" r="1.8" fill="#2b1b16"/><circle cx="24.5" cy="21" r="1.8" fill="#2b1b16"/></svg>`,
+  fox: `<svg viewBox="4 4 32 32"><path d="M8 8 L15 16 L25 16 L32 8 L31 22 L20 33 L9 22 Z" fill="#de7430"/><path d="M15 16 L20 33 L9 22 Z" fill="#f39a4a"/><path d="M20 26 L24 30 L20 33 L16 30Z" fill="#fff1dc"/><path d="M8.3 14.5 L31.7 14.5 L31.3 18 L8.7 18Z" fill="#fff3df"/><circle cx="20" cy="16.2" r="1.5" fill="#c8402f"/><circle cx="15.5" cy="21.5" r="1.8" fill="#2b1b16"/><circle cx="24.5" cy="21" r="1.8" fill="#2b1b16"/></svg>`,
   crane: `<svg viewBox="0 0 40 40"><path d="M4 24 L20 20 L36 24 L22 28Z" fill="#64b3ae"/><path d="M20 20 L30 6 L26 21Z" fill="#8fd0c9"/><path d="M20 20 L10 7 L16 21Z" fill="#3f8a8a"/><path d="M22 28 L33 14 L35 13 L30 20Z" fill="#fbf6ea"/><path d="M35 13 L38 15 L34 15Z" fill="#f2bd52"/></svg>`,
   hare: `<svg viewBox="0 0 40 40"><path d="M14 4 L18 18 L13 18 Z" fill="#bba5d3"/><path d="M23 3 L27 18 L22 18Z" fill="#d9c8ea"/><path d="M24 6 L26 17 L23 17Z" fill="#f3b3c4"/><path d="M10 20 L30 18 L32 28 L20 35 L9 28Z" fill="#d9c8ea"/><path d="M20 35 L9 28 L10 20 L20 26Z" fill="#bba5d3"/><circle cx="15" cy="25" r="1.8" fill="#2b2238"/><circle cx="25" cy="24" r="1.8" fill="#2b2238"/><path d="M19 29 L21 29 L20 30.5Z" fill="#f3b3c4"/></svg>`,
 };
@@ -80,6 +81,8 @@ export function createHud(app) {
     bar.classList.remove("hidden");
     if (start || !$("bossName").textContent) {
       $("bossName").textContent = b.name;
+      if (KANJI.pages[G.def.id]) $("bossName").dataset.seal = KANJI.pages[G.def.id];
+      else delete $("bossName").dataset.seal;
       $("creases").innerHTML = '<div class="crease"></div>'.repeat(5);
     }
     const k = Math.max(0, b.hp / b.maxHp) * 100;

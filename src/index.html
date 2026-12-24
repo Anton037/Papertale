@@ -49,22 +49,32 @@
         <div id="forms"></div>
       </div>
       <div class="hud-right">
-        <div id="glimmers"><span class="star">✦</span><span id="glimN">0</span><span class="of">/<span id="glimT">0</span></span></div>
+        <div id="glimmers">
+          <span class="star">✦</span><span id="glimN">0</span><span class="of">/<span id="glimT">0</span></span>
+        </div>
         <div id="pageIcon" title="Lost page"></div>
         <button id="pauseBtn" class="ui round" aria-label="Pause">❚❚</button>
       </div>
       <div id="bossBar" class="hidden">
         <div id="bossName"></div>
-        <div class="bar"><div id="bossHp"></div><div id="bossHpLag"></div></div>
+        <div class="bar">
+          <div id="bossHp"></div>
+          <div id="bossHpLag"></div>
+        </div>
         <div id="creases"></div>
       </div>
       <div id="chain" class="hidden"></div>
       <div id="perf" class="hidden"></div>
       <div id="toast" class="hidden"></div>
-      <div id="pageTitle" class="hidden"><div class="pt-ch"></div><div class="pt-nm"></div></div>
+      <div id="pageTitle" class="hidden">
+        <div class="pt-ch"></div>
+        <div class="pt-nm"></div>
+      </div>
     </div>
     <div id="touch" class="layer hidden">
-      <div id="stickZone"><div id="stickBase"><div id="stickKnob"></div></div></div>
+      <div id="stickZone">
+        <div id="stickBase"><div id="stickKnob"></div></div>
+      </div>
       <div id="tforms"></div>
       <div id="tbtns">
         <button class="tb" data-a="parry" id="tParry"><span>Parry</span></button>
@@ -75,7 +85,26 @@
     </div>
     <div id="screens" class="layer"></div>
     <div id="note" class="hidden" role="status"></div>
-    <div id="turn" class="layer"><div class="turn-card"><div class="turn-icon">⟲</div><p>Turn your device sideways to play.</p></div></div>
+    <div id="turn" class="layer">
+      <div class="turn-card">
+        <svg class="turn-pic" viewBox="0 0 200 190" aria-hidden="true">
+          <circle cx="100" cy="86" r="74" fill="#d8452f" />
+          <path
+            d="M-60 190 L-40 164 L-12 172 L30 140 L62 158 L112 122 L160 156 L186 142 L222 170 L246 160 L262 190Z"
+            fill="#2f3f6b"
+          />
+          <path d="M112 122 L96 133.5 L106 131 L113 138 L121 131 L128 133.5Z" fill="#fff3df" />
+          <g class="phone">
+            <rect x="69" y="36" width="62" height="112" rx="9" fill="#2c1f2e" />
+            <rect x="74" y="42" width="52" height="100" rx="4" fill="#f7ecd6" />
+            <path d="M88 66 L96 76 L106 76 L114 66 L113 84 L101 97 L89 84Z" fill="#de7430" />
+            <path d="M89.5 78 L113 78 L113 82 L89.5 82Z" fill="#fff3df" />
+            <path d="M96 76 L101 97 L89 84Z" fill="#f39a4a" />
+          </g>
+        </svg>
+        <p>Turn your device sideways to play.</p>
+      </div>
+    </div>
     <script src="__PT_GAME_FILE__" defer></script>
   </body>
 </html>

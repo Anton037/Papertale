@@ -82,6 +82,24 @@ function buried(kind, C, r) {
       ]);
       break;
     }
+    case "coins": {
+      // old coins with square holes, spilled from their string
+      const at = [
+        [-0.78, 0.1],
+        [-0.38, -0.12],
+        [0.04, 0.08],
+        [0.46, -0.1],
+        [0.9, 0.2],
+      ];
+      for (const [x, y] of at) add(ellipsePts(x - 0.02, y - 0.03, 0.31, 0.31, 14), C.hollow, 0.002);
+      for (const [x, y] of at) {
+        add(ellipsePts(x, y, 0.25, 0.25, 14), C.bone, 0.004);
+        add(ellipsePts(x, y, 0.19, 0.19, 12), C.line, 0.004);
+        add(ellipsePts(x, y, 0.165, 0.165, 12), C.bone, 0.004);
+        add(rectPts(x - 0.06, y - 0.06, 0.12, 0.12), C.hollow, 0.004);
+      }
+      break;
+    }
     case "lantern": {
       both(
         [
@@ -269,6 +287,7 @@ const SIZE = {
   mole: [1.65, 1.15],
   vein: [1.5, 0.6],
   stones: [1.2, 0.5],
+  coins: [1.25, 0.45],
 };
 
 /** Things buried along the path, a few cells under where Kit walks. Returns their groups (each stands in its own strip). */
@@ -292,7 +311,7 @@ export function buryThings({ L, tops, r, snow, z, cell, anims }) {
         ink: "#3a2456",
         stone: "#d9b98a",
       };
-  const bag = ["stones", "shell", "vein", "fish", "stones", "lantern", "boat", "stones", "key", "ribs", "mole", "vein"];
+  const bag = ["stones", "shell", "vein", "fish", "stones", "lantern", "boat", "coins", "key", "ribs", "mole", "vein"];
   const out = [],
     used = [];
   let n = Math.floor(r() * bag.length);
