@@ -521,7 +521,8 @@ export function updateFoes(G, dt) {
             e.cd -= dt;
             if (e.cd <= 0 && !resting && seen(e)) {
               e.crouch = 0.001;
-              e.star = Math.abs(dx) > 2.6 && Math.random() < 0.4;
+              e.star = !e.threw && Math.abs(dx) > 2.6 && Math.random() < 0.4; // (never two in a row)
+              e.threw = e.star;
               G.emit(e.star ? "windup" : "shinobiCrouch", { x: e.x, y: e.y + (e.star ? 1.2 : 0), kind: "gold" });
             }
           }
