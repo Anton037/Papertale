@@ -22,7 +22,7 @@ The code is layered so the game can be played without a browser:
 - **`src/levels/`**: the pages. `build.js` is a tiny drawing kit (`page(w, h).ground(...).ink(...).ledge(...)`) that
   turns calls into the text grid the game reads; `ch1.js` and `ch2.js` draw the pages. Grid legend: `#` ground,
   `C` cracked paper (the mallet breaks it), `I` ice, `R` rock, `=` one-way ledge, `w` ink, `x` brambles or frost
-  spikes, `^` warm air (updrafts), `Y` reed wall (Kit clings to it), `H` lantern gate (opens when the nearest `l`
+  spikes, `^` warm air (updrafts), `Y` bamboo wall (Kit clings to it), `H` lantern gate (opens when the nearest `l`
   lantern is struck), `X` ice block (a dash or a stomp shatters it), `S` snow bridge (crumbles when stood on, packs
   back); entities: `*` spring reed, `l` lantern, `P` start, `F` finish lantern, `D` the arena gate, `g` glimmer, `L` lost
   page, `K` page mark (checkpoint), `o` lily pad, `|` a warden's curtain, and the enemies `b` footman, `f` shield bearer,
@@ -67,7 +67,7 @@ The code is layered so the game can be played without a browser:
   per puppet part (vertex colours, pale cut edges); `hero.js` animates Kit from the game state (run
   cycles, glide, crouch-charge, the ring, the slip, hurt and crumple, sitting down and dozing when left alone); `heroPose.js` its joints (one wanted pose a frame, eased into; tail and ears on springs); `heroInk.js` what its tail paints (the lash of every blow, the ring, wings, legs, ears and mallet: one mesh of brush strokes, moved each frame); `foes.js` the crows, icicles and shot
   trails, and puts each fighter's `inkfolk.js` puppet on the page (joints on springs, `POSES`, and `FIDGET` for what each
-  class does with nothing to do); `bosses.js` the two Guardians (their tells, creases, telegraphs and the ink draining back to paper), dressed with `plumage.js` (feathers, fans of them on springs, dripping ink); `brushwork.js` the brush everything is painted with (its picture, and the shapes of swings, thrusts, rings and runs);
+  class does with nothing to do); `bosses.js` the two Guardians (their tells, creases, telegraphs and the ink draining back to paper), dressed with `plumage.js` (feathers, fans of them on springs, dripping ink); `brushwork.js` the brush everything is painted with (its picture, and the shapes of swings, thrusts, rings and runs); `breakables.js` what gives way (cracked floors that tear, ice and what is frozen in it, the warden's seal) and the bamboo walls; `caveLife.js` lays out and builds what is in the snow caves (paintings, stone foxes, lanterns, hot springs);
   `fx.js` instanced paper scraps, rings, bursts, the marks the strokes leave (both follow the lines in `strokes.js`) and word pops; `life.js` the page's small life
   (fireflies or frost motes on the dusk pages, breath in the cold, paw prints in the snow, company for a resting hero);
   `wonders.js` the bells, boats, straw, avalanche and shrines, `wonderFx.js` their effects and words, `moments.js` what

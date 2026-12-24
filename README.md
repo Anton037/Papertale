@@ -11,6 +11,22 @@ offline after the first load. Nothing is ever sent anywhere: progress stays on t
 
 [Play Papertale](https://anton037.github.io/Papertale/)
 
+## Version 18.5
+
+**What gives way, and who was in the caves.** The things you break or climb, and the caves of Snow Ridge, have caught up
+with the rest of the book.
+
+- **Cracked floors** are sheets of old paper, torn through and mended with tape. Stomped, they rip along the crack and
+  the halves fold down into the dark.
+- **Ice** has things frozen in it: fish, blossom, maple leaves, a sword guard, a helmet, a lantern. Shatter it and they
+  drop out.
+- **Climbing walls** are bamboo canes, tied together with straw rope.
+- **A warden's gate** is held by a painted seal. Its eye follows you and blinks now and then, and when the warden falls
+  it rips across before the ink lets go.
+- **The snow caves** have old paintings on their walls (running foxes, cranes, a stag, a great wave), stone foxes whose
+  candles light as you come near, paper lanterns that swing when you run under them, and hot springs. In some of them a
+  snow monkey is having a bath. It opens one eye.
+
 ## Version 18.4
 
 **The Guardians, feather by feather.** The two biggest creatures in the book now carry the most detail.
@@ -499,17 +515,17 @@ The server prints its address. `npm run dev` watches the sources, assets and pac
 
 ## Project structure
 
-| Path          | Contents                                                                                                      |
-| ------------- | ------------------------------------------------------------------------------------------------------------- |
-| `src/game/`   | The game as pure logic (runs in Node too): the hero and its ink arts, the world, the inkfolk, the Guardians    |
-| `src/levels/` | The pages of both chapters, drawn with a small level kit                                                      |
-| `src/engine/` | The game's own WebGL2 engine: scene, shapes, materials, shaders and the renderer                              |
-| `src/render/` | The paper diorama: stage and lighting moods, the level, origami puppets, effects                              |
-| `src/audio/`  | The sound engine, recorded music, sound effects and the lands' air                                            |
-| `src/ui/`     | Screens (title, book, story, results, settings), the HUD, touch controls, full screen and the postcard        |
-| `public/`     | Fonts, the four sound banks and the music, app icons and notices                                              |
-| `tests/`      | Node unit tests and the browser test                                                                          |
-| `tools/`      | Build support, the reachability search, the Guardian bot and asset scripts                                    |
+| Path          | Contents                                                                                                    |
+| ------------- | ----------------------------------------------------------------------------------------------------------- |
+| `src/game/`   | The game as pure logic (runs in Node too): the hero and its ink arts, the world, the inkfolk, the Guardians |
+| `src/levels/` | The pages of both chapters, drawn with a small level kit                                                    |
+| `src/engine/` | The game's own WebGL2 engine: scene, shapes, materials, shaders and the renderer                            |
+| `src/render/` | The paper diorama: stage and lighting moods, the level, origami puppets, effects                            |
+| `src/audio/`  | The sound engine, recorded music, sound effects and the lands' air                                          |
+| `src/ui/`     | Screens (title, book, story, results, settings), the HUD, touch controls, full screen and the postcard      |
+| `public/`     | Fonts, the four sound banks and the music, app icons and notices                                            |
+| `tests/`      | Node unit tests and the browser test                                                                        |
+| `tools/`      | Build support, the reachability search, the Guardian bot and asset scripts                                  |
 
 `src/main.js` runs the title, the book, the story and the pages; `src/play.js` plays one page and turns its events
 into effects, sound and vibration. `build.js` bundles the game into `dist/`, and `src/sw.js` installs it for offline
