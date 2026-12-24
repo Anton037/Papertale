@@ -10,7 +10,7 @@ offline after the first load. Nothing is ever sent anywhere: progress stays on t
 
 [Play Papertale](https://anton037.github.io/Papertale/)
 
-## Version 17.3
+## Version 18.1
 
 **Enemies on their toes.** Fighters no longer stand and trade blows.
 

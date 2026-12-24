@@ -671,7 +671,7 @@ async function boot() {
   }
   // a returning player is told once that the book was updated, so they know they are on the newest version
   const NEWS = {
-    17.3: "Papertale 17.3: enemies on their toes. They dash, sidestep, hop over low blows, fake a strike and leap in, and no two of a kind fight alike",
+    18.1: "Papertale 18.1: enemies on their toes. They dash, sidestep, hop over low blows, fake a strike and leap in, and no two of a kind fight alike",
     17.2: "Papertale 17.2: every page ends with its own warden. A wrestler to push out of the ring, a drummer whose beat you parry, an archer captain, a chain, twins and a marshal",
     17.1: "Papertale 17.1: Kit moves like a fox. New running, landing, sword and parry animations, down to the tip of the tail",
     "17.0":
