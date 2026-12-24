@@ -10,6 +10,16 @@ offline after the first load. Nothing is ever sent anywhere: progress stays on t
 
 [Play Papertale](https://anton037.github.io/Papertale/)
 
+## Version 12.7
+
+12.7 is about **the page answering Kit**, with nothing new to learn and no new buttons. **What Kit strikes answers**:
+petals fly, cattails burst into down, trees let leaves and fruit go, lanterns swing and flare, signs rock on their posts.
+**Cave mushrooms light up and ring** as Kit runs by, each the next note of the music. **Small paper birds** sit on signs
+and lanterns, peck and sing, and are off when Kit comes running (a slow walk gets closer). **The air moves**: petals,
+leaves and snow swirl in Kit's wake, and a perfect parry blows them clear. **The ink rings** under a Kit who flies low,
+and the lantern boats rock. And **resting has company**: a butterfly settles on Kit's head by day, fireflies gather at
+dusk, snow lies down on it up on the ridge. Out of an ink pool, Kit shakes itself dry.
+
 ## Version 12.6
 
 12.6 gives **the ink creatures teeth**. A spitter used to take so long that walking up and striking it was always easier

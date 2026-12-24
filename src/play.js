@@ -5,9 +5,11 @@ import { createGame, STEP } from "./game/game.js";
 import { createLevelView } from "./render/levelView.js";
 import { createLife } from "./render/life.js";
 import { createFreed } from "./render/freed.js";
+import { createTouches } from "./render/touches.js";
+import { createBirds } from "./render/birds.js";
 import { damp, clamp } from "./render/origami.js";
 import { createCoach } from "./coach.js";
-import { unfoldAt } from "./render/unfold.js";
+import { unfoldAt, unfolding } from "./render/unfold.js";
 
 const FORM_COLORS = {
   fox: ["#f39a4a", "#de7430", "#fff1dc"],
@@ -82,6 +84,67 @@ export function createPlay(
       });
   const T = level.theme;
   const snow = def.theme === "snow";
+  // the page answers Kit: what it strikes, the birds it startles, the ink it shakes off, the snow it gets up from under
+  const touches = backdrop ? null : createTouches({ fx, sfx, level, snow, panAt: (x) => panAt(x) });
+  const birds =
+    backdrop || def.dusk
+      ? null
+      : createBirds(level.root, level, {
+          snow,
+          safe: (x, y) => !G.foes.some((f) => !f.dead && Math.abs(f.x - x) < 5 && Math.abs(f.y - y) < 4),
+          sing: (x) => sfx.play("birdsong", { pan: panAt(x) }),
+          off: (x) => sfx.play("birdsOff", { pan: panAt(x) }),
+        });
+  if (!backdrop) {
+    views.hero.onShake = (x, y) => {
+      sfx.play("shakeDry");
+      fx.scraps(x, y, { n: 14, colors: INK_BITS, speed: 4.5, up: 1.5, size: 0.07, life: 0.6, grav: 10 });
+    };
+    life.onShed = (x, y, k) => {
+      sfx.play("shed");
+      fx.scraps(x, y, {
+        n: Math.round(4 + k * 8),
+        colors: ["#ffffff", "#eef4fb", "#dfe7f2"],
+        speed: 1.6,
+        up: 0.8,
+        size: 0.09,
+        life: 0.9,
+        grav: 6,
+      });
+    };
+  }
+  // how far a noise carries to the birds
+  const NOISE = { stomp: 8, slash: 3.5, dash: 3.5, kick: 3.5, parry: 7, foeDown: 7, crack: 9, iceBreak: 9, bigJump: 4 };
+  /** Ink stirred at x: a ring spreads on the pool and what floats there rocks. False if there is no ink at x. */
+  function ripple(x, r1, k, opacity = 0.5) {
+    const y = level.stir(x, 1.2 + r1, k);
+    if (y === null) return false;
+    fx.ring(x, y - 0.08, { color: snow ? "#9ab8e8" : "#c8b0ff", r0: 0.2, r1, flat: true, life: 0.7, opacity });
+    return true;
+  }
+  let wakeT = 0;
+  /** The air and the ink round a moving Kit: what hangs in the air is swept along, and low over a pool the ink rings. */
+  function wake(dt) {
+    const h = G.hero,
+      v = Math.hypot(h.vx, h.vy);
+    if (G.state !== "play" || v < 4) return;
+    fx.stir(h.x, h.y + 0.5, 1.7, h.vx * 0.55, h.vy * 0.4, 1 - Math.exp(-7 * dt));
+    wakeT -= dt;
+    if (h.ground || wakeT > 0) return;
+    wakeT = 0.16;
+    const surface = level.stir(h.x, 0);
+    const up = surface === null ? 9 : h.y - surface;
+    if (up > -0.2 && up < 3.5) ripple(h.x - h.face * 0.3, 1.1, h.face * 0.5, 0.55 * (1 - up / 4));
+    // gliding low over grass, the wings' air lays it down
+    else if (h.gliding) level.nudge(h.x - h.face * 0.8, h.y - 0.9, 1.6, 0.22);
+  }
+  /** Kit's blow reaches out in front of it (or, `both`, all round). */
+  const sweep = (reach, both = false) => {
+    const h = G.hero,
+      a = h.x + h.face * reach,
+      b = h.x - h.face * (both ? reach : 0.2);
+    level.strike(Math.min(a, b), Math.max(a, b), h.y + 0.4);
+  };
   // ground dust: one light and one dark tone, so a puff always reads against the cap it was kicked from
   const DUST = [snow ? "#8c9bb3" : "#f3e3c4", T.capDark];
   // flat shock rings on the ground: pale on the pond's grass, slate on snow
@@ -204,6 +267,7 @@ export function createPlay(
       pan: panAt(e.x ?? (e.x0 + e.x1) / 2),
       ...(e.type === "land" && snow && e.kind === "#" ? { kind: "snow" } : null),
     });
+    if (birds && NOISE[e.type]) birds.alarm(e.x ?? (e.x0 + e.x1) / 2, e.y ?? e.y0, NOISE[e.type]);
     switch (e.type) {
       case "jump":
         fx.scraps(e.x, e.y + 0.05, {
@@ -279,9 +343,12 @@ export function createPlay(
         kick(h.face * 0.08, 0);
         // the swing's wind bends the grass in front of the blade
         level.nudge(h.x - h.face * 0.6, h.y, 2.2, e.n === 3 ? 0.9 : 0.5);
+        fx.stir(h.x + h.face * 0.8, h.y + 0.6, 2, h.face * 5, 2, 0.8);
+        if (!backdrop) sweep(e.n === 3 ? 1.7 : 1.45, e.n === 3);
         break;
       case "dash":
         fx.slash("dash", h.x, h.y + 0.55, h.face, { follow: h, scale: 2.4, life: 0.22, color: "#ffd98a" });
+        if (!backdrop) sweep(3.2);
         fx.scraps(h.x, h.y + 0.5, {
           n: 8,
           colors: FORM_COLORS.fox,
@@ -294,6 +361,11 @@ export function createPlay(
         break;
       case "flap":
         fx.slash("flap", h.x, h.y + 0.4, h.face, { scale: 1.1, color: "#e9fbff" });
+        // the beat's air goes down and out: grass lies flat under it, ink rings, and what hangs there is blown clear
+        level.nudge(h.x, h.y, 2.2, 0.8);
+        ripple(h.x, 1.8, 1.4, 0.5);
+        fx.stir(h.x, h.y + 0.3, 2.6, 0, 0.5, 0.8, 4);
+        if (!backdrop) sweep(1.3, true);
         fx.scraps(h.x, h.y + 0.2, {
           n: 6,
           colors: ["#fbf6ea", "#8fd0c9"],
@@ -363,6 +435,7 @@ export function createPlay(
         break;
       case "kick":
         fx.slash("kick", h.x + h.face * 0.2, h.y + 0.35, h.face, { scale: 1.0, color: "#f4e8ff" });
+        if (!backdrop) sweep(1.4);
         break;
       case "spring":
         fx.ring(e.x, e.y + 0.1, { color: SHOCK, r0: 0.3, r1: 2, flat: true, life: 0.35, opacity: 0.7 });
@@ -548,6 +621,9 @@ export function createPlay(
         kick(0, -0.12);
         vibrate(30);
         level.nudge(e.x, e.y, 3.6, 1.5);
+        for (const x of [e.x - 2.5, e.x + 2.5]) ripple(x, 2, 2, 0.5);
+        fx.stir(e.x, e.y, 3.6, 0, 2.5, 0.9, 6);
+        if (!backdrop) sweep(1.8, true);
         break;
       case "crack":
         for (let x = e.x0; x < e.x1; x += 0.5)
@@ -574,6 +650,9 @@ export function createPlay(
           size: 0.13,
           life: 0.7,
         });
+        // the page feels it: grass rocks back and the petals in the air are blown clear
+        level.nudge(e.x, h.y, 3, 0.8);
+        fx.stir(e.x, e.y, 3.2, 0, 0, 0.9, 7);
         fx.word(e.x, e.y + 0.9, e.chain > 1 ? `Parry ×${e.chain}` : "Parry!", e.chain > 2 ? "big" : "gold");
         shake(0.35);
         vibrate(25);
@@ -631,6 +710,7 @@ export function createPlay(
           cam.ty = G.hero.y + 1.8 - touchLift();
           cam.look = G.hero.face * LOOK_FACE;
         }
+        ripple(e.x, 3.2, 3, 0.7);
         // the next few strides leave inky paw prints
         if (G.state === "play") life.inked();
         // a splash where the hero went under (the hero view sinks an ink copy of the puppet there)
@@ -1130,6 +1210,7 @@ export function createPlay(
     if (h.idleT > 12 && Math.floor(h.idleT / 1.7) !== Math.floor(was / 1.7))
       fx.word(h.x + h.face * 0.3, h.y + 1.3, "z", "zz");
     if (h.ground || G.state !== "play") bounces = 0;
+    wake(dt);
     camera(dt);
     punch = damp(punch, 0, 1.6, dt);
     if (punch > 0.002) stage.view.zoom *= 1 + punch;
@@ -1154,12 +1235,15 @@ export function createPlay(
     stage.setShade(gloom);
     if (!backdrop) app.audio.setCave(gloom);
     freed.update(dt, t);
-    life.update(dt, t, G, stage.view, stage.halfW());
+    life.update(dt, t, G, stage.view, stage.halfW(), backdrop ? null : views.hero.crown, under === 0);
+    touches?.update(dt);
+    birds?.update(dt, t, G, stage.view, stage.halfW(), !unfolding());
     hud.tick(G, dt);
   }
 
   function dispose() {
     sfx.watch(null);
+    views.hero.onShake = null;
     if (!backdrop) app.audio.setCave(0);
     if (!backdrop) app.music.setMood({ tension: 0, charged: false, rest: 0 });
     marks.forEach((el) => el.remove());
@@ -1170,5 +1254,5 @@ export function createPlay(
     stage.scene.remove(level.root);
     fx.clear();
   }
-  return { G, level, update, dispose, def, resumed };
+  return { G, level, birds, life, update, dispose, def, resumed };
 }

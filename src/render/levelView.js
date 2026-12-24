@@ -78,6 +78,24 @@ const ease = (f, dt) => 1 - Math.pow(1 - f, 60 * dt);
 const FLEX = { tuft: 1, flowers: 0.9, reeds: 0.7, cattails: 0.6, bush: 0.3, lantern: 0.25, tree: 0.08, pine: 0.08 };
 // how far a roadside lantern keeps from the middle of each
 const ROOM = { tree: 2.4, pine: 2, bush: 1.5, rock: 1.2, crystal: 0.8, reeds: 0.7, cattails: 0.7, shroom: 0.8 };
+// what answers a blow of Kit's, and how high up it can be hit (see strike)
+const TALL = {
+  tuft: 0.7,
+  flowers: 0.9,
+  reeds: 1.8,
+  cattails: 2,
+  bush: 1.2,
+  rock: 0.9,
+  crystal: 1.2,
+  shroom: 1,
+  lantern: 2.5,
+  tree: 3,
+  pine: 3,
+  sign: 2.8,
+  mark: 2.4,
+};
+// what answers Kit just running by
+const RINGS = new Set(["shroom", "crystal", "mark"]);
 // small props cast no shadow (it would be a smudge under them anyway): fewer draws in the shadow pass
 const NO_SHADOW = new Set(["flowers", "tuft", "reeds", "cattails"]);
 
@@ -948,6 +966,7 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
   });
   finishes.add(inkMat);
   const pools = [];
+  const boats = []; // what floats on the ink, and how it rocks when Kit stirs it (see stir)
   for (let x = 0; x < L.w; x++) {
     if (cellAt(L, x, 0) !== "w" || cellAt(L, x - 1, 0) === "w") continue;
     let x1 = x;
@@ -1061,14 +1080,21 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
       root.add(hinge(f));
       const ph = r() * 6,
         amp = Math.min(1.2, (x1 - x) * 0.12);
-      anims.push((t) => {
+      const o = { f, ty, sw: 0, swv: 0 };
+      boats.push(o);
+      anims.push((t, dt) => {
         f.position.x = fx + Math.sin(t * 0.25 + ph) * amp;
-        f.position.y = ty + Math.sin(t * 1.6 + ph) * 0.04;
-        f.rotation.z = Math.sin(t * 1.3 + ph) * 0.06;
+        f.position.y = ty + Math.sin(t * 1.6 + ph) * 0.04 + Math.abs(o.sw) * 0.12;
+        if (o.sw || o.swv) {
+          o.swv += (-o.sw * 40 - o.swv * 1.8) * dt;
+          o.sw = clamp(o.sw + o.swv * dt, -0.6, 0.6);
+          if (Math.abs(o.sw) < 0.002 && Math.abs(o.swv) < 0.02) o.sw = o.swv = 0;
+        }
+        f.rotation.z = Math.sin(t * 1.3 + ph) * 0.06 + o.sw;
         f.rotation.y = Math.sin(t * 0.4 + ph) * 0.25;
       });
     }
-    pools.push({ x0: x, x1, top });
+    pools.push({ x0: x, x1, top, ty });
     x = x1;
   }
 
@@ -1605,7 +1631,19 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
     if (NO_SHADOW.has(kind) || s < 0.8) p.traverse((o) => (o.castShadow = false));
     p.position.set(x, y, z);
     root.add(p);
-    pops.push({ obj: p, x, y, p: 0, v: 0, s, flex: (FLEX[kind] ?? 0) / Math.max(0.6, s), sw: 0, swv: 0, kind });
+    const pop = { obj: p, x, y, p: 0, v: 0, s, flex: (FLEX[kind] ?? 0) / Math.max(0.6, s), sw: 0, swv: 0, kind };
+    pops.push(pop);
+    if (kind === "shroom") {
+      // its caps light up when Kit runs by or strikes it, and slowly dim again
+      const gl = p.userData.glow,
+        size = gl.scale.x;
+      anims.push((t, dt) => {
+        if (!pop.lit) return;
+        pop.lit = Math.max(0, pop.lit - dt * 0.7);
+        gl.material.opacity = 0.35 + pop.lit * 0.45;
+        gl.scale.setScalar(size * (1 + pop.lit * 0.6));
+      });
+    }
     if (kind === "lantern") {
       const { glow: gl, mat } = p.userData;
       const o = { x, y, lit: 0, on: false };
@@ -1618,7 +1656,9 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
         }
         // it catches with a flare, then settles
         o.lit = on ? Math.min(1, o.lit + dt * 1.8) : 0;
-        const flare = Math.sin(Math.min(1, o.lit) * Math.PI) * 0.8;
+        // (and flares again when it is struck)
+        pop.lit = Math.max(0, (pop.lit || 0) - dt * 1.6);
+        const flare = Math.sin(Math.min(1, o.lit) * Math.PI) * 0.8 + pop.lit * o.lit;
         mat.emissiveIntensity = o.lit * (1.6 + flare * 1.4);
         gl.material.opacity = o.lit * (0.55 + flare * 0.4 + Math.sin(t * 3 + x) * 0.04);
         gl.scale.setScalar(2.6 + flare * 1.6);
@@ -1743,7 +1783,7 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
     g.position.set(sx, s.y, Z.back + 1.05);
     root.add(hinge(g));
     signBoards.push({ x: sx, y0: s.y + 1.9, y1: s.y + 1.9 + h, w, z: Z.back + 1.05 });
-    pops.push({ obj: g, x: sx, y: s.y, p: 0, v: 0, s: 1, flex: 0.12, sw: 0, swv: 0 });
+    pops.push({ obj: g, x: sx, y: s.y, p: 0, v: 0, s: 1, flex: 0.12, sw: 0, swv: 0, kind: "sign" });
   }
 
   // ---------- pickups, page marks, the finish lantern, lily pads ----------
@@ -1868,12 +1908,16 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
     g.position.set(mk.x, mk.y, Z.back + 0.7);
     root.add(hinge(g));
     let on = false;
+    const pop = { obj: g, x: mk.x, y: mk.y, p: 0, v: 0, s: 1, flex: 0, sw: 0, swv: 0, kind: "mark" };
     anims.push((t, dt) => {
+      // its ribbon streams for a while in the wind of whoever runs by
+      pop.lit = Math.max(0, (pop.lit || 0) - dt * 0.8);
       if (mk.on !== on) rib.material[0].color.copy((on = mk.on) ? RIBBON_ON : RIBBON_OFF);
-      ribbon.rotation.y = Math.sin(t * 2 + mk.x) * (mk.on ? 0.5 : 0.2);
+      ribbon.rotation.y = Math.sin(t * 2 + mk.x) * (mk.on ? 0.5 : 0.2) + Math.sin(t * 13) * pop.lit * 0.5;
+      ribbon.rotation.z = Math.sin(t * 9) * pop.lit * 0.1 + pop.lit * 0.14;
       gl.material.opacity += ((mk.on ? 0.55 : 0) - gl.material.opacity) * ease(0.1, dt);
     });
-    pops.push({ obj: g, x: mk.x, y: mk.y, p: 0, v: 0, s: 1, flex: 0, sw: 0, swv: 0 });
+    pops.push(pop);
     return g;
   });
   let finishObj = null;
@@ -2218,6 +2262,23 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
     }
   }
 
+  // where a small bird may sit: the top of a sign, a roadside lantern's arm, a stretch of open ground (birds.js)
+  const perches = [];
+  if (!scenery && !A) {
+    for (const s of signBoards) perches.push({ x: s.x + (s.x % 1 < 0.5 ? -0.3 : 0.3) * s.w, y: s.y1, z: s.z + 0.03 });
+    for (const p of pops)
+      if (p.kind === "lantern") perches.push({ x: p.x + 0.12, y: p.y + 2.4, z: p.obj.position.z + 0.04 });
+    for (const t of tops) {
+      const x0 = Math.max(0, t.x0),
+        x1 = Math.min(L.w, t.x1);
+      if (t.y < 1 || x1 - x0 < 7) continue;
+      for (let x = x0 + 3.5; x < x1 - 2; x += 11)
+        if (!blocked(x, t.y) && !nearKey(x, t.y, 2) && !nearGate(x, t.y, 2) && !caves.has(Math.floor(x), t.y))
+          perches.push({ x, y: t.y + 0.15, z: -0.75, ground: true, x0: x0 + 1, x1: x1 - 1 });
+    }
+  }
+  const onPage = perches.filter((p) => p.x > 1 && p.x < L.w - 1);
+
   // every pop-up starts folded flat; update() raises the ones in view
   for (const p of pops) p.obj.visible = false;
 
@@ -2331,6 +2392,15 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
   let lastHx = null;
   function brush(p, dt) {
     const h = G.hero;
+    // cave mushrooms and crystals ring as Kit goes by, and a page mark's ribbon streams
+    if (RINGS.has(p.kind) && G.state === "play" && !scenery) {
+      const by = Math.abs(p.x - h.x) < 0.5 && h.y > p.y - 0.4 && h.y < p.y + 1.6 && Math.abs(h.vx) > 2;
+      if (by && !p.touch) {
+        p.lit = 1;
+        if (p.kind !== "mark") view.onRing?.(p);
+      }
+      p.touch = by;
+    }
     if (p.flex > 0 && G.state === "play") {
       const dx = p.x - h.x,
         dy = p.y - h.y;
@@ -2364,6 +2434,37 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
         view.onSnowFall?.(p.x, p.y + 1.6 * p.s, p.s);
       }
     }
+  }
+
+  /**
+   * Kit's blow sweeps x0..x1 at height y: everything of paper in it answers (view.onStruck throws the scraps and makes
+   * the sound), each thing at most every 0.35 s, so a flurry of blows doesn't bury the page in leaves.
+   */
+  function strike(x0, x1, y) {
+    for (const p of pops) {
+      const tall = TALL[p.kind];
+      if (!tall || p.x < x0 - 0.2 || p.x > x1 + 0.2 || p.p < 0.5) continue;
+      if (y < p.y - 0.4 || y > p.y + tall * p.s || G.t - (p.struck ?? -9) < 0.35) continue;
+      if (p.kind === "pine") {
+        // (its boughs hold only so much snow, see nudge)
+        if (performance.now() - (p.shook || 0) < 2500) continue;
+        p.shook = performance.now();
+      }
+      p.struck = G.t;
+      p.lit = 1;
+      if (p.kind === "lantern" || p.kind === "sign") p.swv += Math.sign(x0 + x1 - 2 * G.hero.x || 1) * -1.1;
+      view.onStruck?.(p);
+    }
+  }
+  /** Something stirs the ink under x: what floats within `r` rocks away from it. Returns the pool's surface, or null. */
+  function stir(x, r = 2, k = 1) {
+    const pool = pools.find((q) => x > q.x0 && x < q.x1);
+    if (!pool) return null;
+    for (const b of boats) {
+      const d = b.f.position.x - x;
+      if (Math.abs(d) < r) b.swv += (d < 0 ? 1 : -1) * k * (1 - Math.abs(d) / r);
+    }
+    return pool.ty;
   }
 
   function update(dt, t) {
@@ -2409,7 +2510,13 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
     dispose,
     splashRing,
     nudge,
+    strike,
+    stir,
     wave,
+    onStruck: null,
+    onRing: null,
+    perches: onPage,
+    pops,
     onBrush: null,
     onSnowFall: null,
     onLamp: null,

@@ -129,6 +129,16 @@ const MIX = {
   build: -10,
   lamp: -6,
   freed: -6,
+  snip: -5,
+  down: -4,
+  leaves: -7.5,
+  chink: -7,
+  knock: -6.5,
+  ring: -1,
+  birdsong: -5,
+  birdsOff: -3,
+  shakeDry: -6,
+  shed: -5,
   chain: -2,
 };
 // close and dry (no room reverb): the hero's own movement and the menu
@@ -567,6 +577,48 @@ export function createSfx(A) {
       A.note("celesta", ladder(A, 76, Math.floor(r(1, 1) * 2)), { when: A.now + 0.05, dur: 0.9, gain: 0.09 });
       A.note("harp", ladder(A, 64, 0), { when: A.now + 0.02, dur: 0.9, gain: 0.09 });
     },
+    // ---------- the page's own things, struck or brushed by ----------
+    // cut stalks and petals
+    snip: ({ snow = false }) => {
+      rec("scissors", 0.16, { rate: 1.3 });
+      rec(snow ? "crunch" : "leaves", snow ? 0.12 : 0.2, { rate: 1.2 });
+    },
+    // a cattail bursts into down
+    down: () => {
+      rec("pat", 0.3, { rate: 1.1 });
+      A.noise({ dur: 0.35, freq: 2400, sweep: 0.5, q: 0.6, gain: 0.05, type: "bandpass" });
+    },
+    // a tree or a bush lets its leaves go
+    leaves: ({ snow = false }) => {
+      rec("twig", 0.14, { rate: 0.9 });
+      flurry("leaves", 3, 0.11, 0.24, { rate: 0.95 });
+      if (snow) rec("foot_snow", 0.2, { rate: 0.8, at: 0.1 });
+    },
+    chink: () => rec("foot_stone", 0.42, { rate: 1.5 }),
+    // a post of wood
+    knock: () => {
+      rec("foot_wood", 0.42, { rate: 1.15 });
+      A.foley("wooden_resonator", { gain: 0.16, rate: r(1.35, 0.15) });
+    },
+    // a cave mushroom (soft) or a crystal (bright): the next note of the music's chord
+    ring: ({ n = 0, glass = false }) => {
+      A.note(glass ? "celesta" : "kalimba", ladder(A, glass ? 84 : 67, n), { dur: 0.9, gain: glass ? 0.13 : 0.14 });
+    },
+    // a small bird: a few quick notes out of the chord
+    birdsong: () => {
+      const n = 2 + Math.floor(Math.random() * 3),
+        from = Math.floor(Math.random() * 3);
+      for (let i = 0; i < n; i++)
+        A.note("flute", ladder(A, 88, from + (i % 2)), { when: A.now + i * 0.13, dur: 0.08, gain: 0.07 });
+    },
+    birdsOff: () => rec("wings", 0.24, { rate: 1.6 }),
+    // shaking the ink out of its folds
+    shakeDry: () => {
+      flurry("crinkle", 4, 0.09, 0.26, { rate: 1.3 });
+      rec("drip", 0.2, { rate: 1.2, at: 0.15 });
+    },
+    // the snow that lay on Kit slides off
+    shed: () => rec("foot_snow", 0.24, { rate: 0.75 }),
     // bouncing from head to head: up the chord a step a time
     chain: ({ n = 2 }) => {
       [0, 1].forEach((i) =>

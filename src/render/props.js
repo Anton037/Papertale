@@ -87,6 +87,7 @@ export function makeProp(kind, T, r, s = 1, seed = 1) {
       const cols = ["#5f9148", "#6fa354", "#4f8040", "#7aa95a"];
       const n = 2 + Math.floor(r() * 2);
       const fruit = q() < 0.4 ? (q() < 0.5 ? "#d9583f" : "#f6c9d4") : null;
+      g.userData.fruit = fruit;
       for (let i = 0; i < n; i++) {
         const rr = (0.9 + r() * 0.5) * s,
           cx = (r() - 0.5) * 0.7,
@@ -481,6 +482,7 @@ export function makeProp(kind, T, r, s = 1, seed = 1) {
       const gl = glow("#66e0c8", 1.7 * s, 0.35);
       gl.position.set(0, 0.5 * s, 0.2);
       g.add(gl);
+      g.userData.glow = gl;
       break;
     }
     case "tuft": {

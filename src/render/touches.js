@@ -1,0 +1,125 @@
+// What the page's paper throws when Kit strikes it: petals off a flower, down off a cattail, leaves and a fruit out of
+// a tree, a spark off a lantern. A table of scraps per kind of prop, and the sound each makes.
+
+const PETALS = ["#f3c34a", "#e88aa0", "#fbf5e6", "#c9a8ff"];
+const GREENS = ["#6a9a48", "#86b55c", "#557d3c"];
+const WOOD = ["#c9a46a", "#8a6a3e", "#f6ecd6"];
+const ICE = ["#e9fbff", "#bfe3f2", "#ffffff"];
+const FROST = ["#c9d9de", "#ffffff", "#9fb6b0"];
+const SNOW = ["#ffffff", "#eef4fb", "#dfe7f2"];
+
+const UP = Math.PI / 2;
+// cut leaves and petals hang in the air and sway; chips and splinters just fly and drop
+const drift = { speed: 2.6, up: 1.4, grav: 1.6, drag: 2, flutter: 2, life: 2.4, dir: UP, spread: 2.6 };
+const chips = { speed: 3.5, up: 1.6, grav: 13, drag: 1.2, flutter: 0.2, life: 0.6, dir: UP, spread: 2.2 };
+
+/** kind -> what flies (`h`: how high up it comes from) and the sound recipe it answers with. */
+const THROWS = {
+  flowers: { h: 0.55, n: 10, colors: PETALS, size: 0.16, how: drift, sound: "snip" },
+  tuft: { h: 0.25, n: 6, colors: GREENS, size: 0.13, how: { ...drift, life: 1.3, grav: 4 }, sound: "snip" },
+  reeds: { h: 0.9, n: 6, colors: GREENS, size: 0.15, how: { ...drift, life: 1.6, grav: 3 }, sound: "snip" },
+  // a cattail bursts into down that hangs about for a long while
+  cattails: {
+    h: 1.5,
+    n: 16,
+    colors: ["#f6ead2", "#e6d2ac", "#fffaf0"],
+    size: 0.1,
+    how: { ...drift, speed: 1.8, up: 0.9, grav: 0.35, drag: 1.4, life: 4.2 },
+    sound: "down",
+  },
+  bush: { h: 0.6, n: 9, colors: GREENS, size: 0.17, how: drift, sound: "leaves" },
+  tree: {
+    h: 2.4,
+    n: 10,
+    colors: ["#6fa354", "#5f9148", "#9cc46a", "#d8b878"],
+    size: 0.2,
+    how: { ...drift, speed: 1.6, up: 0, grav: 1, life: 3.4 },
+    sound: "leaves",
+  },
+  rock: { h: 0.4, n: 5, colors: ["#b9b0a4", "#8d857b", "#fff3c4"], size: 0.07, how: chips, sound: "chink" },
+  crystal: { h: 0.6, n: 6, colors: ICE, size: 0.07, how: chips, sound: "ring" },
+  // the caps puff out their glowing dust
+  shroom: {
+    h: 0.6,
+    n: 9,
+    colors: ["#8fe0d0", "#c8fff2"],
+    size: 0.06,
+    how: { ...drift, speed: 1.4, grav: -0.25, life: 2.2 },
+    sound: "ring",
+  },
+  lantern: {
+    h: 1.9,
+    n: 6,
+    colors: ["#ffe2a0", "#ffc56b"],
+    size: 0.06,
+    how: { ...chips, grav: 5, life: 0.9 },
+    sound: "knock",
+  },
+  sign: { h: 2.2, n: 4, colors: WOOD, size: 0.08, how: chips, sound: "knock" },
+  mark: { h: 1.9, n: 0, sound: "knock" },
+};
+/** On the ridge what grows is frosted: it throws ice and snow, not petals. */
+const SNOWY = { flowers: ICE, tuft: FROST, reeds: FROST, cattails: SNOW, bush: SNOW };
+
+export function createTouches({ fx, sfx, level, snow, panAt }) {
+  // one blow, one sound of each sort, however many things it caught
+  let heard = new Set(),
+    heardT = -1;
+  let clock = 0;
+  // the notes of ringing things climb the music's chord while they come close together, and come back down again
+  const TUNE = [0, 1, 2, 3, 4, 3, 2, 1];
+  let note = 0,
+    noteT = -9;
+  function ring(p) {
+    note = clock - noteT < 2.2 ? note + 1 : 0;
+    noteT = clock;
+    sfx.play("ring", { n: TUNE[note % TUNE.length], glass: p.kind === "crystal", pan: panAt(p.x) });
+  }
+  level.onRing = (p) => {
+    ring(p);
+    fx.scraps(p.x, p.y + 0.6, {
+      ...THROWS.shroom.how,
+      n: 3,
+      colors: THROWS[p.kind].colors,
+      size: 0.05,
+      life: 1.4,
+    });
+  };
+  level.onStruck = (p) => {
+    const w = THROWS[p.kind];
+    if (p.kind === "pine") {
+      // (snow off its boughs, as a thump beside it brings down)
+      if (snow) level.onSnowFall?.(p.x, p.y + 1.6 * p.s, p.s);
+      return;
+    }
+    if (!w) return;
+    if (w.n)
+      fx.scraps(p.x, p.y + w.h * p.s, {
+        ...w.how,
+        n: w.n,
+        size: w.size,
+        colors: (snow && SNOWY[p.kind]) || w.colors,
+        z: Math.max(0, p.obj.position.z + 0.4),
+      });
+    // a tree in fruit lets one go
+    const fruit = p.obj.userData.fruit;
+    if (fruit && Math.random() < 0.5)
+      fx.scraps(p.x + (Math.random() - 0.5), p.y + 1.9, {
+        n: 1,
+        colors: [fruit],
+        speed: 0.4,
+        up: 0,
+        size: 0.24,
+        life: 1.1,
+        grav: 9,
+        drag: 0.2,
+        flutter: 0,
+      });
+    if (w.sound === "ring") return ring(p);
+    if (clock !== heardT) (heard.clear(), (heardT = clock));
+    if (heard.has(w.sound)) return;
+    heard.add(w.sound);
+    sfx.play(w.sound, { snow, pan: panAt(p.x) });
+  };
+  return { update: (dt) => (clock += dt) };
+}

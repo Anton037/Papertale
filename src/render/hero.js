@@ -914,8 +914,15 @@ export function createHeroView(stage) {
     snow: false,
     teeter: 0, // standing still with the toes over a drop: Kit wobbles at the edge
     cheer: 0, // the finish lantern lit: a happy hop and a spin
+    wet: false, // out of an ink pool: Kit shakes itself dry as soon as it stands still
+    still: 0, // how long it has stood
+    shake: 0,
     read: 0, // standing by a sign: the head tips up to read it
   };
+
+  // the top of the shown puppet's head: what comes to rest on Kit sits there (life.js)
+  const crown = new GFX.Object3D();
+  const CROWN = { fox: [-0.06, 0.35, 0.05], crane: [0.02, 0.1, 0.03], hare: [0.04, 0.29, 0.05] };
 
   function show(form) {
     if (st.shown === form) return;
@@ -923,6 +930,8 @@ export function createHeroView(stage) {
     for (const k in rigs) rigs[k].root.visible = k === form;
     st.shown = form;
     spark.position.set(r.spark[0], r.spark[1], 0.09);
+    r.head.add(crown);
+    crown.position.set(...CROWN[form]);
   }
 
   function floorY(G, x, y) {
@@ -1058,6 +1067,20 @@ export function createHeroView(stage) {
     const idle = h.idleT || 0;
     if (st.snow && idle > 1.2 && idle < 4 && h.form !== "crane" && t % 3.1 < 0.45)
       lean.position.x += Math.sin(t * 70) * 0.014;
+
+    // out of the ink and standing still for a moment, Kit shakes itself dry, from the nose down
+    st.still = h.ground && Math.abs(h.vx) < 0.3 && !h.atk && !h.dodge && !h.parry && st.popIn <= 0 ? st.still + dt : 0;
+    if (st.wet && st.still > 0.45) {
+      st.wet = false;
+      st.shake = 0.55;
+      view.onShake?.(rx, ry + 0.5);
+    }
+    if (st.shake > 0) {
+      st.shake = st.still > 0 ? Math.max(0, st.shake - dt) : 0;
+      const u = Math.sin((st.shake / 0.55) * Math.PI);
+      lean.rotation.z += Math.sin(t * 52) * 0.13 * u;
+      lean.scale.x *= 1 + Math.sin(t * 52 + 1) * 0.08 * u;
+    }
 
     // back onto the page after an ink pit or a respawn: the puppet unfolds from edge-on with a little overshoot
     if (dead) st.popIn = 0;
@@ -1409,6 +1432,7 @@ export function createHeroView(stage) {
       // the puppet sinks into the ink where it fell, and unfolds again on the safe spot
       ghost(e.x, e.y, 0, "#2b2140", { life: 0.32, op: 0.85, sink: true });
       st.popIn = st.popLen = 0.2;
+      st.wet = true;
     } else if (e.type === "newLook") {
       st.popIn = st.popLen = 0.35;
     } else if (e.type === "respawn") {
@@ -1416,6 +1440,7 @@ export function createHeroView(stage) {
       st.popLen = 0.22;
       st.popIn = 0.22 + 0.3;
       st.hurtInv = 0;
+      st.wet = false;
     }
   }
 
@@ -1449,5 +1474,6 @@ export function createHeroView(stage) {
     return PAL;
   }
 
-  return { root, update, onEvent, rigs, setLook };
+  const view = { root, update, onEvent, rigs, setLook, crown, onShake: null };
+  return view;
 }

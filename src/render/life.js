@@ -3,7 +3,7 @@
 // few strides after the hero climbs out of an ink pool.
 // Everything is pooled and lives in the level's root, so it goes when the page goes.
 import * as GFX from "../engine/index.js";
-import { glowTexture } from "./paper.js";
+import { glowTexture, paperMat, shapeOf } from "./paper.js";
 import { isSolid } from "../game/world.js";
 
 const FIREFLIES = 16,
@@ -100,6 +100,34 @@ export function createLife(root, def) {
   let puffI = 0,
     breathT = 1.5;
 
+  // company for a Kit who rests: a butterfly settles on its head by day, fireflies gather round it at dusk, and up on
+  // the ridge the falling snow lies down on it, to be shaken off when it gets up
+  const top = new GFX.Vector3();
+  let guest = null,
+    gather = 0;
+  let snowcap = null,
+    lie = 0;
+  if (snow) {
+    snowcap = new GFX.Mesh(
+      new GFX.ShapeGeometry(
+        shapeOf([
+          [-0.2, -0.03],
+          [-0.12, -0.05],
+          [-0.03, -0.02],
+          [0.07, -0.06],
+          [0.19, -0.02],
+          [0.15, 0.08],
+          [0.05, 0.14],
+          [-0.08, 0.13],
+          [-0.17, 0.07],
+        ]),
+      ),
+      paperMat("#f8fafe", { emissive: "#c9d8f0", emissiveIntensity: 0.25 }),
+    );
+    snowcap.visible = false;
+    root.add(snowcap);
+  }
+
   // paw prints pressed into the snow cap (or, on any page, in ink after a dip); they soften away after a while
   const printGeo = new GFX.CircleGeometry(0.075, 10);
   printGeo.scale(1.35, 1, 1);
@@ -151,7 +179,23 @@ export function createLife(root, def) {
     p.o = -1;
   }
 
-  function update(dt, t, G, view, halfW) {
+  /** `crown`: the top of the hero's head. `open`: it stands under the open sky. */
+  function update(dt, t, G, view, halfW, crown = null, open = true) {
+    const rest = G.state === "play" && crown ? G.hero.idleT || 0 : 0;
+    if (rest > 4) crown.getWorldPosition(top);
+    gather += ((rest > 6 ? 1 : 0) - gather) * Math.min(1, dt * (rest > 6 ? 0.7 : 3));
+    if (snowcap) {
+      if (rest > 5 && open) lie = Math.min(1, lie + dt / 9);
+      else if (lie > 0) {
+        if (lie > 0.25) api.onShed?.(top.x, top.y, lie);
+        lie = 0;
+      }
+      snowcap.visible = lie > 0.03;
+      if (snowcap.visible) {
+        snowcap.position.set(top.x, top.y, top.z + 0.06);
+        snowcap.scale.set(G.hero.face * (0.35 + lie * 0.65), lie, 1);
+      }
+    }
     // fireflies and motes: wander, blink, and move their homes along with the view
     for (const f of flies) {
       if (!f.placed || Math.abs(f.hx - view.x) > halfW + 3) {
@@ -160,8 +204,16 @@ export function createLife(root, def) {
         f.placed = true;
       }
       f.ph += dt * f.sp;
-      const x = f.hx + Math.sin(f.ph * 0.9) * 1.2 + Math.sin(f.ph * 2.3) * 0.3,
+      let x = f.hx + Math.sin(f.ph * 0.9) * 1.2 + Math.sin(f.ph * 2.3) * 0.3,
         y = f.hy + Math.sin(f.ph * 1.3 + 1) * 0.5 + (snow ? -((t * 0.15 + f.ph) % 3) * 0.2 : 0);
+      if (!snow && gather > 0.01) {
+        // each finds its own slow ring round the resting hero
+        const k = gather * gather * (3 - 2 * gather) * 0.94,
+          a = f.ph * 0.8,
+          far = 0.9 + (f.sp - 0.5) * 2;
+        x += (G.hero.x + Math.cos(a) * far - x) * k;
+        y += (G.hero.y + 0.95 + Math.sin(a * 1.3) * 0.55 - y) * k;
+      }
       f.s.position.set(x, y, snow ? -1.5 + (f.ph % 3) : 0.6 - (f.ph % 2.2));
       // fireflies glow for a while, then rest dark; motes just twinkle
       f.blink += dt;
@@ -169,7 +221,7 @@ export function createLife(root, def) {
         ? 0.35 + Math.sin(t * 3 + f.ph * 7) * 0.35
         : Math.max(0, Math.sin(((f.blink % 4.5) / 4.5) * Math.PI * 2)) * 1;
       // and they dim while a Guardian fights, so the shots stand out
-      f.s.material.opacity = on * (G.boss && !G.boss.dead ? 0.6 : 1);
+      f.s.material.opacity = on * (G.boss && !G.boss.dead ? 0.6 : 1) * (snow ? 1 : 1 - gather * 0.4);
       f.s.scale.setScalar(snow ? 0.2 + on * 0.12 : 0.5 + on * 0.35);
     }
 
@@ -190,7 +242,36 @@ export function createLife(root, def) {
     }
 
     // butterflies: settle near the ground, flutter in loops, and lift off up and away from a hero who comes close
+    if (guest && rest < 4) {
+      // up again, and away
+      guest.fly = 1.8;
+      guest.hx = top.x;
+      guest.hy = top.y;
+      guest.vx = -G.hero.face * 1.2;
+      guest.vy = 2;
+      guest.ph = 0;
+      guest = null;
+    } else if (!guest && rest > 6.5)
+      guest = flutters.reduce(
+        (a, b) => (b.placed && b.g.visible && (!a || Math.abs(b.hx - top.x) < Math.abs(a.hx - top.x)) ? b : a),
+        null,
+      );
+    if (guest) guest.near = Math.min(1, (guest.near || 0) + dt * 0.45);
     for (const b of flutters) {
+      if (b === guest) {
+        // it comes over in loops, settles on the hero's head and slowly opens and shuts its wings
+        const k = b.near * b.near * (3 - 2 * b.near),
+          p = b.g.position,
+          loop = (1 - k) * Math.sin(t * 3) * 0.35;
+        const f = Math.min(1, dt * (0.8 + k * 9));
+        p.set(p.x + (top.x - p.x) * f, p.y + (top.y + 0.04 + loop - p.y) * f, p.z + (top.z + 0.1 - p.z) * f);
+        const flap = k < 0.95 ? Math.sin(t * 18) : 0.35 + Math.sin(t * 1.7) * 0.55;
+        b.wl.rotation.y = 0.2 + flap * 1.1;
+        b.wr.rotation.y = -0.2 - flap * 1.1;
+        b.g.rotation.z = (1 - k) * 0.3;
+        continue;
+      }
+      b.near = 0;
       if (!b.placed || Math.abs(b.hx - view.x) > halfW + 3) {
         const x = view.x + (b.placed ? Math.sign(view.x - b.hx) * (halfW + 1) : 0) + (Math.random() * 2 - 1) * halfW;
         const top = groundTop(G.L, x, G.hero.y + 5);
@@ -295,12 +376,16 @@ export function createLife(root, def) {
     trail.visible = any;
   }
 
-  return {
+  const api = {
     update,
+    /** Where the butterfly that keeps the resting hero company is, or null. */
+    guest: () => guest && guest.g.position,
+    onShed: null, // the hero got up from under the snow that lay on it
     /** The hero climbed out of an ink pool: the next strides leave inky prints, fading as the ink wears off. */
     inked() {
       inky = 7;
       lastX = null;
     },
   };
+  return api;
 }
