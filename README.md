@@ -1,9 +1,10 @@
 # Papertale
 
 A folded-paper platformer in a pop-up storybook. The Hush has spilled its ink across the pages, and you are Kit, a
-paper samurai folded as a fox, with a lantern spark in your chest. Your tail is dipped in ink: it is what you fight with, and it paints you **ink wings**, a **great leap** and a **moon mallet** in the middle of a move,
-parry gold ink back with a painted ring, slip into the page to let violet ink pass, and free the inked Guardians so
-their pages turn back to paper. Plays in the browser on desktop (keyboard, or mouse for strikes and parries) and on
+paper samurai folded as a fox, with a lantern spark in your chest. Your tail is dipped in ink: it is what you fight
+with, and it paints you **ink wings**, a **great leap** and a **moon mallet** in the middle of a move. Parry gold ink
+back with a painted ring, slip into the page to let violet ink pass, and free the inked Guardians so their pages turn
+back to paper. It is a hard game, won by reading and parrying. Plays in the browser on desktop (keyboard, or mouse for strikes and parries) and on
 phones and tablets held sideways (held upright, it asks you to turn the device). On a phone the first tap goes full
 screen and locks to landscape, and on Android the book offers to install it as an app that opens full screen. Works
 offline after the first load. Nothing is ever sent anywhere: progress stays on the device.
@@ -23,6 +24,9 @@ offline after the first load. Nothing is ever sent anywhere: progress stays on t
 - **A feint never flashes.** The blade goes up and nothing follows, except for whoever parried it. Every real blow still
   shows its colour first.
 - Archers and snowballers change their place after a shot, and on the later pages a second snowball may follow the first.
+
+18.2.1 comes from a last check of 17.2 to 18.2 together. On a phone the results of a page now fit on their card: after a
+Guardian, "The book" and "Save a postcard" used to lie below its edge.
 
 ## Version 18.1
 
@@ -367,7 +371,13 @@ page 1-4 now). Snow Ridge got the same treatment in 10.1.
   off them (after the Heron it also dashes in the air, and a dash that hits can dash again). From page 1-4 the tail
   also paints **ink wings**: hold Jump to glide, ride the warm air over the pond, plunge in the air to bounce off whatever it
   hits. In the snow the Moon Hare adds a **great leap** (hold Down, then Jump) and a **mallet** that breaks cracked paper
-  and ice. Coming down on an ink creature's head bounces off it and squashes it.
+  and ice. Coming down on a fighter's head bounces off it and opens its guard, once.
+- **The inkfolk.** The Hush's fighters stand on two legs, in classes from weak to strong: footmen, shield bearers, archers,
+  shinobi and snowball rollers, samurai and spearmen, and four elites that are each beaten in a way of their own (the
+  storm master, the still master, the shade and the oni). They guard, parry, dodge and feint, and neighbours of one class
+  differ in temper. Hacking at a raised guard gets Kit parried: read the flash, parry, then strike.
+- **Wardens.** Every page after the first ends with a warden behind a curtain of ink, and no two pages in a row with the
+  same fight: a swordsman, a wrestler, an archer captain, a drummer, a chain, twins or a marshal.
 - **Gold and violet.** Gold ink glints before it strikes: paint the ring just in time and it flies back at whoever sent
   it, and a parry in time resets it at once, so parries chain. Every third perfect parry in a row leaves a
   **gold ring**: the next Act throws it, and it strikes hard and creases a Guardian (a hit, or
@@ -382,16 +392,18 @@ page 1-4 now). Snow Ridge got the same treatment in 10.1.
   feather volleys that ride its gusts, feathers that hang and fly one by one, a gold rake along the snow, fast ice
   shards, marked talon dives, and frost-stiff feathers that turn blows half aside (its own reflected feathers,
   and blows while it is grounded or folded, land in full).
-- **Two chapters.** Lantern Pond (the Reed Path, Glowworm Banks, Crow Marsh, the Ink Pond, Frog Hollow, Lantern Night
-  and the Heron's Pond) and Snow Ridge (Windy Steps, Icicle Cliffs, the Owl's Summit), each with its own ink
-  creatures, music, ambience and light. Every page hides glimmers
-  and one lost page.
+- **Two chapters of seven pages.** Lantern Pond (the Reed Path, Glowworm Banks, Crow Marsh, the Ink Pond, Maple Hollow,
+  Lantern Night and the Heron's Pond) and Snow Ridge (Windy Steps, Frozen Brook, Icicle Cliffs, Crumbling Drifts, the
+  Steam Caves, Summit Night and the Owl's Summit), each with its own fighters, music, ambience and light. Every page but
+  the Guardians' hides glimmers and one lost page, and four of them a **fox shrine**: every second one is a heart for good.
+- **Painted pages.** A page is grey ink on paper until Kit walks into it and the colour soaks back in. A scroll hangs on
+  every page but the Guardians': walk past, and the animal painted on it comes alive and leads the way to the lost page.
 - **Lost pages and papers.** The lost pages are a diary to read from the book. Glimmers kept (the best of every page
   added up) open papers Kit can be folded from; one more asks for all twelve lost pages. They only change the look.
 - **Grades.** Pages keep your best time, glimmers and lost page. A Guardian fight is graded Perfect Fold, Crisp Edge,
   Creased or Crumpled from the hits you took, your deaths and your time, and you can save a paper postcard of it to
   share. A lost Guardian fight keeps your best try (how little of its ink was left).
-- **Feats.** Every page has three feats to earn, shown as seals in the book and listed in the book of feats (18 in
+- **Feats.** Every page has three feats to earn, shown as seals in the book and listed in the book of feats (42 in
   all): every glimmer, the lost page and no hit or fall on a page; a flawless fight, a long run of perfect parries
   and a quick win against a Guardian.
 - **Feat progress.** Pause shows how this visit stands for each feat (glimmers so far, the lost page, a hit taken),
@@ -405,10 +417,10 @@ page 1-4 now). Snow Ridge got the same treatment in 10.1.
 - **Practice.** A freed Guardian can be fought again from the start, or practised from the book straight from the
   second half of its fight. Practice saves nothing.
 - **The look.** Everything is cut paper and card: the ground is thick card with grass or snow folded over its edge,
-  props fold up out of the page as you come near, clouds hang on threads, and the hero, the ink creatures and the
+  props fold up out of the page as you come near, clouds hang on threads, and the hero, the inkfolk and the
   Guardians are origami puppets that run, glide, crumple and refold, and turn round like a card to face the way they
   go. When a Guardian is freed its ink drains back to paper and the page's light returns.
-- **Small life.** Ink creatures hop and gulp when they first notice Kit, and Kit's ears prick up when one is close. Kit teeters at a drop, looks up at a sign it stands by, and hops for joy at the finish lantern. Ink creatures start when a friend is beaten nearby and bounce with glee when Kit falls. Paper butterflies flutter over the pond by day and lift away as Kit comes near, lily pads send rings over the water when landed on, and each page turn shows the page's name and number like a book. In the snow Kit shivers when it stands about, a thump by a pine shakes snow off its boughs, and a shaking icicle sheds frost. A freed Guardian bows to Kit as it rises, petals or glittering snow fall from its wings, and Kit looks up at it. Leave Kit standing and it sits down, then dozes off. Fireflies blink over the Heron's pond at dusk,
+- **Small life.** Kit's ears prick up when a fighter is close. Kit teeters at a drop, looks up at a sign it stands by, and hops for joy at the finish lantern. Paper butterflies flutter over the pond by day and lift away as Kit comes near, lily pads send rings over the water when landed on, and each page turn shows the page's name and number like a book. In the snow Kit shivers when it stands about, a thump by a pine shakes snow off its boughs, and a shaking icicle sheds frost. A freed Guardian bows to Kit as it rises, petals or glittering snow fall from its wings, and Kit looks up at it. Leave Kit standing and it sits down, then dozes off. Fireflies blink over the Heron's pond at dusk,
   frost motes twinkle in the Owl's night air, Kit's breath puffs in the cold and its paw prints stay a while in the
   snow.
 
@@ -468,7 +480,7 @@ The server prints its address. `npm run dev` watches the sources, assets and pac
 
 | Path          | Contents                                                                                                      |
 | ------------- | ------------------------------------------------------------------------------------------------------------- |
-| `src/game/`   | The game as pure logic (runs in Node too): the hero and its ink arts, the world, ink creatures, the Guardians |
+| `src/game/`   | The game as pure logic (runs in Node too): the hero and its ink arts, the world, the inkfolk, the Guardians    |
 | `src/levels/` | The pages of both chapters, drawn with a small level kit                                                      |
 | `src/engine/` | The game's own WebGL2 engine: scene, shapes, materials, shaders and the renderer                              |
 | `src/render/` | The paper diorama: stage and lighting moods, the level, origami puppets, effects                              |
@@ -484,7 +496,7 @@ play and updates. GitHub Actions tests pull requests and publishes `main` on Git
 
 ## Saves
 
-Progress (opened pages, bests, the Fox's dash, the page mark a page was left at) and settings are kept in the
+Progress (opened pages, bests, Kit's dash in the air, the shrines found, the page mark a page was left at) and settings are kept in the
 browser (`localStorage`) after every page and page mark. Settings → Save code shows the whole save as one line
 (`PT1-…`) to keep or paste on another device, and after the first page the game asks the browser to keep its storage
 (`navigator.storage.persist()`). The game was called Lanternfolk until 8.1: its save is carried over whole the first time Papertale opens. A

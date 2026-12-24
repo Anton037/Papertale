@@ -10,21 +10,24 @@ the screens. `build.js` bundles everything from `src/main.js` into one file with
 The code is layered so the game can be played without a browser:
 
 - **`src/game/`**: the game as pure logic, stepped at a fixed 120 Hz (`STEP` in `game.js`). `createGame(def)` builds
-  one page: the hero, the ink creatures, shots, glimmers, page marks, moving pads, the boss and the events the picture
+  one page: the hero, the inkfolk, shots, glimmers, page marks, moving pads, the boss and the events the picture
   and the sound read (`G.events`, drained every frame). `world.js` is the level grid and the box-against-grid
   collision every body uses; `hero.js` Kit's moves (`C` holds every movement and timing constant) and its ink arts (`knows(G, art)`),
-  the ring parry, the slip, attacks (`STROKES`: reach, damage and timing of each; `strokeFor` picks one) and `heroHits` (what the hero's strikes hit); `foes.js` the ink creatures, `shoot`,
-  shots and `tryParry`; `bosses.js` the Ink Heron and the Frost Owl, each a small state machine of moves (`b.mode`)
+  the ring parry, the slip, attacks (`STROKES`: reach, damage and timing of each; `strokeFor` picks one) and `heroHits` (what the hero's strikes hit); `foes.js` the archers, shinobi, rollers, crows and icicles, `shoot`,
+  shots and `tryParry`; `duelist.js` everyone who duels (footmen, shield bearers, samurai, spearmen and the elites: their
+  strings, guards, tempers and dodges, with the promise that a feint never flashes and every real blow does); `warden.js`
+  what all wardens share and the swordsman's moves, `kits.js` the other kinds (`warden:` on a page picks one); `bosses.js` the Ink Heron and the Frost Owl, each a small state machine of moves (`b.mode`)
   with its tells (`b.glint` gold or violet), creases and the fold-over. Nothing here touches the engine or the DOM, so
   `tools/reach.mjs`, `tools/bossbot.mjs` and the unit tests play the real game in Node.
 - **`src/levels/`**: the pages. `build.js` is a tiny drawing kit (`page(w, h).ground(...).ink(...).ledge(...)`) that
   turns calls into the text grid the game reads; `ch1.js` and `ch2.js` draw the pages. Grid legend: `#` ground,
   `C` cracked paper (the mallet breaks it), `I` ice, `R` rock, `=` one-way ledge, `w` ink, `x` brambles or frost
-  spikes, `^` warm air (updrafts), `Y` reed wall (the Fox clings to it), `H` lantern gate (opens when the nearest `l`
+  spikes, `^` warm air (updrafts), `Y` reed wall (Kit clings to it), `H` lantern gate (opens when the nearest `l`
   lantern is struck), `X` ice block (a dash or a stomp shatters it), `S` snow bridge (crumbles when stood on, packs
   back); entities: `*` spring reed, `l` lantern, `P` start, `F` finish lantern, `D` the arena gate, `g` glimmer, `L` lost
-  page, `K` page mark (checkpoint), `o` lily pad, and the creatures `b` blot, `f` frost blot, `s` / `v` gold / violet
-  spitter, `r` crow, `i` icicle, `n` puff, `j` ink frog. A level def also carries its `arts` (`wings`, `moon`: what Kit can paint there), `theme` (`pond` or `snow`), `dusk`,
+  page, `K` page mark (checkpoint), `o` lily pad, `|` a warden's curtain, and the enemies `b` footman, `f` shield bearer,
+  `s` / `v` archer with gold / violet arrows, `j` shinobi, `n` snowball roller, `B` samurai, `T` spearman, `W` warden, the
+  elites `M` storm master, `A` still master, `N` shade and `O` oni, `r` crow and `i` icicle. A level def also carries its `arts` (`wings`, `moon`: what Kit can paint there), `theme` (`pond` or `snow`), `dusk`,
   signs, wind gusts and, for a boss page, the `arena`. `stretches.js` holds whole stretches of page that `sew()` puts into
   one at a column, moving everything after it along (signs included). Their letters are listed at the top of
   `src/game/wonders.js`, which has the rules for bells, painted bridges, straw, the ferry, the avalanche and the shrines.
@@ -62,8 +65,9 @@ The code is layered so the game can be played without a browser:
   ink pools with floating lanterns or ice, ledges, hills, clouds on threads, the sky orb and stars, props that fold up
   as you near them, the Heron's shallows and the Owl's pine perches. `origami.js` merges folded facets into one mesh
   per puppet part (vertex colours, pale cut edges); `hero.js` animates Kit from the game state (run
-  cycles, glide, crouch-charge, the ring, the slip, hurt and crumple, sitting down and dozing when left alone); `heroPose.js` its joints (one wanted pose a frame, eased into; tail and ears on springs); `heroInk.js` what its tail paints (the lash of every blow, the ring, wings, legs, ears and mallet: one mesh of brush strokes, moved each frame); `foes.js` the ink creatures and shot
-  trails; `bosses.js` the two Guardians (their tells, creases, telegraphs and the ink draining back to paper);
+  cycles, glide, crouch-charge, the ring, the slip, hurt and crumple, sitting down and dozing when left alone); `heroPose.js` its joints (one wanted pose a frame, eased into; tail and ears on springs); `heroInk.js` what its tail paints (the lash of every blow, the ring, wings, legs, ears and mallet: one mesh of brush strokes, moved each frame); `foes.js` the crows, icicles and shot
+  trails, and puts each fighter's `inkfolk.js` puppet on the page (joints on springs, `POSES`, and `FIDGET` for what each
+  class does with nothing to do); `bosses.js` the two Guardians (their tells, creases, telegraphs and the ink draining back to paper);
   `fx.js` instanced paper scraps, rings, bursts, the marks the strokes leave (both follow the lines in `strokes.js`) and word pops; `life.js` the page's small life
   (fireflies or frost motes on the dusk pages, breath in the cold, paw prints in the snow, company for a resting hero);
   `wonders.js` the bells, boats, straw, avalanche and shrines, `wonderFx.js` their effects and words, `moments.js` what
@@ -107,7 +111,7 @@ the frame loop from stepping it too).
 `npm run reach` searches every page for a finish, glimmers or a lost page the hero can't reach (no enemies or wind).
 `npm run bossbot -- heron 20 0.9` lets a skilled bot fight a Guardian 20 times and prints wins, fight time, hits
 taken, parries, parry chains and what hurt it; `skill` (0 to 1) is how often it reacts in time. The bot throws the
-Counter-fold as soon as it is charged.
+gold ring (`counter` in the code) as soon as it has one.
 
 ## Verification
 
