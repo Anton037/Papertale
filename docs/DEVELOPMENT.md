@@ -47,7 +47,10 @@ The code is layered so the game can be played without a browser:
   hold a steady frame rate on phones. `batch.js`
   pours a page's paper into its bucket: in `levelView.js`, add a piece that never changes with `still()`, and mark
   one that moves or hides with `hinge()` (with the two ends of its way if it travels, or it is left out of view there); a piece that is neither costs draw calls of its own (the browser test keeps a
-  budget). `motifs.js` holds the samurai look the others share: the palette, tiled roofs, torii, paper lanterns, the crest,
+  budget). `wash.js` is the grey ink over a page and the colour that follows Kit (`stage.wash`, taken out by `WASH` in the
+  engine's shaders): poured page pieces take part, and `vivid()` from `batch.js` lets one keep its colour, for whatever
+  must be read from afar. `scrolls.js` hangs the painted scroll on each page and leads its animal to the lost page.
+  `motifs.js` holds the samurai look the others share: the palette, tiled roofs, torii, paper lanterns, the crest,
   and which trees grow on which page (`floraOf`). `props.js` builds
   the trees, stones, flowers and lanterns along the path from a few cards each, with the fine work on them (leaves,
   creases, bark, frames) gathered by `snip.js`: a `Snip` turns any number of small flat or folded pieces into one mesh of
@@ -77,6 +80,7 @@ The code is layered so the game can be played without a browser:
   layered from recorded paper and nature, instrument notes and a little synthesized air, plus footsteps). The `*-bank.js` modules are generated region tables.
 - **`src/ui/`**: `screens.js` (title, Old Moth's story cards, the book of chapters with feat seals, the book of
   feats, the Guardian rematch card, results, pause, settings),
+  `brush.js` (the brush strokes, the ink blot and the results' ring, as small SVG shapes),
   `hud.js` (hearts, glimmers, the boss bar with creases, parry chains, toasts, the performance overlay),
   `touch.js` (the floating pad and buttons), `device.js` (phones: full screen and the landscape lock on a tap, the
   screen kept awake during a page, the browser's install offer for the book's Install button) and `postcard.js` (the

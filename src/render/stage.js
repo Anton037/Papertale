@@ -232,7 +232,7 @@ export function createStage(canvas) {
   const skyTex = new GFX.Texture(skyCanvas);
   const sky = new GFX.Mesh(
     new GFX.PlaneGeometry(900, 260),
-    new GFX.UnlitMaterial({ map: skyTex, fog: false, depthWrite: false }),
+    new GFX.UnlitMaterial({ map: skyTex, fog: false, depthWrite: false, painted: true }),
   );
   sky.position.set(0, 40, -150);
   sky.renderOrder = 10; // (drawn after everything solid, only where that leaves it to be seen)
@@ -464,6 +464,21 @@ export function createStage(canvas) {
   const pv = new GFX.Vector3(),
     pOut = { x: 0, y: 0 };
 
+  // the ink wash (render/wash.js), in cells of the page; the engine wants it in pixels of the frame it draws
+  const wash = { x: 0, y: 0, r: 0, soft: 1, k: 0, tint: scene.wash.tint };
+  function layWash() {
+    const s = scene.wash,
+      cell = (H * ratio * view.zoom) / VIEW_H;
+    s.k = wash.k;
+    if (!wash.k) return;
+    // (from a point in the picture: a disc's middle may be thousands of cells away)
+    const p = pv.set(view.x, view.y, 0).project(camera);
+    s.x = (p.x * 0.5 + 0.5) * W * ratio + (wash.x - view.x) * cell;
+    s.y = (p.y * 0.5 + 0.5) * H * ratio + (wash.y - view.y) * cell;
+    s.r = wash.r * cell;
+    s.soft = wash.soft * cell;
+  }
+
   return {
     renderer,
     scene,
@@ -471,6 +486,7 @@ export function createStage(canvas) {
     sun,
     hemi,
     view,
+    wash,
     mobile,
     setMood,
     blendMood,
@@ -503,6 +519,9 @@ export function createStage(canvas) {
     warm() {
       return renderer.compile();
     },
-    render: () => renderer.render(scene, camera),
+    render() {
+      layWash();
+      renderer.render(scene, camera);
+    },
   };
 }

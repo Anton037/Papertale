@@ -76,9 +76,9 @@ button { font: inherit; color: inherit; }
 #pageTitle { position: absolute; left: 50%; top: 17%; transform: translateX(-50%); text-align: center; pointer-events: none; color: var(--paper); text-shadow: 0 0 3px rgba(30,18,28,.95), 0 0 8px rgba(30,18,28,.7), 0 3px 14px rgba(30,18,28,.7); white-space: nowrap; }
 #pageTitle .pt-ch { font-family: "Zen Antique", serif; font-size: clamp(14px, 2.2vw, 20px); letter-spacing: .04em; }
 #pageTitle .pt-nm { font-family: "Zen Antique", serif; font-size: clamp(30px, 5.4vw, 54px); line-height: 1.05; }
-#pageTitle .pt-nm::after { content: ""; display: block; margin: 6px auto 0; width: 0; height: 2px; background: var(--gold); box-shadow: 0 0 8px var(--gold); }
+#pageTitle .pt-nm::after { content: ""; display: block; margin: 6px auto 0; width: 0; height: 7px; background: var(--stroke-gold) center / 100% 100% no-repeat; }
 #pageTitle .pt-kj { font-size: .5em; vertical-align: .28em; margin-right: .45em; text-shadow: none; }
-#pageTitle.guardian .pt-nm::after { background: #b48cff; box-shadow: 0 0 8px #7a3cff; }
+#pageTitle.guardian .pt-nm::after { background-image: var(--stroke-violet); }
 #pageTitle.show { animation: ptFade 3.6s ease both; }
 #pageTitle.show .pt-nm::after { animation: ptRule 1.1s .35s ease-out forwards; }
 @keyframes ptFade { 0% { opacity: 0; transform: translate(-50%, 8px); filter: blur(3px); } 14% { opacity: 1; transform: translate(-50%, 0); filter: none; } 78% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -4px); } }
@@ -112,7 +112,8 @@ button { font: inherit; color: inherit; }
 #lowEdge.on { opacity: 1; animation: lowEdge .9s ease-in-out infinite; }
 @keyframes lowEdge { 0%, 100% { opacity: .55; } 15% { opacity: 1; } 45% { opacity: .8; } }
 /* a fall: ink washes in over the page, the hero is set back at the page mark, and the ink drains away */
-#inkFade { opacity: 0; background: radial-gradient(ellipse 80% 80% at var(--fx, 50%) var(--fy, 55%), rgba(30,20,46,.82), #120c1d 70%); }
+#inkFade { opacity: 0; overflow: hidden; }
+#inkFade i { position: absolute; left: var(--fx, 50%); top: var(--fy, 55%); width: 60vmax; height: 60vmax; margin: -30vmax 0 0 -30vmax; background: var(--blot) center / 100% 100% no-repeat; will-change: transform; }
 @keyframes lastHeart { 0%, 100% { transform: scale(1); } 15% { transform: scale(1.22); } 30% { transform: scale(1); } 45% { transform: scale(1.12); } }
 /* ink on its way from off screen: a glint at the edge it will come from */
 .edgeMark { position: absolute; left: 0; top: 0; width: 26px; height: 26px; margin: -13px 0 0 -13px; border-radius: 50%; will-change: transform; pointer-events: none; }
@@ -254,8 +255,9 @@ body.touch-play #hud:has(#pageTitle:not(.hidden)) #toast, body.touch-play:has(#p
 .pages .lv { position: relative; display: flex; flex-direction: column; justify-content: flex-end; align-items: stretch; gap: 0; margin: 0; padding: 0; height: clamp(74px, 17vh, 142px); min-width: 0; overflow: hidden; border-radius: 6px; background: #d8c7a2; box-shadow: 0 0 0 2px #fffaf0, 0 3px 7px 1px rgba(70,40,25,.45); }
 .pages .lv .pic { position: absolute; inset: 0; }
 .art { display: block; width: 100%; height: 100%; }
-.pages .lv .art { filter: saturate(.55) brightness(1.04) sepia(.18); transition: filter .3s, transform .3s; }
-.pages .lv.done .art, .pages .lv.next .art { filter: none; }
+/* (a page is a painting in grey ink until Kit has been through it, as it is when it is played) */
+.pages .lv .art { filter: grayscale(.92) sepia(.16) brightness(1.04); transition: transform .3s; }
+.pages .lv.done .art { filter: none; }
 .pages .lv:disabled { opacity: 1; }
 .pages .lv:disabled .art { filter: grayscale(1) brightness(.42) contrast(.8); }
 .pages .lv:disabled::after { content: ""; position: absolute; inset: 0; background: linear-gradient(rgba(43,33,64,.25), rgba(43,33,64,.7)); }
@@ -267,7 +269,7 @@ body.touch-play #hud:has(#pageTitle:not(.hidden)) #toast, body.touch-play:has(#p
 .pages .lv .nm:has(+ .meta:empty) { padding-bottom: 4px; }
 .pages .lv.next { box-shadow: 0 0 0 3px var(--gold), 0 0 16px 3px rgba(255,190,70,.75); }
 .pages .lv:not(:disabled):hover, .pages .lv:focus-visible { transform: translateY(-3px) rotate(-.7deg); box-shadow: 0 0 0 3px var(--gold), 0 8px 14px rgba(70,40,25,.5); }
-.pages .lv:not(:disabled):hover .art, .pages .lv:focus-visible .art { filter: none; transform: scale(1.06); }
+.pages .lv:not(:disabled):hover .art, .pages .lv:focus-visible .art { transform: scale(1.06); }
 .pages .lv.boss { grid-column: 1 / -1; }
 .shelf > .btns { margin-top: 26px; }
 
@@ -357,15 +359,37 @@ body.touch-play #hud:has(#pageTitle:not(.hidden)) #toast, body.touch-play:has(#p
 .keys kbd { font: inherit; }
 .keys b { display: inline-block; min-width: 92px; }
 
-/* the page turn between the book and a page: a paper sheet sweeps across, curled at its leading edge */
+/* from one scene to the next: four strokes of a broad brush ink the screen over, and run on out of it */
 #pageTurn { position: fixed; inset: 0; z-index: 45; pointer-events: none; overflow: hidden; visibility: hidden; }
 #pageTurn.in, #pageTurn.out { visibility: visible; pointer-events: auto; }
-#pageTurn .sheet { position: absolute; top: -6vh; bottom: -6vh; left: -18vw; right: -18vw; background: var(--paper); background-image: linear-gradient(90deg, rgba(90,60,30,.28), rgba(90,60,30,0) 7%, rgba(255,255,255,.35) 10%, rgba(255,255,255,0) 16%, rgba(0,0,0,0) 84%, rgba(90,60,30,.18)), radial-gradient(rgba(120,90,50,.07) 1px, transparent 1px); background-size: auto, 6px 6px; box-shadow: -24px 0 40px rgba(0,0,0,.4); transform: translateX(110%) skewX(-8deg); }
-#pageTurn .folio, #pageTurn .runhead { position: absolute; left: 0; right: 0; text-align: center; font: 17px "Zen Antique", serif; color: var(--ink-soft); opacity: .7; }
-#pageTurn .folio { bottom: calc(6vh + 7%); }
-#pageTurn .runhead { top: calc(6vh + 7%); letter-spacing: .12em; font-size: 15px; text-transform: uppercase; font-style: normal; }
-#pageTurn.in .sheet { transform: translateX(0) skewX(0); transition: transform .33s cubic-bezier(.5,0,.75,.4); }
-#pageTurn.out .sheet { transform: translateX(-112%) skewX(8deg); transition: transform .43s cubic-bezier(.25,.6,.4,1); }
+#pageTurn i { position: absolute; left: -28vw; width: 156vw; height: 33vh; background: var(--stroke-ink) center / 100% 100% no-repeat; transform: translateX(-125%) rotate(-2deg); will-change: transform; }
+#pageTurn i:nth-child(1) { top: -5vh; }
+#pageTurn i:nth-child(2) { top: 21vh; }
+#pageTurn i:nth-child(3) { top: 47vh; }
+#pageTurn i:nth-child(4) { top: 73vh; }
+#pageTurn.in i { transform: translateX(0) rotate(-2deg); transition: transform .3s cubic-bezier(.35,.1,.4,1); }
+#pageTurn.out i { transform: translateX(125%) rotate(-2deg); transition: transform .42s cubic-bezier(.5,0,.7,.5); }
+#pageTurn i:nth-child(2) { transition-delay: .05s !important; }
+#pageTurn i:nth-child(3) { transition-delay: .09s !important; }
+#pageTurn i:nth-child(4) { transition-delay: .13s !important; }
+#pageTurn .words { position: absolute; inset: 0; display: grid; align-content: center; gap: 6px; text-align: center; font-family: "Zen Antique", serif; color: var(--paper); opacity: 0; }
+#pageTurn.in .words { opacity: 1; transition: opacity .16s .26s; }
+#pageTurn.out .words { opacity: 0; transition: opacity .14s; }
+#pageTurn .runhead { font-size: clamp(26px, 4.4vw, 46px); }
+#pageTurn .folio { font-size: 17px; opacity: .7; }
+
+/* a picture that paints itself: the brush draws the bare paper off it, and then the grey */
+.pic .wash, .pic .bare { position: absolute; inset: -6% -40%; background: var(--stroke-paper) center / 100% 100% no-repeat; pointer-events: none; animation: paintOff 1s .15s cubic-bezier(.45,.05,.5,1) both; }
+.pic .wash { background-image: var(--stroke-grey); mix-blend-mode: saturation; animation-duration: 1.3s; animation-delay: .75s; }
+@keyframes paintOff { from { transform: none; } to { transform: translateX(118%) rotate(-1deg); } }
+.spread .pic { overflow: hidden; isolation: isolate; }
+/* a ring drawn in one breath: it closes as far as the page's glimmers were found */
+.enso { position: absolute; z-index: 2; right: 4%; bottom: 5%; width: min(34%, 30vh); filter: drop-shadow(0 1px 3px rgba(30,18,28,.55)); }
+.enso g { stroke: #fff6e2; }
+.enso.full g { stroke: var(--gold); }
+.enso circle { animation: enso 1.1s 1.3s cubic-bezier(.5,.05,.3,1) both; }
+@keyframes enso { from { stroke-dashoffset: var(--c); opacity: 0; } 12% { opacity: 1; } }
+.enso text { font: 400 21px "Zen Antique", serif; fill: #fff6e2; animation: fadeIn .5s 2s both; }
 
 /* the turn-your-device card (portrait phones) */
 #turn { display: none; background: linear-gradient(#f3dfbd, #f0c9a0 58%, #d99a78); z-index: 50; place-items: center; pointer-events: auto; }

@@ -50,7 +50,7 @@ export function createBatch(renderer) {
   }
 
   /** Pour one mesh into the chunks, hung on `node`. False if its material has to stay on a mesh of its own. */
-  function pourMesh(mesh, node, set, others) {
+  function pourMesh(mesh, node, set, others, painted) {
     const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material],
       geo = mesh.geometry;
     if (!geo.attributes.normal || !mats.every((m) => pourable(m, others))) return false;
@@ -97,7 +97,7 @@ export function createBatch(renderer) {
         k.x1 = Math.max(k.x1, x0, x1, x2);
         return k.bucket;
       };
-      pour(null, geo, g.start, g.count, mat, slot, { shaded: true, baked: true, local, nm, pick });
+      pour(null, geo, g.start, g.count, mat, slot, { shaded: true, baked: true, local, nm, pick, painted });
     }
     return true;
   }
@@ -110,12 +110,13 @@ export function createBatch(renderer) {
   function take(top, node, { set = "page", others = new Set() } = {}) {
     top.updateWorldMatrix(true, true);
     const gone = [];
-    const walk = (o, at) => {
+    const walk = (o, at, painted) => {
       if (o.userData.hinged) at = o;
-      if (o.isMesh && !o.isInstancedMesh && pourMesh(o, at, set, others)) gone.push(o);
-      for (const c of o.children) walk(c, at);
+      if (o.userData.vivid) painted = false;
+      if (o.isMesh && !o.isInstancedMesh && pourMesh(o, at, set, others, painted)) gone.push(o);
+      for (const c of o.children) walk(c, at, painted);
     };
-    walk(top, node);
+    walk(top, node, true);
     for (const o of gone) {
       if (o.children.length || o.userData.hinged || !o.parent) o.unseen = true;
       else o.parent.remove(o);
@@ -169,5 +170,10 @@ export function createBatch(renderer) {
 export function hinge(o, reach = null) {
   o.userData.hinged = true;
   if (reach) o.userData.reach = reach;
+  return o;
+}
+/** What Kit can use, pick up or has to read keeps its colour in the ink wash over the page (wash.js). */
+export function vivid(o) {
+  o.userData.vivid = true;
   return o;
 }
