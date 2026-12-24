@@ -3,7 +3,7 @@
 
 // ground, cracked paper, ice, rock (unbreakable, no grass), reed walls (the Fox clings to them), lantern gates,
 // ice blocks (a dash or a stomp shatters them), snow bridges (they crumble a moment after they are stood on) and
-// straw walls (only the great stroke fells them)
+// straw walls (only the great stroke fells them), and frost blooms ("k": ice that grows back, so it reads as ice)
 const SOLID = new Set(["#", "C", "I", "R", "Y", "H", "X", "S", "u"]);
 const BREAKS = new Set(["C", "H", "X", "S", "u"]);
 const ONEWAY = new Set(["="]);
@@ -19,12 +19,13 @@ export function parseLevel(def) {
     const cy = h - 1 - ry;
     for (let cx = 0; cx < row.length; cx++) {
       const ch = row[cx];
-      if (SOLID.has(ch) || ONEWAY.has(ch) || ch === "w" || ch === "x" || ch === "^" || ch === "e")
+      if (SOLID.has(ch) || ONEWAY.has(ch) || ch === "w" || ch === "x" || ch === "^" || "epdzZk".includes(ch))
         cells[cy * w + cx] = ch;
       else if (ch !== " " && ch !== ".") ents.push({ ch, x: cx + 0.5, y: cy, cx, cy });
     }
   }
-  return { def, w, h, cells, ents, broken: new Set() };
+  // (what comes and goes by itself, see trials.js: the drum's two paints, and two sets of steam vents)
+  return { def, w, h, cells, ents, broken: new Set(), on: { p: true, d: true, z: true, Z: true } };
 }
 
 export function cellAt(L, cx, cy) {
@@ -34,6 +35,10 @@ export function cellAt(L, cx, cy) {
   // a crack stomped through, a gate whose lantern was lit, shattered ice or crumbled snow is open air
   if (BREAKS.has(c) && L.broken.has(cy * L.w + cx)) return " ";
   // a painted bridge is only a brush stroke until its bell rings: then it holds, like a ledge
+  // the drum's paint holds for its own beats, a breathing vent blows and rests
+  if (c === "p" || c === "d") return L.on[c] ? "=" : " ";
+  if (c === "z" || c === "Z") return L.on[c] ? "^" : " ";
+  if (c === "k") return L.broken.has(cy * L.w + cx) ? " " : "X";
   if (c === "e") return L.broken.has(cy * L.w + cx) ? "=" : " ";
   return c;
 }

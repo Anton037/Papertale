@@ -45,6 +45,8 @@ const PAPER_GROUND = [["foot_paper", 0.42]];
 // footsteps about -25 LUFS, movement and attacks -24 to -20, hits -19 to -15, rewards and the Guardians' big moments
 // -15 to -12, with the music near -19 integrated. Re-measure with tools/loudness.mjs after changing a recipe.
 const MIX = {
+  tideRise: -6,
+  bloom: 4,
   step: -6,
   jump: -3,
   bigJump: -4.5,
@@ -625,6 +627,45 @@ export function createSfx(A) {
     // the drummer's tune can be learned by ear: gold is a high stroke, violet a low one, knocked on the rim first
     drumKnock: ({ kind }) =>
       A.foley("wooden_resonator", { gain: kind === "gold" ? 0.34 : 0.4, rate: kind === "gold" ? 1.6 : 0.8 }),
+    // the hollow's drum: a knock on the rim to warn, then the stroke that turns the planks, high for red and low for gold
+    drumSoon: () => A.foley("wooden_resonator", { gain: 0.16, rate: 1.5 }),
+    drumTurn: ({ turn }) => {
+      A.drum("taiko", { gain: 0.3, rate: turn === "p" ? 1.2 : 0.85 });
+    },
+    // a vent lets go: steam through a slit in the paper
+    ventBlow: () => {
+      rec("sheet", 0.14, { rate: 0.6 });
+      rec("slide", 0.1, { rate: 0.6, at: 0.05 });
+    },
+    bloom: () => rec("ice", 0.12, { rate: 1.6 }),
+    // a duel ground: two strokes as it shuts, one for each wave, three when it is settled
+    ringShut: () => {
+      A.drum("taiko", { gain: 0.5, rate: 0.7 });
+      A.drum("taiko", { when: A.now + 0.24, gain: 0.42, rate: 0.7 });
+      rec("crumple", 0.3, { rate: 0.6 });
+    },
+    foeRise: () => {
+      rec("flutter", 0.24, { rate: 0.8 });
+      rec("sheet", 0.14, { rate: 0.8, at: 0.06 });
+    },
+    wave: ({ n = 1 }) => A.drum("taiko", { gain: n > 1 ? 0.4 : 0.2, rate: 0.9 }),
+    ringWon: () => {
+      [0, 0.16, 0.44].forEach((at, i) => A.drum("taiko", { when: A.now + at, gain: 0.34, rate: 1 + i * 0.12 }));
+      [74, 81, 86].forEach((m, i) => A.note("celesta", m, { when: A.now + 0.44 + i * 0.07, dur: 1, gain: 0.07 }));
+    },
+    tideRise: () => {
+      A.drum("tumba", { gain: 0.42, rate: 0.5 });
+      A.drum("taiko", { when: A.now + 0.3, gain: 0.4, rate: 0.6 });
+      rec("splash", 0.4, { rate: 0.5 });
+    },
+    tideFalls: () => {
+      rec("splash", 0.3, { rate: 0.65 });
+      A.note("celesta", 79, { dur: 0.9, gain: 0.07 });
+    },
+    tideOver: () => {
+      A.drum("taiko", { gain: 0.36, rate: 1 });
+      [74, 78, 81, 86].forEach((m, i) => A.note("celesta", m, { when: A.now + i * 0.08, dur: 1, gain: 0.07 }));
+    },
     drumBeat: ({ kind }) => {
       A.drum("taiko", { gain: 0.4, rate: kind === "gold" ? 1.35 : 0.7 });
       if (kind === "gold") A.note("celesta", 91, { dur: 0.2, gain: 0.05 });

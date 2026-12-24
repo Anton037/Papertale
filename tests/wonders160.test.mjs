@@ -125,7 +125,7 @@ test("a struck bell wakes its bridges for a while, and every bell's way can be r
           `${def.id}: paint without a bell`,
         );
   }
-  assert.ok(bells >= 5);
+  assert.ok(bells >= 3);
 
   const G = strip((p) => p.at(7, 4, "t").ink(10, 20).row(10, 20, 4, "e"));
   run(G, 0.3);

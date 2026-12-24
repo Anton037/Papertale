@@ -1353,7 +1353,10 @@ export function createPlay(
     }
     // with the avalanche behind, the frame draws back and looks over Kit's shoulder, so the snow is always in it
     const chased = !!G.slide && G.slide.x !== null && !G.slide.over;
-    cam.zoom = damp(cam.zoom, chased ? 0.92 : 1, 3, dt);
+    // (and where the ink climbs, or a duel ground has shut, there is more to see at once)
+    const flood = !!G.tide && G.tide.y !== null && !G.tide.over;
+    const shut = G.rings.some((r) => r.state === "on");
+    cam.zoom = damp(cam.zoom, chased || shut ? 0.92 : flood ? 0.86 : 1, 3, dt);
     v.zoom = cam.zoom;
     // touch: the play line sits a little higher so the buttons along the bottom cover the ground, not the action,
     // and the frame may run past the page's end so the finish never hides under them

@@ -506,13 +506,13 @@ test("coming down on a footman bounces off its head and squashes it", () => {
 test("a hit near a ledge over ink only shoves the hero a step, not into the ink", () => {
   const G = createGame(CHAPTER1.levels[3], { arts: ["wings"] });
   G.foes = [];
-  // the first stone over the ink pond: two cells of ink on each side
-  G.hero.x = 48.4;
-  G.hero.y = 4;
+  // the first stone over the ink pond: ink on each side
+  G.hero.x = 68.4;
+  G.hero.y = 6;
   run(G, 0.3);
   assert.ok(G.hero.ground, "standing on the stone");
   hurtHero(G, 1, { x: G.hero.x + 1 });
   assert.ok(Math.abs(G.hero.vx) <= 3, "a short shove");
   run(G, 0.6);
-  assert.ok(G.hero.x > 47 && G.hero.x < 51, "still on the stone");
+  assert.ok(G.hero.x > 67 && G.hero.x < 71, "still on the stone");
 });

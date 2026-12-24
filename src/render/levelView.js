@@ -30,6 +30,8 @@ import { bambooWall, crackedRun, iceBlock, wardenSeal, wetInk } from "./breakabl
 import { createCaveLife, layCaves } from "./caveLife.js";
 import { buryThings, caveTeeth, findCaves } from "./earth.js";
 import { createWonders } from "./wonders.js";
+import { createTrials } from "./trials.js";
+import { ventForce } from "../game/trials.js";
 import { createScroll, scrollSpot } from "./scrolls.js";
 
 const THEMES = {
@@ -589,10 +591,12 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
     m.receiveShadow = true;
     whole.push(m);
     // the same ground cut into strips that stand up one by one as the page opens; the whole piece (no seams)
-    // takes over once they are all up
+    // takes over once they are all up; what lies more than a screen under Kit is left out of it)
     if (unfold) {
+      const foot = G.hero.y - 18,
+        near = (c, x, y) => y >= foot && gg.test(c, x, y);
       for (let x0 = -PADX; x0 < L.w + PADX; x0 += STRIP) {
-        const sl = traceLoops(L, gg.test, x0, Math.min(x0 + STRIP, L.w + PADX));
+        const sl = traceLoops(L, near, x0, Math.min(x0 + STRIP, L.w + PADX));
         if (!sl.length) continue;
         const sg = new GFX.ExtrudeGeometry(loopsToShapes(sl, gg.color.length * 7 + x0), {
           depth: thick,
@@ -859,7 +863,7 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
     inIce = new Set();
   for (let y = 0; y < L.h; y++)
     for (let x = 0; x < L.w; x++) {
-      const ice = (a, b) => L.cells[b * L.w + a] === "X" && !inIce.has(b * L.w + a);
+      const ice = (a, b) => (L.cells[b * L.w + a] === "X" || L.cells[b * L.w + a] === "k") && !inIce.has(b * L.w + a);
       if (!ice(x, y)) continue;
       let x1 = x,
         y1 = y;
@@ -1499,10 +1503,11 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
   const regions = [];
   for (let y = 0; y < L.h; y++)
     for (let x = 0; x < L.w; x++) {
-      if (cellAt(L, x, y) !== "^" || seen.has(y * L.w + x)) continue;
+      const air = L.cells[y * L.w + x];
+      if (!"^zZ".includes(air) || seen.has(y * L.w + x)) continue;
       const q = [[x, y]];
       seen.add(y * L.w + x);
-      const b = { x0: x, x1: x, y0: y, y1: y };
+      const b = { x0: x, x1: x, y0: y, y1: y, air };
       while (q.length) {
         const [cx, cy] = q.pop();
         b.x0 = Math.min(b.x0, cx);
@@ -1516,7 +1521,7 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
           [cx, cy - 1],
         ]) {
           const k = ny * L.w + nx;
-          if (nx < 0 || ny < 0 || nx >= L.w || ny >= L.h || seen.has(k) || cellAt(L, nx, ny) !== "^") continue;
+          if (nx < 0 || ny < 0 || nx >= L.w || ny >= L.h || seen.has(k) || L.cells[k] !== air) continue;
           seen.add(k);
           q.push([nx, ny]);
         }
@@ -1569,13 +1574,18 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
       motes.push(strip);
     }
     const ph0 = r() * 6;
-    anims.push((t) => {
-      shaft.material.opacity = 0.75 + Math.sin(t * 1.7 + ph0) * 0.12;
+    let force = 1; // (a vent that breathes: see game/trials.js)
+    anims.push((t, dt) => {
+      if (b.air !== "^" && !G.steady) force += (ventForce(G, b.air) - force) * Math.min(1, dt * 12);
+      shaft.material.opacity = (0.75 + Math.sin(t * 1.7 + ph0) * 0.12) * force;
       for (const s of motes) {
         const k = (t * 0.32 + s.userData.ph) % 1;
         s.position.set(s.userData.x + Math.sin(t * 2 + s.userData.ph * 9) * 0.15, y0 + k * (y1 - y0 + 1), s.userData.z);
-        if (s.isSprite) s.material.opacity = Math.sin(k * Math.PI) * 0.75;
-        else s.rotation.set(Math.sin(t * 2.1 + s.userData.ph * 5) * 0.9, 0, t * 1.6 + s.userData.ph * 6);
+        if (s.isSprite) s.material.opacity = Math.sin(k * Math.PI) * 0.75 * force;
+        else {
+          s.scale.setScalar(Math.max(0.02, force));
+          s.rotation.set(Math.sin(t * 2.1 + s.userData.ph * 5) * 0.9, 0, t * 1.6 + s.userData.ph * 6);
+        }
       }
     });
     drafts.push({ x0: x, x1, y0, y1 });
@@ -1610,8 +1620,12 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
       for (let cy = Math.max(1, y); cy < y + 5; cy++) if (cellAt(L, cx, cy) === "=") return true;
     return false;
   };
-  const hung = A || scenery ? null : scrollSpot(G, tops, (x, y) => !caves.has(Math.floor(x), y) && !underLedge(x, y));
-  const keys = [G.finish, ...G.marks, ...G.bells, ...G.shrines, hung].filter(Boolean);
+  // (in the open; on a page that is all caves, on a cave's wall)
+  const open = (x, y) => !caves.has(Math.floor(x), y) && !underLedge(x, y);
+  const hung =
+    A || scenery ? null : scrollSpot(G, tops, open) || scrollSpot(G, tops, (x, y) => !underLedge(x, y + 1));
+  const posts = G.rings.flatMap((r) => [r.x0 + 0.5, r.x1 - 0.5].map((x) => ({ x, y: r.y })));
+  const keys = [G.finish, ...G.marks, ...G.bells, ...G.shrines, ...posts, hung].filter(Boolean);
   const nearKey = (x, y, d) => keys.some((e) => Math.abs(e.x - x) < d && Math.abs(e.y - y) < 3);
   // a gate must read as a gate: no canopy or bush grows through its stakes, and none pokes through a ledge's planks
   const nearGate = (x, y, d) =>
@@ -2359,6 +2373,7 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
   }
 
   createWonders({ G, L, snow, still, root, anims });
+  createTrials({ G, L, snow, still, root, anims, front: Z.front });
 
   // ---------- the arena's phase-two platforms fold up out of the pond ----------
   const bossPlats = new Map();

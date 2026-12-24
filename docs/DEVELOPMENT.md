@@ -28,9 +28,11 @@ The code is layered so the game can be played without a browser:
   page, `K` page mark (checkpoint), `o` lily pad, `|` a warden's curtain, and the enemies `b` footman, `f` shield bearer,
   `s` / `v` archer with gold / violet arrows, `j` shinobi, `n` snowball roller, `B` samurai, `T` spearman, `W` warden, the
   elites `M` storm master, `A` still master, `N` shade and `O` oni, `r` crow and `i` icicle. A level def also carries its `arts` (`wings`, `moon`: what Kit can paint there), `theme` (`pond` or `snow`), `dusk`,
-  signs, wind gusts and, for a boss page, the `arena`. `stretches.js` holds whole stretches of page that `sew()` puts into
-  one at a column, moving everything after it along (signs included). Their letters are listed at the top of
-  `src/game/wonders.js`, which has the rules for bells, painted bridges, straw, the ferry, the avalanche and the shrines.
+  signs, wind gusts and, for a boss page, the `arena`. A page is written as a `book(h, parts)`: stretches laid side by side, each drawn in columns of its own, with
+  `sign`, `wind`, `ring` (a duel ground and its waves) and `tide` (the rising ink) next to the drawing calls. The other
+  letters are listed at the top of `src/game/wonders.js` (bells, painted bridges, straw, the ferry, avalanches, shrines) and
+  of `src/game/trials.js` (the drum's paints, breathing vents, frost blooms, duel grounds, the tide). `locks: true` gives
+  every lantern of a page a row of its own in one great gate. Each page has one idea no other page has: keep it so.
 - **`src/engine/`**: the engine. `renderer.js` keeps every piece of paper's matrix, colour and glow in a slot of one
   texture, and the corners of all pieces in two buckets (`bucket.js`): the page's, and one for puppets and everything
   else in the scene. Every corner names its slot, so pieces that lie side by side in a bucket are one draw call however

@@ -32,6 +32,8 @@ function resumeOf(r) {
   return {
     id: r.id,
     mark: r.mark,
+    w: nat(r.w) ? r.w : 0, // (how wide the page was: see G.resume)
+    lamps: Array.isArray(r.lamps) ? r.lamps.filter(nat) : [],
     taken: r.taken,
     page: r.page === true,
     time: num(r.time),

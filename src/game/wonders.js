@@ -7,7 +7,7 @@ export const RING = 8; // how long a bell's bridges hold
 const FERRY = 4.2; // cells a second
 const FERRY_W = 3.4;
 const BOW = 0.8; // stand still this long by a shrine
-export const SLIDE = { start: 8, speed: 7.1, chase: 15, near: 5.5, far: 11.5, warn: 0.5 }; // the avalanche (see avalanche())
+export const SLIDE = { start: 8, speed: 7.1, faster: 0.3, chase: 15, near: 5.5, far: 11.5, warn: 0.5 }; // the avalanche (see avalanche())
 
 export function makeWonders(G, L) {
   const at = (ch) => L.ents.filter((e) => e.ch === ch);
@@ -54,10 +54,12 @@ export function makeWonders(G, L) {
     });
   }
   G.shrines = at("h").map((e) => ({ x: e.x, y: e.y, t: 0, found: !!G.shrineFound }));
-  const end = at("Q")[0];
-  G.slide = at("q").length
-    ? { from: at("q")[0].x, to: end.x, y: at("q")[0].y, x: null, t: 0, over: false, back: null }
-    : null;
+  // (a slope may let go more than once along a page: each start has its own end, and G.slide is the one to run from now)
+  const ends = at("Q").sort((a, b) => a.x - b.x);
+  G.slides = at("q")
+    .sort((a, b) => a.x - b.x)
+    .map((e, i) => ({ from: e.x, to: ends[i].x, y: e.y, x: null, t: 0, over: false, back: null }));
+  G.slide = G.slides[0] || null;
   /** A straw wall met by the great stroke: the whole of it falls in two. */
   G.fell = (cx, cy) => {
     if (cellAt(L, cx, cy) !== "u") return;
@@ -83,7 +85,7 @@ export function resetWonders(G) {
   for (const b of G.bells) hush(G, b);
   for (const p of G.platforms)
     if (p.ferry) Object.assign(p, { x0: p.lo, x1: p.lo + FERRY_W, v: 0, dx: 0, dir: 1, empty: 0 });
-  if (G.slide && !G.slide.over) G.slide.x = null;
+  for (const s of G.slides) if (!s.over) s.x = null;
 }
 function hush(G, b) {
   b.t = 0;
@@ -127,8 +129,10 @@ export function moveFerries(G, dt) {
  * catches is carried back to where it began.
  */
 function avalanche(G, dt) {
-  const s = G.slide,
-    h = G.hero;
+  const h = G.hero;
+  // (one that is done with, or was climbed round, hands over to the next)
+  if (G.slide?.x === null || G.slide?.over) G.slide = G.slides.find((q) => h.x < q.to && !q.over) || G.slides.at(-1);
+  const s = G.slide;
   if (!s || s.over) return;
   if (s.x === null) {
     if (h.x < s.from || h.x > s.to || Math.abs(h.y - s.y) > 6) return;
@@ -141,7 +145,11 @@ function avalanche(G, dt) {
   if (s.t < SLIDE.warn) return;
   const gap = h.x - s.x;
   const behind = Math.min(1, Math.max(0, (gap - SLIDE.near) / (SLIDE.far - SLIDE.near)));
-  s.x += (SLIDE.speed + (SLIDE.chase - SLIDE.speed) * behind) * dt;
+  const speed = SLIDE.speed + SLIDE.faster * G.slides.indexOf(s);
+  s.x += (speed + (SLIDE.chase - speed) * behind) * dt;
+  // (it takes whoever stands on the slope with it)
+  for (const e of G.foes)
+    if (!e.dead && e.x > s.from && e.x < s.x && Math.abs(e.y - s.y) < 6) Object.assign(e, { dead: true, deadT: G.t });
   if (s.x >= s.to) {
     s.over = true;
     s.x = s.to;

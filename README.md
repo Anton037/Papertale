@@ -11,6 +11,28 @@ offline after the first load. Nothing is ever sent anywhere: progress stays on t
 
 [Play Papertale](https://anton037.github.io/Papertale/)
 
+## Version 19.0
+
+**Twelve new levels.** Every page is drawn again, and each has an idea no other page has.
+
+- **The Reed Path** forks: a low road through the footmen, a high one over the reeds.
+- **Glowworm Banks** has one great gate and three lanterns to light, in any order.
+- **Crow Marsh** has no road at all, only posts, planks and bridges that hold while a bell rings.
+- **The Ink Pond** is crossed on the wing, from one warm column of air to the next.
+- **Maple Hollow** moves to a drum: red planks hold on one beat, gold ones on the next.
+- **Lantern Night** is a tower, and the ink climbs up it after Kit. Every lantern drives it back a little.
+- **Windy Steps** blows against you first, then carries you where no jump goes.
+- **Frozen Brook** goes from dash to dash through frost that grows back behind you.
+- **Icicle Cliffs** starts at the top. There is only one way to go.
+- **Crumbling Drifts** lets go three times, faster each time, and takes whoever stands on the slope with it.
+- **Steam Caves** breathe: two vents take turns, and you ride whichever blows.
+- **Summit Night** is a stair with a master waiting on every landing.
+
+**Duel grounds** shut behind you with walls of ink until every wave of fighters is beaten. A ground you win mends a heart.
+
+A visit saved in the middle of an old level starts that level from its beginning. The game also has far less to draw now,
+which leaves a phone more room.
+
 ## Version 18.6
 
 **The story, painted anew.** The pictures between the pages now look like the pages.

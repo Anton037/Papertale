@@ -32,7 +32,9 @@
   <body>
     <main>
       <h1>This game is now Papertale</h1>
-      <p>It has a new name and a new address: a folded-paper platformer in a pop-up storybook. Your progress comes along.</p>
+      <p>
+        It has a new name and a new address: a folded-paper platformer in a pop-up storybook. Your progress comes along.
+      </p>
       <p><a href="https://anton037.github.io/Papertale/">Open Papertale</a></p>
     </main>
     <script>
@@ -44,8 +46,7 @@
           for (const reg of (await navigator.serviceWorker?.getRegistrations()) || [])
             if (reg.scope.startsWith(old)) await reg.unregister();
           for (const key of await caches.keys())
-            if (key.startsWith("riftline") || key.includes(encodeURIComponent(old)))
-              await caches.delete(key);
+            if (key.startsWith("riftline") || key.includes(encodeURIComponent(old))) await caches.delete(key);
         } catch {
           /* nothing to clean up */
         }

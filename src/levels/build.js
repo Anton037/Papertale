@@ -81,3 +81,73 @@ export function page(w, h) {
   };
   return api;
 }
+
+/** A gust's rhythm over one stretch: calm, a short warning breath, then the blow (power > 0 blows the way the page reads). */
+export const blows = (zones) => (t, x) => {
+  for (const z of zones) {
+    if (x < z.x0 || x > z.x1) continue;
+    const c = (t + z.ph) % (z.calm + z.warn + z.len);
+    if (c < z.calm) return 0;
+    return c < z.calm + z.warn ? Math.sign(z.power) * 4 : z.power;
+  }
+  return 0;
+};
+
+/**
+ * A whole page out of its stretches, drawn one after another: `parts` is a list of [width, draw]. Every stretch is drawn
+ * in its own columns (0 is its left edge), so one can grow or move without touching the next. Besides the kit above it
+ * may put up a sign, blow a wind, mark out a duel ground and set the tide.
+ */
+export function book(h, parts) {
+  const w = parts.reduce((a, [n]) => a + n, 0),
+    p = page(w, h),
+    signs = {},
+    rings = [],
+    zones = [];
+  let tide = null,
+    x = 0;
+  for (const [n, draw] of parts) {
+    const o = x;
+    const q = {
+      w: n,
+      at: (a, y, ch) => (p.at(o + a, y, ch), q),
+      ground: (a, b, ...r) => (p.ground(o + a, o + b, ...r), q),
+      block: (a, y0, b, y1, ch) => (p.block(o + a, y0, o + b, y1, ch), q),
+      clear: (a, y0, b, y1) => (p.clear(o + a, y0, o + b, y1), q),
+      ink: (a, b, d) => (p.ink(o + a, o + b, d), q),
+      ledge: (a, b, y) => (p.ledge(o + a, o + b, y), q),
+      row: (a, b, y, ch) => (p.row(o + a, o + b, y, ch), q),
+      draft: (a, b, ...r) => (p.draft(o + a, o + b, ...r), q),
+      arc: (a, y0, b, ...r) => (p.arc(o + a, y0, o + b, ...r), q),
+      /** a sign standing at (a, y); `touch` is what it says on a phone, where that differs */
+      sign(a, y, text, touch) {
+        const n = Object.keys(signs).length + 1;
+        signs[n] = touch ? { text, touch } : { text };
+        return q.at(a, y, String(n));
+      },
+      wind(a, b, { power = -30, ph = 0, calm = 1.6, warn = 0.7, len = 1.3 } = {}) {
+        zones.push({ x0: o + a, x1: o + b, power, ph, calm, warn, len });
+        return q;
+      },
+      /** a duel ground: it shuts behind Kit until each wave ([letter, column in the ring] by fighter) has fallen */
+      ring(a, b, y, waves) {
+        rings.push({ x0: o + a, x1: o + b, y, waves });
+        return q;
+      },
+      /** the rising ink: between two columns, from y0; it wakes above `from` and is over above `to` */
+      tide(a, b, { y0, from, to, start }) {
+        tide = { x0: o + a, x1: o + b, y0, from, to, start: { x: o + start[0] + 0.5, y: start[1] } };
+        return q;
+      },
+    };
+    draw(q);
+    x += n;
+  }
+  return {
+    map: p.rows(),
+    signs,
+    ...(rings.length ? { rings } : null),
+    ...(tide ? { tide } : null),
+    ...(zones.length ? { wind: blows(zones), winds: zones } : null),
+  };
+}

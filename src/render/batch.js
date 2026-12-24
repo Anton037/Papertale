@@ -11,6 +11,7 @@ import { Bucket, Matrix4, groupOf, pour, sheetOf } from "../engine/index.js";
 import { isShared } from "./paper.js";
 
 const CHUNK = 8; // cells
+const WIDE = -999; // the chunk of the few triangles longer than three of those (see pick)
 
 /** Can its paper be poured? Only if nothing animates it (it is shared, or listed) and it needs no picture of its own. */
 const pourable = (m, others) => (isShared(m) || others.has(m)) && sheetOf(m) >= 0 && (others.has(m) || !m.transparent);
@@ -70,12 +71,14 @@ export function createBatch(renderer) {
         kind = `${set}|${group}|${mesh.castShadow}|${reach || ""}|`;
       let k = null,
         kAt = NaN;
-      // each triangle goes to the chunk its middle stands on
+      // Each triangle goes to the chunk its middle stands on. Those that run on for screens (the face of a long flat
+      // stretch of ground) have one of their own: a single one of them would keep its whole chunk in the picture.
       const pick = (a, b, c) => {
         const x0 = far(a),
           x1 = far(b),
           x2 = far(c),
-          at = Math.floor((reach ? reach[0] : (x0 + x1 + x2) / 3) / CHUNK);
+          long = !reach && Math.max(x0, x1, x2) - Math.min(x0, x1, x2) > CHUNK * 3,
+          at = long ? WIDE : Math.floor((reach ? reach[0] : (x0 + x1 + x2) / 3) / CHUNK);
         if (at !== kAt) {
           kAt = at;
           k = chunks.get(kind + at);

@@ -272,7 +272,8 @@ export function createLife(root, def) {
         continue;
       }
       b.near = 0;
-      if (!b.placed || Math.abs(b.hx - view.x) > halfW + 3) {
+      // (one that found no ground to fly over looks again)
+      if (!b.placed || !b.g.visible || Math.abs(b.hx - view.x) > halfW + 3) {
         const x = view.x + (b.placed ? Math.sign(view.x - b.hx) * (halfW + 1) : 0) + (Math.random() * 2 - 1) * halfW;
         const top = groundTop(G.L, x, G.hero.y + 5);
         b.g.visible = top !== null;
