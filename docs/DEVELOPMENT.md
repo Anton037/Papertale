@@ -45,7 +45,8 @@ The code is layered so the game can be played without a browser:
   hold a steady frame rate on phones. `batch.js`
   pours a page's paper into its bucket: in `levelView.js`, add a piece that never changes with `still()`, and mark
   one that moves or hides with `hinge()`; a piece that is neither costs draw calls of its own (the browser test keeps a
-  budget). `props.js` builds
+  budget). `motifs.js` holds the samurai look the others share: the palette, tiled roofs, torii, paper lanterns, the crest,
+  and which trees grow on which page (`floraOf`). `props.js` builds
   the trees, stones, flowers and lanterns along the path from a few cards each, with the fine work on them (leaves,
   creases, bark, frames) gathered by `snip.js`: a `Snip` turns any number of small flat or folded pieces into one mesh of
   one shared paper that throws no shadow, so detail costs corners but no draw calls. Give looks a random of their own, so
