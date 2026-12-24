@@ -5,15 +5,12 @@ import { createGame, STEP } from "../src/game/game.js";
 import { page } from "../src/levels/build.js";
 import { LEVELS } from "../tools/reach.mjs";
 
-const IDLE = { x: 0, down: false, jumpHeld: false, jump: false, act: false, parry: false, dodge: false, form: null };
+const IDLE = { x: 0, down: false, jumpHeld: false, jump: false, act: false, parry: false, dodge: false };
 
 test("a dash into a spring reed is flung up once, like a walk into it", () => {
   const p = page(30, 16);
   p.ground(0, 30, 3).at(3, 3, "P").at(12, 3, "*");
-  const G = createGame(
-    { id: "t", name: "t", forms: ["fox"], theme: "pond", map: p.rows() },
-    { unlocks: { dash: true } },
-  );
+  const G = createGame({ id: "t", name: "t", arts: [], theme: "pond", map: p.rows() }, { unlocks: { dash: true } });
   Object.assign(G.hero, { x: 10.4, y: 3.2, vy: -1 });
   let springs = 0,
     dashed = false,

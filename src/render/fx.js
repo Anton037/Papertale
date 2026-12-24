@@ -351,8 +351,6 @@ export function createFx(stage, layer) {
     2: crescentGeo(0.65, 1.35, -1.6, 1.4),
     3: crescentGeo(0.7, 1.55, 0, Math.PI * 2 - 0.3, 48),
     dash: crescentGeo(0.1, 0.5, 2.6, 3.7, 8),
-    kick: crescentGeo(0.4, 1.0, -0.4, 0.9, 16),
-    flap: crescentGeo(0.6, 1.3, 2.2, 0.6, 20),
     cut: cutGeo(3.4, 0.09),
   };
   const slashes = [];

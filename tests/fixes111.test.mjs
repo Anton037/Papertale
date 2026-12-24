@@ -9,9 +9,9 @@ import { CHAPTER1 } from "../src/levels/ch1.js";
 import { CHAPTER2 } from "../src/levels/ch2.js";
 
 const LEVELS = [...CHAPTER1.levels, ...CHAPTER2.levels];
-const idle = { x: 0, down: false, jumpHeld: false, jump: false, act: false, parry: false, dodge: false, form: null };
+const idle = { x: 0, down: false, jumpHeld: false, jump: false, act: false, parry: false, dodge: false };
 const make = (p, more = {}) =>
-  createGame({ id: "t", name: "t", forms: ["fox", "crane", "hare"], theme: "snow", map: p.rows(), ...more });
+  createGame({ id: "t", name: "t", arts: ["wings", "moon"], theme: "snow", map: p.rows(), ...more });
 function run(G, sec, inp = () => ({})) {
   for (let t = 0; t < sec; t += STEP) G.step(STEP, { ...idle, ...inp(G, t) });
 }

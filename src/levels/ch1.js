@@ -1,5 +1,5 @@
 // Chapter one: Lantern Pond. Six pages that teach the pond one thing at a time (strikes and spring reeds, the
-// parry and lantern gates, crows, violet ink and reed walls, the Crane, shinobi) and then mix it all at dusk,
+// parry and lantern gates, crows, violet ink and reed walls, the ink wings, shinobi) and then mix it all at dusk,
 // ending at the Ink Heron's pond.
 //
 // Map characters (see world.js and game.js): # ground, = one-way ledge, w ink (from p.ink), x thorns, ^ warm air,
@@ -40,7 +40,7 @@ function reedPath() {
     id: "1-1",
     chapter: 1,
     name: "The Reed Path",
-    forms: ["fox"],
+    arts: [],
     theme: "pond",
     map: p.rows(),
     signs: {
@@ -93,7 +93,7 @@ function glowwormBanks() {
     id: "1-2",
     chapter: 1,
     name: "Glowworm Banks",
-    forms: ["fox"],
+    arts: [],
     theme: "pond",
     map: p.rows(),
     signs: {
@@ -138,7 +138,7 @@ function crowMarsh() {
     id: "1-3",
     chapter: 1,
     name: "Crow Marsh",
-    forms: ["fox"],
+    arts: [],
     theme: "pond",
     map: p.rows(),
     signs: {
@@ -156,12 +156,12 @@ function crowMarsh() {
   };
 }
 
-/** 1-4: the Crane. Gliding, the dive, and warm air over the pond. */
+/** 1-4: the ink wings. Gliding, the plunge, and warm air over the pond. */
 function inkPond() {
   const p = page(212, 20);
   p.ground(0, 20, 3).at(3, 3, "P").at(7, 3, "1");
   p.ink(20, 28).arc(20, 5, 27, 5, 4, 0.8);
-  // the dive is taught on firm ground first (the sign comes before the ink creature), then over the ink on stones
+  // the plunge is taught on firm ground first (the sign comes before the ink creature), then over the ink on stones
   // wide enough to land on; a creature that is only just reached can be bounced off its head
   p.ground(28, 44, 3).at(31, 3, "2").at(36, 3, "b").at(39, 7, "r");
   p.ink(44, 60);
@@ -179,17 +179,16 @@ function inkPond() {
     id: "1-4",
     chapter: 1,
     name: "The Ink Pond",
-    forms: ["fox", "crane"],
+    arts: ["wings"],
     theme: "pond",
     map: p.rows(),
     signs: {
       1: {
-        text: ["Refold: 1 2 (or Q / E).", "Crane: hold Jump to glide."],
-        touch: ["Tap Crane to refold.", "Crane: hold Jump to glide."],
+        text: ["Your tail paints you wings:", "hold Jump in the air to glide."],
       },
       2: {
-        text: ["Crane: Act in the air to dive.", "It bounces off what it hits."],
-        touch: ["Crane: Act in the air to dive.", "It bounces off what it hits."],
+        text: ["Plunge: hold Down, Act in the air.", "You bounce off what you hit."],
+        touch: ["Plunge: pull down, Act in the air.", "You bounce off what you hit."],
       },
       3: { text: ["Warm air rises over the pond:", "glide into it to fly up."] },
       4: {
@@ -201,7 +200,7 @@ function inkPond() {
   };
 }
 
-/** 1-5: shinobi, and every fold together: springs, reed walls, warm air and long glides. */
+/** 1-5: shinobi, and everything together: springs, reed walls, warm air and long glides. */
 function frogHollow() {
   const p = page(214, 22);
   p.ground(0, 22, 3).at(3, 3, "P").at(8, 3, "1").at(17, 3, "j").arc(10, 6, 15, 6, 3, 1);
@@ -226,13 +225,13 @@ function frogHollow() {
     id: "1-5",
     chapter: 1,
     name: "Maple Hollow",
-    forms: ["fox", "crane"],
+    arts: ["wings"],
     theme: "pond",
     map: p.rows(),
     signs: {
       1: { text: ["Shinobi leap at you.", "Parry them out of the air."] },
-      2: { text: ["A spring reed flings the Crane too:", "open your wings at the top."] },
-      3: { text: ["Reed walls are for the Fox.", "Refold to climb them."] },
+      2: { text: ["A spring reed flings you high:", "open your wings at the top."] },
+      3: { text: ["Kick your way up the reeds,", "then open your wings and look around."] },
       4: { text: ["A shade goes up in smoke.", "Strike when its eyes open behind you."] },
     },
   };
@@ -269,7 +268,7 @@ function lanternNight() {
     id: "1-6",
     chapter: 1,
     name: "Lantern Night",
-    forms: ["fox", "crane"],
+    arts: ["wings"],
     theme: "pond",
     dusk: true,
     map: p.rows(),
@@ -287,7 +286,7 @@ function heronArena() {
     id: "1-B",
     chapter: 1,
     name: "The Heron's Pond",
-    forms: ["fox", "crane"],
+    arts: ["wings"],
     theme: "pond",
     boss: "heron",
     dusk: true,

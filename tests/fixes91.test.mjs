@@ -7,7 +7,7 @@ import { createGame, STEP } from "../src/game/game.js";
 import { CHAPTER1 } from "../src/levels/ch1.js";
 import { CHAPTER2 } from "../src/levels/ch2.js";
 
-const idle = { x: 0, down: false, jumpHeld: false, jump: false, act: false, parry: false, dodge: false, form: null };
+const idle = { x: 0, down: false, jumpHeld: false, jump: false, act: false, parry: false, dodge: false };
 const run = (G, sec, inp = () => ({})) => {
   for (let i = 0; i < sec / STEP; i++) G.step(STEP, { ...idle, ...inp(G) });
 };
@@ -132,7 +132,7 @@ test("down and Jump on a lily pad jumps; it doesn't drop the hero through into t
 
 test("a page mark that is not on the page any more is not carried on from", () => {
   const G = createGame(CHAPTER1.levels[0]);
-  assert.equal(G.resume({ id: "1-1", mark: 99, taken: [], form: "fox" }), false);
+  assert.equal(G.resume({ id: "1-1", mark: 99, taken: [] }), false);
 });
 
 test("standing on a sinking lily pad is one landing, not a landing every other step", () => {

@@ -1,5 +1,5 @@
 // The core rules a player relies on: the parry window reflects gold ink, violet can't be parried but slips pass
-// through it, refolding keeps your momentum, presses are never lost, ink creatures never strike unseen, the
+// through it, presses are never lost, ink creatures never strike unseen, the
 // Counter-fold, practice fights, feats and the saves.
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -11,12 +11,12 @@ import { earnFeats, featTally } from "../src/feats.js";
 import { CHAPTER1 } from "../src/levels/ch1.js";
 import { CHAPTER2 } from "../src/levels/ch2.js";
 
-const idle = { x: 0, down: false, jumpHeld: false, jump: false, act: false, parry: false, dodge: false, form: null };
+const idle = { x: 0, down: false, jumpHeld: false, jump: false, act: false, parry: false, dodge: false };
 const run = (G, sec, inp = () => ({})) => {
   for (let i = 0; i < sec / STEP; i++) G.step(STEP, { ...idle, ...inp(G) });
 };
 const game = () => {
-  const G = createGame(CHAPTER1.levels[0], { forms: ["fox", "crane", "hare"] });
+  const G = createGame(CHAPTER1.levels[0], { arts: ["wings", "moon"] });
   run(G, 0.5); // settle on the ground
   return G;
 };
@@ -56,15 +56,6 @@ test("violet ink can't be parried, but a slip lets it pass", () => {
   assert.equal(G2.hero.hp, 5, "slipped into the page");
 });
 
-test("refolding mid-jump keeps the hero's speed", () => {
-  const G = game();
-  run(G, 0.35, () => ({ x: 1, jump: true, jumpHeld: true }));
-  const vx = G.hero.vx;
-  run(G, STEP * 2, () => ({ x: 1, jumpHeld: true, form: "crane" }));
-  assert.equal(G.hero.form, "crane");
-  assert.ok(Math.abs(G.hero.vx - vx) < 2, `vx ${vx.toFixed(2)} -> ${G.hero.vx.toFixed(2)}`);
-});
-
 test("a press during hit-stop, or a moment too early, still counts", () => {
   const G = game();
   G.hitstop = 0.08;
@@ -99,13 +90,12 @@ test("a jump pressed mid-slip comes out as the slip ends, and Act turns the hero
 });
 
 /** A flat test page: open air over a three-row floor, the hero standing at x = 10. */
-const flatPage = (form = "fox") => {
+const flatPage = () => {
   const rows = [];
   for (let i = 0; i < 17; i++) rows.push(" ".repeat(60));
   rows[16] = " ".repeat(10) + "P" + " ".repeat(49);
   for (let i = 0; i < 3; i++) rows.push("#".repeat(60));
-  const G = createGame({ id: "t", map: rows, forms: ["fox", "crane", "hare"] }, { unlocks: { dash: true } });
-  if (form !== "fox") G.step(STEP, { ...idle, form });
+  const G = createGame({ id: "t", map: rows, arts: ["wings", "moon"] }, { unlocks: { dash: true } });
   run(G, 0.5);
   return G;
 };
@@ -134,11 +124,10 @@ test("presses made early in a slip or an air dash are kept until it ends", () =>
   assert.ok(G.hero.lastAct > dashT, "the second Act came out after the dash");
 });
 
-test("a crane's jump pressed just before landing isn't swallowed by its own glide", () => {
+test("a jump pressed just before landing isn't swallowed by the wings", () => {
   const drop = (pressAt, hold) => {
-    const G = flatPage("crane"),
+    const G = flatPage(),
       h = G.hero;
-    assert.equal(h.form, "crane");
     h.y += 5;
     h.ground = null;
     h.vy = -12;
@@ -153,7 +142,7 @@ test("a crane's jump pressed just before landing isn't swallowed by its own glid
   // pressed (and held, as a player does) about 0.08 s before the feet touch down
   for (const hold of [1, 12, 24]) assert.ok(drop(land - 10, hold), `buffered jump held ${hold} steps`);
   // a press high in the air still opens the wings
-  const G = flatPage("crane");
+  const G = flatPage();
   G.hero.y += 8;
   G.hero.ground = null;
   G.hero.vy = 0;
@@ -174,7 +163,7 @@ test("a jump pressed as a fall ends is kept for the first step back, and the her
   assert.ok(G.hero.inv > 0.5, "a moment of grace after coming back");
 });
 
-test("a head that clips a ceiling's corner slides round it; a fold that won't fit under a ceiling is refused", () => {
+test("a head that clips a ceiling's corner slides round it", () => {
   const map = [
     "##########",
     "#........#",
@@ -186,7 +175,7 @@ test("a head that clips a ceiling's corner slides round it; a fold that won't fi
     "#P.......#",
     "##########",
   ];
-  const G = createGame({ id: "t", map, forms: ["fox", "crane"] }, { forms: ["fox", "crane"] });
+  const G = createGame({ id: "t", map, arts: ["wings"] }, { arts: ["wings"] });
   run(G, 0.3);
   // just under the overhang's left corner, a little of the head beneath it
   G.hero.x = 5 - G.hero.w / 2 + 0.2;
@@ -194,12 +183,6 @@ test("a head that clips a ceiling's corner slides round it; a fold that won't fi
   run(G, 0.5, (G) => ((top = Math.max(top, G.hero.y)), { jump: !G.jumped && (G.jumped = true), jumpHeld: true }));
   assert.ok(top > 4.2, `the jump carried on past the corner (top ${top.toFixed(2)})`);
   assert.ok(G.hero.x + G.hero.w / 2 <= 5, "slid out from under the corner");
-  // a crane in a gap exactly one cell high can't refold into the taller fox
-  const low = ["#####", "#...#", "#####", "#P..#", "#####"];
-  const G2 = createGame({ id: "t2", map: low, forms: ["crane", "fox"] }, { forms: ["crane", "fox"] });
-  run(G2, 0.3);
-  run(G2, STEP, () => ({ form: "fox" }));
-  assert.equal(G2.hero.form, "crane", "no room to refold");
 });
 
 test("a fall into ink puts the hero back on firm ground; a creature knocked into a pit is gone", () => {
@@ -317,7 +300,7 @@ test("a try after a fall in a Guardian's second half starts the fight as it firs
 });
 
 test("an ink creature never starts an attack where the player can't see it", () => {
-  const G = createGame(CHAPTER1.levels[1], { forms: ["fox", "crane"] });
+  const G = createGame(CHAPTER1.levels[1], { arts: ["wings"] });
   const archer = G.foes.find((e) => e.kind === "archer");
   G.foes = [archer];
   G.hero.x = archer.x - 6;
@@ -502,29 +485,26 @@ test("a save with a null or mistyped field loads with defaults for just those fi
   assert.equal(s.best["1-1"].time, 5);
 });
 
-test("coming down on a footman bounces off its head, in any fold, and squashes it", () => {
-  for (const form of ["fox", "crane", "hare"]) {
-    const G = createGame(CHAPTER1.levels[0], { forms: ["fox", "crane", "hare"] });
-    const man = G.foes.find((f) => f.kind === "footman");
-    G.foes = [man];
-    G.hero.form = form;
-    run(G, 0.3);
-    G.hero.x = man.x - 0.1;
-    G.hero.y = man.y + 2.2;
-    G.hero.vy = -6;
-    let bounced = false;
-    run(G, 0.6, (G) => {
-      if (G.hero.vy > 8) bounced = true;
-      return {};
-    });
-    assert.ok(bounced, `the ${form} bounced`);
-    assert.equal(G.hero.hp, 5, `the ${form} took no hit`);
-    assert.ok(man.hp < man.maxHp, `the ${form} squashed it`);
-  }
+test("coming down on a footman bounces off its head and squashes it", () => {
+  const G = createGame(CHAPTER1.levels[0], { arts: ["wings", "moon"] });
+  const man = G.foes.find((f) => f.kind === "footman");
+  G.foes = [man];
+  run(G, 0.3);
+  G.hero.x = man.x - 0.1;
+  G.hero.y = man.y + 2.2;
+  G.hero.vy = -6;
+  let bounced = false;
+  run(G, 0.6, (G) => {
+    if (G.hero.vy > 8) bounced = true;
+    return {};
+  });
+  assert.ok(bounced, "bounced");
+  assert.equal(G.hero.hp, 5, "took no hit");
+  assert.ok(man.hp < man.maxHp, "squashed it");
 });
 
 test("a hit near a ledge over ink only shoves the hero a step, not into the ink", () => {
-  const G = createGame(CHAPTER1.levels[3], { forms: ["fox", "crane"] });
+  const G = createGame(CHAPTER1.levels[3], { arts: ["wings"] });
   G.foes = [];
   // the first stone over the ink pond: two cells of ink on each side
   G.hero.x = 48.4;

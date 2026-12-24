@@ -324,8 +324,7 @@ export function createLife(root, def) {
       if (breathT <= 0) {
         breathT = 1.8 + Math.random() * 0.8;
         const p = puffs[puffI++ % puffs.length];
-        const head = h.form === "crane" ? 1.05 : h.form === "hare" ? 0.85 : 0.7;
-        p.s.position.set(h.x + h.face * 0.5, h.y + head, 0.3);
+        p.s.position.set(h.x + h.face * 0.5, h.y + 0.7, 0.3);
         p.vx = h.vx * 0.6 + h.face * 0.45;
         p.vy = 0.25;
         p.t = 0;

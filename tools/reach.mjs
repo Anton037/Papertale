@@ -1,6 +1,6 @@
 // Can every page be finished, from everywhere the hero can get to, and can every glimmer and lost page be reached?
-// A search over standing spots: from each spot, every form tries a set of moves (walks, jumps of several lengths,
-// glides, charged leaps, stomps, dashes, refolds in the air) through the real game physics, without enemies or wind.
+// A search over standing spots: from each spot, Kit tries a set of moves (walks, jumps of several lengths,
+// glides, charged leaps, pounds, dashes, wings opened late) through the real game physics, without enemies or wind.
 // Usage: node tools/reach.mjs [level-id ...]
 import { createGame, STEP } from "../src/game/game.js";
 import { makeHero } from "../src/game/hero.js";
@@ -10,90 +10,88 @@ import { CHAPTER2 } from "../src/levels/ch2.js";
 import { pathToFileURL } from "node:url";
 
 export const LEVELS = [...CHAPTER1.levels, ...CHAPTER2.levels];
-const base = { x: 0, down: false, jumpHeld: false, jump: false, act: false, parry: false, dodge: false, form: null };
+const base = { x: 0, down: false, jumpHeld: false, jump: false, act: false, parry: false, dodge: false };
 
 const spotKey = (x, y) => `${Math.round(x * 2)}:${Math.round(y)}`;
 
-/** Move plans: functions of time (s) returning input, for one form. */
-function plans(form, dash, straw) {
+/** Move plans: functions of time (s) returning input, for what Kit can do on the page. */
+function plans(arts, dash, straw) {
   const P = [];
+  const wings = arts.includes("wings"),
+    moon = arts.includes("moon");
   for (const dir of [-1, 1]) {
     for (const len of [0.12, 0.35, 0.8]) P.push((t) => ({ x: t < len ? dir : 0 }));
-    for (const hold of [0.04, 0.12, 0.22, 2]) {
+    // (held through the fall, a jump goes on as a glide where Kit has wings; let go at 0.35 s it is the plain jump)
+    for (const hold of wings ? [0.04, 0.12, 0.22, 0.35, 9] : [0.04, 0.12, 0.22, 9]) {
       P.push((t) => ({ x: dir, jump: t < 1 / 60, jumpHeld: t < hold }));
       // a run-up, then the jump
       P.push((t) => ({ x: dir, jump: t > 0.25 && t < 0.25 + 1 / 60, jumpHeld: t > 0.25 && t < 0.25 + hold }));
     }
     // jump straight up then drift
-    P.push((t) => ({ x: t > 0.15 ? dir : 0, jump: t < 1 / 60, jumpHeld: true }));
-    if (form === "crane") P.push((t) => ({ x: dir, jump: t < 1 / 60, jumpHeld: true }));
-    if (form === "hare") {
-      for (const c of [0.25, 0.6]) {
-        P.push((t) => ({ down: t < c, x: t < c ? 0 : dir, jump: t >= c && t < c + 1 / 60, jumpHeld: true }));
-        // the leap, then refold to the Crane at the top and glide on
-        P.push((t) => ({
-          down: t < c,
-          x: t < c ? 0 : dir,
-          jump: t >= c && t < c + 1 / 60,
-          jumpHeld: true,
-          form: t > c + 0.45 && t < c + 0.47 ? "crane" : null,
-        }));
-      }
-    }
-    if (form === "fox" && dash) {
+    P.push((t) => ({ x: t > 0.15 ? dir : 0, jump: t < 1 / 60, jumpHeld: t < 0.35 }));
+    if (wings) P.push((t) => ({ x: t > 0.15 ? dir : 0, jump: t < 1 / 60, jumpHeld: true }));
+    if (moon)
+      for (const c of [0.25, 0.6])
+        for (const glide of [false, true])
+          P.push((t) => ({
+            down: t < c,
+            x: t < c ? 0 : dir,
+            jump: t >= c && t < c + 1 / 60,
+            jumpHeld: glide || t < c + 0.5,
+          }));
+    if (dash) {
       for (const at of [0.2, 0.35])
-        P.push((t) => ({ x: dir, jump: t < 1 / 60, jumpHeld: true, act: t > at && t < at + 1 / 60 }));
+        P.push((t) => ({ x: dir, jump: t < 1 / 60, jumpHeld: t < 0.4, act: t > at && t < at + 1 / 60 }));
       // a short hop and a low dash (through ice at the ground)
       P.push((t) => ({ x: dir, jump: t < 1 / 60, jumpHeld: t < 0.05, act: t > 0.1 && t < 0.1 + 1 / 60 }));
     }
-    if (form === "fox")
-      P.push((t) => ({ x: dir, jump: t < 1 / 60, jumpHeld: true, form: t > 0.33 && t < 0.35 ? "crane" : null }));
   }
   // the draw cut, where there is straw to fell
-  if (form === "fox" && straw)
+  if (straw)
     for (const x of [-1, 1])
       P.push((t) => ({ x: t < 0.03 ? x : 0, act: t > 0.1 && t < 0.12, actHeld: t > 0.1 && t < 0.8 }));
-  if (form === "hare") {
-    P.push((t) => ({ jump: t < 1 / 60, jumpHeld: true, act: t > 0.3 && t < 0.3 + 1 / 60 }));
+  if (moon) {
+    const pound = (at) => (t) => ({ down: t > at - 0.05, act: t > at && t < at + 1 / 60 });
+    P.push((t) => ({ jump: t < 1 / 60, jumpHeld: t < 0.3, ...pound(0.3)(t) }));
     P.push((t) => ({
-      down: t < 0.5,
       jump: t >= 0.5 && t < 0.5 + 1 / 60,
-      jumpHeld: true,
-      act: t > 0.95 && t < 0.95 + 1 / 60,
+      jumpHeld: t < 0.95,
+      ...pound(0.95)(t),
+      down: t < 0.5 || t > 0.9,
     }));
   }
-  P.push((t) => ({ down: true, jump: t < 1 / 60 })); // drop through a ledge
+  P.push((t) => ({ down: t < 0.1, jump: t < 1 / 60 })); // drop through a ledge
   // strike where it stands, and a jump with a strike at the top (lanterns open their gates)
   P.push((t) => ({ act: t < 1 / 60 }));
-  P.push((t) => ({ jump: t < 1 / 60, jumpHeld: true, act: t > 0.22 && t < 0.22 + 1 / 60 }));
-  // the Fox on reed walls: jump at a wall, cling, kick off; then either steer back to the same wall (climbing it)
+  P.push((t) => ({ jump: t < 1 / 60, jumpHeld: t < 0.3, act: t > 0.22 && t < 0.22 + 1 / 60 }));
+  // reed walls: jump at a wall, cling, kick off; then either steer back to the same wall (climbing it)
   // or carry on across to the wall opposite (climbing between the two)
-  if (form === "fox")
-    for (const dir of [-1, 1])
-      for (const [away, back] of [
-        [0.12, true],
-        [0.2, true],
-        [9, false],
-      ])
-        P.push((t, G, st) => {
-          const h = G.hero;
-          st.to ??= dir;
-          if (h.cling && (st.ta === undefined || t - st.ta > 0.2)) {
-            st.ta = t;
-            st.from = h.cling;
-            return { x: -h.cling, jump: true, jumpHeld: true };
-          }
-          if (st.ta === undefined) return { x: dir, jump: t < 1 / 60, jumpHeld: true };
-          const k = t - st.ta;
-          return { x: k < away ? -st.from : back ? st.from : -st.from, jumpHeld: true };
-        });
-  // run to the very edge, then jump (as a player would), in every form's way
+  for (const dir of [-1, 1])
+    for (const [away, back] of [
+      [0.12, true],
+      [0.2, true],
+      [9, false],
+    ])
+      P.push((t, G, st) => {
+        const h = G.hero;
+        st.to ??= dir;
+        if (h.cling && (st.ta === undefined || t - st.ta > 0.2)) {
+          st.ta = t;
+          st.from = h.cling;
+          return { x: -h.cling, jump: true, jumpHeld: true };
+        }
+        if (st.ta === undefined) return { x: dir, jump: t < 1 / 60, jumpHeld: t < 0.4 };
+        const k = t - st.ta;
+        return { x: k < away ? -st.from : back ? st.from : -st.from, jumpHeld: k < 0.4 };
+      });
+  // run to the very edge, then jump (as a player would), in every way there is
   for (const dir of [-1, 1])
     for (const extra of ["plain", "glide", "leap", "dash", "leapGlide"]) {
       if (
-        (extra === "glide" && form !== "crane") ||
-        (extra.startsWith("leap") && form !== "hare") ||
-        (extra === "dash" && (form !== "fox" || !dash))
+        (extra === "glide" && !wings) ||
+        (extra.startsWith("leap") && !moon) ||
+        (extra === "leapGlide" && !wings) ||
+        (extra === "dash" && !dash)
       )
         continue;
       P.push((t, G, st) => {
@@ -103,21 +101,23 @@ function plans(form, dash, straw) {
           st.at = t;
         }
         const k = t - st.at;
-        if (extra === "leap")
-          return { down: k < 0.6, x: k < 0.6 ? 0 : dir, jump: k >= 0.6 && k < 0.6 + 1 / 60, jumpHeld: true };
-        if (extra === "leapGlide")
+        if (extra.startsWith("leap"))
           return {
             down: k < 0.6,
             x: k < 0.6 ? 0 : dir,
             jump: k >= 0.6 && k < 0.6 + 1 / 60,
-            jumpHeld: true,
-            form: k > 1.05 && k < 1.07 ? "crane" : null,
+            jumpHeld: k < 1 || extra === "leapGlide",
           };
-        return { x: dir, jump: k < 1 / 60, jumpHeld: true, act: extra === "dash" && k > 0.25 && k < 0.25 + 1 / 60 };
+        return {
+          x: dir,
+          jump: k < 1 / 60,
+          jumpHeld: k < 0.4 || extra === "glide",
+          act: extra === "dash" && k > 0.25 && k < 0.25 + 1 / 60,
+        };
       });
     }
-  // the Crane rides an updraft: glide into it, hover there, then glide on
-  if (form === "crane")
+  // riding an updraft: glide into it, hover there, then glide on
+  if (wings)
     for (const dir of [-1, 1])
       for (const ride of [0.8, 1.6, 2.6])
         P.push((t, G, st) => {
@@ -149,7 +149,6 @@ export function check(def, { spots = false } = {}) {
   G.slide = null;
   for (const p of G.platforms) if (p.ferry) Object.assign(p, { x0: p.lo, x1: p.hi, moored: true });
   for (const c of G.curtains) c.open = true; // (the wardens are taken as beaten)
-  const forms = G.forms;
   const glimSeen = new Set();
   let pageSeen = false;
   let sims = 0;
@@ -182,13 +181,13 @@ export function check(def, { spots = false } = {}) {
   };
 
   /** One move from a spot with `open` opened: where it lands, what it newly opened, and how far it ranged. */
-  function tryMove(n, open, form, plan) {
+  function tryMove(n, open, plan) {
     // reset the world to this spot
     G.L.broken = new Set(open);
     for (const l of G.lanterns) l.lit = l.cells.length > 0 && l.cells.every((k) => G.L.broken.has(k));
     for (const b of G.bells) b.t = 0;
     G.crumbles.length = 0; // snow bridges stand whole again
-    G.hero = makeHero(n.x, n.y, form);
+    G.hero = makeHero(n.x, n.y);
     G.hero.ground = "#";
     G.state = "play";
     G.t = 0;
@@ -241,7 +240,7 @@ export function check(def, { spots = false } = {}) {
   }
 
   // a move from a spot is tried again only when something near its path has been opened since
-  const all = forms.flatMap((form) => plans(form, dash, G.L.cells.includes("u")).map((plan) => ({ form, plan })));
+  const all = plans(G.arts, dash, G.L.cells.includes("u"));
   const known = new Map();
   function* movesFrom(n, open) {
     const k = spotKey(n.x, n.y);
@@ -254,7 +253,7 @@ export function check(def, { spots = false } = {}) {
     for (let i = 0; i < all.length; i++) {
       let m = tried[i].find((m) => m.near === within(open, m.x0, m.x1));
       if (!m) {
-        m = tryMove(n, open, all[i].form, all[i].plan);
+        m = tryMove(n, open, all[i]);
         m.near = within(open, m.x0, m.x1);
         tried[i].push(m);
       }

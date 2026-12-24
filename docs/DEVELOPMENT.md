@@ -12,19 +12,19 @@ The code is layered so the game can be played without a browser:
 - **`src/game/`**: the game as pure logic, stepped at a fixed 120 Hz (`STEP` in `game.js`). `createGame(def)` builds
   one page: the hero, the ink creatures, shots, glimmers, page marks, moving pads, the boss and the events the picture
   and the sound read (`G.events`, drained every frame). `world.js` is the level grid and the box-against-grid
-  collision every body uses; `hero.js` the three forms (`C` holds every movement and timing constant), refolding,
+  collision every body uses; `hero.js` Kit's moves (`C` holds every movement and timing constant) and its ink arts (`knows(G, art)`),
   the fan parry, the slip, attacks and `heroHits` (what the hero's strikes hit); `foes.js` the ink creatures, `shoot`,
   shots and `tryParry`; `bosses.js` the Ink Heron and the Frost Owl, each a small state machine of moves (`b.mode`)
   with its tells (`b.glint` gold or violet), creases and the fold-over. Nothing here touches the engine or the DOM, so
   `tools/reach.mjs`, `tools/bossbot.mjs` and the unit tests play the real game in Node.
 - **`src/levels/`**: the pages. `build.js` is a tiny drawing kit (`page(w, h).ground(...).ink(...).ledge(...)`) that
   turns calls into the text grid the game reads; `ch1.js` and `ch2.js` draw the pages. Grid legend: `#` ground,
-  `C` cracked paper (the Hare's stomp breaks it), `I` ice, `R` rock, `=` one-way ledge, `w` ink, `x` brambles or frost
+  `C` cracked paper (the mallet breaks it), `I` ice, `R` rock, `=` one-way ledge, `w` ink, `x` brambles or frost
   spikes, `^` warm air (updrafts), `Y` reed wall (the Fox clings to it), `H` lantern gate (opens when the nearest `l`
   lantern is struck), `X` ice block (a dash or a stomp shatters it), `S` snow bridge (crumbles when stood on, packs
   back); entities: `*` spring reed, `l` lantern, `P` start, `F` finish lantern, `D` the arena gate, `g` glimmer, `L` lost
   page, `K` page mark (checkpoint), `o` lily pad, and the creatures `b` blot, `f` frost blot, `s` / `v` gold / violet
-  spitter, `r` crow, `i` icicle, `n` puff, `j` ink frog. A level def also carries its `forms`, `theme` (`pond` or `snow`), `dusk`,
+  spitter, `r` crow, `i` icicle, `n` puff, `j` ink frog. A level def also carries its `arts` (`wings`, `moon`: what Kit can paint there), `theme` (`pond` or `snow`), `dusk`,
   signs, wind gusts and, for a boss page, the `arena`. `stretches.js` holds whole stretches of page that `sew()` puts into
   one at a column, moving everything after it along (signs included). Their letters are listed at the top of
   `src/game/wonders.js`, which has the rules for bells, painted bridges, straw, the ferry, the avalanche and the shrines.
@@ -58,8 +58,8 @@ The code is layered so the game can be played without a browser:
   `levelView.js` builds a page: card ground extruded from the grid with grass or snow folded over its edges, marbled
   ink pools with floating lanterns or ice, ledges, hills, clouds on threads, the sky orb and stars, props that fold up
   as you near them, the Heron's shallows and the Owl's pine perches. `origami.js` merges folded facets into one mesh
-  per puppet part (vertex colours, pale cut edges); `hero.js` animates Kit's three forms from the game state (run
-  cycles, glide, crouch-charge, the fan, the slip, the refold, hurt and crumple, sitting down and dozing when left alone); `foes.js` the ink creatures and shot
+  per puppet part (vertex colours, pale cut edges); `hero.js` animates Kit from the game state (run
+  cycles, glide, crouch-charge, the fan, the slip, hurt and crumple, sitting down and dozing when left alone); `heroInk.js` what its tail paints (wings, legs, ears and mallet: one mesh of brush strokes, moved each frame); `foes.js` the ink creatures and shot
   trails; `bosses.js` the two Guardians (their tells, creases, telegraphs and the ink draining back to paper);
   `fx.js` instanced paper scraps, rings, bursts, slash crescents and word pops; `life.js` the page's small life
   (fireflies or frost motes on the dusk pages, breath in the cold, paw prints in the snow, company for a resting hero);
@@ -77,7 +77,7 @@ The code is layered so the game can be played without a browser:
   layered from recorded paper and nature, instrument notes and a little synthesized air, plus footsteps). The `*-bank.js` modules are generated region tables.
 - **`src/ui/`**: `screens.js` (title, Old Moth's story cards, the book of chapters with feat seals, the book of
   feats, the Guardian rematch card, results, pause, settings),
-  `hud.js` (hearts, forms, glimmers, the boss bar with creases, parry chains, toasts, the performance overlay),
+  `hud.js` (hearts, glimmers, the boss bar with creases, parry chains, toasts, the performance overlay),
   `touch.js` (the floating pad and buttons), `device.js` (phones: full screen and the landscape lock on a tap, the
   screen kept awake during a page, the browser's install offer for the book's Install button) and `postcard.js` (the
   shareable grade card).

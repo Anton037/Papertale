@@ -92,11 +92,16 @@ export const STORY = {
       text: "Lanterns used to float on this pond, under the cherry trees. Now it lies dark and still, and something tall in old armour stalks the reeds.",
     },
   ],
-  crane: [
+  wings: [
     {
       art: "crane",
       who: "Old Moth",
-      text: "A folded crane drifted down from the reeds and showed you its creases. Now you can refold into a Crane: light, and it glides.",
+      text: "A folded crane came down from the reeds with a bowl of clean ink. It dipped the tip of your tail in it, and showed you one stroke, over the shoulder and back.",
+    },
+    {
+      art: "wings",
+      who: "Old Moth",
+      text: "Now your tail is a brush, and what it paints comes alive. Hold Jump in the air and it paints you wings. The ink runs out in a long glide, but the ground always has more.",
     },
   ],
   heronIntro: [
@@ -115,7 +120,7 @@ export const STORY = {
     {
       art: "heronGift",
       who: "The Heron",
-      text: "You fold well, little samurai. Take the stroke my own teacher gave me: in the air, strike as the Fox and you fly behind your blade. A dash that hits can dash again.",
+      text: "You fold well, little samurai. Take the stroke my own teacher gave me: in the air, strike, and you fly behind your blade. A dash that hits can dash again.",
     },
     {
       art: "scarf",
@@ -130,11 +135,16 @@ export const STORY = {
       text: "Past the last red gate, the Hush has got into the wind itself. It gusts down from the snowed-in keep in long cold breaths.",
     },
   ],
-  hare: [
+  moon: [
     {
       art: "hare",
       who: "Old Moth",
-      text: "A snow hare taught you its fold: heavy feet that dig into the wind, a leap that clears cliffs, and a stomp that breaks cracked paper.",
+      text: "The Moon Hare pounds rice cakes up here, all winter long. It painted its own legs under you, long and strong. Hold Down to dig in, then Jump, and you clear a cliff.",
+    },
+    {
+      art: "mallet",
+      who: "The Moon Hare",
+      text: "And take my mallet, little brush-tail. In the air, hold Down and strike. Cracked paper, ice, thick heads: nothing stays whole under it.",
     },
   ],
   owlIntro: [

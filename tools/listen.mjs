@@ -78,7 +78,6 @@ for (const id of ids) {
         parry: near,
         dodge: false,
         down: false,
-        form: null,
       };
     };
   });

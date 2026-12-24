@@ -39,7 +39,6 @@ const KINDS = ["footman", "archer", "crow", "icicle", "roller", "shield", "gold"
 const VARIANTS = [
   {},
   ...KINDS.map((kind) => ({ kind })),
-  ...["fox", "crane", "hare"].map((form) => ({ form })),
   { n: 3, press: true, snow: true, big: true, how: "counter", v: 25 },
   { shard: true, glance: true, folded: true },
   { how: "reflect", folded: true },

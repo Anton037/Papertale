@@ -75,7 +75,7 @@ export function createReport() {
         `Page: ${G.def.id} ${G.def.name}${G.practice ? " (practice)" : ""}, ${G.state}, ${G.stats.time.toFixed(1)} s in, ${G.stats.deaths} fall(s), ${G.stats.hits} hit(s)`,
       );
       L.push(
-        `Hero: ${h.form} at x ${h.x.toFixed(2)} y ${h.y.toFixed(2)}, moving ${h.vx.toFixed(1)}, ${h.vy.toFixed(1)}, ${h.hp}/${h.maxHp} hearts, ${h.ground ? `on ${h.ground}` : "in the air"}`,
+        `Hero: at x ${h.x.toFixed(2)} y ${h.y.toFixed(2)}, moving ${h.vx.toFixed(1)}, ${h.vy.toFixed(1)}, ${h.hp}/${h.maxHp} hearts, ${h.ground ? `on ${h.ground}` : "in the air"}`,
       );
       if (G.boss)
         L.push(

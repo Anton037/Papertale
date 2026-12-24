@@ -23,7 +23,6 @@ const LIST = [
   S("land", { v: 10, kind: "#" }, "land soft"),
   S("land", { v: 25, kind: "#" }, "land hard"),
   S("land", { v: 25, kind: "snow" }, "land snow"),
-  ...["fox", "crane", "hare"].map((form) => S("refold", { form }, `refold ${form}`)),
   ...[1, 3].map((n) => S("slash", { n }, `slash ${n}`)),
   S("foeDown", { kind: "footman" }),
   ...["fly", "hop", "bloom"].map((how) => S("freed", { how }, `freed ${how}`)),
@@ -67,7 +66,7 @@ const LIST = [
     .concat(" shadowStops tide eyes lastStroke lastFlash lastCut lastMissed")
     .split(" ")
     .map((n) => S(n)),
-  ..."refoldBlocked dash dive pogo flap kick spring cling wallJump lantern gate iceBreak shiver crumble regrow"
+  ..."wings wingsDry beat dash dive pogo spring cling wallJump lantern gate iceBreak shiver crumble regrow"
     .concat(
       " shinobiCrouch shinobiLeap shinobiLand stompStart stomp crack fan parry counterReady counter counterLost settle",
     )

@@ -8,7 +8,7 @@ import { C, stunHero } from "../src/game/hero.js";
 import { page } from "../src/levels/build.js";
 import { createCoach } from "../src/coach.js";
 
-const idle = { x: 0, down: false, jumpHeld: false, jump: false, act: false, parry: false, dodge: false, form: null };
+const idle = { x: 0, down: false, jumpHeld: false, jump: false, act: false, parry: false, dodge: false };
 
 /** Rolls the game's dice from a seed while `fn` runs, so a check gives the same answer on every run. */
 function seeded(seed, fn) {
@@ -32,7 +32,7 @@ function arena(foes, chapter = 1) {
   const p = page(80, 20);
   p.ground(0, 80, 4).at(4, 4, "P");
   [...foes].forEach((c, i) => p.at(40 + i * 5, 4, c));
-  const G = createGame({ id: "t", name: "t", chapter, forms: ["fox"], theme: "pond", map: p.rows() });
+  const G = createGame({ id: "t", name: "t", chapter, arts: [], theme: "pond", map: p.rows() });
   G.hero.x = 30;
   G.canSee = (x) => Math.abs(x - G.hero.x) < 11;
   return G;

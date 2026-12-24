@@ -1,5 +1,4 @@
-// 16.1, after the outside review: one move repeated never wins a fight, a loaded blade never costs a jump, the folds
-// turn only through those Kit has, and the avalanche, the ferry's archer and the page marks are where a player needs them.
+// 16.1, after the outside review: one move repeated never wins a fight, a loaded blade never costs a jump, the avalanche, the ferry's archer and the page marks are where a player needs them.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createGame, STEP } from "../src/game/game.js";
@@ -11,10 +10,10 @@ import { LEVELS } from "../tools/reach.mjs";
 const IDLE = { x: 0 };
 const level = (id) => LEVELS.find((l) => l.id === id);
 /** A long flat page with one fighter on it, as fierce as in the second chapter. */
-const arena = (ch, forms = ["fox", "crane", "hare"]) => {
+const arena = (ch, arts = ["wings", "moon"]) => {
   const p = page(70, 18);
   p.ground(0, 70, 3).at(20, 3, "P").at(30, 3, ch).at(66, 3, "F");
-  return createGame({ id: "t", name: "t", chapter: 2, forms, theme: "pond", map: p.rows(), signs: {} });
+  return createGame({ id: "t", name: "t", chapter: 2, arts, theme: "pond", map: p.rows(), signs: {} });
 };
 function run(G, sec, inp = () => IDLE) {
   const said = [];
@@ -42,15 +41,15 @@ function fights(ch, n, play) {
   }
   return { won, hearts: hearts / n };
 }
-/** The Hare: over the foe, stomp, and again. */
+/** The mallet: over the foe, pound, and again. */
 const stomps = (G, e) => {
   const h = G.hero,
     d = e.x - h.x;
-  if (h.form !== "hare") return { form: "hare" };
   if (h.ground) return { x: Math.abs(d) > 1 ? Math.sign(d) : 0, jump: true, jumpHeld: true };
   return {
     x: Math.abs(d) > 0.5 ? Math.sign(d) : 0,
     jumpHeld: h.vy > 9,
+    down: true,
     act: h.vy < 12 && Math.abs(d) < 2.4 && !h.stomp,
   };
 };
@@ -119,33 +118,21 @@ test("a blow into an opening uses it and doesn't make it longer", () => {
   assert.equal(e.mt, 0.8);
 });
 
-test("a loaded blade waits for the ground: the dash, the dive and the stomp still carry Kit on", () => {
+test("a loaded blade waits for the ground: the dash, the plunge and the mallet still carry Kit on", () => {
   for (const load of ["counter", "soak"])
-    for (const [form, does] of [
-      ["fox", (h) => h.dash],
-      ["crane", (h) => h.dive],
-      ["hare", (h) => h.stomp],
+    for (const [art, arts, down, does] of [
+      ["dash", [], false, (h) => h.dash],
+      ["plunge", ["wings"], true, (h) => h.dive],
+      ["mallet", ["wings", "moon"], true, (h) => h.stomp],
     ]) {
-      const G = arena("b");
+      const G = arena("b", arts);
       G.unlocks.dash = true;
-      Object.assign(G.hero, { form, y: 9, ground: false, [load]: 3 });
+      Object.assign(G.hero, { y: 9, ground: false, [load]: 3 });
       run(G, 0.05);
-      run(G, 0.03, (g, i) => ({ act: i === 0 }));
-      assert.ok(does(G.hero), `${form} with ${load}`);
-      assert.ok(G.hero[load] > 0, `${form}: the ${load} is kept`);
+      run(G, 0.03, (g, i) => ({ down, act: i === 0 }));
+      assert.ok(does(G.hero), `${art} with ${load}`);
+      assert.ok(G.hero[load] > 0, `${art}: the ${load} is kept`);
     }
-});
-
-test("the next and the last fold are among those Kit has", () => {
-  for (const key of ["next", "prev"]) {
-    const G = arena("b", ["fox", "crane"]);
-    const seen = [];
-    for (let k = 0; k < 4; k++) {
-      run(G, 0.6, (g, i) => ({ form: i === 0 ? key : null }));
-      seen.push(G.hero.form);
-    }
-    assert.deepEqual(seen, ["crane", "fox", "crane", "fox"], key);
-  }
 });
 
 test("the avalanche stays close behind a runner, near enough to be seen on a phone", () => {

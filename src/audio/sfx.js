@@ -17,7 +17,6 @@ function ladder(A, from, n) {
   for (let m = from; out.length <= n; m++) if (pcs.includes(m % 12)) out.push(m);
   return out[n];
 }
-const FORM_NOTE = { fox: 72, crane: 76, hare: 79 };
 // footsteps by the ground underfoot (the cell under the hero, or "snow" anywhere in the snow lands): the recorded
 // layers of each, set so every ground sits at about the same loudness
 const GROUND = {
@@ -50,8 +49,6 @@ const MIX = {
   jump: -3,
   bigJump: -4.5,
   land: -4,
-  refold: -6.5,
-  refoldBlocked: -5,
   slash: -5,
   drawSword: -5,
   sheathe: -6,
@@ -61,8 +58,9 @@ const MIX = {
   dash: -5.5,
   dive: -5,
   pogo: -1,
-  flap: -5,
-  kick: 0,
+  beat: -5,
+  wings: -5,
+  wingsDry: -6,
   stompStart: -3.5,
   stomp: 0,
   crack: -9.5,
@@ -139,7 +137,7 @@ const MIX = {
   heartbeat: -4,
   glide: -4,
   chargeFull: 1,
-  held: 0, // the glide's wind and the hare's charge tone
+  held: 0, // the glide's wind and the leap's charge tone
   stamp: -3,
   spring: -4,
   cling: -6.5,
@@ -195,13 +193,13 @@ const DRY = new Set([
   "jump",
   "bigJump",
   "land",
-  "flap",
+  "beat",
+  "wings",
+  "wingsDry",
   "fan",
   "slip",
   "rustle",
   "settle",
-  "kick",
-  "refoldBlocked",
   "ui",
   "page",
   "heartbeat",
@@ -253,20 +251,16 @@ export function createSfx(A) {
       if (v > 12) rec("crinkle", 0.14 + 0.2 * g, { rate: 0.95, at: 0.012 });
       if (v > 18) rec("pat", 0.4 * g, { rate: 0.85 });
     },
-    // a refold: two or three quick creases, a sheet pulled through, and the new shape's own note
-    refold: ({ form }) => {
-      const rate = form === "crane" ? 1.25 : form === "hare" ? 0.9 : 1.05;
-      rec("crinkle", 0.4, { rate });
-      rec("crinkle", 0.34, { rate: rate * 1.1, at: 0.05 });
-      rec("slide", 0.22, { rate: rate * 1.4, at: 0.02 });
-      if (form === "crane") rec("wing", 0.24, { at: 0.09, rate: 1.1 });
-      if (form === "hare") rec("pat", 0.2, { at: 0.09, rate: 1.1 });
-      A.note("kalimba", FORM_NOTE[form] || 72, { dur: 0.35, gain: form === "hare" ? 0.09 : 0.14 });
+    // wings painted in the air: a wet stroke of the brush, and paper catching the wind
+    wings: () => {
+      rec("slide", 0.3, { rate: 1.5 });
+      rec("wing", 0.4, { at: 0.05, rate: 1.1 });
+      A.note("kalimba", 76, { dur: 0.3, gain: 0.07 });
     },
-    // no room to refold here: a dull, cramped crumple
-    refoldBlocked: () => {
-      rec("crinkle", 0.4, { rate: 0.72 });
-      A.foley("felt_tap", { gain: 0.2, rate: 0.7 });
+    // ...and run dry: they crumple
+    wingsDry: () => {
+      rec("crinkle", 0.36, { rate: 0.8 });
+      rec("flutter", 0.24, { rate: 0.8, at: 0.05 });
     },
     // a paper blade: a cut through the air on a snip of its edge; the third swing of the chain rips
     slash: ({ n = 1 }) => {
@@ -318,15 +312,11 @@ export function createSfx(A) {
       rec("pat", 0.4, { rate: 1.25 });
       rec("crinkle", 0.24, { rate: 1.2 });
     },
-    flap: () => {
+    // a beat of the ink wings
+    beat: () => {
       rec("wing", 0.5);
       rec("wing", 0.34, { at: 0.11 });
       A.noise({ dur: 0.09, freq: 700, q: 0.9, gain: 0.16, type: "lowpass" });
-    },
-    kick: () => {
-      rec("sheet", 0.3, { rate: 1.3 });
-      A.foley("clay_thump", { gain: 0.22, rate: r(1.2, 0.2) });
-      rec("foot_wood", 0.18, { rate: 1.1 });
     },
     // a spring reed lets go: a twang that bends up, the reeds shaking after it and a whoosh of air
     spring: () => {
@@ -336,7 +326,7 @@ export function createSfx(A) {
       flurry("leaves", 3, 0.07, 0.26, { rate: 1.1 });
       A.foley("felt_tap", { gain: 0.2, rate: r(0.8, 0.1) });
     },
-    // the Fox grabs a reed wall (dry stalks giving), and kicks off it
+    // Kit grabs a reed wall (dry stalks giving), and kicks off it
     cling: () => {
       rec("leaves", 0.24);
       if (Math.random() < 0.4) rec("twig", 0.1, { rate: 1.2 });
@@ -548,12 +538,12 @@ export function createSfx(A) {
       A.drum("tumba", { gain: 0.16, rate: 0.62 });
       A.drum("tumba", { when: A.now + 0.17, gain: 0.1, rate: 0.58 });
     },
-    // the crane spreads its wings: paper catching the air (the glide itself holds a quiet wind, see watch)
+    // the wings open: paper catching the air (the glide itself holds a quiet wind, see watch)
     glide: () => {
       rec("flutter", 0.3, { rate: 0.95 });
       A.noise({ dur: 0.35, freq: 700, sweep: 1.8, q: 0.8, gain: 0.1, type: "bandpass", attack: 0.12 });
     },
-    // the hare's charge is full: a bright little ping
+    // the leap is gathered in full: a bright little ping
     chargeFull: () => A.note("kalimba", 84, { dur: 0.3, gain: 0.08 }),
     spit: ({ kind, big, shard, arrow }) => {
       if (arrow) {
@@ -1173,8 +1163,8 @@ export function createSfx(A) {
       w.mode = b.mode;
     } else w.mode = null;
     w.glint = (b && !b.dead && b.glint) || null;
-    // the hare's charge builds with a rising tone and pings when full
-    const k = h.form === "hare" ? Math.min(1, h.charge / HERO.hareChargeMax) : 0;
+    // the leap being gathered builds with a rising tone and pings when full
+    const k = Math.min(1, h.charge / HERO.leapFull);
     if (live && k > 0 && (h.charge > w.charge || (k >= 1 && h.ground))) {
       A.hold("charge", { type: "triangle", freq: 150 * 2 ** (k * 1.4), gain: holdGain(0.012 + 0.016 * k) });
       if (k >= 1 && !w.full) {
@@ -1186,7 +1176,7 @@ export function createSfx(A) {
       if (k < 1) w.full = false;
     }
     w.charge = h.charge;
-    // the crane's glide: a whoosh as the wings open, then a low breath of air that rises with speed
+    // the glide: a whoosh as the wings open, then a low breath of air that rises with speed
     const gliding = live && !!h.gliding;
     if (gliding) {
       if (!w.glide) play("glide");

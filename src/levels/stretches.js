@@ -119,7 +119,7 @@ export const avalanche = {
     p.ground(78, 86, 8).ground(82, 86, 10).at(80, 11, "g");
     p.ink(90, 94).arc(90, 9, 93, 9, 2, 0.8).at(100, 6, "Q").arc(103, 8, 108, 8, 3, 0.6);
   },
-  signs: { 7: { text: ["The slope won't hold much longer.", "When it goes: run, as the Fox."] } },
+  signs: { 7: { text: ["The slope won't hold much longer.", "When it goes: run!"] } },
 };
 
 /** 2-5: a bell deep in the caves, and a stair of paint that climbs into the dark over it. */

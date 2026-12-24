@@ -72,7 +72,7 @@ async function boot() {
   );
   if (q.get("unlock") === "all") save.unlocked = LEVELS.map((l) => l.id);
   if (q.has("skip"))
-    for (const k of ["prologue", "ch1", "crane", "heronIntro", "ch2", "hare", "owlIntro"]) save.seen[k] = true;
+    for (const k of ["prologue", "ch1", "wings", "heronIntro", "ch2", "moon", "owlIntro"]) save.seen[k] = true;
   const input = createInput(canvas);
   const audio = new Audio();
   const sfx = createSfx(audio);
@@ -112,17 +112,14 @@ async function boot() {
     act: false,
     parry: false,
     dodge: false,
-    form: null,
   });
 
   /** Kit in the paper and the scarf this save has. */
-  const dress = () => setKit(views.hero.setLook(save.dash ? "lantern" : "plain", paperOf(save, LEVELS)).fox);
+  const dress = () => setKit(views.hero.setLook(save.dash ? "lantern" : "plain", paperOf(save, LEVELS)));
   function open(def, { backdrop = false, practice = false, resume = null } = {}) {
     play?.dispose();
-    const forms = def.forms;
     play = createPlay(app, def, {
       unlocks: { dash: save.dash },
-      forms,
       practice,
       backdrop,
       resume,
@@ -150,7 +147,7 @@ async function boot() {
   }
   /**
    * Compile every shader the page can need while the page-turn sheet covers the screen: the pooled and hidden
-   * pieces (the hero's other forms, shots, effects, the Guardian, its tells) are shown for one compile and one
+   * pieces (the hero's ink, shots, effects, the Guardian, its tells) are shown for one compile and one
    * draw, then hidden again, so no shader links and no model uploads mid-play. The frame loop holds meanwhile.
    */
   let warming = false;
@@ -227,10 +224,10 @@ async function boot() {
     busy = true;
     const first = (k) => !save.seen[k] && (save.seen[k] = true);
     if (id === "1-1" && first("ch1")) await screens.story(STORY.ch1);
-    if (id === "1-4" && first("crane")) await screens.story(STORY.crane);
+    if (id === "1-4" && first("wings")) await screens.story(STORY.wings);
     if (id === "1-B" && first("heronIntro")) await screens.story(STORY.heronIntro);
     if (id === "2-1" && first("ch2")) await screens.story(STORY.ch2);
-    if (id === "2-1" && first("hare")) await screens.story(STORY.hare);
+    if (id === "2-1" && first("moon")) await screens.story(STORY.moon);
     if (id === "2-B" && first("owlIntro")) await screens.story(STORY.owlIntro);
     writeSave(save);
     // the page turns over to the new one (straight in when the game opens on a page)
@@ -287,7 +284,7 @@ async function boot() {
 
   /** The story as far as this save has seen it, from the first card. */
   function toldSoFar() {
-    const parts = ["prologue", "ch1", "crane", "heronIntro", "heronFreed", "ch2", "hare", "owlIntro", "owlFreed"];
+    const parts = ["prologue", "ch1", "wings", "heronIntro", "heronFreed", "ch2", "moon", "owlIntro", "owlFreed"];
     const freed = { heronFreed: "1-B", owlFreed: "2-B" };
     return parts
       .filter((k) => k === "prologue" || (freed[k] ? save.best[freed[k]] : save.seen[k]))
@@ -674,6 +671,8 @@ async function boot() {
   }
   // a returning player is told once that the book was updated, so they know they are on the newest version
   const NEWS = {
+    "17.0":
+      "Papertale 17.0: Kit is always the Fox now, and its tail is a brush. Hold Jump to glide on ink wings. In the snow, hold Down for the great leap, and Down with Act in the air swings the moon mallet",
     16.1: "Papertale 16.1: fighters see a second stomp or draw cut coming, and the avalanche is right at your heels",
     "16.0":
       "Papertale 16.0: hold Act standing still and let go for the draw cut. Temple bells, a ferry, an avalanche, hidden fox shrines with hearts for good, and Guardians with new tricks and one last stroke",
@@ -689,7 +688,7 @@ async function boot() {
       "Papertale 13.0: the pages fight back. Ink wardens bar the way until you break their guard, blots and frogs leap at you, and both Guardians have new attacks. Flash of gold: parry",
     12.7: "Papertale 12.7: the page answers Kit. Strike what grows by the path, creep up on the birds, fly low over the ink, or just sit still for a while",
     12.6: "Papertale 12.6: the ink creatures are quicker and tougher. Walking up to a spitter no longer works: send its ink back",
-    12.5: "Papertale 12.5: one thumb is enough. Tap Jump again while the Crane glides to beat gold ink and crows away, and creatures stand in fairer places",
+    12.5: "Papertale 12.5: one thumb is enough. Tap Jump again while you glide to beat gold ink and crows away, and creatures stand in fairer places",
     12.4: "Papertale 12.4: a sharper picture with smooth cut edges on every screen, and leaves, folds, bark and blades of grass on everything along the path",
     12.2: "Papertale 12.2: the same pages on a new engine made just for this game: smoother, lighter, and a smaller download",
     12.1: "Papertale 12.1: the same pages drawn with less than half the work, for a smoother, steadier frame rate",

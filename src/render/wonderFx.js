@@ -120,7 +120,7 @@ export function createWonderFx({ G, fx, hud, level, shake, vibrate, kick, stage,
         slideT = 1;
         shake(1);
         vibrate(120);
-        hud.toast(h.form === "fox" ? "Run!" : "Run! The Fox is the fastest.", 2.2);
+        hud.toast("Run!", 2.2);
         break;
       case "slideOver":
         fx.scraps(e.x, G.hero.y + 1, { n: 40, colors: SNOW, speed: 9, up: 3, size: 0.2, life: 1.4, grav: 7 });

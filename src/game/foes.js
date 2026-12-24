@@ -120,7 +120,7 @@ const LOG = 1.8; // how far past Kit a shinobi is when Kit's blow has hit nothin
  */
 function evades(G, e, how) {
   const h = G.hero;
-  if (how !== "slash" && how !== "kick" && how !== "flap") return false;
+  if (how !== "slash") return false;
   if (e.kind === "shinobi" && e.leaping) {
     // (a leap goes through a fan that is only swung at it: it has to be parried)
     G.emit("clash", { x: e.x, y: e.y + 0.7 });
@@ -193,9 +193,10 @@ export function tryParry(G, x, y, reach = 1.45) {
   const c = heroCentre(h);
   if (Math.hypot(x - c.x, y - c.y) > reach) return false;
   if (h.parry.wings && !h.ground) {
-    // struck in the glide: the beat of the wings carries the Crane up a little, and they stay spread
+    // struck in the glide: the beat of the wings carries Kit up a little, and they stay spread, painted afresh
     h.vy = Math.max(h.vy, C.wingLift);
     h.wingT = C.wingHold + 0.2;
+    h.wingInk = 1;
     h.airDodge = true;
   }
   h.parry = null;
@@ -237,7 +238,7 @@ export function updateFoes(G, dt) {
     !!h.ground &&
     Math.abs(h.vx) < 1.5 &&
     [...G.marks, ...G.signs].some((m) => Math.abs(m.x - h.x) < 1.8 && Math.abs(m.y - h.y) < 1);
-  // coming down on a creature's head, in any fold, bounces off it and squashes it
+  // coming down on a creature's head, bounces off it and squashes it
   const onHead = (e) => !h.stomp && h.vy < -0.5 && h.y > e.y + e.h * 0.45 && h.hurtT <= 0 && overlap(hb, e.box);
   const bounce = (e) => {
     hurtFoe(G, e, 2, "bounce");
@@ -245,11 +246,12 @@ export function updateFoes(G, dt) {
     h.airDodge = true;
     h.dashUsed = false;
     h.dive = null;
+    h.wingInk = 1;
     h.inv = Math.max(h.inv, 0.12);
     G.emit("pogo", { x: h.x, y: h.y });
   };
   // crows take turns, and one that has taken aim waits out a jump: over a pond the thumb is on Jump, so it comes once
-  // the feet are down (or the Crane is gliding, where the wings can answer it)
+  // the feet are down (or Kit is gliding, where the wings can answer it)
   const busy = G.foes.some((e) => e.kind === "crow" && !e.dead && (e.mode === "aim" || e.mode === "swoop"));
   let taken = busy;
   const jumping = !h.ground && !h.gliding && !h.glided;
@@ -335,7 +337,7 @@ export function updateFoes(G, dt) {
             e.mode = "return";
             e.mt = 0;
           } else if (e.mt > e.aimFor && (!jumping || e.mt > e.aimFor + CROW_WAIT)) {
-            // a glide is slow and straight, so it aims at where the Crane will be: it really arrives, and always in the
+            // a glide is slow and straight, so it aims at where Kit will be: it really arrives, and always in the
             // same beat, which is what makes it something to parry
             if (h.gliding) e.aim.x += h.vx * Math.min(0.5, Math.hypot(e.aim.x - e.x, e.aim.y - e.y) / PACE.crow.speed);
             const d = Math.hypot(e.aim.x - e.x, e.aim.y - e.y) || 1;

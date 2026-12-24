@@ -1,5 +1,5 @@
 // Touch controls for phones and tablets: a floating stick on the left (left, right, and down to crouch or drop)
-// and buttons on the right: Jump, Act, Parry, Slip, and the three folds.
+// and buttons on the right: Jump, Act, Parry and Slip.
 //
 // A player who picks up a keyboard (an iPad with a keyboard case, a touch laptop) sees the page without the buttons;
 // the next touch brings them back.
@@ -136,20 +136,6 @@ export function createTouch(input, settings = {}) {
   pad.addEventListener("pointerup", up);
   pad.addEventListener("pointercancel", up);
   pad.addEventListener("lostpointercapture", up);
-  const tforms = document.getElementById("tforms");
-  tforms.addEventListener("pointerdown", (e) => {
-    const chip = e.target.closest(".form-chip");
-    if (!chip) return;
-    e.preventDefault();
-    input.press(chip.dataset.form, `p${e.pointerId}`);
-    input.release(chip.dataset.form, `p${e.pointerId}`); // a fold is a single tap: the press is latched
-    tick();
-    chip.classList.remove("tap");
-    void chip.offsetWidth;
-    chip.classList.add("tap");
-    setTimeout(() => chip.classList.remove("tap"), 220);
-  });
-
   // let go of every finger: hidden controls can't hear one lift
   function releaseAll() {
     if (stickId !== null) end({ pointerId: stickId });

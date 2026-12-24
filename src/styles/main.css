@@ -40,11 +40,6 @@ button { font: inherit; color: inherit; }
 .heart.lost path:last-child { fill: none; }
 .heart.pop { animation: heartPop .35s; }
 @keyframes heartPop { 0% { transform: scale(1.4); } 100% { transform: scale(.82) rotate(-8deg); } }
-#forms { display: flex; gap: 6px; }
-.form-chip { position: relative; width: 44px; height: 44px; border-radius: 50%; background: var(--paper); box-shadow: 0 2px 0 var(--paper-d), 0 4px 8px rgba(0,0,0,.25); display: grid; place-items: center; opacity: .78; transform: scale(.9); transition: all .15s; }
-.form-chip.on { opacity: 1; transform: scale(1.05); box-shadow: 0 0 0 3px var(--gold), 0 2px 0 var(--paper-d), 0 4px 10px rgba(0,0,0,.3); }
-.form-chip svg { width: 34px; height: 34px; }
-.form-chip .key { position: absolute; right: -4px; bottom: -6px; font-size: 11px; font-weight: 600; background: var(--ink); color: var(--paper); border-radius: 6px; padding: 0 5px; }
 /* a wooden tag on a red cord */
 #glimmers { position: relative; background: rgba(247,236,214,.94); border-radius: 4px; outline: 1px solid rgba(47,36,46,.28); outline-offset: -4px; padding: 4px 12px; font-weight: 600; font-size: 18px; box-shadow: 0 2px 0 var(--paper-d), 0 4px 8px rgba(0,0,0,.25); }
 #glimmers::before { content: ""; position: absolute; left: 50%; top: -14px; width: 2px; height: 15px; margin-left: -1px; background: var(--red); }
@@ -140,8 +135,6 @@ button { font: inherit; color: inherit; }
 /* ---------- touch controls ---------- */
 #touch { pointer-events: none; }
 #stickZone { position: absolute; left: 0; bottom: 0; width: 42%; height: 70%; pointer-events: auto; }
-/* with folds to tap, the stick's zone ends short of the fold chips, so a thumb landing for the stick never refolds */
-body:has(#tforms .form-chip) #stickZone { width: min(42%, calc(100% - 440px - var(--safe-r))); }
 #stickBase { position: absolute; width: 120px; height: 120px; border-radius: 50%; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' fill='none' stroke='%23fff8e8' stroke-linecap='round' stroke-opacity='0.6'%3E%3Cpath d='M57 5.5A45 45 0 1 1 36 7' stroke-width='5'/%3E%3Cpath d='M66 9A43 43 0 0 1 88 70' stroke-width='3.0'/%3E%3Cpath d='M12 34A42 42 0 0 0 30 87' stroke-width='3.5'/%3E%3C/svg%3E") center / 100% 100% no-repeat, rgba(247,236,214,.14); left: calc(40px + var(--safe-l)); bottom: calc(34px + var(--safe-b)); transition: opacity .2s; }
 #stickKnob { position: absolute; left: 50%; top: 50%; width: 56px; height: 56px; margin: -28px 0 0 -28px; border-radius: 50%; background: rgba(247,236,214,.45); box-shadow: 0 3px 6px rgba(0,0,0,.18); transition: background-color .12s; }
 #stickKnob::after { content: ""; position: absolute; inset: 17px; border-radius: 50%; background: rgba(200,64,47,.6); }
@@ -168,18 +161,9 @@ body:has(#tforms .form-chip) #stickZone { width: min(42%, calc(100% - 440px - va
 #tParry.down { background: rgba(255,214,110,.92); }
 #tSlip { --turn: 300deg; right: 124px; bottom: 102px; width: 62px; height: 62px; background: rgba(206,180,255,.5); }
 #tSlip.down { background: rgba(206,180,255,.92); }
-/* the folds sit well apart from Act, so a strike never refolds by accident (and a fold chip is pressed only on it) */
-#tforms { position: absolute; right: calc(250px + var(--safe-r)); bottom: calc(14px + var(--safe-b)); display: flex; gap: 12px; }
-#tforms .form-chip { pointer-events: auto; width: 50px; height: 50px; touch-action: none; }
-#tforms .form-chip::after { content: ""; position: absolute; inset: -4px -3px; }
-#tforms .form-chip.tap { transform: scale(.9); box-shadow: 0 0 0 4px #fff8e8, 0 2px 0 var(--paper-d); }
-/* touch: the folds are tapped at the bottom, so the HUD's numbered chips would only repeat them */
-body.touch-play #hud .hud-left #forms { display: none; }
 /* tablets: thumbs rest higher and further in, so the buttons grow and lift off the corner */
 @media (pointer: coarse) and (min-height: 700px) {
   #tbtns { transform: scale(1.3); transform-origin: 100% 100%; bottom: calc(40px + var(--safe-b)); }
-  #tforms { transform: scale(1.2); transform-origin: 100% 100%; right: calc(320px + var(--safe-r)); bottom: calc(42px + var(--safe-b)); }
-  body:has(#tforms .form-chip) #stickZone { width: min(42%, calc(100% - 540px - var(--safe-r))); }
 }
 /* on touch the Guardian's ribbon lies over the ground, between the stick and the buttons: along the top it hid the
    Guardian's head, and with it the glint that says what is coming */
@@ -395,9 +379,6 @@ body.touch-play #hud:has(#pageTitle:not(.hidden)) #toast, body.touch-play:has(#p
 /* phones: tighter HUD */
 @media (max-height: 500px) {
   .heart { width: 24px; height: 22px; }
-  .form-chip { width: 38px; height: 38px; }
-  .form-chip svg { width: 28px; height: 28px; }
-  #hud .hud-left .form-chip { display: none; }
   #glimmers { font-size: 15px; }
   .card { padding: 16px 22px; }
   .card h2 { font-size: 24px; }
@@ -474,7 +455,6 @@ body.touch-play #hud:has(#pageTitle:not(.hidden)) #toast, body.touch-play:has(#p
 /* something that matters is under a control (the hero, a glimmer, ink, a creature): the control fades to a ghost */
 .tb.under { opacity: .45; }
 .tb.under.down { opacity: .75; }
-.form-chip.under { opacity: .22; }
 #stickBase.under { opacity: .35; }
 .hud-left.under, .hud-right.under { opacity: .3; }
 .tb, .hud-left, .hud-right { transition: transform .06s, background-color .06s, opacity .18s; }

@@ -114,6 +114,27 @@ const helmet = (x, y, k, bowl, horn) => {
 // ---------- the cast, facing right, standing on (0, 0), about 18 units tall ----------
 const eye = (x, y, r = 0.7) => [ellipsePts(x, y, r, r, 8), "#2b1b26"];
 const FOX = { l: "#f39a4a", m: "#de7430", d: "#b65622", cream: "#fff1dc", ear: "#6b2f22" };
+/** One stroke of Kit's brush: from (x, y) towards angle `a`, `len` long, `w` wide, bending by `curl` (heroInk.js). */
+const stroke = (x, y, a, len, w, curl, c, blunt = false) => {
+  const up = [],
+    down = [];
+  for (let i = 0; i <= 8; i++) {
+    const t = i / 8,
+      b = a + curl * t * t,
+      s = ((blunt ? 1 : Math.min(1, 0.3 + t * 3.2) * (1 - t) ** 0.62) * w) / 2;
+    up.push([x - Math.sin(b) * s, y + Math.cos(b) * s]);
+    down.unshift([x + Math.sin(b) * s, y - Math.cos(b) * s]);
+    x += (Math.cos(b) * len) / 8;
+    y += (Math.sin(b) * len) / 8;
+  }
+  return [[...up, ...down], c];
+};
+/** A wing of them, fanned out from a0 to a1. */
+const feathers = (x, y, a0, a1, n, len, c) =>
+  Array.from({ length: n }, (_, i) => {
+    const f = i / (n - 1);
+    return stroke(x, y, a0 + (a1 - a0) * f, len * (1 - f * 0.4), 3.4, 0.45, c);
+  }).reverse();
 // what Kit wears right now: the pictures show the same fox as the page does
 let wears = {};
 export const setKit = (look) => void (wears = look || {});
@@ -121,6 +142,9 @@ const CAST = {
   fox: (c = {}) => {
     const p = { ...FOX, ...wears, ...c };
     return [
+      ...(c.wings ? feathers(-2, 9, 1.2, 2.2, 5, 15, "#3a5cb0") : []),
+      ...(c.ears ? [stroke(-1, 17, 2.1, 11, 3, 0.4, "#3a5cb0"), stroke(1.6, 17, 1.75, 12, 3, 0.4, "#1f3074")] : []),
+      ...(c.legs ? [stroke(-3, 6, -2.7, 8, 6, -0.4, "#1f3074"), stroke(-9, 1, 0, 11, 2.4, 0, "#1f3074")] : []),
       [
         [
           [-5, 0.5],
@@ -265,6 +289,14 @@ const CAST = {
         ],
         KIN,
       ],
+      ...(c.wings ? feathers(-3, 8.6, 1.95, 3.3, 6, 18, "#1f3074") : []),
+      ...(c.mallet
+        ? [
+            stroke(2, 7, 0.95, 17, 1.6, 0, "#6f86c8", true),
+            stroke(7.2, 24.6, -0.62, 11, 7.4, 0, "#1f3074", true),
+            stroke(8.4, 26, -0.62, 10, 1.6, 0, "#a9d4ff", true),
+          ]
+        : []),
     ];
   },
   moth: () => [
@@ -1406,6 +1438,13 @@ const PLAY = {
     ],
     orbAt: [36, 104],
   },
+  wings: {
+    hour: "day",
+    seed: 4,
+    sights: [["lotus", 160, 34, 5]],
+    cast: [["fox", 92, 52, 2.2, 1, { wings: true }]],
+    orbAt: [36, 104],
+  },
   heron: {
     hour: "dusk",
     seed: 7,
@@ -1459,10 +1498,20 @@ const PLAY = {
     land: "snow",
     seed: 8,
     cast: [
-      ["hare", 126, 13, 2.8, -1],
-      ["fox", 62, 13, 2],
+      ["hare", 132, 13, 2.8, -1],
+      ["fox", 62, 13, 2, 1, { ears: true, legs: true }],
     ],
     orbAt: [160, 106],
+  },
+  mallet: {
+    hour: "night",
+    land: "snow",
+    seed: 8,
+    cast: [
+      ["fox", 74, 13, 2.3, 1, { mallet: true }],
+      ["hare", 154, 13, 1.7, -1],
+    ],
+    orbAt: [150, 98],
   },
   owl: {
     hour: "night",

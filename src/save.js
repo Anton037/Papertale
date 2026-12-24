@@ -11,7 +11,7 @@ const DEFAULT = {
   shrines: {}, // page id -> true: the fox shrine hidden there is found
   lows: {}, // Guardian page id -> the least of its ink left in a lost fight
   paper: "own", // the paper Kit is folded from (src/papers.js)
-  resume: null, // the page left part way: { id, mark, taken, page, form, time, deaths, hits, parries, best }
+  resume: null, // the page left part way: { id, mark, taken, page, time, deaths, hits, parries, best }
   settings: { music: 0.7, sfx: 0.9, vibrate: true, perf: false, fullscreen: true },
 };
 
@@ -34,7 +34,6 @@ function resumeOf(r) {
     mark: r.mark,
     taken: r.taken,
     page: r.page === true,
-    form: typeof r.form === "string" ? r.form : null,
     time: num(r.time),
     deaths: nat(r.deaths) ? r.deaths : 0,
     hits: nat(r.hits) ? r.hits : 0,

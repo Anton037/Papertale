@@ -1,4 +1,4 @@
-// The bug sweep: bots play every page with rough, random and nasty input (mashing, refolding every few frames,
+// The bug sweep: bots play every page with rough, random and nasty input (mashing, one ink art straight into the next,
 // turning round mid-move, holding everything at once, restarting mid-fall) from spots all along the page, and
 // check the game after every step for things that must never happen: a number gone NaN, the hero inside the ground
 // or out of the page, a move or a fall that never ends, the hero hanging in the air, runaway shots, a creature
@@ -21,11 +21,9 @@ export function rng(seed) {
   };
 }
 
-const FORM_PRESSES = ["fox", "crane", "hare", "prev", "next"];
-
 /**
  * Bot styles. Each returns a function of (game, random) giving one step's input, with the same shape as the
- * input module's read(): x, down, jumpHeld, and one-step presses jump, act, parry, dodge and form.
+ * input module's read(): x, down, jumpHeld, and one-step presses jump, act, parry and dodge.
  */
 export const STYLES = {
   // mashes every button, flips direction often
@@ -43,26 +41,23 @@ export const STYLES = {
         act: r() < 0.12,
         parry: r() < 0.08,
         dodge: r() < 0.06,
-        form: r() < 0.03 ? FORM_PRESSES[Math.floor(r() * 5)] : null,
       };
     };
   },
-  // refolds every few frames, mid-jump and mid-move included
-  refolder() {
-    let x = 1;
+  // one ink art straight into the next, cut short at any moment: wings, beats, plunges, great leaps, digging in
+  painter() {
+    let x = 1,
+      art = 0,
+      t = 0;
     return (G, r) => {
-      if (r() < 0.02) x = -x;
-      const k = Math.floor(G.t * 120);
-      return {
-        x,
-        down: r() < 0.1,
-        jumpHeld: r() < 0.7,
-        jump: r() < 0.03,
-        act: r() < 0.03,
-        parry: false,
-        dodge: r() < 0.02,
-        form: k % 7 === 0 ? FORM_PRESSES[Math.floor(r() * 5)] : null,
-      };
+      t -= STEP;
+      const first = t <= 0;
+      if (first) ((art = Math.floor(r() * 5)), (t = 0.05 + r() * 0.7), (x = r() < 0.2 ? -x : x));
+      if (art === 0) return { x, jump: first, jumpHeld: true };
+      if (art === 1) return { x, jump: r() < 0.15, jumpHeld: r() < 0.5 };
+      if (art === 2) return { x, down: true, act: first || r() < 0.03, jumpHeld: r() < 0.3 };
+      if (art === 3) return { x: r() < 0.3 ? x : 0, down: true, jump: t < STEP * 2, jumpHeld: t < STEP * 2 };
+      return { x, act: r() < 0.05, dodge: first && r() < 0.5, jumpHeld: r() < 0.5 };
     };
   },
   // runs through the page the way a player does: towards the finish, jumping at walls and gaps, attacking foes
@@ -88,7 +83,6 @@ export const STYLES = {
         act: r() < 0.04,
         parry: r() < 0.03,
         dodge: r() < 0.01,
-        form: r() < 0.005 ? FORM_PRESSES[Math.floor(r() * 3)] : null,
       };
     };
   },
@@ -99,8 +93,7 @@ export const STYLES = {
     return (G, r) => {
       t -= STEP;
       if (t <= 0) ((mode = Math.floor(r() * 4)), (t = 0.2 + r() * 1.2));
-      if (mode === 0)
-        return { x: 1, down: true, jumpHeld: true, jump: true, act: true, parry: true, dodge: true, form: null };
+      if (mode === 0) return { x: 1, down: true, jumpHeld: true, jump: true, act: true, parry: true, dodge: true };
       if (mode === 1) return { x: Math.floor(G.t * 120) % 2 ? 1 : -1, act: true, jumpHeld: false };
       if (mode === 2)
         return {
@@ -108,14 +101,13 @@ export const STYLES = {
           down: true,
           jump: r() < 0.5,
           jumpHeld: true,
-          form: FORM_PRESSES[Math.floor(r() * 5)],
         };
       return { x: 0, dodge: r() < 0.5, parry: r() < 0.5 };
     };
   },
 };
 
-const BASE = { x: 0, down: false, jumpHeld: false, jump: false, act: false, parry: false, dodge: false, form: null };
+const BASE = { x: 0, down: false, jumpHeld: false, jump: false, act: false, parry: false, dodge: false };
 const STATES = new Set(["play", "dead", "done", "won"]);
 // how long one move may last before the hero counts as stuck in it (seconds of game time)
 const MOVE_MAX = { atk: 2, dodge: 2, dash: 2, dive: 6, parry: 2 };
@@ -234,7 +226,7 @@ function play(def, r, { seed, style, sec, at, restarts, practice, trace }) {
     if (!STATES.has(G.state)) report(`unknown state ${G.state}`);
     if (G.state === "play") {
       const inGround = embedded(G);
-      if (inGround) report(`hero inside the ground at ${h.x.toFixed(2)},${h.y.toFixed(2)} (${inGround}, ${h.form})`);
+      if (inGround) report(`hero inside the ground at ${h.x.toFixed(2)},${h.y.toFixed(2)} (${inGround})`);
       if (h.x < -0.5 || h.x > G.L.w + 0.5 || h.y < -4 || h.y > G.L.h + 30)
         report(`hero out of the page at ${h.x.toFixed(2)},${h.y.toFixed(2)}`);
       if (h.hp > h.maxHp || h.hp < 0) report(`hero hp ${h.hp}`);
@@ -275,7 +267,7 @@ function play(def, r, { seed, style, sec, at, restarts, practice, trace }) {
         lastPit = G.t;
         pressedSincePit = false;
       }
-    if (inp.jump || inp.act || inp.dodge || inp.form || inp.parry) pressedSincePit = true;
+    if (inp.jump || inp.act || inp.dodge || inp.parry) pressedSincePit = true;
     // a walker is never inside the ground
     for (const e of G.foes)
       if (!e.dead && ["footman", "shield", "master", "still", "shade", "oni"].includes(e.kind)) {

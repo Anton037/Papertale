@@ -7,6 +7,7 @@ import { createLife } from "./render/life.js";
 import { createFreed } from "./render/freed.js";
 import { createTouches } from "./render/touches.js";
 import { createBirds } from "./render/birds.js";
+import { INK } from "./render/heroInk.js";
 import { createWonderFx } from "./render/wonderFx.js";
 import { damp, clamp } from "./render/origami.js";
 import { createCoach } from "./coach.js";
@@ -14,11 +15,7 @@ import { VERSES } from "./story.js";
 import { unfoldAt, unfolding } from "./render/unfold.js";
 import { KANJI } from "./kanji.js";
 
-const FORM_COLORS = {
-  fox: ["#f39a4a", "#de7430", "#fff1dc"],
-  crane: ["#8fd0c9", "#fbf6ea", "#64b3ae"],
-  hare: ["#d9c8ea", "#bba5d3", "#fbf3ff"],
-};
+const FUR = ["#f39a4a", "#de7430", "#fff1dc"]; // the scraps Kit loses
 // What drifts through a page's air: how many a second, in what colours, how big and how fast they fall. The petals of
 // the pond and the snow of the ridge are the land's own; these pages have theirs.
 const AIR = {
@@ -37,10 +34,10 @@ const INK_BITS = ["#2b2140", "#3a2d57", "#160f26", "#5b4a86"];
 export function createPlay(
   app,
   def,
-  { unlocks, forms, practice = false, backdrop = false, resume = null, touch = false, shrines = {} } = {},
+  { unlocks, practice = false, backdrop = false, resume = null, touch = false, shrines = {} } = {},
 ) {
   const { stage, views, fx, sfx, hud } = app;
-  const G = createGame(def, { unlocks, forms, practice, shrines });
+  const G = createGame(def, { unlocks, practice, shrines });
   const resumed = !!resume && G.resume(resume);
   // behind the title and the book the page is scenery: no tutorial signs over the logo, no ink creatures wandering by
   if (backdrop) {
@@ -125,7 +122,7 @@ export function createPlay(
     };
   }
   // how far a noise carries to the birds
-  const NOISE = { stomp: 8, slash: 3.5, dash: 3.5, kick: 3.5, parry: 7, foeDown: 7, crack: 9, iceBreak: 9, bigJump: 4 };
+  const NOISE = { stomp: 8, slash: 3.5, dash: 3.5, parry: 7, foeDown: 7, crack: 9, iceBreak: 9, bigJump: 4 };
   /** Ink stirred at x: a ring spreads on the pool and what floats there rocks. False if there is no ink at x. */
   function ripple(x, r1, k, opacity = 0.5) {
     const y = level.stir(x, 1.2 + r1, k);
@@ -143,6 +140,17 @@ export function createPlay(
     wakeT -= dt;
     if (h.ground || wakeT > 0) return;
     wakeT = 0.16;
+    // the wings drip as they dry
+    if (h.gliding)
+      fx.scraps(h.x - h.face * (0.5 + Math.random() * 0.7), h.y + 0.7 + Math.random() * 0.4, {
+        n: 1,
+        colors: INK,
+        speed: 0.4,
+        up: 0,
+        size: 0.075,
+        life: 0.7,
+        grav: 9,
+      });
     const surface = level.stir(h.x, 0);
     const up = surface === null ? 9 : h.y - surface;
     if (up > -0.2 && up < 3.5) ripple(h.x - h.face * 0.3, 1.1, h.face * 0.5, 0.55 * (1 - up / 4));
@@ -176,7 +184,7 @@ export function createPlay(
   const touchPlay = () => document.body.classList.contains("touch-play");
   // with the touch controls up, the view rests this much lower, so the hero stands higher, clear of the buttons
   const touchLift = () => (touchPlay() ? 1.0 : 0);
-  const COVERS = "#tbtns .tb, #tforms .form-chip, #stickKnob, #hud .hud-left, #hud .hud-right";
+  const COVERS = "#tbtns .tb, #stickKnob, #hud .hud-left, #hud .hud-right";
   // The covers are measured once every 0.4 s of the frame clock, outside the game's step, so what the step sees
   // depends only on the frame it runs in, never on when the layout happened to be read.
   let covers = [],
@@ -355,13 +363,24 @@ export function createPlay(
         if (e.v > 24) shake(0.25);
         if (e.v > 14) level.nudge(e.x, e.y, 1.6, Math.min(1.2, e.v / 25));
         break;
-      case "refold":
-        fx.scraps(e.x, e.y, { n: 16, colors: FORM_COLORS[e.form], speed: 6, up: 2, size: 0.16, life: 0.8 });
-        fx.burst(e.x, e.y, { color: "#fff2d0", size: 2.2, life: 0.25, opacity: 0.8 });
-        hud.forms(G);
+      case "wings":
+        // the tail has painted them: drops fly off the brush
+        fx.scraps(e.x - h.face * 0.3, e.y + 0.3, {
+          n: 9,
+          colors: INK,
+          speed: 4,
+          up: 2,
+          size: 0.08,
+          life: 0.55,
+          grav: 9,
+          dir: h.face > 0 ? Math.PI * 0.7 : Math.PI * 0.3,
+          spread: 1.6,
+        });
+        fx.stir(e.x, e.y, 1.8, 0, 1.5, 0.7);
+        ripple(e.x, 1.4, 1, 0.4);
         break;
-      case "refoldBlocked":
-        fx.scraps(e.x, e.y + 0.4, { n: 5, colors: FORM_COLORS[e.form], speed: 2, up: 1, size: 0.08, life: 0.4 });
+      case "wingsDry":
+        fx.scraps(e.x, e.y + 0.4, { n: 10, colors: INK, speed: 3, up: 1, size: 0.09, life: 0.7, grav: 9 });
         break;
       case "slash":
         if (drawn <= 0) sfx.play("drawSword", { pan: panAt(h.x) });
@@ -383,7 +402,7 @@ export function createPlay(
         if (!backdrop) sweep(3.2);
         fx.scraps(h.x, h.y + 0.5, {
           n: 8,
-          colors: FORM_COLORS.fox,
+          colors: FUR,
           speed: 3,
           size: 0.1,
           life: 0.4,
@@ -391,30 +410,11 @@ export function createPlay(
           spread: 0.8,
         });
         break;
-      case "flap":
-        fx.slash("flap", h.x, h.y + 0.4, h.face, { scale: 1.1, color: "#e9fbff" });
-        // the beat's air goes down and out: grass lies flat under it, ink rings, and what hangs there is blown clear
-        level.nudge(h.x, h.y, 2.2, 0.8);
-        ripple(h.x, 1.8, 1.4, 0.5);
-        fx.stir(h.x, h.y + 0.3, 2.6, 0, 0.5, 0.8, 4);
-        if (!backdrop) sweep(1.3, true);
-        fx.scraps(h.x, h.y + 0.2, {
-          n: 6,
-          colors: ["#fbf6ea", "#8fd0c9"],
-          speed: 3,
-          up: 0,
-          size: 0.1,
-          life: 0.6,
-          grav: 3,
-          dir: -Math.PI / 2,
-          spread: 2,
-        });
-        break;
       case "dive":
-        // the crane tips into its dive: a few feathers torn loose behind it and a thin streak of air
+        // the wings fold back into the plunge: ink torn loose behind it and a thin streak of air
         fx.scraps(e.x, e.y + 0.5, {
           n: 7,
-          colors: FORM_COLORS.crane,
+          colors: INK,
           speed: 3,
           up: 1.5,
           size: 0.1,
@@ -458,16 +458,30 @@ export function createPlay(
         }
         break;
       case "stompStart":
-        // the hare tucks and drops: a tight ring where it gathers itself
-        fx.ring(e.x, e.y + 0.4, { color: "#f4e8ff", r0: 1, r1: 0.2, life: 0.16, opacity: 0.8 });
+        // the mallet comes over: a tight ring where Kit gathers itself, and the ink it is made of
+        fx.ring(e.x, e.y + 0.4, { color: "#a9d4ff", r0: 1, r1: 0.2, life: 0.16, opacity: 0.8 });
+        fx.scraps(e.x, e.y + 0.9, { n: 6, colors: INK, speed: 4, up: 2, size: 0.09, life: 0.5, grav: 9 });
         break;
       case "fan":
         // the fan flicks open: a pale fold of paper flashes in front of the hero
         fx.burst(h.x + h.face * 0.45, h.y + 0.6, { color: "#fff6dc", size: 1.1, life: 0.1, opacity: 0.55 });
         break;
-      case "kick":
-        fx.slash("kick", h.x + h.face * 0.2, h.y + 0.35, h.face, { scale: 1.0, color: "#f4e8ff" });
-        if (!backdrop) sweep(1.4);
+      case "beat":
+        // the beat's air goes down: grass lies flat under it, ink rings, and drops fly off the wing tips
+        level.nudge(h.x, h.y, 2, 0.6);
+        ripple(h.x, 1.6, 1.2, 0.4);
+        fx.stir(h.x, h.y + 0.3, 2.2, 0, 0.5, 0.8, 4);
+        fx.scraps(h.x, h.y + 0.9, {
+          n: 7,
+          colors: INK,
+          speed: 5,
+          up: 0,
+          size: 0.08,
+          life: 0.5,
+          grav: 8,
+          dir: -Math.PI / 2,
+          spread: 2.4,
+        });
         break;
       case "spring":
         fx.ring(e.x, e.y + 0.1, { color: SHOCK, r0: 0.3, r1: 2, flat: true, life: 0.35, opacity: 0.7 });
@@ -893,7 +907,7 @@ export function createPlay(
         // a red ink splat with a dark-rimmed ring: an additive pink glow vanished on the bright pages
         fx.burst(e.x, e.y, { color: "#e0453a", size: 3.2, life: 0.25, opacity: 0.75, blend: "normal" });
         fx.ring(e.x, e.y, { color: "#e0453a", r1: 1.8, life: 0.28, blend: "normal", outline: true, opacity: 0.85 });
-        fx.scraps(e.x, e.y, { n: 10, colors: FORM_COLORS[h.form], speed: 6, up: 2, size: 0.13, life: 0.7 });
+        fx.scraps(e.x, e.y, { n: 10, colors: FUR, speed: 6, up: 2, size: 0.13, life: 0.7 });
         shake(0.7);
         vibrate(60);
         hud.hearts(G, true);
@@ -901,7 +915,7 @@ export function createPlay(
         break;
       case "die":
         app.onFall?.(G);
-        fx.scraps(e.x, e.y + 0.5, { n: 30, colors: FORM_COLORS[h.form], speed: 7, up: 3, size: 0.16, life: 1.2 });
+        fx.scraps(e.x, e.y + 0.5, { n: 30, colors: FUR, speed: 7, up: 3, size: 0.16, life: 1.2 });
         vibrate(120);
         break;
       case "respawn":
@@ -911,9 +925,8 @@ export function createPlay(
         cam.ty = G.hero.y + 1.8 - touchLift();
         cam.look = G.hero.face * LOOK_FACE;
         fx.ring(e.x, e.y + 0.5, { color: "#fff2d0", r1: 2, life: 0.4 });
-        fx.scraps(e.x, e.y + 0.5, { n: 12, colors: FORM_COLORS[G.hero.form], speed: 3, up: 3, size: 0.13, life: 0.7 });
+        fx.scraps(e.x, e.y + 0.5, { n: 12, colors: FUR, speed: 3, up: 3, size: 0.13, life: 0.7 });
         hud.hearts(G);
-        hud.forms(G);
         app.onRespawn?.(G);
         break;
       case "pit":
@@ -945,7 +958,7 @@ export function createPlay(
           fx.ring(h.x, sy, { color: "#fff2d0", r0: 0.3, r1: 1.6, life: 0.3, opacity: 0.8 });
           fx.scraps(h.x, sy, {
             n: 10,
-            colors: FORM_COLORS[h.form],
+            colors: FUR,
             speed: 3,
             up: 1.5,
             size: 0.11,
@@ -1422,8 +1435,7 @@ export function createPlay(
       !h.parry &&
       !h.dodge &&
       h.charge <= 0 &&
-      h.hurtT <= 0 &&
-      h.refold <= 0;
+      h.hurtT <= 0;
     const was = h.idleT || 0;
     h.idleT = still && Math.abs(h.x - stage.view.x) < stage.halfW() ? was + dt : 0; // (not the book's backdrop)
     if (was < 4 && h.idleT >= 4) sfx.play("settle");

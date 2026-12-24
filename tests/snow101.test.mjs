@@ -7,18 +7,18 @@ import { cellAt } from "../src/game/world.js";
 import { page } from "../src/levels/build.js";
 import { CHAPTER2 } from "../src/levels/ch2.js";
 
-const idle = { x: 0, down: false, jumpHeld: false, jump: false, act: false, parry: false, dodge: false, form: null };
+const idle = { x: 0, down: false, jumpHeld: false, jump: false, act: false, parry: false, dodge: false };
 function run(G, sec, inp = () => ({})) {
   for (let t = 0; t < sec; t += STEP) {
     G.step(STEP, { ...idle, ...inp(G, t) });
     if (G.state !== "play") break;
   }
 }
-function pageOf(draw, forms = ["fox"]) {
+function pageOf(draw, arts = []) {
   const p = page(40, 24);
   p.ground(0, 40, 3).at(2, 3, "P");
   draw(p);
-  return createGame({ id: "t", name: "t", forms, theme: "snow", map: p.rows() }, { unlocks: { dash: true } });
+  return createGame({ id: "t", name: "t", arts, theme: "snow", map: p.rows() }, { unlocks: { dash: true } });
 }
 
 test("Snow Ridge has six pages before the Owl, in order", () => {
@@ -41,11 +41,11 @@ test("an ice block stops a walk, and a dash shatters the whole block and carries
   assert.ok(G.hero.x > 12, `through it (${G.hero.x})`);
 });
 
-test("the Hare's stomp shatters ice underfoot", () => {
-  const G = pageOf((p) => p.clear(8, 1, 14, 3).block(8, 2, 14, 3, "X"), ["hare"]);
+test("the mallet shatters ice underfoot", () => {
+  const G = pageOf((p) => p.clear(8, 1, 14, 3).block(8, 2, 14, 3, "X"), ["moon"]);
   G.hero.x = 11;
   G.hero.y = 8;
-  run(G, 0.6, (G, t) => ({ act: t > 0.05 && t < 0.05 + STEP }));
+  run(G, 0.6, (G, t) => ({ down: true, act: t > 0.05 && t < 0.05 + STEP }));
   assert.equal(cellAt(G.L, 11, 2), " ");
 });
 
