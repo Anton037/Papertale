@@ -10,6 +10,15 @@ offline after the first load. Nothing is ever sent anywhere: progress stays on t
 
 [Play Papertale](https://anton037.github.io/Papertale/)
 
+## Version 12.6
+
+12.6 gives **the ink creatures teeth**. A spitter used to take so long that walking up and striking it was always easier
+than the parry. Now its first shot is on the way within about half a second of seeing Kit, the ink flies faster, and at
+arm's length it answers at once; it also takes two strikes, while **its own ink sent back finishes it in one**. On the dusk
+pages and all over Snow Ridge gold spitters spit twice. Blots that have seen Kit come running, frogs leap again sooner,
+crows aim and dive quicker, and puffs keep the snowballs rolling. In return **page marks and signs are a rest**: nothing
+strikes a Kit who stands still there.
+
 ## Version 12.5
 
 12.5 is about **one thumb being enough**. On a phone Jump, Act, Slip and Parry share the right thumb, and gliding holds

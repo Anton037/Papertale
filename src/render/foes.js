@@ -1,5 +1,6 @@
 // The Hush's creatures as folded ink-paper puppets (blots, spitters, crows, icicles, snow puffs), and every shot in
 // flight. Gold always means "parry me", violet always means "get out of the way".
+import { PACE } from "../game/foes.js";
 import { unfoldAt } from "./unfold.js";
 import * as GFX from "../engine/index.js";
 import { part, creatureMat, damp, clamp } from "./origami.js";
@@ -733,7 +734,7 @@ export function createFoesView(stage, fx = null) {
         }
         case "frog": {
           // squats and swells its throat before a leap, stretches out in the air, squashes as it lands
-          const c = e.crouch > 0 ? clamp(e.crouch / 0.38, 0, 1) : 0;
+          const c = e.crouch > 0 ? clamp(e.crouch / PACE.frog.crouch, 0, 1) : 0;
           const air = !e.ground ? clamp(e.vy / 12, -1, 1) : 0;
           v.squash = damp(v.squash ?? 0, e.ground ? 0 : 1, 10, dt);
           v.body.scale.set(1 + c * 0.18 - Math.abs(air) * 0.15, 1 - c * 0.28 + Math.abs(air) * 0.25, 1);
@@ -744,7 +745,7 @@ export function createFoesView(stage, fx = null) {
         }
         case "spitter":
         case "spitterV": {
-          const w = e.wind > 0 ? clamp(e.wind / 0.62, 0, 1) : 0;
+          const w = e.wind > 0 ? clamp(e.wind / e.windFor, 0, 1) : 0;
           v.head.scale.setScalar(1 + w * 0.32 + Math.sin(t * 2 + e.id) * 0.02);
           const ang = Math.atan2(hy - (e.y + 1), Math.abs(hx - e.x));
           v.head.rotation.z = damp(v.head.rotation.z, clamp(ang, -0.7, 0.7), 8, dt);
@@ -758,7 +759,7 @@ export function createFoesView(stage, fx = null) {
           let flap = Math.sin(t * 14 + e.id) * 0.9;
           let glint = 0;
           if (e.mode === "aim") {
-            glint = clamp(e.mt / 0.75, 0, 1);
+            glint = clamp(e.mt / PACE.crow.aim, 0, 1);
             R.position.x += Math.sin(t * 60) * 0.03 * glint;
             flap = Math.sin(t * 22) * 1.1;
           } else if (e.mode === "swoop") {
@@ -808,7 +809,7 @@ export function createFoesView(stage, fx = null) {
           break;
         }
         case "puff": {
-          const w = e.wind > 0 ? clamp(e.wind / 0.55, 0, 1) : 0;
+          const w = e.wind > 0 ? clamp(e.wind / PACE.puff.wind, 0, 1) : 0;
           v.body.scale.set(
             1 + w * 0.22 + Math.sin(t * 2.5 + e.id) * 0.03,
             1 + w * 0.18 - Math.sin(t * 2.5 + e.id) * 0.03,
