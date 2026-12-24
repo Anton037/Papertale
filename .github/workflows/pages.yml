@@ -18,11 +18,44 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  build:
-    # nothing is published that was not checked in full first: a direct push or a merge whose pull-request check was
-    # red or still running is checked here again (format, lint, the rules and the game played in a browser)
+  # nothing is published that was not checked in full first. A merge usually has exactly the files its pull request was
+  # checked with: then that check counts. A direct push, a merge onto a main that had moved on, or a merge whose check
+  # was red or still running is checked here.
+  look:
+    name: Were these files checked already?
     runs-on: ubuntu-24.04
-    timeout-minutes: 20 # (about 9, but a slow runner has taken much longer)
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      checked: ${{ steps.look.outputs.checked }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - id: look
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tree=$(git rev-parse 'HEAD^{tree}')
+          # (only notes from this repository's own branches count, never one from a fork)
+          notes=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=checked-$tree" --jq '
+            [.artifacts[] | select((.expired | not)
+              and .workflow_run.head_repository_id == .workflow_run.repository_id)] | length' || echo 0)
+          if [ "$notes" -gt 0 ] 2>/dev/null; then checked=true; else checked=false; fi
+          echo "files $tree already checked: $checked"
+          echo "checked=$checked" >> "$GITHUB_OUTPUT"
+
+  test:
+    needs: look
+    if: needs.look.outputs.checked != 'true'
+    uses: ./.github/workflows/test.yml
+
+  build:
+    needs: [look, test]
+    # (a skipped job would skip the ones after it too, so they say when they run)
+    if: ${{ !cancelled() && needs.look.result == 'success' && (needs.look.outputs.checked == 'true' || needs.test.result == 'success') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
     permissions:
       contents: read
     steps:
@@ -32,10 +65,6 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      # Ubuntu 24.04 runners include Chrome runtime libraries; avoid redundant apt/font downloads.
-      - run: npx playwright install --only-shell chromium
-      - name: Format, lint, the rules, pages and Guardians, and the browser test
-        run: npm run check
       - name: Build the deployment
         run: npm run build
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
@@ -44,6 +73,7 @@ jobs:
 
   deploy:
     needs: build
+    if: ${{ !cancelled() && needs.build.result == 'success' }}
     runs-on: ubuntu-latest
     permissions:
       pages: write

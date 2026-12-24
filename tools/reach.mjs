@@ -172,11 +172,12 @@ export function check(def, { spots = false } = {}) {
     return m.get(k);
   };
   // one shared list for each set of opened cells
-  const lists = new Map();
+  const lists = new Map(),
+    names = new Map(); // list -> its key, asked for once per move
   const opening = (cells) => {
     const list = [...new Set(cells)].sort((a, b) => a - b),
       k = list.join();
-    if (!lists.has(k)) lists.set(k, list);
+    if (!lists.has(k)) (lists.set(k, list), names.set(list, k));
     return lists.get(k);
   };
 
@@ -264,7 +265,7 @@ export function check(def, { spots = false } = {}) {
   const states = new Map(); // key -> { x, y, open, from: states that lead here, ok }
   const queue = [];
   const push = (x, y, open, from) => {
-    const k = `${spotKey(x, y)}|${open.join()}`;
+    const k = `${spotKey(x, y)}|${names.get(open)}`;
     let s = states.get(k);
     if (!s) {
       s = { x, y, open, from: new Set(), ok: false };

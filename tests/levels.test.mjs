@@ -9,10 +9,12 @@ import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 import { LEVELS, check } from "../tools/reach.mjs";
 import { page } from "../src/levels/build.js";
+import { mine } from "./part.mjs";
 
 const REACH = fileURLToPath(new URL("../tools/reach.mjs", import.meta.url));
 
-// each page is searched in a process of its own, as many at once as there are cores
+// each page is searched in a process of its own, as many at once as there are cores; the last pages take longest, so
+// they go first
 test("pages", { concurrency: availableParallelism() }, async (t) => {
   const search = async (def) => {
     const { stdout } = await promisify(execFile)(process.execPath, [REACH, def.id]);
@@ -28,9 +30,11 @@ test("pages", { concurrency: availableParallelism() }, async (t) => {
     }
   };
   await Promise.all(
-    LEVELS.map((def) =>
-      t.test(`${def.id} ${def.name}: no soft locks, every glimmer and the lost page reachable`, () => search(def)),
-    ),
+    LEVELS.toReversed()
+      .filter(mine)
+      .map((def) =>
+        t.test(`${def.id} ${def.name}: no soft locks, every glimmer and the lost page reachable`, () => search(def)),
+      ),
   );
 });
 

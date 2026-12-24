@@ -3,18 +3,22 @@
 // a jump, the page finished into its results card, a Guardian fight starting, beaten creatures coming back whole
 // after a fall, the turn-your-device card, phone full screen and the install offer, the touch buttons, and the
 // offline install. Any page error or console error fails.
-import { test, before, after } from "node:test";
+import { test as every, before, after } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { chromium } from "playwright";
 import { serve } from "../tools/serve.js";
 import { launchOptions } from "../tools/browser.js";
+import { mine } from "./part.mjs";
 
 const DIST = path.resolve("work/test-dist");
 const BASE = "/any-folder/";
 const VIEW = { width: 800, height: 450 };
 let server, url, browser;
+
+let nth = 0;
+const test = (name, fn) => mine(name, nth++) && every(name, fn);
 
 before(async () => {
   assert.ok(fs.existsSync(path.join(DIST, "index.html")), "build first: node build.js --test");
