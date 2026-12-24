@@ -46,13 +46,14 @@ export const wardenStats = (fierce) => ({
 export function wardenTakes(e, n, how) {
   if (e.mode === "open") return n;
   if (how === "counter") return 8;
-  if (how === "parry" || how === "reflect") return 2;
+  if (how === "parry" || how === "reflect" || how === "wave") return 2;
+  if (how === "draw") return 3;
   return e.mode === "rest" ? n : 1;
 }
 
 /** Hacking at its guard is read too: the second blow in a row is turned aside, and a lunge follows Kit's stagger. */
 export function wardenReads(G, e, how) {
-  if (e.mode !== "stalk" || how === "parry" || how === "reflect" || how === "counter" || how === "stomp") return false;
+  if (e.mode !== "stalk" || ["parry", "reflect", "counter", "stomp", "wave", "draw"].includes(how)) return false;
   const again = G.t - (e.blow ?? -9) < 1.1;
   e.blow = G.t;
   if (!again || G.hero.inv > 0) return false;

@@ -49,6 +49,9 @@ export function createMoments(stage) {
   // (an edge of violet light, so it reads on the dark water)
   const halo = add(new GFX.ShapeGeometry(shapeOf(bird)), "#a77bff", 1);
   halo.rotation.x = -Math.PI / 2;
+  // (and a breath of the same light rising off the water: on a phone the shape alone is a thin line)
+  const mist = glow("#a77bff", 1, 0);
+  root.add(mist);
   const rim = add(new GFX.RingGeometry(0.86, 1, 40), "#ffd25e", 3);
   rim.rotation.x = -Math.PI / 2;
 
@@ -108,13 +111,16 @@ export function createMoments(stage) {
     // ---- the Heron's shadow ----
     const under = b.sunk || 0;
     show(shadow, under > 0.05 && !b.dead ? 0.72 * Math.min(1, under * 1.5) : 0);
-    show(halo, shadow.visible ? 0.7 : 0);
+    show(halo, shadow.visible ? 0.9 : 0);
+    show(mist, shadow.visible ? 0.95 + 0.05 * Math.sin(t * 7) : 0);
     if (shadow.visible) {
       const s = 0.8 + under * 0.45 + Math.sin(t * 9) * 0.04;
       shadow.position.set(b.rx ?? b.x, A.floor + 0.16, -0.5);
-      shadow.scale.set(s, s, 1);
+      shadow.scale.set(s, s * 1.7, 1);
       halo.position.set(shadow.position.x, A.floor + 0.15, -0.5);
-      halo.scale.set(s * 1.2, s * 1.35, 1);
+      halo.scale.set(s * 1.25, s * 2.2, 1);
+      mist.position.set(shadow.position.x, A.floor + 0.45, -0.4);
+      mist.scale.set(s * 5.5, s * 2.4, 1);
     }
     const near = b.hidden && b.glint === "gold" && b.id === "heron";
     st.rim = near ? (st.rim || 0) + dt : 0;

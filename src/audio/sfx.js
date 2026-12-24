@@ -96,6 +96,12 @@ const MIX = {
   guardDown: -5,
   poise: -5,
   masterDown: -3,
+  bladeLock: -4,
+  log: -4,
+  vanish: -5,
+  gather: 1,
+  feint: 1.5,
+  slam: -3,
   guard: -3.5,
   guardBreak: -2,
   curtain: -4,
@@ -917,7 +923,7 @@ export function createSfx(A) {
       rec("tear", 0.28, { rate: 1.1 });
       A.foley("wooden_resonator", { gain: 0.16, rate: r(0.9, 0.08) });
     },
-    // a master's balance goes, one seal at a time, and each is a step higher
+    // a storm's string is answered, one seal at a time, and each is a step higher
     poise: ({ n = 1 }) => {
       A.foley("ceramic_knock_000", { gain: 0.18, rate: 1 + n * 0.2 });
       A.note("marimba", ladder(A, 67, n * 2), { dur: 0.3, gain: 0.14 });
@@ -1043,6 +1049,33 @@ export function createSfx(A) {
     lastMissed: () => {
       rec("cut", 0.4, { rate: 0.6 });
       A.note("bassoon", 45, { dur: 0.6, gain: 0.16 });
+    },
+    // two blades caught on each other, grinding for as long as it takes
+    bladeLock: () => {
+      A.foley("ceramic_knock_000", { gain: 0.26, rate: 1.1 });
+      A.foley("brass_plate", { gain: 0.12, rate: 1.4 });
+      rec("slide", 0.26, { rate: 0.6, at: 0.06 });
+      rec("slide", 0.22, { rate: 0.7, at: 0.28 });
+    },
+    log: () => {
+      A.foley("wooden_resonator", { gain: 0.3, rate: r(1.3, 0.1) });
+      flurry("flutter", 3, 0.14, 0.05, { at: 0.06, rate: 1.4 });
+    },
+    // paper crumpled away to nothing, and drawn together again behind Kit (it is heard before it is seen)
+    vanish: () => {
+      rec("crumple", 0.3, { rate: 1.2 });
+      flurry("flutter", 3, 0.12, 0.07, { at: 0.05, rate: 1.5 });
+    },
+    gather: () => {
+      flurry("flutter", 5, 0.16, 0.09, { rate: 0.8 });
+      A.note("flute", 63, { when: A.now + 0.05, dur: 0.35, gain: 0.1 });
+    },
+    // a thumb pushes the sword a finger's breadth out of its sheath
+    feint: () => A.foley("ceramic_knock_000", { gain: 0.2, rate: r(2.1, 0.08) }),
+    slam: ({ stuck }) => {
+      A.drum("taiko", { gain: 0.5, rate: 0.8 });
+      A.foley("clay_thump", { gain: 0.36, rate: r(0.7, 0.06) });
+      if (stuck) A.foley("wooden_resonator", { gain: 0.2, rate: 0.7, when: A.now + 0.12 });
     },
   };
 

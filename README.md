@@ -10,6 +10,19 @@ offline after the first load. Nothing is ever sent anywhere: progress stays on t
 
 [Play Papertale](https://anton037.github.io/Papertale/)
 
+## Version 15.1
+
+15.1 gives **every fighter a mind of its own**. Nobody dies before drawing any more: a fighter that is rushed has its blade
+out at once, footmen and shield bearers lower their heads and run at you, and whoever is struck twice in quick succession
+catches your fan on their weapon. **The blades are locked**: tap Parry to throw the foe back wide open, or slip out of it;
+hammering on only costs a heart. **Archers and snowballers** spring back from a blow and answer it, **shinobi** leave a log
+to be struck and leap at you from the other side, and landing on a **spearman's** outstretched spear pins it down.
+And there are **four elite fighters**, each beaten in a way of its own. The **storm master** shows its string as gold
+seals: answer every blow in it and it breaks, and a longer string leaves it open for longer. The **still master** keeps its
+sword sheathed and draws once, for two hearts, after a silence of any length: wait for the gold, not for the click. The
+**shade** goes up in smoke and gathers behind you: strike as its eyes open. The **oni** shrugs blades off: leap its slam
+and the club sticks in the ground.
+
 ## Version 15.0
 
 15.0 is **the way of the paper samurai**: the whole book in the look of a Japanese woodblock print, cut from paper.

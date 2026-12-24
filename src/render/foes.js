@@ -123,7 +123,20 @@ function buildIcicle() {
   return { root, body, mat };
 }
 
-const FIGHTERS = ["footman", "shield", "archer", "archerV", "shinobi", "roller", "blade", "lancer", "master"];
+const FIGHTERS = [
+  "footman",
+  "shield",
+  "archer",
+  "archerV",
+  "shinobi",
+  "roller",
+  "blade",
+  "lancer",
+  "master",
+  "still",
+  "shade",
+  "oni",
+];
 const BUILD = {
   warden: (frost) => buildFighter("knight", frost),
   crow: buildCrow,
@@ -434,6 +447,9 @@ export function createFoesView(stage, fx = null) {
         case "blade":
         case "lancer":
         case "master":
+        case "still":
+        case "shade":
+        case "oni":
           poseFighter(e, v, R, dt, t, { x: lookX, y: lookY });
           break;
         case "crow": {

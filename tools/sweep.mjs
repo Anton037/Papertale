@@ -278,7 +278,7 @@ function play(def, r, { seed, style, sec, at, restarts, practice, trace }) {
     if (inp.jump || inp.act || inp.dodge || inp.form || inp.parry) pressedSincePit = true;
     // a walker is never inside the ground
     for (const e of G.foes)
-      if (!e.dead && (e.kind === "footman" || e.kind === "shield" || e.kind === "master")) {
+      if (!e.dead && ["footman", "shield", "master", "still", "shade", "oni"].includes(e.kind)) {
         const cx = Math.floor(e.x),
           cy = Math.floor(e.y + 0.3);
         if (isSolid(G.L, cx, cy)) report(`a ${e.kind} inside the ground at ${e.x.toFixed(2)},${e.y.toFixed(2)}`);

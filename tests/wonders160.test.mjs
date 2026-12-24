@@ -7,6 +7,7 @@ import { page } from "../src/levels/build.js";
 import { LEVELS } from "../tools/reach.mjs";
 import { VERSES } from "../src/story.js";
 import { C, FORMS } from "../src/game/hero.js";
+import { hurtFoe } from "../src/game/foes.js";
 import { LAST } from "../src/game/bosses.js";
 import { cellAt, isSolid } from "../src/game/world.js";
 
@@ -71,6 +72,22 @@ test("the draw cut fells straw, cuts ink out of the air and never carries off a 
   run(G, 0.3);
   assert.ok(types(run(G, 1.4, hold(0.7))).includes("drawCut"));
   assert.ok(G.hero.x < 8.4 && G.hero.hp === G.hero.maxHp, "it stops at the edge");
+});
+
+test("a draw cut goes through a raised guard, but a master still parries it", () => {
+  for (const [ch, through] of [
+    ["f", true],
+    ["B", true],
+    ["M", false],
+  ]) {
+    const G = strip((p) => p.at(9, 4, ch));
+    const e = G.foes[0];
+    Object.assign(e, { mode: "guard", mt: 0, cd: 9, hopCd: 9 });
+    const hp = e.hp;
+    hurtFoe(G, e, 9, "draw");
+    assert.equal(e.dead || e.hp < hp, through, ch);
+    assert.equal(G.hero.stunT > 0, !through, `${ch}: only the master turns it back on Kit`);
+  }
 });
 
 test("violet ink slipped through soaks the blade, and the next Act throws it through everything in a row", () => {
