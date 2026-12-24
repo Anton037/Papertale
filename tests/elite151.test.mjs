@@ -237,29 +237,32 @@ test("throwers spring back from a blow and answer it; a slip still finds them", 
     const { G, e, h } = duel(char, 1.3);
     delete e.mode;
     e.cd = 9;
-    const x = e.x;
+    const x = e.x,
+      full = e.hp;
     const seen = hammer(G, 1, 9);
-    assert.equal(e.hp, 4);
+    assert.equal(e.hp, full);
     assert.ok(e.x - x > 1.5, `${char} sprang back ${(e.x - x).toFixed(1)}`);
     assert.ok(seen.includes(char === "s" ? "spit" : "rollerThrow"), "and it has answered");
     // it can't do that again at once
     Object.assign(h, { x: e.x - 1.3, face: 1, inv: 9, atk: null });
     hammer(G, 0.2, 9);
-    assert.ok(e.hp < 4);
+    assert.ok(e.hp < full);
   }
-  const { G, e } = duel("s", 1.6);
+  const { G, e } = duel("s", 1.6),
+    full = e.hp;
   delete e.mode;
   run(G, 0.3, (t) => ({ ...idle, x: 1, dodge: t === 0 }));
-  assert.ok(e.hp < 4, "the slip went through it");
+  assert.ok(e.hp < full, "the slip went through it");
 });
 
 test("a shinobi leaves a log to be struck and leaps from Kit's other side, and only a parry stops the leap", () => {
-  const { G, e, h } = duel("j", 1.3);
+  const { G, e, h } = duel("j", 1.3),
+    full = e.hp;
   delete e.mode;
   const seen = hammer(G, 0.12, 9);
   assert.ok(seen.includes("log"));
   assert.ok(e.x < h.x, "behind Kit");
-  assert.equal(e.hp, 6);
+  assert.equal(e.hp, full);
   assert.ok(names(run(G, 0.6)).includes("shinobiLeap"));
   assert.ok(G.stats.hits === 1 || e.leaping);
 });
@@ -268,9 +271,10 @@ test("nobody springs back off a ledge", () => {
   const p = page(40, 16);
   p.ground(0, 22, 4).at(4, 4, "P").at(20, 4, "s");
   const G = createGame({ id: "t", name: "t", chapter: 1, arts: [], theme: "pond", map: p.rows() });
-  const e = G.foes[0];
+  const e = G.foes[0],
+    full = e.hp;
   Object.assign(G.hero, { x: e.x - 1.3, y: e.y, face: 1 });
   hammer(G, 0.6, 9);
   assert.ok(e.x < 21.8 && !e.dead);
-  assert.equal(e.hp, 4, "it ducked instead");
+  assert.equal(e.hp, full, "it ducked instead");
 });

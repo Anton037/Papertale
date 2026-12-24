@@ -3,7 +3,7 @@
 import { move, overlap, boxOf, floorBelow, isSolid, cellAt } from "./world.js";
 import { hurtHero, heroHits, heroCentre, C } from "./hero.js";
 import { wardenStats, wardenTakes, wardenReads, updateWarden } from "./warden.js";
-import { isDuelist, duelistStats, duelTakes, duelBusy, updateDuelist } from "./duelist.js";
+import { isDuelist, duelistStats, duelTakes, pressed, duelBusy, updateDuelist } from "./duelist.js";
 
 const KINDS = {
   b: "footman",
@@ -32,8 +32,10 @@ export const PACE = {
   close: 3.6, // this near, a thrower doesn't wait: it answers at once
   crow: { aim: 0.58, speed: 16, cd: 0.9 },
   shinobi: { crouch: 0.3, star: 0.42, cd: 0.7 },
-  wary: 2.4, // whoever has just got away from a blow can't do it again for this long
-  stun: 1.3, // how long a parried shinobi lies there
+  wary: 1.8, // whoever has just got away from a blow can't do it again for this long
+  press: 1.3, // blows this close together count as one attack
+  away: 3.4, // how far it gets from whoever has landed two of them
+  stun: 0.85, // how long a parried shinobi lies there
 };
 export const foeChars = Object.keys(KINDS);
 
@@ -72,16 +74,16 @@ export function makeFoe(e, i, { fierce = false, warden } = {}) {
       return { ...base, ...duelistStats(kind, fierce) };
     case "archer":
     case "archerV":
-      return { ...base, w: 0.8, h: 1.6, hp: 4, cd: PACE.spit.first, violet: kind === "archerV", fierce };
+      return { ...base, w: 0.8, h: 1.6, hp: fierce ? 10 : 6, cd: PACE.spit.first, violet: kind === "archerV", fierce };
     case "crow":
       return { ...base, y: e.y + 0.4, w: 0.9, h: 0.7, hp: 1, mode: "hover", fierce, home: { x: e.x, y: e.y + 0.4 } };
     case "icicle": {
       return { ...base, w: 0.5, h: 1.2, hp: 1, mode: "hang", y: e.y - 0.2, home: { x: e.x, y: e.y - 0.2 } };
     }
     case "roller":
-      return { ...base, w: 0.9, h: 1.6, hp: 4, cd: PACE.roller.first };
+      return { ...base, w: 0.9, h: 1.6, hp: fierce ? 10 : 6, fierce, cd: PACE.roller.first };
     case "shinobi":
-      return { ...base, w: 0.8, h: 1.4, hp: 6, cd: 0.6 + (i % 3) * 0.3, ground: true };
+      return { ...base, w: 0.8, h: 1.4, hp: fierce ? 12 : 9, fierce, cd: 0.6 + (i % 3) * 0.3, ground: true };
   }
   return base;
 }
@@ -147,7 +149,7 @@ const LOG = 1.8; // how far past Kit a shinobi is when Kit's blow has hit nothin
  */
 function evades(G, e, how) {
   const h = G.hero;
-  if (how !== "slash") return false;
+  if (how !== "slash" && how !== "draw" && how !== "dash" && how !== "stomp") return false;
   if (e.kind === "shinobi" && e.leaping) {
     // (a leap goes through a tail that is only swung at it: it has to be parried)
     G.emit("clash", { x: e.x, y: e.y + 0.7 });
@@ -167,8 +169,10 @@ function evades(G, e, how) {
     return true;
   }
   if (e.kind !== "archer" && e.kind !== "archerV" && e.kind !== "roller") return false;
-  if (G.t < (e.wary || 0)) return false;
-  e.wary = G.t + PACE.wary;
+  // (having ducked a blow, it can still get out from under a stomp or a dash, and the other way round)
+  const by = how === "slash" ? "wary" : "waryOf";
+  if (G.t < (e[by] || 0)) return false;
+  e[by] = G.t + PACE.wary;
   const room = roomFor(G, e, away, 2.6);
   e.hopFor = 0.22;
   e.hopV = (away * room) / e.hopFor;
@@ -178,6 +182,31 @@ function evades(G, e, how) {
   e.quick = true;
   G.emit("duelHop", { x: e.x, y: e.y });
   return true;
+}
+
+/** Two blows close together, and a thrower or a shinobi is out from under the third: away, or past Kit with no room. */
+function getsAway(G, e, how) {
+  if (!["archer", "archerV", "roller", "shinobi"].includes(e.kind)) return;
+  if (e.hp <= 0 || how === "parry" || how === "reflect") return;
+  if (G.t - (e.pressT ?? -9) > PACE.press) e.press = 0;
+  e.pressT = G.t;
+  if (++e.press < 2) return;
+  const away = e.x > G.hero.x ? 1 : -1;
+  let dir = away;
+  let room = roomFor(G, e, away, PACE.away);
+  if (room < 2 && roomFor(G, e, -away, PACE.away + 1) > PACE.away) {
+    dir = -away;
+    room = PACE.away + 1;
+  }
+  e.press = e.stagger = e.wind = 0;
+  e.wary = 0; // (and it has its wits about it again)
+  if (e.stun) e.stun = 0;
+  e.second = false;
+  e.hopFor = 0.22;
+  e.hopV = (dir * room) / e.hopFor;
+  e.cd = 0.25;
+  e.quick = true;
+  G.emit("breakOut", { x: e.x, y: e.y + 0.6, dir: -away });
 }
 
 export function hurtFoe(G, e, n, how) {
@@ -207,6 +236,8 @@ export function hurtFoe(G, e, n, how) {
   }
   G.hitstop = Math.max(G.hitstop, heavy ? 0.075 : 0.045);
   G.emit("hitFoe", { x: e.x, y: e.y + e.h / 2, kind: e.kind, how });
+  if (isDuelist(e)) pressed(G, e, how);
+  else getsAway(G, e, how);
   if (e.hp <= 0) {
     e.dead = true;
     e.deadT = G.t;
@@ -321,13 +352,21 @@ export function updateFoes(G, dt) {
             e.cd = twice ? 0 : P.cd + Math.random() * 0.3;
             const sx = e.x + e.face * 0.45,
               sy = e.y + 1.05;
-            const d = Math.hypot(hc.x - sx, hc.y - sy) || 1;
             const sp = e.violet ? P.violet : P.gold;
+            // whoever comes at it through the air is met there: it shoots at where Kit will be
+            let ax = hc.x,
+              ay = hc.y;
+            if (!h.ground && !h.gliding) {
+              const late = Math.min(0.3, Math.hypot(ax - sx, ay - sy) / sp);
+              ax += h.vx * late;
+              ay = Math.max(sy - 0.6, ay + (h.vy - C.G * late * 0.5) * late);
+            }
+            const d = Math.hypot(ax - sx, ay - sy) || 1;
             shoot(G, {
               x: sx,
               y: sy,
-              vx: ((hc.x - sx) / d) * sp,
-              vy: ((hc.y - sy) / d) * sp,
+              vx: ((ax - sx) / d) * sp,
+              vy: ((ay - sy) / d) * sp,
               kind: e.violet ? "violet" : "gold",
               arrow: true,
               src: e,
@@ -467,6 +506,7 @@ export function updateFoes(G, dt) {
         if (!e.ground && e.leaping && tryParry(G, e.x, e.y + 0.4, 1.5)) {
           e.leaping = false;
           e.stun = PACE.stun;
+          e.took = 0;
           e.crouch = 0;
           e.vy = Math.max(e.vy, 3);
           hurtFoe(G, e, 2, "parry");

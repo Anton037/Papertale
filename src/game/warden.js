@@ -12,8 +12,9 @@ export const WARDEN = {
   hpFierce: 75,
   guard: 3, // parries that break its guard
   guardFierce: 4,
-  open: 1.6, // how long it stands open once the guard breaks
-  rest: 0.85, // the breath after a move: blades bite then too
+  open: 1.15, // how long it stands open once the guard breaks...
+  blows: 5, // ...or until this many blows have landed
+  rest: 0.55, // the breath after a move: blades bite then too
   walk: 2.4,
   lunge: 16,
   lungeLen: 0.38,
@@ -55,24 +56,31 @@ const offGround = (e, x) => x < e.range.lo - 0.8 || x > e.range.hi + 0.8;
 
 /** How much of a blow gets through: all of it while it is open, a scratch while it is on guard. */
 export function wardenTakes(e, n, how, x = e.x) {
-  if (e.mode === "open" || how === "ring") return n;
-  if (how === "counter") return 8;
+  if (how === "ring") return n;
+  if (e.mode === "tumble" || e.mode === "fallen") return 0; // (nobody strikes a wrestler who is down)
+  if (e.mode === "open" || (e.mode === "rest" && !e.struck)) {
+    // only so many blows fit into an opening: then it shakes Kit off (in updateWarden)
+    e.took = (e.took || 0) + 1;
+    return n;
+  }
+  if (how === "counter") return 6;
   if (how === "parry" || how === "reflect" || how === "wave") return 2;
-  if (how === "draw") return 3;
+  if (how === "draw") return e.mode === "stalk" ? 0 : 3;
   // (off its ground its moves don't reach, and neither does a blade)
   if (offGround(e, x)) return 0;
-  // (the breath after a move is only an opening to somebody the move has missed)
-  return e.mode === "rest" && !e.struck ? n : KITS[e.style].skin || 1;
+  return KITS[e.style].skin || 1;
 }
 
 /** Hacking at its guard is read too: the second blow in a row is turned aside, and a lunge follows Kit's stagger. */
 export function wardenReads(G, e, how) {
   // (its own arrows and drum beats, sent back, are parries like any other)
   if (KITS[e.style].echo && how === "reflect" && e.mode !== "open" && e.hp > 2) crack(G, e);
-  if (e.mode !== "stalk" || ["parry", "reflect", "counter", "stomp", "wave", "draw"].includes(how)) return false;
+  if (e.mode !== "stalk" || ["parry", "reflect", "counter", "stomp", "wave"].includes(how)) return false;
   const again = G.t - (e.blow ?? -9) < 1.1;
   e.blow = G.t;
-  if (!again || G.hero.inv > 0) return false;
+  // (a great stroke it has seen coming all along is parried at once)
+  const great = how === "draw" && (G.hero.x - e.x) * e.face > 0;
+  if (!great && (!again || G.hero.inv > 0)) return false;
   e.blow = -9;
   stunHero(G, e);
   G.emit("foeParry", { x: e.x + e.face * 0.9, y: e.y + 1.2 });
@@ -84,8 +92,20 @@ export function wardenReads(G, e, how) {
 }
 
 export function set(e, mode) {
+  e.took = 0;
   e.mode = mode;
   e.mt = 0;
+}
+
+/** Enough blows have landed: it throws Kit off and is at it again. */
+function shakeOff(G, e) {
+  const h = G.hero,
+    dir = h.x < e.x ? -1 : 1;
+  e.face = dir;
+  if (h.ground) h.vx = dir * 7;
+  set(e, "stalk");
+  e.cd = 0.1;
+  G.emit("breakOut", { x: e.x, y: e.y + 0.9, dir });
 }
 
 /** It begins something, and shows the colour of it. */
@@ -172,7 +192,7 @@ export function updateWarden(G, e, dt, { hc, hb, resting, seen, hurtFoe }) {
         set(e, "crouch");
       } else {
         e.last = "string";
-        e.str = pickOf(e.fierce ? K.stringsFierce || STRINGS_FIERCE : K.strings || STRINGS);
+        e.str = pickOf(e.fierce || e.falls ? K.stringsFierce || STRINGS_FIERCE : K.strings || STRINGS);
         e.n = 0;
         windUp(G, e, "wind", "gold");
       }
@@ -237,14 +257,16 @@ export function updateWarden(G, e, dt, { hc, hb, resting, seen, hurtFoe }) {
       break;
     case "rest":
       slow();
-      if (e.mt > W.rest * (e.fierce ? 0.8 : 1)) {
+      if (e.took > 1) shakeOff(G, e);
+      else if (e.mt > W.rest * (e.fierce ? 0.8 : 1)) {
         set(e, "stalk");
-        e.cd = 0.25 + Math.random() * 0.5;
+        e.cd = 0.15 + Math.random() * 0.4;
       }
       break;
     case "open":
       slow();
-      if (e.mt > W.open) {
+      if (e.took >= W.blows) shakeOff(G, e);
+      else if (e.mt > W.open) {
         set(e, "stalk");
         e.cd = 0.3;
       }
