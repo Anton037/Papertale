@@ -4,6 +4,7 @@ import { parseLevel, cellAt, isSolid } from "./world.js";
 import { makeHero, updateHero, hurtHero, heroHits } from "./hero.js";
 import { makeFoe, foeChars, patrol, updateFoes, updateShots, hurtFoe } from "./foes.js";
 import { BOSSES } from "./bosses.js";
+import { curtainFor } from "./warden.js";
 
 export const STEP = 1 / 120;
 const DEAD_LEN = 0.85; // a fall: this long in the ink before the page resets
@@ -112,13 +113,29 @@ export function createGame(def, { unlocks = {}, forms = null, practice = false }
   G.start = { x: start.x, y: start.y };
   G.checkpoint = { x: start.x, y: start.y };
   G.hero = makeHero(start.x, start.y, G.forms[0]);
-  G.extraSolid = (cx, cy) => G.door && G.door.closed && cx === G.door.x && cy >= G.door.y && cy < G.door.y + 6;
+  // the wardens' curtains of ink ("|" in the map): each hangs shut until the warden before it is beaten, for good
+  G.curtains = L.ents.filter((e) => e.ch === "|").map((e) => ({ ...curtainFor(L, e, e.cx), warden: null }));
+  const curtainAt = (cx, cy) => G.curtains.some((c) => !c.open && c.x === cx && cy >= c.y);
+  G.extraSolid = (cx, cy) =>
+    curtainAt(cx, cy) || (G.door && G.door.closed && cx === G.door.x && cy >= G.door.y && cy < G.door.y + 6);
 
   function spawnFoes() {
     G.foes = L.ents
       .filter((e) => foeChars.includes(e.ch))
       .map((e, i) => makeFoe(e, i, { fierce: def.chapter > 1 || !!def.dusk }));
-    for (const e of G.foes) if (e.speed) e.range = patrol(G, e);
+    for (const e of G.foes) {
+      if (e.kind !== "warden") continue;
+      const c = G.curtains.find((c) => c.x > e.x);
+      if (!c) continue;
+      e.curtain = c;
+      // a beaten warden stays beaten
+      if (c.open) Object.assign(e, { dead: true, deadT: -9 });
+    }
+    for (const e of G.foes) {
+      if (!e.speed && e.kind !== "warden") continue;
+      e.range = patrol(G, e);
+      if (e.curtain) e.range.hi = Math.min(e.range.hi, e.curtain.x - 1);
+    }
   }
   spawnFoes();
 
@@ -201,6 +218,8 @@ export function createGame(def, { unlocks = {}, forms = null, practice = false }
     const m = G.marks[r.mark];
     if (!m || G.state !== "play" || def.boss) return false;
     for (const k of G.marks) if (k.x <= m.x) k.on = true;
+    for (const c of G.curtains) if (c.x <= m.x) c.open = true;
+    for (const e of G.foes) if (e.curtain?.open) Object.assign(e, { dead: true, deadT: -9 });
     // the lantern gates on the way to it were opened then
     for (const l of G.lanterns) if (l.x <= m.x) lightLantern(l, true);
     G.checkpoint = { x: m.x, y: m.y };
@@ -457,6 +476,11 @@ export function createGame(def, { unlocks = {}, forms = null, practice = false }
     crumbles(dt);
     for (const l of G.lanterns) if (!l.lit) heroHits(G, l, () => lightLantern(l));
     updateFoes(G, dt);
+    for (const e of G.foes)
+      if (e.dead && e.curtain && !e.curtain.open) {
+        e.curtain.open = true;
+        G.emit("curtain", { x: e.curtain.x + 0.5, y: e.curtain.y });
+      }
     updateShots(G, dt);
     // boss
     if (G.door && !G.door.closed && !G.boss && def.boss && h.x > G.door.trigger) {

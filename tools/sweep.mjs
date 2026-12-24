@@ -126,6 +126,8 @@ export function spots(G, n, r) {
   const out = [];
   for (let tries = 0; out.length < n && tries < n * 40; tries++) {
     const cx = 1 + Math.floor(r() * (L.w - 2));
+    // (not inside a warden's curtain, nor half a step into one)
+    if (G.curtains.some((c) => Math.abs(c.x - cx) <= 1)) continue;
     // the highest surface in the column with two free cells above it
     for (let cy = L.h - 3; cy >= 0; cy--)
       if (

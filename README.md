@@ -10,6 +10,18 @@ offline after the first load. Nothing is ever sent anywhere: progress stays on t
 
 [Play Papertale](https://anton037.github.io/Papertale/)
 
+## Version 13.0
+
+13.0 makes Papertale **a hard game, won by reading and parrying**. **Ink wardens** bar the way on every page after the
+first, behind a curtain of ink: they lunge in strings with uneven beats, slam down in violet and spit from afar. Blades
+only scratch them until enough parries crack the mask and break their guard. **Creatures throw themselves at Kit**: blots
+and frost blots lunge with a gold flash, frogs can be parried out of their leap, crows vary their aim. **Both Guardians
+fight much longer, with more and trickier attacks.** The Heron charges the length of the pond, jabs in strings that hold
+a beat back, sends wave after wave and drops ink where Kit is heading; the Owl hangs feathers in the air and looses them
+one by one, rakes the snow with its talons (parry it and it drops at your feet) and dives again before it is spent. In
+the last third of their ink both go all out. It stays fair: every attack shows its colour first, one thumb is always
+enough, there is a page mark before every warden, and **every fifth perfect parry in a row mends a heart**.
+
 ## Version 12.7
 
 12.7 is about **the page answering Kit**, with nothing new to learn and no new buttons. **What Kit strikes answers**:
@@ -164,9 +176,10 @@ page 1-4 now). Snow Ridge got the same treatment in 10.1.
   pass through you.
 - **Guardians.** Each chapter ends in a Guardian fight. Every parried blow folds a gold crease into the Guardian; five
   creases fold it over, stunned and open to double damage. The **Ink Heron** stalks the dusk shallows of Lantern
-  Pond: gold jabs, volleys, a rolling ink wave, a stamp if you loiter underfoot, and ink rain and dives once it is
-  hurt. The **Frost Owl** keeps to two pine branches above Snow Ridge: gold feather volleys that ride its gusts, fast
-  ice shards, a marked talon dive, and frost-stiff feathers that turn blades half aside (its own reflected feathers,
+  Pond: strings of gold jabs, volleys, a gold charge, rolling ink waves, drops that hunt you, a stamp if you loiter
+  underfoot, and ink rain and dives once it is hurt. The **Frost Owl** keeps to two pine branches above Snow Ridge: gold
+  feather volleys that ride its gusts, feathers that hang and fly one by one, a gold rake along the snow, fast ice
+  shards, marked talon dives, and frost-stiff feathers that turn blades half aside (its own reflected feathers,
   and blows while it is grounded or folded, land in full).
 - **Two chapters.** Lantern Pond (the Reed Path, Glowworm Banks, Crow Marsh, the Ink Pond, Frog Hollow, Lantern Night
   and the Heron's Pond) and Snow Ridge (Windy Steps, Icicle Cliffs, the Owl's Summit), each with its own ink

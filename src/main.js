@@ -29,7 +29,7 @@ import { CHAPTER2 } from "./levels/ch2.js";
 
 const CHAPTERS = [CHAPTER1, CHAPTER2];
 const LEVELS = CHAPTERS.flatMap((c) => c.levels);
-const BOSS_PAR = { heron: 75, owl: 90 };
+const BOSS_PAR = { heron: 110, owl: 130 };
 // the pages that have a song of their own; the rest play their land's
 const PAGE_SONG = {
   "1-3": "marsh",
@@ -647,6 +647,8 @@ async function boot() {
   }
   // a returning player is told once that the book was updated, so they know they are on the newest version
   const NEWS = {
+    "13.0":
+      "Papertale 13.0: the pages fight back. Ink wardens bar the way until you break their guard, blots and frogs leap at you, and both Guardians have new attacks. Flash of gold: parry",
     12.7: "Papertale 12.7: the page answers Kit. Strike what grows by the path, creep up on the birds, fly low over the ink, or just sit still for a while",
     12.6: "Papertale 12.6: the ink creatures are quicker and tougher. Walking up to a spitter no longer works: send its ink back",
     12.5: "Papertale 12.5: one thumb is enough. Tap Jump again while the Crane glides to beat gold ink and crows away, and creatures stand in fairer places",

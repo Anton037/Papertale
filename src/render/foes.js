@@ -478,10 +478,159 @@ function buildFrog() {
   return { root, body, E, mat, throat };
 }
 
+/**
+ * A warden: a hunched knot of ink with torn horns, behind a pale paper mask. The mask is its guard: every parry cracks
+ * it, and it swings off its face when the guard breaks. Over its head, a small bar shows how much ink it has left.
+ */
+function buildWarden(frost) {
+  const P = frost ? FROST : INK;
+  const mat = creatureMat({ rough: 0.35 });
+  const root = new GFX.Group();
+  const horn = (s) => ({
+    p: [
+      [s * 0.3, 1.2],
+      [s * 0.62, 1.05],
+      [s * 0.86, 1.95],
+    ],
+    c: frost ? P.ice : P.gloss,
+  });
+  const hornIn = (s) => ({
+    p: [
+      [s * 0.3, 1.2],
+      [s * 0.46, 1.13],
+      [s * 0.86, 1.95],
+    ],
+    c: frost ? P.iceD : P.l,
+  });
+  const drip = (x) => ({
+    p: [
+      [x - 0.14, 0],
+      [x, -0.18],
+      [x + 0.12, 0],
+    ],
+    c: P.d,
+  });
+  const body = part(
+    [
+      ...dome(0.88, 1.45, [P.l, P.m, P.l, P.m, P.d, P.d], { n: 8 }),
+      horn(-1),
+      hornIn(-1),
+      horn(1),
+      hornIn(1),
+      drip(-0.6),
+      drip(-0.1),
+      drip(0.5),
+    ],
+    mat,
+    { py: 0.1, depth: 0.8 },
+  );
+  root.add(body);
+  // two heavy fists, drawn back for a lunge and thrown ahead in it
+  const fist = (x, z) => {
+    const m = part(
+      [
+        { p: ellipsePts(0, 0, 0.3, 0.26, 7), c: P.l },
+        { p: ellipsePts(-0.05, -0.08, 0.2, 0.14, 6), c: P.d },
+      ],
+      mat,
+      {
+        px: x,
+        py: 0.42,
+        pz: z,
+        depth: 0.3,
+      },
+    );
+    root.add(m);
+    return m;
+  };
+  const fists = [fist(0.72, 0.5), fist(-0.62, 0.5)];
+  // under the mask: eyes that burn in the colour of what is coming
+  const E = eyes(
+    body,
+    [
+      [0.3, 0.88, 0.46],
+      [-0.08, 0.9, 0.46],
+    ],
+    0.13,
+  );
+  const maskM = creatureMat({ rough: 0.8 });
+  const mask = new GFX.Group();
+  mask.position.set(0.12, 0.86, 0.5);
+  body.add(mask);
+  const socket = (x) => ({ p: ellipsePts(x, 0.03, 0.12, 0.09, 7), c: "#1a1222" });
+  mask.add(
+    part(
+      [
+        {
+          p: [
+            [-0.42, 0.34],
+            [0.4, 0.36],
+            [0.36, -0.12],
+            [0.02, -0.5],
+            [-0.36, -0.14],
+          ],
+          c: "#f2e6cc",
+        },
+        {
+          p: [
+            [0.0, 0.35],
+            [0.4, 0.36],
+            [0.36, -0.12],
+            [0.02, -0.5],
+          ],
+          c: "#dccba6",
+        },
+        socket(-0.18),
+        socket(0.2),
+      ],
+      maskM,
+      { depth: 0.06 },
+    ),
+  );
+  const crackM = new GFX.UnlitMaterial({ color: "#2b1a10" });
+  const cracks = [
+    [-0.3, 0.32, -0.08, -0.02],
+    [0.36, 0.2, 0.04, -0.12],
+    [0.02, -0.46, 0.06, 0.1],
+  ].map(([x0, y0, x1, y1]) => {
+    const m = new GFX.Mesh(new GFX.PlaneGeometry(Math.hypot(x1 - x0, y1 - y0), 0.045), crackM);
+    m.position.set((x0 + x1) / 2, (y0 + y1) / 2, 0.09);
+    m.rotation.z = Math.atan2(y1 - y0, x1 - x0);
+    m.visible = false;
+    mask.add(m);
+    return m;
+  });
+  const g = glow(GOLD, 3, 0);
+  g.position.set(0.2, 1, 0.8);
+  root.add(g);
+  // the ink it has left
+  const bar = new GFX.Group();
+  const back = new GFX.Mesh(new GFX.PlaneGeometry(1.7, 0.2), new GFX.UnlitMaterial({ color: "#1a1222" }));
+  const fill = new GFX.Mesh(
+    new GFX.PlaneGeometry(1.6, 0.11),
+    new GFX.UnlitMaterial({ color: frost ? "#9fd3ee" : "#b48cff" }),
+  );
+  fill.position.z = 0.01;
+  bar.add(back, fill);
+  bar.position.set(0, 2.35, 0.6);
+  root.add(bar);
+  return { root, body, E, mat, fists, mask, cracks, glow: g, bar, fill };
+}
+
+/** The gold (or violet) flash a creature shows before it throws itself at Kit. */
+function withGlint(v, y) {
+  v.glint = glow(GOLD, 1.8, 0);
+  v.glint.position.set(0.1, y, 0.5);
+  v.glint.visible = false;
+  v.root.add(v.glint);
+  return v;
+}
+
 const BUILD = {
-  frog: buildFrog,
-  blot: () => buildBlot(false),
-  frostblot: () => buildBlot(true),
+  frog: () => withGlint(buildFrog(), 0.35),
+  warden: buildWarden,
+  blot: () => withGlint(buildBlot(false), 0.4),
+  frostblot: () => withGlint(buildBlot(true), 0.45),
   spitter: () => buildSpitter(false),
   spitterV: () => buildSpitter(true),
   crow: buildCrow,
@@ -610,6 +759,106 @@ function buildShot(kind) {
   return { g, core, halo, trail, kind, col: new GFX.Color(col), tint: null };
 }
 
+function setGlint(v, k, t) {
+  v.glint.visible = k > 0.01;
+  if (!v.glint.visible) return;
+  v.glint.material.opacity = k * 0.9;
+  v.glint.scale.setScalar(1.5 + k * 0.5 + Math.sin(t * 30) * 0.2);
+}
+
+const TELL = { gold: new GFX.Color(GOLD), violet: new GFX.Color(VIOLET) };
+/** How a warden stands in each part of its duel: everything it is about to do shows in its whole body. */
+function wardenPose(e, v, R, dt, t, lookX, lookY, blink) {
+  let sx = 1 + Math.sin(t * 2.4 + e.id) * 0.02,
+    sy = 1 - Math.sin(t * 2.4 + e.id) * 0.03,
+    lean = -0.05,
+    near = [0.72, 0.42],
+    far = [-0.62, 0.42];
+  if (e.mode === "stalk") {
+    lean = -0.08 + Math.sin(t * 5) * 0.05;
+    near = [0.74, 0.5 + Math.sin(t * 5) * 0.08];
+    far = [-0.6, 0.5 - Math.sin(t * 5) * 0.08];
+  } else if (e.mode === "wind") {
+    // it draws its fists back and sinks: the longer it holds, the further it leans away
+    const k = clamp(e.mt / e.str[e.n], 0, 1);
+    sx = 1 + k * 0.14;
+    sy = 1 - k * 0.2;
+    lean = 0.12 + k * 0.2;
+    near = [-0.1 - k * 0.5, 0.7 + k * 0.25];
+    far = [-0.8 - k * 0.3, 0.6 + k * 0.2];
+  } else if (e.mode === "lunge") {
+    sx = 1.2;
+    sy = 0.86;
+    lean = -0.38;
+    near = [1.25, 0.75];
+    far = [1.0, 0.95];
+  } else if (e.mode === "crouch") {
+    const k = clamp(e.mt / 0.4, 0, 1);
+    sx = 1 + k * 0.3;
+    sy = 1 - k * 0.38;
+    near = [0.95, 0.3];
+    far = [-0.9, 0.3];
+  } else if (e.mode === "leap") {
+    sx = 0.88;
+    sy = 1.18;
+    near = [0.7, 1.9];
+    far = [-0.6, 1.9];
+  } else if (e.mode === "spit") {
+    sx = 1.08;
+    sy = 1.05;
+    near = [0.95, 0.9];
+    far = [-0.2, 1.0];
+  } else if (e.mode === "rest") {
+    sx = 1.08;
+    sy = 0.88 + Math.sin(t * 7) * 0.03;
+    lean = -0.16;
+    near = [0.8, 0.22];
+    far = [-0.7, 0.22];
+  } else if (e.mode === "open") {
+    sx = 1.16;
+    sy = 0.7 + Math.sin(t * 8) * 0.03;
+    lean = 0.2 + Math.sin(t * 8) * 0.06;
+    near = [0.95, 0.16];
+    far = [-0.95, 0.16];
+  }
+  const q = e.mode === "lunge" || e.mode === "leap" ? 30 : 14;
+  v.sx = damp(v.sx ?? 1, sx, q, dt);
+  v.sy = damp(v.sy ?? 1, sy, q, dt);
+  v.body.scale.set(v.sx, v.sy, 1);
+  v.body.rotation.z = damp(v.body.rotation.z, lean, q, dt);
+  v.fists.forEach((m, i) => {
+    const [x, y] = i ? far : near;
+    m.position.x = damp(m.position.x, x, q, dt);
+    m.position.y = damp(m.position.y, y, q, dt);
+  });
+  const open = e.mode === "open";
+  // the mask: cracked by each parry, and hanging off its face while it stands open
+  v.cracks.forEach((m, i) => (m.visible = open || i < Math.ceil((e.guard / e.maxGuard) * 3)));
+  v.mask.position.x = damp(v.mask.position.x, open ? 0.62 : 0.12, 12, dt);
+  v.mask.position.y = damp(v.mask.position.y, open ? 0.42 : 0.86, 12, dt);
+  v.mask.rotation.z = damp(v.mask.rotation.z, open ? -1.1 : 0, 12, dt);
+  v.E.look(lookX, lookY, blink || (open && Math.sin(t * 6) > 0.3));
+  // the tell burns gold or violet through the wind-up and the move itself
+  const tell =
+    e.mode === "wind" || e.mode === "lunge" || e.mode === "spit"
+      ? "gold"
+      : e.mode === "crouch" || e.mode === "leap"
+        ? "violet"
+        : null;
+  v.glow.visible = !!tell;
+  if (tell) {
+    v.glow.material.color.copy(TELL[tell]);
+    v.glow.material.opacity = e.mode === "wind" ? 0.35 + 0.6 * clamp(e.mt / e.str[e.n], 0, 1) : 0.85;
+    v.glow.scale.setScalar(2.7 + Math.sin(t * 28) * 0.35);
+  }
+  // (the bar never turns with the puppet, and only shows once the duel is on)
+  v.bar.visible = e.mode !== "wait";
+  v.bar.scale.x = Math.sign(R.scale.x) || 1;
+  const k = clamp(e.hp / e.maxHp, 0.001, 1);
+  v.fill.scale.x = damp(v.fill.scale.x, k, 12, dt);
+  v.fill.position.x = -0.8 * (1 - v.fill.scale.x);
+}
+
 export function createFoesView(stage, fx = null) {
   const root = new GFX.Group();
   stage.scene.add(root);
@@ -633,7 +882,7 @@ export function createFoesView(stage, fx = null) {
     G.foes.forEach((e, i) => {
       if (!views[i] || views[i].kind !== e.kind) {
         if (views[i]) drop(views[i]);
-        views[i] = { kind: e.kind, ...BUILD[e.kind](), sq: 1, blink: Math.random() * 3, grow: 1 };
+        views[i] = { kind: e.kind, ...BUILD[e.kind](G.def.chapter > 1), sq: 1, blink: Math.random() * 3, grow: 1 };
         root.add(views[i].root);
       }
       views[i].root.visible = true;
@@ -728,6 +977,21 @@ export function createFoesView(stage, fx = null) {
           v.body.scale.set(1 + Math.sin(ph) * 0.06 - jolt * 0.12, 1 - Math.sin(ph) * 0.07 + jolt * 0.22, 1);
           v.body.rotation.z = -0.08 + Math.sin(ph * 0.5) * 0.04;
           R.position.y += hop * 0.18;
+          // a lunge: it squeezes down with a gold flash, stretches out flat as it flies, and slumps when it is spent
+          const l = e.lunge;
+          const gather = l && !l.going ? clamp(l.t / l.wind, 0, 1) : 0;
+          if (gather) {
+            v.body.scale.set(1 + gather * 0.28, 1 - gather * 0.34, 1);
+            v.body.rotation.z = gather * 0.22;
+            R.position.x += Math.sin(t * 70) * 0.025 * gather;
+          } else if (l?.going) {
+            v.body.scale.set(1.4, 0.72, 1);
+            v.body.rotation.z = -0.12;
+          } else if (e.stun > 0) {
+            v.body.scale.set(1.25, 0.55 + Math.sin(t * 9) * 0.03, 1);
+            v.body.rotation.z = Math.sin(t * 9) * 0.1;
+          }
+          setGlint(v, l ? (l.going ? 1 : 0.35 + gather * 0.65) : 0, t);
           if (jolt > 0) v.E.look((down.x - e.x) * (e.face || 1), down.y - (e.y + e.h * 0.6), false);
           else v.E.look(lookX, lookY, blink && !hop);
           break;
@@ -740,7 +1004,13 @@ export function createFoesView(stage, fx = null) {
           v.body.scale.set(1 + c * 0.18 - Math.abs(air) * 0.15, 1 - c * 0.28 + Math.abs(air) * 0.25, 1);
           v.body.rotation.z = air * 0.35;
           v.throat.scale.set(1 + c * 0.6 + Math.sin(t * 5 + e.id) * 0.06, 1 + c * 0.8, 1);
-          v.E.look(lookX, lookY, blink && !c);
+          setGlint(v, e.leaping ? 0.9 : c * 0.8, t);
+          v.E.look(lookX, lookY, (blink && !c) || e.stun > 0);
+          if (e.stun > 0) v.body.scale.set(1.25, 0.6, 1);
+          break;
+        }
+        case "warden": {
+          wardenPose(e, v, R, dt, t, lookX, lookY, blink);
           break;
         }
         case "spitter":
@@ -759,7 +1029,7 @@ export function createFoesView(stage, fx = null) {
           let flap = Math.sin(t * 14 + e.id) * 0.9;
           let glint = 0;
           if (e.mode === "aim") {
-            glint = clamp(e.mt / PACE.crow.aim, 0, 1);
+            glint = clamp(e.mt / (e.aimFor || PACE.crow.aim), 0, 1);
             R.position.x += Math.sin(t * 60) * 0.03 * glint;
             flap = Math.sin(t * 22) * 1.1;
           } else if (e.mode === "swoop") {
@@ -850,7 +1120,8 @@ export function createFoesView(stage, fx = null) {
       sv.g.position.set(sx, sy, 0.2);
       const reflected = s.owner === "hero";
       if (sv.kind === "feather" || sv.kind === "shard" || sv.kind === "counter")
-        sv.g.rotation.z = Math.atan2(s.vy, s.vx);
+        // (a feather hanging in the air already points where it will go)
+        sv.g.rotation.z = s.hold ? Math.atan2(hy - sy, hx - sx) : Math.atan2(s.vy, s.vx);
       if (sv.kind === "counter")
         sv.core.rotation.x = Math.sin(t * 22) * 0.35; // the dart's wings rock as it flies
       else if (sv.kind === "snow") sv.core.rotation.z = s.spin || 0;

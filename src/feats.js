@@ -53,7 +53,7 @@ const boss = (chain, secs) => [
     }),
   },
 ];
-const BOSS = { heron: boss(6, 50), owl: boss(5, 65) };
+const BOSS = { heron: boss(8, 75), owl: boss(8, 95) };
 
 /** The three feats of a page. */
 export const featsOf = (def) => (def.boss ? BOSS[def.boss] : PAGE);

@@ -1,0 +1,230 @@
+// The wardens: big knots of ink that bar a page's way with a curtain of ink until they are beaten. A duel to be read:
+// gold lunges in strings with uneven beats (parry each one), a violet slam (jump or slip it), and gold spit at range.
+// Blades mostly glance off its guard; every parry cracks it, and once the guard breaks it stands open.
+import { move, overlap, boxOf, isSolid } from "./world.js";
+import { hurtHero, C } from "./hero.js";
+import { tryParry, shoot } from "./foes.js";
+
+export const WARDEN = {
+  hp: 50,
+  hpFierce: 75,
+  guard: 3, // parries that break its guard
+  guardFierce: 4,
+  open: 1.6, // how long it stands open once the guard breaks
+  rest: 0.85, // the breath after a move: blades bite then too
+  walk: 2.4,
+  lunge: 16,
+  lungeLen: 0.38,
+  slamWind: 0.55,
+  slamAir: 0.5,
+  sight: 13,
+};
+// the wind-ups of each string: an even beat is easy to mash, so most have one long or short one in them
+const STRINGS = [[0.55], [0.55, 0.42], [0.55, 0.75], [0.8]];
+const STRINGS_FIERCE = [
+  [0.5, 0.36],
+  [0.5, 0.7, 0.36],
+  [0.45, 0.36, 0.36],
+  [0.8, 0.36],
+  [0.45, 0.36, 0.75],
+];
+const pickOf = (list) => list[Math.floor(Math.random() * list.length)];
+
+export const wardenStats = (fierce) => ({
+  w: 1.5,
+  h: 1.7,
+  hp: fierce ? WARDEN.hpFierce : WARDEN.hp,
+  maxHp: fierce ? WARDEN.hpFierce : WARDEN.hp,
+  guard: 0,
+  maxGuard: fierce ? WARDEN.guardFierce : WARDEN.guard,
+  mode: "wait",
+  mt: 0,
+  fierce,
+});
+
+/** How much of a blow gets through: all of it while it is open, a scratch while it is on guard. */
+export function wardenTakes(e, n, how) {
+  if (e.mode === "open") return n;
+  if (how === "counter") return 8;
+  if (how === "parry" || how === "reflect") return 2;
+  return e.mode === "rest" ? n : 1;
+}
+
+function set(e, mode) {
+  e.mode = mode;
+  e.mt = 0;
+}
+
+function crack(G, e) {
+  e.guard++;
+  G.emit("guard", { x: e.x, y: e.y + e.h + 0.5, n: e.guard, of: e.maxGuard });
+  if (e.guard < e.maxGuard) return false;
+  e.guard = 0;
+  e.str = null;
+  e.glint = null;
+  e.vx = -e.face * 5;
+  set(e, "open");
+  G.emit("guardBreak", { x: e.x, y: e.y + e.h * 0.6 });
+  return true;
+}
+
+export function updateWarden(G, e, dt, { hc, hb, resting, seen, hurtFoe }) {
+  const h = G.hero,
+    W = WARDEN;
+  const dx = h.x - e.x;
+  const inArena = h.x > e.range.lo - 7 && h.x < e.range.hi + 5 && Math.abs(h.y - e.y) < 6;
+  e.mt += dt;
+  e.vy -= C.G * dt;
+  const near = Math.abs(dx);
+  const turn = () => (e.face = dx < 0 ? -1 : 1);
+  const slow = () => (e.vx *= Math.pow(0.002, dt));
+  switch (e.mode) {
+    case "wait":
+      slow();
+      turn();
+      if (inArena && !resting && near < W.sight && seen(e)) {
+        set(e, "stalk");
+        e.cd = 0.5;
+        G.emit("wardenWake", { x: e.x, y: e.y + e.h });
+      }
+      break;
+    case "stalk": {
+      turn();
+      if (!inArena || resting) {
+        // the duel is off (or waits, while the hero rests at a mark): it goes back to its post and knits itself together
+        const home = e.home.x - e.x;
+        e.vx = Math.abs(home) > 0.3 ? Math.sign(home) * W.walk : 0;
+        if (e.mt > 2.5) {
+          e.hp = e.maxHp;
+          e.guard = 0;
+          set(e, "wait");
+        }
+        break;
+      }
+      e.vx = near > 3 ? e.face * W.walk : near < 1.6 ? -e.face * W.walk * 0.7 : 0;
+      e.cd -= dt;
+      if (e.cd > 0 || resting) break;
+      const r = Math.random();
+      if (near > 6.5 && r < 0.6) {
+        e.n = e.fierce ? 3 : 2;
+        e.wait = 0.5;
+        e.glint = "gold";
+        G.emit("windup", { x: e.x, y: e.y + 1.3, kind: "gold" });
+        set(e, "spit");
+      } else if (r < 0.28 && e.last !== "slam") {
+        e.last = "slam";
+        e.glint = "violet";
+        G.emit("windup", { x: e.x, y: e.y + 1.3, kind: "violet" });
+        set(e, "crouch");
+      } else {
+        e.last = "string";
+        e.str = pickOf(e.fierce ? STRINGS_FIERCE : STRINGS);
+        e.n = 0;
+        set(e, "wind");
+        e.glint = "gold";
+        G.emit("windup", { x: e.x, y: e.y + 1.3, kind: "gold" });
+      }
+      break;
+    }
+    case "wind":
+      slow();
+      if (e.mt < e.str[e.n] - 0.12) turn();
+      if (e.mt >= e.str[e.n]) {
+        e.hitOnce = false;
+        e.vx = e.face * W.lunge;
+        set(e, "lunge");
+        G.emit("lunge", { x: e.x, y: e.y, dir: e.face, big: true });
+      }
+      break;
+    case "lunge": {
+      e.vx = e.face * W.lunge;
+      const gone = (e.x - h.x) * e.face > 1.6; // past the hero
+      if (!e.hitOnce && !gone && tryParry(G, e.x - e.face * 0.2, e.y + 0.8, 2)) {
+        hurtFoe(G, e, 2, "parry");
+        if (e.dead) return;
+        if (crack(G, e)) break;
+        e.hitOnce = true;
+        e.vx = -e.face * 7;
+        next(G, e);
+        break;
+      }
+      if (!e.hitOnce && overlap(hb, boxOf(e)) && hurtHero(G, 1, { x: e.x, y: e.y, kind: "gold" })) e.hitOnce = true;
+      if (e.mt > W.lungeLen || (e.face > 0 ? e.x > e.range.hi + 1 : e.x < e.range.lo - 1)) next(G, e);
+      break;
+    }
+    case "crouch":
+      slow();
+      turn();
+      if (e.mt >= W.slamWind) {
+        const to = Math.max(e.range.lo, Math.min(e.range.hi, h.x));
+        e.vx = (to - e.x) / W.slamAir;
+        e.vy = (C.G * W.slamAir) / 2;
+        set(e, "leap");
+        G.emit("frogLeap", { x: e.x, y: e.y });
+      }
+      break;
+    case "leap":
+      break; // (lands below)
+    case "spit":
+      slow();
+      turn();
+      e.wait -= dt;
+      if (e.wait <= 0) {
+        const sx = e.x + e.face * 0.7,
+          sy = e.y + 1.1;
+        const d = Math.hypot(hc.x - sx, hc.y - sy) || 1;
+        shoot(G, { x: sx, y: sy, vx: ((hc.x - sx) / d) * 11, vy: ((hc.y - sy) / d) * 11, kind: "gold", src: e });
+        G.emit("spit", { x: sx, y: sy, kind: "gold" });
+        e.wait = Math.random() < 0.4 ? 0.7 : 0.38;
+        if (--e.n <= 0) rest(e);
+      }
+      break;
+    case "rest":
+      slow();
+      if (e.mt > W.rest * (e.fierce ? 0.8 : 1)) {
+        set(e, "stalk");
+        e.cd = 0.25 + Math.random() * 0.5;
+      }
+      break;
+    case "open":
+      slow();
+      if (e.mt > W.open) {
+        set(e, "stalk");
+        e.cd = 0.3;
+      }
+      break;
+  }
+  const was = e.vy;
+  const hit = move(G.L, e, dt, { platforms: G.platforms, extraSolid: G.extraSolid });
+  // it never leaves its ground: over the end of it there is nothing to stand on
+  e.x = Math.max(e.range.lo - 1.2, Math.min(e.range.hi + 1.2, e.x));
+  if (e.mode === "leap" && hit.ground && was < 0) {
+    e.vx = 0;
+    e.glint = null;
+    G.emit("bossLand", { x: e.x, y: e.y });
+    const wave = { x0: e.x - 2.6, x1: e.x + 2.6, y0: e.y, y1: e.y + 0.9 };
+    if (overlap(hb, wave)) hurtHero(G, 1, { x: e.x, y: e.y, kind: "violet" });
+    rest(e);
+  }
+}
+function rest(e) {
+  e.glint = null;
+  e.str = null;
+  set(e, "rest");
+}
+/** The next lunge of the string, or the breath after the last. */
+function next(G, e) {
+  if (e.str && ++e.n < e.str.length) {
+    set(e, "wind");
+    e.glint = "gold";
+    G.emit("windup", { x: e.x, y: e.y + 1.3, kind: "gold" });
+  } else rest(e);
+}
+
+/** The curtain of ink a warden holds shut: at the far end of its ground, from the floor up. */
+export function curtainFor(L, e, x) {
+  let y = Math.floor(e.y);
+  while (isSolid(L, x, y)) y++;
+  while (y > 0 && !isSolid(L, x, y - 1)) y--;
+  return { x, y, open: false, warden: e };
+}
