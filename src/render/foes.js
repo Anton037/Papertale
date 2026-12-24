@@ -486,7 +486,8 @@ export function createFoesView(stage, fx = null) {
           // the knees go, and it topples away from the blow; only then does the ink take it
           const away = (v.fell ||= Math.sign(ex - hx) || 1);
           poseFighter(e, v, R, dt, t, { x: 1, y: 0 }, fx);
-          const f = clamp((k - 0.08) / 0.42, 0, 1),
+          // (a wrestler thrown out of the ring is lying there already)
+          const f = v.lies ? 1 : clamp((k - 0.08) / 0.42, 0, 1),
             bump = k > 0.5 && k < 0.66 ? Math.sin(((k - 0.5) / 0.16) * Math.PI) * 0.09 : 0;
           const sink = clamp((k - 0.62) / 0.38, 0, 1),
             s2 = sink * sink * (3 - 2 * sink);
@@ -543,6 +544,16 @@ export function createFoesView(stage, fx = null) {
         case "shade":
         case "oni":
           poseFighter(e, v, R, dt, t, { x: lookX, y: lookY }, fx);
+          v.lies = e.mode === "tumble" || e.mode === "fallen";
+          if (v.lies) {
+            // over it goes, heels last, and lies where it lands until it rolls back onto its feet
+            const away = -(e.face || 1);
+            const f = e.mode === "tumble" ? clamp(e.mt / 0.42, 0, 1) : 1 - clamp((e.mt - 0.6) / 0.3, 0, 1);
+            v.fell = away;
+            R.rotation.z = -away * f * 1.42;
+            R.position.x += away * 0.35 * f;
+            R.position.y += 0.2 * f;
+          }
           break;
         case "crow": {
           // (the way down is quicker than the way up, and the body rises on it while the head stays where it is)

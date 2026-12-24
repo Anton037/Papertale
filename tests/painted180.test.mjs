@@ -14,7 +14,18 @@ function wash(def = {}, more = {}) {
   };
   return { w, G, run, wash: stage.wash };
 }
-const foe = (kind, x, y = 3) => ({ kind, x, y, home: { x, y }, hp: 4, maxHp: 4, dead: false, deadT: 0 });
+let ids = 0;
+const foe = (kind, x, y = 3) => ({
+  id: ids++,
+  kind,
+  x,
+  y,
+  home: { x, y },
+  hp: 4,
+  maxHp: 4,
+  dead: false,
+  deadT: 0,
+});
 const beat = (e, t) => Object.assign(e, { dead: true, deadT: t, hp: 0 });
 
 test("only who stands and fights drains the page, and those who stand together share one stain", () => {

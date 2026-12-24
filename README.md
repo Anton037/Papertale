@@ -11,6 +11,25 @@ offline after the first load. Nothing is ever sent anywhere: progress stays on t
 
 [Play Papertale](https://anton037.github.io/Papertale/)
 
+## Version 18.7
+
+**Fights are hard now.** One good parry no longer wins them, and neither does any single move.
+
+- **An opening is worth a blow or two.** Then whoever was hit breaks free, shoves Kit off and is back in the fight: a
+  shield rams, a samurai leaps back in, a shade is gone in smoke, an archer springs away with an arrow already drawn.
+  Everybody gets their breath back faster.
+- **The great stroke has met its match.** Samurai and storms parry it, spearmen hop out of it, shields stop it dead,
+  a footman may jump right over it, and a shade is only smoke. Raise the tail too early and the simple ones run at you.
+- **A second wind.** With a third of their ink left the elite, and the trained ones on Snow Ridge, burn red behind the
+  mask and stop holding back.
+- **No trick works twice.** Stomps, dashes, slipping behind, low strokes: archers shoot ahead of a Kit who
+  comes through the air, the oni swats whoever jumps at it, and a shade caught in its smoke is quicker the next time.
+- **The wrestler** has to go over the bales twice (three times on the later page). You see it fall, lie there and climb
+  back in, angrier each time.
+- **Wardens and Guardians** stay open for less time, and wardens shake Kit off after a few blows.
+- **Put right.** The grey ink on the ground stayed for good once Kit had fallen on a page, even when everybody was
+  beaten. A warden's ground now gets its colour back the moment the warden falls.
+
 ## Version 18.6
 
 **The story, painted anew.** The pictures between the pages now look like the pages.
@@ -116,8 +135,8 @@ a Guardian's fight the whole page is ink: the colour comes back with every wound
 ink, but each has learned something else. All of them can be answered with one thumb, a sign introduces each kind, and
 none falls to hammering Attack.
 
-- **The wrestler** has no weapon and no guard, and blades hardly matter to it. Every parry shoves it a step: past the
-  straw bales it has lost. On the later page it gets up once.
+- **The wrestler** has no weapon and no guard, and blades hardly matter to it. Every parry shoves it a step, and
+  past the straw bales it goes over. It climbs back in, angrier: two falls beat it, three on the later page.
 - **The archer captain** keeps its distance, looses volleys to send back, rains arrows where Kit stands, and vaults
   over whoever comes too close.
 - **The drummer** taps its tune on the rim first and then beats it: parry the high gold strokes, jump the low violet ones.

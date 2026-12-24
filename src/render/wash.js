@@ -33,8 +33,11 @@ export function createWash(stage, G, { backdrop = false, dusk = false } = {}) {
     for (const e of [...G.foes].sort((a, b) => a.home.x - b.home.x)) {
       if (PASSING.has(e.kind)) continue;
       const reach = e.kind === "warden" || e.kind === "master" ? STRONG : ROUND,
-        near = w.spills.find((s) =>
-          s.held.some((o) => Math.hypot(o.home.x - e.home.x, o.home.y - e.home.y) < TOGETHER),
+        // (a warden's stain is all its own: when it falls, the colour comes back, whoever else is still about)
+        near = w.spills.find(
+          (s) =>
+            e.kind !== "warden" &&
+            s.held.some((o) => o.kind !== "warden" && Math.hypot(o.home.x - e.home.x, o.home.y - e.home.y) < TOGETHER),
         );
       const s = near || Object.assign(spill(e.home.x, e.home.y + 1.5, 0), { held: [], full: 0, reach: 0, down: false });
       if (!near) w.spills.push(s);
@@ -90,7 +93,10 @@ export function createWash(stage, G, { backdrop = false, dusk = false } = {}) {
     }
     for (const s of w.spills) {
       let left = 0,
-        last = s.held[0];
+        last;
+      // (after a fall the page's fighters are made anew, each in the place of the one before it)
+      s.held.forEach((e, i) => (s.held[i] = G.foes.find((o) => o.id === e.id) || e));
+      last = s.held[0];
       for (const e of s.held) {
         if (!e.dead) left += clamp(e.hp / (e.maxHp || e.hp || 1), 0, 1);
         else if (last === s.held[0] || (e.deadT || 0) > (last.deadT || 0)) last = e;
