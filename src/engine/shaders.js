@@ -25,6 +25,8 @@ layout(std140) uniform Frame {
   vec4 uUp;
   vec4 uLamp;        // the lamp map: its middle on the page, and 1 / its width and height
   vec4 uLampK;       // how strong lamps are, how deep the clouds' shade, how far they have drifted
+  vec4 uWash;        // the ink wash, in pixels: the middle of the coloured disc, its radius; w: how grey it is outside
+  vec4 uWashInk;     // the wash's own tint; w: how soft the edge is, in pixels
 };`;
 
 const HEAD = `#version 300 es
@@ -45,6 +47,25 @@ vec4 slot(int k) { return texelFetch(uSlots, ivec2(int(aSlot % ${PER_ROW}u) * ${
 const LAMPS = `
 uniform highp sampler2D uLamps;
 mediump vec3 lamps(highp vec3 at) { return (texture(uLamps, at.xy).rgb * 4.0 - 1.0) * at.z; }`;
+
+/**
+ * The ink wash. A page the Hush has been over is only a painting in grey ink; inside a disc (as good as a straight line
+ * where it is wide enough) the colour has soaked back into the paper, with the darker rim wet paint leaves.
+ */
+const WASH = `
+mediump vec3 wash(mediump vec3 c) {
+  if (uWash.w <= 0.0) return c;
+  highp vec2 at = gl_FragCoord.xy - uWash.xy;
+  highp float s = uWashInk.w;
+  // (the edge runs in long soft tongues, as far as the paper was thirsty)
+  highp float d = (length(at) - uWash.z) / s + 0.42 * sin(gl_FragCoord.y / s * 1.9 + uWash.z * 0.002)
+    + 0.2 * sin(gl_FragCoord.y / s * 4.7 + 1.3) + 0.1 * sin(at.x / s * 3.1 + gl_FragCoord.y / s * 7.3);
+  mediump float k = smoothstep(0.0, 1.0, d);
+  mediump float l = dot(c, vec3(0.3, 0.59, 0.11));
+  mediump vec3 grey = uWashInk.rgb * (l * (0.8 + 0.28 * l) + 0.02);
+  c *= 1.0 - 0.16 * uWash.w * max(0.0, 1.0 - abs(d + 0.05) * 5.0);
+  return mix(c, grey, k * uWash.w);
+}`;
 
 /** Sun and sky on paper of roughness r: light that takes the paper's colour, and the sheen, which doesn't. */
 const LIGHT = `
@@ -120,6 +141,7 @@ out highp vec3 vLamp; // place in the lamp map; z: how much of it reaches this d
 out highp vec4 vShade; // place in the shadow map; w: 1 if it takes shadows
 out mediump vec4 vColor;
 out mediump vec4 vGlow; // w: mist
+flat out mediump float vPainted; // 1 if the wash takes its colour
 #ifdef GLOSS
 out highp vec3 vNormal;
 out highp vec3 vPlace;
@@ -154,7 +176,8 @@ void main() {
   #endif
   float deep = dot(uAhead, p) * uFog.w;
   vGlow = vec4(aFinish.rgb * 2.0 + glow.rgb, (flags & 4) != 0 ? 1.0 - exp(-deep * deep) : 0.0);
-  vUv = vec3(aUv * uLie.xy + uLie.zw, float(flags >> 4));
+  vUv = vec3(aUv * uLie.xy + uLie.zw, float((flags >> 4) & 3));
+  vPainted = float(flags >> 6);
   vShade = vec4((uShade * vec4(p.xyz + n * uSunLight.w, 1.0)).xyz, (flags & 8) != 0 ? 1.0 : 0.0);
   vLamp = vec3((p.xy - uLamp.xy) * uLamp.zw + 0.5, lit * smoothstep(-8.0, -2.5, p.z) * (1.0 - smoothstep(1.5, 5.0, p.z)));
   #ifdef GLOSS
@@ -181,6 +204,7 @@ in highp vec3 vLamp;
 in highp vec4 vShade;
 in mediump vec4 vColor;
 in mediump vec4 vGlow;
+flat in mediump float vPainted;
 #ifdef GLOSS
 in highp vec3 vNormal;
 in highp vec3 vPlace;
@@ -203,6 +227,7 @@ out mediump vec4 color;
 ${TONE}
 ${SHADOW}
 ${LAMPS}
+${WASH}
 void main() {
   #ifdef MAP
   mediump vec4 paper = texture(uMap, vUv.xy);
@@ -232,6 +257,7 @@ void main() {
   mediump vec3 light = uSunLight.rgb, mist = uFog.rgb;
   mediump vec3 c = screen(paper.rgb * (sky + sun * light + max(lamp, vec3(0.0))) + sheen * light + glow);
   c = mix(c, mist, vGlow.w);
+  if (vPainted > 0.5) c = wash(c);
   #ifdef BLEND
   color = vec4(c * paper.a, paper.a * (1.0 - vAdds));
   #else
@@ -276,10 +302,11 @@ in highp vec2 vPlace;
 flat in highp vec3 vAir;
 out mediump vec4 color;
 ${TONE}
+${WASH}
 void main() {
   float g = texture(uSheets, vec3(vPlace * 0.09, 1.0)).r;
   float low = 1.0 - smoothstep(vAir.y, vAir.z, vPlace.y);
-  color = vec4(screen(mix(vColor * (0.72 + 0.32 * g), uMist.rgb, vAir.x + (1.0 - vAir.x) * 0.5 * low)), 1.0);
+  color = vec4(wash(screen(mix(vColor * (0.72 + 0.32 * g), uMist.rgb, vAir.x + (1.0 - vAir.x) * 0.5 * low))), 1.0);
 }`;
 
 /** Soft glows and puffs: squares that face the camera, all of them in one draw. */

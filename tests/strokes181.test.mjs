@@ -1,4 +1,4 @@
-// 17.3: the ink tail. One button, nine strokes: which one comes out follows from what Kit is doing.
+// 18.1: the ink tail. One button, nine strokes: which one comes out follows from what Kit is doing.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createGame, STEP } from "../src/game/game.js";

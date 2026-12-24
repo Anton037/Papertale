@@ -12,6 +12,7 @@ import { INK } from "./render/heroInk.js";
 import { createWonderFx } from "./render/wonderFx.js";
 import { damp, clamp } from "./render/origami.js";
 import { createCoach } from "./coach.js";
+import { createWash } from "./render/wash.js";
 import { VERSES } from "./story.js";
 import { unfoldAt, unfolding } from "./render/unfold.js";
 import { KANJI } from "./kanji.js";
@@ -90,6 +91,14 @@ export function createPlay(
       });
     };
   }
+  // what is painted on the page's scroll comes out of the paper
+  if (level.scroll)
+    level.scroll.onWake = (x, y) => {
+      sfx.play("scrollWake", { pan: panAt(x) });
+      fx.ring(x, y, { color: "#fff0cf", r0: 0.3, r1: 1.7, life: 0.4, opacity: 0.6 });
+      fx.scraps(x, y, { n: 10, colors: ["#2b2140", "#160f26", "#c8402f"], speed: 3.6, up: 1, size: 0.08, life: 0.7 });
+      if (G.page && !G.page.taken) hud.toast("The painting has come alive. It knows where a lost page is.", 4);
+    };
   // a bamboo pipe tips and knocks, for whoever is near enough to hear it
   if (!backdrop)
     level.onKnock = (x, y) => {
@@ -113,6 +122,7 @@ export function createPlay(
         spread: 1.4,
         flutter: 0.3,
       });
+  const wash = createWash(stage, G, { backdrop, dusk: !!def.dusk });
   const T = level.theme;
   const snow = def.theme === "snow";
   // the page answers Kit: what it strikes, the birds it startles, the ink it shakes off, the snow it gets up from under
@@ -321,6 +331,7 @@ export function createPlay(
     if (tip) hud.toast(tip, 6);
     views.hero.onEvent(e);
     views.boss.onEvent(e);
+    wash.onEvent(e);
     wonders?.onEvent(e);
     sfx.play(e.type, {
       ...e,
@@ -1432,6 +1443,7 @@ export function createPlay(
 
   // a fall: ink closes in on the hero, the page resets behind it, and the ink drains away again
   const inkFade = document.getElementById("inkFade");
+  const blot = inkFade.firstElementChild;
   let fadeOut = 0,
     fadeK = 0,
     snapCam = false;
@@ -1446,7 +1458,9 @@ export function createPlay(
       inkFade.style.setProperty("--fy", `${(p.y / stage.size.H) * 100}%`);
     }
     fadeK = k;
-    inkFade.style.opacity = (k * k * (3 - 2 * k)).toFixed(3);
+    // (it spreads as a blot, and dries away as a whole)
+    if (G.state === "dead") blot.style.transform = `scale(${(0.15 + k * k * 6.4).toFixed(3)})`;
+    inkFade.style.opacity = (G.state === "dead" ? Math.min(1, k * 14) : k * k * (3 - 2 * k)).toFixed(3);
   }
 
   // render interpolation: px/py = the position before the last step, rx/ry = the position drawn this frame
@@ -1600,6 +1614,7 @@ export function createPlay(
     views.foes.update(G, dt, t);
     views.boss.update(G, dt, t);
     level.update(dt, t);
+    wash.update(dt);
     // a cave is dim, and brightens again toward its mouth
     const under = level.caves.has(Math.floor(G.hero.x), Math.floor(G.hero.y + 0.5)) ? level.caves.depth(G.hero.x) : 0;
     gloom += (under - gloom) * (1 - Math.exp(-3 * dt));

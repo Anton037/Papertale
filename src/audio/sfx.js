@@ -147,6 +147,7 @@ const MIX = {
   chargeFull: 1,
   held: 0, // the glide's wind and the leap's charge tone
   stamp: -3,
+  brush: -5,
   spring: -4,
   cling: -6.5,
   wallJump: -6.5,
@@ -542,6 +543,19 @@ export function createSfx(A) {
     },
     windup: ({ kind }) => S.glint({ kind: kind === "gold" ? "gold" : "violet", long: true }),
     // a folded Guardian shakes itself open again: a big sheet uncrumpling and a low horn, the fight is back on
+    // a broad brush across the whole page, wet at first and dry at the end
+    brush: () => {
+      rec("scribble", 0.34, { rate: 0.55 });
+      rec("sheet", 0.2, { rate: 0.7, at: 0.05 });
+      A.noise({ dur: 0.42, freq: 1500, sweep: 0.45, q: 0.8, gain: 0.1, type: "bandpass", attack: 0.12 });
+      rec("page", 0.16, { rate: 0.8, at: 0.42 });
+    },
+    // a painted thing shakes itself out of its scroll
+    scrollWake: () => {
+      flurry("flutter", 4, 0.16, 0.08, { rate: 1.1 });
+      rec("plop", 0.16, { rate: 1.3, at: 0.08 });
+      [64, 69, 76].forEach((m, i) => A.note("harp", m, { when: A.now + 0.05 + i * 0.09, dur: 0.8, gain: 0.1 }));
+    },
     unfold: () => {
       rec("crumple", 0.5, { rate: 0.75 });
       rec("flutter", 0.3, { rate: 0.8, at: 0.25 });

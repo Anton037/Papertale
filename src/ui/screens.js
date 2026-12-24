@@ -7,6 +7,7 @@ import { foxArt, pageArt, storyArt } from "./art.js";
 import { PAPERS, paperOf, paperState, treasure } from "../papers.js";
 import { STORY } from "../story.js";
 import { KANJI, seal } from "../kanji.js";
+import { blotImage, ensoSVG, strokeImage } from "./brush.js";
 
 const root = () => document.getElementById("screens");
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
@@ -128,7 +129,17 @@ function seals(save, l) {
     .join("")}</span>`;
 }
 
+/** A picture that paints itself: bare paper drawn away by a brush, and then the grey, so ink comes first and colour after. */
+const painted = (art) => `${art}<i class="wash"></i><i class="bare"></i>`;
+
 export function createScreens(sfx) {
+  const css = document.documentElement.style;
+  css.setProperty("--stroke-ink", strokeImage("#1b1424", 4));
+  css.setProperty("--stroke-paper", strokeImage("#efe0c0", 9, 44, 7));
+  css.setProperty("--stroke-grey", strokeImage("#808080", 12, 44, 7));
+  css.setProperty("--stroke-gold", strokeImage("#ffc94d", 6));
+  css.setProperty("--stroke-violet", strokeImage("#b48cff", 6));
+  css.setProperty("--blot", blotImage("#160f20"));
   return {
     title() {
       const el = mount(
@@ -159,7 +170,7 @@ export function createScreens(sfx) {
     async story(cards, { again = false } = {}) {
       for (const c of cards) {
         const el = mount(
-          `<div class="card spread story"><div class="pic">${storyArt(c.art)}</div><div class="txt"><div class="who">${esc(c.who)}</div><p>${esc(c.text)}</p><div class="btns"><button class="btn primary" data-v="next">Turn the page</button>${again ? '<button class="btn" data-v="back" data-esc>Back to the book</button>' : ""}</div></div></div>`,
+          `<div class="card spread story"><div class="pic">${painted(storyArt(c.art))}</div><div class="txt"><div class="who">${esc(c.who)}</div><p>${esc(c.text)}</p><div class="btns"><button class="btn primary" data-v="next">Turn the page</button>${again ? '<button class="btn" data-v="back" data-esc>Back to the book</button>' : ""}</div></div></div>`,
         );
         sfx.play("page");
         // a tap anywhere on the card or around it turns the page, not only on the button
@@ -168,7 +179,8 @@ export function createScreens(sfx) {
       }
     },
 
-    book(chapters, save, device) {
+    /** `restored`: the page Kit has just brought back, whose picture takes its colour now. */
+    book(chapters, save, device, restored = null) {
       const hasPage = (l) => l.map.some((r) => r.includes("L"));
       const all = chapters.flatMap((c) => c.levels);
       // the page to carry on with: the first open page not yet finished, else the newest open one
@@ -196,7 +208,7 @@ export function createScreens(sfx) {
                 meta = `best try: ${Math.round(save.lows[l.id] * 100)}% left`;
               if (ok && l === resume) meta = '<span class="cont">Continue from your page mark</span>';
               // its picture: under the ink while it is locked, pale until it is restored, then in full colour
-              return `<button class="btn lv${l === next ? " next" : ""}${l.boss ? " boss" : ""}${b ? " done" : ""}" data-v="${l.id}" ${ok ? "" : "disabled"}><span class="pic">${pageArt(l.id)}</span>${b ? seal(KANJI.done) : ok ? "" : seal(KANJI.shut)}<span class="nm">${esc(l.id)} ${esc(l.name)}</span><span class="meta">${ok ? meta || (l === next ? "next" : "") : "locked"}</span></button>`;
+              return `<button class="btn lv${l === next ? " next" : ""}${l.boss ? " boss" : ""}${b ? " done" : ""}${b && l.id === restored ? " restored" : ""}" data-v="${l.id}" ${ok ? "" : "disabled"}><span class="pic">${b && l.id === restored ? painted(pageArt(l.id)) : pageArt(l.id)}</span>${b ? seal(KANJI.done) : ok ? "" : seal(KANJI.shut)}<span class="nm">${esc(l.id)} ${esc(l.name)}</span><span class="meta">${ok ? meta || (l === next ? "next" : "") : "locked"}</span></button>`;
             })
             .join("");
           // the chapter's tally: glimmers kept, lost pages found, the Guardian freed
@@ -262,7 +274,7 @@ export function createScreens(sfx) {
         ? '<button class="btn primary" data-v="retry">Practice again</button><button class="btn" data-v="book">The book</button>'
         : `${last ? "" : '<button class="btn primary" data-v="next">Next page</button>'}<button class="btn${last ? " primary" : ""}" data-v="retry">Play again</button><button class="btn" data-v="book">The book</button>${tale ? '<button class="btn" data-v="tale">Read the lost page</button>' : ""}${def.boss ? '<button class="btn" data-v="postcard">Save a postcard</button>' : ""}`;
       const el = mount(
-        `<div class="card results spread"><div class="pic">${pageArt(def.id)}</div><div class="txt"><div class="who">${esc(def.id)} · ${practice ? "practice, nothing saved" : `page restored ${seal(KANJI.done)}`}</div><h2>${esc(def.name)}</h2>${def.boss ? `<div class="big-grade" data-grade="${esc(r.grade)}">${esc(r.grade)}</div>` : ""}<div class="stats">${rows.map(([k, v]) => `<div>${k}</div><div class="v">${v}</div>`).join("")}</div>${newFeats}${newPapers}<div class="btns">${btns}</div></div></div>`,
+        `<div class="card results spread"><div class="pic">${practice ? pageArt(def.id) : painted(pageArt(def.id))}${def.boss || !r.glimmers ? "" : ensoSVG(r.glimmers / r.total, `${r.glimmers}/${r.total}`)}</div><div class="txt"><div class="who">${esc(def.id)} · ${practice ? "practice, nothing saved" : `page restored ${seal(KANJI.done)}`}</div><h2>${esc(def.name)}</h2>${def.boss ? `<div class="big-grade" data-grade="${esc(r.grade)}">${esc(r.grade)}</div>` : ""}<div class="stats">${rows.map(([k, v]) => `<div>${k}</div><div class="v">${v}</div>`).join("")}</div>${newFeats}${newPapers}<div class="btns">${btns}</div></div></div>`,
       );
       // the numbers count up one after another, with a soft tick, then the grade is stamped on
       const ticks = [...el.querySelectorAll(".tick")];
@@ -305,20 +317,21 @@ export function createScreens(sfx) {
     },
 
     /**
-     * Turn the page: a paper sheet sweeps across the screen, `swap` changes the scene behind it, and it sweeps on.
-     * `folio`: what the sheet says, as a book page does: a running head at its top and the page number at its foot.
+     * Turn the page: a broad brush inks the whole screen over in four strokes, `swap` changes the scene behind the ink,
+     * and the strokes run on out of the picture. `folio`: what stands in the ink meanwhile, the page's name and number.
      */
     turn(swap, folio = { head: "", num: "" }) {
       let el = document.getElementById("pageTurn");
       if (!el) {
         el = document.createElement("div");
         el.id = "pageTurn";
-        el.innerHTML = '<div class="sheet"><div class="runhead"></div><div class="folio"></div></div>';
+        el.innerHTML =
+          '<i></i><i></i><i></i><i></i><div class="words"><div class="runhead"></div><div class="folio"></div></div>';
         document.body.appendChild(el);
       }
       el.querySelector(".runhead").textContent = folio.head;
       el.querySelector(".folio").textContent = folio.num;
-      sfx.play("page");
+      sfx.play("brush");
       el.className = "in";
       return new Promise((resolve) =>
         setTimeout(async () => {
@@ -330,10 +343,10 @@ export function createScreens(sfx) {
               setTimeout(() => {
                 el.className = "";
                 resolve();
-              }, 430);
+              }, 560);
             }),
           );
-        }, 330),
+        }, 430),
       );
     },
 

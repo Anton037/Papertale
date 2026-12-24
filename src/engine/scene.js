@@ -201,6 +201,9 @@ export class Scene extends Object3D {
     /** How strongly glows light the paper round them, how deep the shade of passing clouds is (0..1), and how far they
      *  have drifted. */
     this.lamps = { strength: 1, clouds: 0, drift: 0 };
+    /** The ink wash over what is `painted`: how grey (k), and the disc that has its colour, in pixels of the canvas from
+     *  its bottom left. `soft`: the width of its edge. */
+    this.wash = { x: 0, y: 0, r: 0, k: 0, soft: 1, tint: new Color(1, 1, 1) };
   }
 }
 

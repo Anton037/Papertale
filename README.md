@@ -10,7 +10,7 @@ offline after the first load. Nothing is ever sent anywhere: progress stays on t
 
 [Play Papertale](https://anton037.github.io/Papertale/)
 
-## Version 17.3
+## Version 18.1
 
 **Kit fights with its tail.** No more sword, no more fan. The tail is dipped in the gourd of ink at Kit's hip, lashes out
 as a long line of wet ink, and the stroke it paints is the blow.
@@ -27,6 +27,21 @@ as a long line of wet ink, and the stroke it paints is the blow.
 - **Every stroke has a body behind it.** Front paws planted and hindquarters up for the one over the back, down on the
   elbows for the one from below, nose to tail in one line for the long one, reared up under the filling brush for the
   stamp. Drops fly off the end, and when the fight is over one whisk of the tail shakes the last of the ink off.
+
+## Version 18.0
+
+**A page is a painting until Kit walks into it.** What the Hush has been over is only grey ink on paper now. The colour
+soaks back in just ahead of Kit, creeps on where Kit stands a while, and a temple bell or a page mark wakes a whole
+stretch at once. Stars, signs, lanterns and everyone who fights keep their colour, so they stand out from the grey. In
+a Guardian's fight the whole page is ink: the colour comes back with every wound, and floods out when it is freed.
+
+- **Hanging scrolls.** One hangs on every page, with a koi, a swallow, a crane or a dragon painted on it. Walk past and
+  it swims or flies out of the paper, once round Kit, and then leads the way to the lost page.
+- **The brush turns the page.** Broad strokes of ink wipe one scene away for the next, a fall ends in a blot that
+  spreads from where Kit fell, and the title of each page is underlined with one stroke.
+- **Pictures paint themselves.** The story's pictures are brushed on in ink first and in colour after. In the book, a
+  page is grey until it is restored, and the one just finished takes its colour before your eyes.
+- **The ring.** The results show the glimmers as a circle drawn in one breath. It only closes when all were found.
 
 ## Version 17.2
 
