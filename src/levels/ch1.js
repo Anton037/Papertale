@@ -153,7 +153,7 @@ function crowMarsh() {
       },
       3: { text: ["Reed walls! Hold toward one to cling,", "then Jump to kick off it."] },
       4: { text: ["Kick from wall to wall", "to climb between them."] },
-      5: { text: ["No blade stops a wrestler.", "Every parry shoves it: out of the ring!"] },
+      5: { text: ["No blow stops a wrestler.", "Every parry shoves it: out of the ring!"] },
     },
   };
 }

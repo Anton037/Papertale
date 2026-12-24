@@ -79,7 +79,7 @@ function windySteps() {
       3: { text: ["Gusts! Hold Down to dig in.", "Open wings get blown back."] },
       4: { text: ["Icicles fall when you pass under.", "Don't stop beneath them."] },
       5: { text: ["A cliff for the great leap."] },
-      6: { text: ["No blade stops an oni.", "Leap its club and it sticks fast."] },
+      6: { text: ["No blow stops an oni.", "Leap its club and it sticks fast."] },
     },
   };
 }
