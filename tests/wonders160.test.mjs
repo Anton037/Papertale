@@ -74,19 +74,20 @@ test("the draw cut fells straw, cuts ink out of the air and never carries off a 
   assert.ok(G.hero.x < 8.4 && G.hero.hp === G.hero.maxHp, "it stops at the edge");
 });
 
-test("a draw cut goes through a raised guard, but a master still parries it", () => {
-  for (const [ch, through] of [
-    ["f", true],
-    ["B", true],
-    ["M", false],
+test("a draw cut goes through a shield, and through a samurai in mid-blow; one on guard parries it, a master always", () => {
+  for (const [ch, mode, through] of [
+    ["f", "guard", true],
+    ["B", "strike", true],
+    ["B", "guard", false],
+    ["M", "guard", false],
   ]) {
     const G = strip((p) => p.at(9, 4, ch));
     const e = G.foes[0];
-    Object.assign(e, { mode: "guard", mt: 0, cd: 9, hopCd: 9 });
+    Object.assign(e, { mode, mt: 0, cd: 9, hopCd: 9, face: -1, str: [{ kind: "gold", hold: 0.1 }], n: 0 });
     const hp = e.hp;
     hurtFoe(G, e, 9, "draw");
-    assert.equal(e.dead || e.hp < hp, through, ch);
-    assert.equal(G.hero.stunT > 0, !through, `${ch}: only the master turns it back on Kit`);
+    assert.equal(e.dead || e.hp < hp, through, `${ch} ${mode}`);
+    assert.equal(G.hero.stunT > 0, !through, `${ch} ${mode}: a parry turns it back on Kit`);
   }
 });
 

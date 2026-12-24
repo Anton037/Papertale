@@ -10,6 +10,23 @@ offline after the first load. Nothing is ever sent anywhere: progress stays on t
 
 [Play Papertale](https://anton037.github.io/Papertale/)
 
+## Version 16.1
+
+What an outside review of 16.0 found, put right.
+
+- **No move wins a fight alone.** A stomp or a draw cut still opens a guard, but only once: whoever has been opened by
+  one braces against the next for a few seconds, and answers it. A second stomp shakes a foe out of the opening. A
+  samurai on guard parries the draw cut, a spearman springs away from it; it lands in mid-blow, from behind or out of
+  breath.
+- **A loaded blade never costs a jump.** In the air Act dashes, dives or stomps as always; the Counter-fold and the
+  soaked blade wait for the ground.
+- **The avalanche is in the picture.** It runs about six cells behind Kit, and the frame draws back to show it.
+- **The ferry's archer** stands low enough to see, and now it shoots.
+- **Smaller things.** `Q` and `E` turn only through the folds Kit has. Hints lie along the top on a phone, clear of
+  Kit. The Steam Caves have two more page marks. Painted bridges are easier to see before the bell rings. The book
+  counts the fox shrines, and "Read the story" tells all of it as far as you have come. The draw cut is in the list of
+  controls.
+
 ## Version 16.0
 
 16.0 gives **every area something of its own to do**. **Kit draws**: stand still, hold Act until the hilt glints and let
@@ -254,8 +271,8 @@ page 1-4 now). Snow Ridge got the same treatment in 10.1.
   fan: the next Act throws a **Counter-fold**, a gold paper dart that strikes hard and creases a Guardian (a hit, or
   four seconds unused, loses the charge). Violet ink can't be parried: jump it, or slip flat into the page and let it
   pass through you. The ink you slipped through soaks the blade, and the next blow throws it on.
-- **The draw cut.** Hold Act standing still until the hilt glints, then let go: it cuts straw walls and shots, and opens
-  any guard but a master's.
+- **The draw cut.** Hold Act standing still until the hilt glints, then let go: it cuts straw walls and shots, knocks a
+  shield aside and lands on whoever is in mid-blow or out of breath. A samurai or a spearman on guard sees it coming.
 - **Guardians.** Each chapter ends in a Guardian fight. Every parried blow folds a gold crease into the Guardian; five
   creases fold it over, stunned and open to double damage. The **Ink Heron** stalks the dusk shallows of Lantern
   Pond: strings of gold jabs, volleys, a gold charge, rolling ink waves, drops that hunt you, a stamp if you loiter

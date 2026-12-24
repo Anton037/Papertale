@@ -163,7 +163,7 @@ export function createWonderFx({ G, fx, hud, level, shake, vibrate, kick, stage,
         break;
       case "lastStroke":
         duck(16, 4.5);
-        hud.toast(`The last stroke. Stand still, wait for the gold flash, then ${press()}.`, 3.6);
+        hud.toast(`The last stroke. Stand still, wait for the gold flash, then ${press()}.`, 3.6, { low: true });
         shake(0.5);
         break;
       case "lastFlash":

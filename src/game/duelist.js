@@ -27,6 +27,8 @@ export const DUEL = {
   rest: 0.55, // the breath after a string: every blow lands
   open: 1, // how long a parry leaves it open
   stomped: 0.75,
+  cutOpen: 0.6, // how long a draw cut leaves a foe open: time to strike, not time to gather another
+  braced: 3.5, // whoever a stomp or a draw cut has opened doesn't fall for either again for this long
   block: 1.1, // a second blow into the guard within this time is parried
   riposte: 0.3, // the pause before the answer's flash (it ends just after Kit's stagger does)
   lock: 0.55, // how long locked blades hold before the foe's blow comes through
@@ -140,6 +142,7 @@ export const duelBusy = (e) => attacking(e) || e.mode === "lock";
 
 /** It stands open: its guard is down and every blow lands (unless it was only `jolted`, not beaten). */
 function open(G, e, len, jolted = false) {
+  e.stomped = false;
   e.jolted = jolted;
   e.str = null;
   e.glint = null;
@@ -231,13 +234,18 @@ export function duelTakes(G, e, n, how) {
     G.emit("clash", { x: e.x + e.face * 0.6, y: e.y + 0.9 });
     return 0;
   }
-  if (sentBack || how === "stomp" || how === "draw") {
-    // (nobody but a master stops a draw cut either: there is a whole breath behind it)
-    open(G, e, how === "stomp" ? DUEL.stomped : DUEL.open);
+  if (sentBack) {
+    open(G, e, DUEL.open);
     G.emit("guardDown", { x: e.x, y: e.y + 1.2 });
     return how === "counter" ? 8 : n;
   }
-  if (e.mode === "open" && !e.jolted) return n;
+  // (a blow into an opening uses it, it doesn't make it any longer: a foe stomped again and again got up in between)
+  if (e.mode === "open" && !e.jolted) {
+    // the second stomp in a row still lands, but it shakes the foe out of the opening the first one made
+    if (how === "stomp" && e.stomped) e.mt = Math.max(e.mt, e.openFor);
+    return n;
+  }
+  if (how === "stomp" || how === "draw") return opener(G, e, n, how);
   if (e.mode === "idle") {
     // taken by surprise, once: it is on guard before the next blow
     e.read.blow = G.t;
@@ -296,6 +304,37 @@ export function duelTakes(G, e, n, how) {
   }
   G.emit("clash", { x: e.x + e.face * 0.6, y: e.y + 0.9 });
   return 0;
+}
+
+/**
+ * A stomp or a draw cut opens a guard, but neither wins a fight alone. Whoever has been opened by one braces against the
+ * next for a while. A stomp on somebody braced meets the raised weapon, and the answer is already coming. And a trained
+ * fighter who faces a draw cut on guard has seen the hand on the sword all along: the samurai parries it, the spearman is
+ * gone. It lands on whoever is struck from behind, taken by surprise, out of breath, or in the middle of a blow.
+ */
+function opener(G, e, n, how) {
+  const guard = TYPES[e.kind].guard,
+    swinging = e.mode === "flash" || e.mode === "strike";
+  const ready = !swinging && e.mode !== "idle" && e.mode !== "rest" && e.mode !== "gather" && !behind(e, G.hero);
+  const braced = G.t < (e.bracedTill ?? -9);
+  if (how === "draw" && ready && (guard === "parry" || guard === "hop")) {
+    const back = e.x - e.face * 2.4;
+    if (guard === "hop" && e.ground && e.hopCd <= 0 && back > e.range.lo && back < e.range.hi) hop(G, e);
+    else riposte(G, e);
+    return 0;
+  }
+  if (braced && (how === "stomp" || ready)) {
+    G.emit("clash", { x: e.x + e.face * 0.6, y: e.y + (how === "stomp" ? 1.6 : 0.9) });
+    if (!attacking(e) && e.mode !== "hop") begin(e, [cut(0.05)]);
+    return 0;
+  }
+  e.bracedTill = G.t + DUEL.braced;
+  // (a shield takes the edge off the cut that knocks it aside)
+  const through = how === "draw" && ready && guard === "block" ? 3 : n;
+  open(G, e, how === "stomp" ? DUEL.stomped : DUEL.cutOpen);
+  e.stomped = how === "stomp";
+  G.emit("guardDown", { x: e.x, y: e.y + 1.2 });
+  return through;
 }
 
 function hop(G, e) {

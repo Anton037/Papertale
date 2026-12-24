@@ -41,7 +41,7 @@ button { font: inherit; color: inherit; }
 .heart.pop { animation: heartPop .35s; }
 @keyframes heartPop { 0% { transform: scale(1.4); } 100% { transform: scale(.82) rotate(-8deg); } }
 #forms { display: flex; gap: 6px; }
-.form-chip { position: relative; width: 44px; height: 44px; border-radius: 50%; background: var(--paper); box-shadow: 0 2px 0 var(--paper-d), 0 4px 8px rgba(0,0,0,.25); display: grid; place-items: center; opacity: .55; transform: scale(.9); transition: all .15s; }
+.form-chip { position: relative; width: 44px; height: 44px; border-radius: 50%; background: var(--paper); box-shadow: 0 2px 0 var(--paper-d), 0 4px 8px rgba(0,0,0,.25); display: grid; place-items: center; opacity: .78; transform: scale(.9); transition: all .15s; }
 .form-chip.on { opacity: 1; transform: scale(1.05); box-shadow: 0 0 0 3px var(--gold), 0 2px 0 var(--paper-d), 0 4px 10px rgba(0,0,0,.3); }
 .form-chip svg { width: 34px; height: 34px; }
 .form-chip .key { position: absolute; right: -4px; bottom: -6px; font-size: 11px; font-weight: 600; background: var(--ink); color: var(--paper); border-radius: 6px; padding: 0 5px; }
@@ -184,8 +184,12 @@ body.touch-play #hud .hud-left #forms { display: none; }
 /* on touch the Guardian's ribbon lies over the ground, between the stick and the buttons: along the top it hid the
    Guardian's head, and with it the glint that says what is coming */
 body.touch-play #bossBar { top: 66%; bottom: auto; }
-/* in a Guardian fight a hint stays out of the middle, where the fight is */
-body.touch-play #hud:has(#bossBar:not(.hidden)) #toast { top: calc(8px + var(--safe-t)); max-width: 52vw; padding: 6px 14px; font-size: 13.5px; line-height: 1.25; }
+/* a hint stays along the top, out of the middle, where Kit is */
+body.touch-play #toast { top: calc(8px + var(--safe-t)); max-width: 52vw; padding: 6px 14px; font-size: 13.5px; line-height: 1.25; }
+/* (under the page's name while that is still up) */
+body.touch-play #hud:has(#pageTitle:not(.hidden)) #toast, body.touch-play:has(#pageTitle:not(.hidden)) #toast { top: calc(64px + var(--safe-t)); }
+#hud #toast.low, body.touch-play #hud #toast.low { top: 66%; }
+#hud:has(#toast.low:not(.hidden)) #bossBar { visibility: hidden; }
 
 /* ---------- screens: paper cards over the book ---------- */
 #screens { display: grid; place-items: center; }
@@ -428,6 +432,8 @@ body.touch-play #hud:has(#bossBar:not(.hidden)) #toast { top: calc(8px + var(--s
   .card:not(.savecode) > .btns, .card > .btns:last-child { bottom: -16px; margin: 10px -22px -16px; padding: 8px 22px 16px; }
   /* the version note sits at the foot of the page here, clear of the chapter names and the title */
   #note { top: auto; bottom: calc(10px + var(--safe-b)); }
+  /* (over the title it goes along the top, clear of the line that says how to open the book) */
+  body:has(.title) #note { top: calc(8px + var(--safe-t)); bottom: auto; }
   .fcols { gap: 2px 18px; }
   .fpage { margin-bottom: 4px; }
   .feat { font-size: 12px; line-height: 1.35; }
@@ -451,7 +457,9 @@ body.touch-play #hud:has(#bossBar:not(.hidden)) #toast { top: calc(8px + var(--s
 .nojs { position: fixed; inset: 0; display: grid; place-items: center; margin: 0; color: var(--paper); font-family: "Zen Antique", Georgia, serif; font-size: 22px; }
 .screen > .version { position: absolute; right: calc(14px + var(--safe-r)); bottom: calc(10px + var(--safe-b)); font-size: 14px; font-weight: 600; color: rgba(255, 248, 230, 0.85); text-shadow: 0 1px 3px rgba(0,0,0,.6); }
 .setver { float: right; margin: 9px 0 0 16px; font-family: Fredoka, system-ui, sans-serif; font-size: 13px; font-weight: 700; color: var(--ink-soft); }
-.settings .credit { margin: 12px 0 0; font-family: Fredoka, system-ui, sans-serif; font-size: 13px; color: var(--ink-soft); }
+/* (the credits come after the buttons here, so the buttons don't reach down over them) */
+.card.settings > .btns { margin-bottom: 0; }
+.settings .credit { margin: 0; font-family: Fredoka, system-ui, sans-serif; font-size: 13px; color: var(--ink-soft); }
 .settings .credit a { color: inherit; }
 .bugmsg { font-size: 14px; font-weight: 600; color: var(--ink-soft); text-align: center; margin-top: 6px; }
 .bugmsg:empty { display: none; }

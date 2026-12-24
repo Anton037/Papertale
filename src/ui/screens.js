@@ -156,15 +156,16 @@ export function createScreens(sfx) {
       });
     },
 
-    async story(cards) {
+    /** `again`: read once more from the book, so it can be put down at any card. */
+    async story(cards, { again = false } = {}) {
       for (const c of cards) {
         const el = mount(
-          `<div class="card spread story"><div class="pic">${storyArt(c.art)}</div><div class="txt"><div class="who">${esc(c.who)}</div><p>${esc(c.text)}</p><div class="btns"><button class="btn primary" data-v="next">Turn the page</button></div></div></div>`,
+          `<div class="card spread story"><div class="pic">${storyArt(c.art)}</div><div class="txt"><div class="who">${esc(c.who)}</div><p>${esc(c.text)}</p><div class="btns"><button class="btn primary" data-v="next">Turn the page</button>${again ? '<button class="btn" data-v="back" data-esc>Back to the book</button>' : ""}</div></div></div>`,
         );
         sfx.play("page");
         // a tap anywhere on the card or around it turns the page, not only on the button
         el.addEventListener("click", (e) => !e.target.closest("button") && el.querySelector("button")?.click());
-        await choose(el, sfx);
+        if ((await choose(el, sfx)) === "back") return;
       }
     },
 
@@ -204,8 +205,9 @@ export function createScreens(sfx) {
           const glim = ch.levels.reduce((n, l) => n + (save.best[l.id]?.glimmers || 0), 0);
           const glimT = ch.levels.reduce((n, l) => n + (save.best[l.id]?.total || 0), 0);
           const found = pages.filter((l) => save.best[l.id]?.page).length;
+          const shrines = ch.levels.filter((l) => l.map.some((r) => r.includes("h")));
           const tally = open
-            ? `<div class="tally">${glimT ? `<span>✦ ${glim}/${glimT}</span>` : ""}<span>lost pages ${found}/${pages.length}</span></div>`
+            ? `<div class="tally">${glimT ? `<span>✦ ${glim}/${glimT}</span>` : ""}<span>lost pages ${found}/${pages.length}</span><span>shrines ${shrines.filter((l) => save.shrines?.[l.id]).length}/${shrines.length}</span></div>`
             : "";
           return `<div class="chapter ${open ? "" : "locked"}"><div class="chead"><div class="num">Chapter ${ci + 1}</div><h2>${esc(ch.name)}</h2>${seal(KANJI.chapters[ch.id])}${tally}</div><div class="pages">${rows}</div></div>`;
         })
@@ -220,10 +222,9 @@ export function createScreens(sfx) {
       const offer = () => (inst.hidden = inst.disabled = !device?.canInstall());
       offer();
       const stop = device?.onInstallChange(offer);
-      // on a phone the "updated" note would sit over the chapter names: it was shown on the title already
+      // the "updated" note would sit over the chapter names: it was shown on the title already
       const note = document.getElementById("note");
-      if (note && !note.querySelector("button") && matchMedia("(max-height: 500px)").matches)
-        note.classList.add("hidden");
+      if (note && !note.querySelector("button")) note.classList.add("hidden");
       // choose() focuses the page to carry on with
       return choose(el, sfx).finally(() => stop?.());
     },
@@ -445,8 +446,8 @@ export function createScreens(sfx) {
         </div>
         ${
           coarse
-            ? '<div class="keys"><div><b>Move</b> left pad</div><div><b>Jump</b> big button</div><div><b>Crouch, drop</b> pull the pad down</div><div><b>Act</b> Act button</div><div><b>Refold</b> tap a fold</div><div><b>Parry, Slip</b> their buttons</div><div><b>Parry as the Crane</b> tap Jump again in the air</div></div>'
-            : `<div class="keys"><div><b>Move</b> ${k("KeyA", "A")} ${k("KeyD", "D")} / ← →</div><div><b>Jump</b> Space / ${k("KeyW", "W")} / ↑</div><div><b>Act</b> ${k("KeyJ", "J")} / ${k("KeyX", "X")} / left click</div><div><b>Parry</b> ${k("KeyK", "K")} / ${k("KeyC", "C")} / right click</div><div><b>Parry as the Crane</b> Jump again in the air</div><div><b>Slip</b> ${k("KeyL", "L")} / Shift / ${k("KeyZ", "Z")}</div><div><b>Refold</b> 1 2 3 / ${k("KeyQ", "Q")} ${k("KeyE", "E")}</div><div><b>Crouch, drop</b> ${k("KeyS", "S")} / ↓</div><div><b>Pause</b> Esc / ${k("KeyP", "P")}</div><div><b>Restart</b> hold ${k("KeyR", "R")}</div></div>`
+            ? '<div class="keys"><div><b>Move</b> left pad</div><div><b>Jump</b> big button</div><div><b>Crouch, drop</b> pull the pad down</div><div><b>Act</b> Act button</div><div><b>Draw cut</b> stand still, hold Act, let go</div><div><b>Refold</b> tap a fold</div><div><b>Parry, Slip</b> their buttons</div><div><b>Parry as the Crane</b> tap Jump again in the air</div></div>'
+            : `<div class="keys"><div><b>Move</b> ${k("KeyA", "A")} ${k("KeyD", "D")} / ← →</div><div><b>Jump</b> Space / ${k("KeyW", "W")} / ↑</div><div><b>Act</b> ${k("KeyJ", "J")} / ${k("KeyX", "X")} / left click</div><div><b>Draw cut</b> stand still, hold Act, let go</div><div><b>Parry</b> ${k("KeyK", "K")} / ${k("KeyC", "C")} / right click</div><div><b>Parry as the Crane</b> Jump again in the air</div><div><b>Slip</b> ${k("KeyL", "L")} / Shift / ${k("KeyZ", "Z")}</div><div><b>Refold</b> 1 2 3 / ${k("KeyQ", "Q")} ${k("KeyE", "E")}</div><div><b>Crouch, drop</b> ${k("KeyS", "S")} / ↓</div><div><b>Pause</b> Esc / ${k("KeyP", "P")}</div><div><b>Restart</b> hold ${k("KeyR", "R")}</div></div>`
         }
         <div class="btns"><button class="btn" data-v="over">Start over</button><button class="btn" data-v="code">Save code</button>${bugReport ? '<button class="btn" id="sReport">Copy bug report</button>' : ""}<button class="btn primary" data-v="back" data-esc>Done</button></div>
         ${bugReport ? '<div class="bugmsg" role="status"></div>' : ""}

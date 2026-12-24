@@ -325,7 +325,11 @@ export function updateHero(G, dt, inp) {
   // refold
   if (inp.form) {
     let to = inp.form;
-    if (to === "next" || to === "prev") to = ORDER[(ORDER.indexOf(h.form) + (to === "next" ? 1 : 2)) % 3];
+    // (only through the folds Kit has on this page)
+    if (to === "next" || to === "prev") {
+      const have = ORDER.filter((f) => G.forms.includes(f));
+      to = have[(have.indexOf(h.form) + (to === "next" ? 1 : have.length - 1)) % have.length];
+    }
     if (G.forms.includes(to)) refold(G, to);
     f = FORMS[h.form];
   }
@@ -384,8 +388,11 @@ export function updateHero(G, dt, inp) {
   if (want.act > 0 && !h.dodge && (!h.atk || h.atk.t > h.atk.cancel) && !h.dash && !h.draw) {
     want.act = 0;
     h.lastAct = G.t;
-    if (h.counter > 0) counterFold(G, inp);
-    else if (h.soak > 0) inkWave(G, inp);
+    // in the air Act is what carries a fold on (the dash, the dive, the stomp): what is loaded waits for the ground,
+    // or a dash meant to cross a gap threw a dart instead and Kit fell into the ink
+    const carries = !h.ground && (h.form !== "fox" || (G.unlocks.dash && !h.dashUsed));
+    if (h.counter > 0 && !carries) counterFold(G, inp);
+    else if (h.soak > 0 && !carries) inkWave(G, inp);
     else if (h.form === "fox") {
       if (!h.ground && G.unlocks.dash && !h.dashUsed) {
         h.dash = { t: 0, hit: new Set() };
