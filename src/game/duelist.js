@@ -27,8 +27,8 @@ export const DUEL = {
   rest: 0.55, // the breath after a string: every blow lands
   open: 1, // how long a parry leaves it open
   stomped: 0.75,
-  cutOpen: 0.6, // how long a draw cut leaves a foe open: time to strike, not time to gather another
-  braced: 3.5, // whoever a stomp or a draw cut has opened doesn't fall for either again for this long
+  cutOpen: 0.6, // how long a great stroke leaves a foe open: time to strike, not time to gather another
+  braced: 3.5, // whoever a stomp or a great stroke has opened doesn't fall for either again for this long
   feet: 3, // a shield swept from its feet watches them for this long
   block: 1.1, // a second blow into the guard within this time is parried
   riposte: 0.3, // the pause before the answer's flash (it ends just after Kit's stagger does)
@@ -318,9 +318,9 @@ export function duelTakes(G, e, n, how) {
 }
 
 /**
- * A stomp or a draw cut opens a guard, but neither wins a fight alone. Whoever has been opened by one braces against the
+ * A stomp or a great stroke opens a guard, but neither wins a fight alone. Whoever has been opened by one braces against the
  * next for a while. A stomp on somebody braced meets the raised weapon, and the answer is already coming. And a trained
- * fighter who faces a draw cut on guard has seen the hand on the sword all along: the samurai parries it, the spearman is
+ * fighter who faces a great stroke on guard has seen the hand on the sword all along: the samurai parries it, the spearman is
  * gone. It lands on whoever is struck from behind, taken by surprise, out of breath, or in the middle of a blow.
  */
 function opener(G, e, n, how) {

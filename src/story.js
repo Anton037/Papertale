@@ -56,11 +56,11 @@ export const STORY = {
     ],
     "2-5": [
       "One clean sheet",
-      "Down here it is dark, but the steam keeps the paper dry. I found one clean corner of the last page. It was too small to write on. So I folded it: two ears, a nose, a tail like a flame. Then a sword no longer than my thumb, because the road out is long.",
+      "Down here it is dark, but the steam keeps the paper dry. I found one clean corner of the last page. It was too small to write on. So I folded it: two ears, a nose, a tail like a flame. I dipped its tip in the last of my ink, because the road out is long.",
     ],
     "2-6": [
       "For Kit",
-      "It needed a light, so I gave it mine. It doesn't hurt. If you are reading this, little fox, you found all my pages, and you are the ending I couldn't write. Go and find the Hush. Your sword is for the road. Don't draw it on the Hush. Read to it.",
+      "It needed a light, so I gave it mine. It doesn't hurt. If you are reading this, little fox, you found all my pages, and you are the ending I couldn't write. Go and find the Hush. Your ink is for the road. Don't strike the Hush with it. Read to it.",
     ],
   },
   prologue: [
@@ -77,12 +77,12 @@ export const STORY = {
     {
       art: "slip",
       who: "Old Moth",
-      text: "So you tied on your headband, little Kit, and slipped into the book: a paper samurai with a lantern spark in your chest. Fold true, and bring the pages back.",
+      text: "So you tied on your headband, little Kit, dipped your tail in ink and slipped into the book: a paper samurai with a lantern spark in your chest and a brush for a sword. Fold true, and bring the pages back.",
     },
     {
       art: "inks",
       who: "Old Moth",
-      text: "Remember what I taught you. Gold glints before it strikes, and your war fan can turn it back. Violet can't be turned. A wise samurai steps aside.",
+      text: "Remember what I taught you. Gold glints before it strikes, and a ring of your own ink can turn it back. Violet can't be turned. A wise samurai steps aside.",
     },
   ],
   ch1: [
@@ -96,19 +96,19 @@ export const STORY = {
     {
       art: "crane",
       who: "Old Moth",
-      text: "A folded crane came down from the reeds with a bowl of clean ink. It dipped the tip of your tail in it, and showed you one stroke, over the shoulder and back.",
+      text: "A folded crane came down from the reeds and looked at your inky tail for a long time. Then it showed you a stroke that isn't a blow: over the shoulder, and back.",
     },
     {
       art: "wings",
       who: "Old Moth",
-      text: "Now your tail is a brush, and what it paints comes alive. Hold Jump in the air and it paints you wings. The ink runs out in a long glide, but the ground always has more.",
+      text: "What the brush paints comes alive. Hold Jump in the air and it paints you wings. The ink runs out in a long glide, but the ground always has more.",
     },
   ],
   heronIntro: [
     {
       art: "heron",
       who: "Old Moth",
-      text: "The Ink Heron, once the sworn guard of this pond. Bow, then watch its beak: when it glints gold, open your fan right before the jab.",
+      text: "The Ink Heron, once the sworn guard of this pond. Bow, then watch its beak: when it glints gold, paint your ring right before the jab.",
     },
   ],
   heronFreed: [
@@ -120,7 +120,7 @@ export const STORY = {
     {
       art: "heronGift",
       who: "The Heron",
-      text: "You fold well, little samurai. Take the stroke my own teacher gave me: in the air, strike, and you fly behind your blade. A dash that hits can dash again.",
+      text: "You fold well, little samurai. Take the stroke my own teacher gave me: in the air, strike, and you are the stroke yourself. A dash that hits can dash again.",
     },
     {
       art: "scarf",
@@ -163,7 +163,7 @@ export const STORY = {
     {
       art: "sleep",
       who: "Old Moth",
-      text: "Two chapters bright again. Clean your blade and rest, little Kit. The rest of the book still sleeps under the Hush... but that's a story for another night.",
+      text: "Two chapters bright again. Rinse your brush and rest, little Kit. The rest of the book still sleeps under the Hush... but that's a story for another night.",
     },
   ],
 };

@@ -124,7 +124,7 @@ function evades(G, e, how) {
   const h = G.hero;
   if (how !== "slash") return false;
   if (e.kind === "shinobi" && e.leaping) {
-    // (a leap goes through a fan that is only swung at it: it has to be parried)
+    // (a leap goes through a tail that is only swung at it: it has to be parried)
     G.emit("clash", { x: e.x, y: e.y + 0.7 });
     return true;
   }
@@ -195,7 +195,7 @@ export function hurtFoe(G, e, n, how) {
   }
 }
 
-/** The fan meets something at (x, y): a perfect parry if the fan is in its window and close enough. */
+/** The ring meets something at (x, y): a perfect parry if it is in its window and close enough. */
 export function tryParry(G, x, y, reach = 1.45) {
   const h = G.hero;
   if (!h.parry || h.parry.t > h.parry.win) return false;

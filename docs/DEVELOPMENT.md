@@ -13,7 +13,7 @@ The code is layered so the game can be played without a browser:
   one page: the hero, the ink creatures, shots, glimmers, page marks, moving pads, the boss and the events the picture
   and the sound read (`G.events`, drained every frame). `world.js` is the level grid and the box-against-grid
   collision every body uses; `hero.js` Kit's moves (`C` holds every movement and timing constant) and its ink arts (`knows(G, art)`),
-  the fan parry, the slip, attacks and `heroHits` (what the hero's strikes hit); `foes.js` the ink creatures, `shoot`,
+  the ring parry, the slip, attacks (`STROKES`: reach, damage and timing of each; `strokeFor` picks one) and `heroHits` (what the hero's strikes hit); `foes.js` the ink creatures, `shoot`,
   shots and `tryParry`; `bosses.js` the Ink Heron and the Frost Owl, each a small state machine of moves (`b.mode`)
   with its tells (`b.glint` gold or violet), creases and the fold-over. Nothing here touches the engine or the DOM, so
   `tools/reach.mjs`, `tools/bossbot.mjs` and the unit tests play the real game in Node.
@@ -59,9 +59,9 @@ The code is layered so the game can be played without a browser:
   ink pools with floating lanterns or ice, ledges, hills, clouds on threads, the sky orb and stars, props that fold up
   as you near them, the Heron's shallows and the Owl's pine perches. `origami.js` merges folded facets into one mesh
   per puppet part (vertex colours, pale cut edges); `hero.js` animates Kit from the game state (run
-  cycles, glide, crouch-charge, the fan, the slip, hurt and crumple, sitting down and dozing when left alone); `heroPose.js` its joints (one wanted pose a frame, eased into; tail and ears on springs); `heroInk.js` what its tail paints (wings, legs, ears and mallet: one mesh of brush strokes, moved each frame); `foes.js` the ink creatures and shot
+  cycles, glide, crouch-charge, the ring, the slip, hurt and crumple, sitting down and dozing when left alone); `heroPose.js` its joints (one wanted pose a frame, eased into; tail and ears on springs); `heroInk.js` what its tail paints (the lash of every blow, the ring, wings, legs, ears and mallet: one mesh of brush strokes, moved each frame); `foes.js` the ink creatures and shot
   trails; `bosses.js` the two Guardians (their tells, creases, telegraphs and the ink draining back to paper);
-  `fx.js` instanced paper scraps, rings, bursts, slash crescents and word pops; `life.js` the page's small life
+  `fx.js` instanced paper scraps, rings, bursts, the marks the strokes leave (both follow the lines in `strokes.js`) and word pops; `life.js` the page's small life
   (fireflies or frost motes on the dusk pages, breath in the cold, paw prints in the snow, company for a resting hero);
   `wonders.js` the bells, boats, straw, avalanche and shrines, `wonderFx.js` their effects and words, `moments.js` what
   a Guardian does to the whole page (shadow, tide, whiteout, last stroke);

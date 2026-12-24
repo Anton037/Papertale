@@ -1,4 +1,4 @@
-// 16.0: the draw cut and the soaked blade, bells and painted bridges, the ferry, the avalanche, fox shrines, and what
+// 16.0: the great stroke and the soaked blade, bells and painted bridges, the ferry, the avalanche, fox shrines, and what
 // the Guardians learned: the last stroke, the shadow hunt, the tide and the whiteout.
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -38,7 +38,7 @@ const strip = (draw = () => {}, w = 60, arts = ["wings", "moon"]) => {
 const hold = (sec) => (G, i) => ({ act: i === 0, actHeld: i * STEP < sec });
 const level = (id) => createGame(LEVELS.find((d) => d.id === id));
 
-test("Act held and let go is the draw cut; a tap, or a hold on the run, is the blow it always was", () => {
+test("Act held and let go is the great stroke; a tap, or a hold on the run, is the blow it always was", () => {
   let G = strip();
   run(G, 0.3);
   const x = G.hero.x;
@@ -52,7 +52,7 @@ test("Act held and let go is the draw cut; a tap, or a hold on the run, is the b
   }
 });
 
-test("the draw cut fells straw, cuts ink out of the air and never carries off a ledge", () => {
+test("the great stroke fells straw, cuts ink out of the air and never carries off a ledge", () => {
   let G = strip((p) => p.block(9, 4, 10, 9, "u").block(11, 4, 12, 9, "u"));
   run(G, 0.3);
   run(G, 1.5, (g, i) => ({ x: i < 240 ? 1 : 0 }));
@@ -74,7 +74,7 @@ test("the draw cut fells straw, cuts ink out of the air and never carries off a 
   assert.ok(G.hero.x < 8.4 && G.hero.hp === G.hero.maxHp, "it stops at the edge");
 });
 
-test("a draw cut goes through a shield, and through a samurai in mid-blow; one on guard parries it, a master always", () => {
+test("a great stroke goes through a shield, and through a samurai in mid-blow; one on guard parries it, a master always", () => {
   for (const [ch, mode, through] of [
     ["f", "guard", true],
     ["B", "strike", true],

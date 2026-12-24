@@ -1,4 +1,4 @@
-// Stretches sewn into the pages: each brings one idea of its own (straw walls for the draw cut, bells and painted
+// Stretches sewn into the pages: each brings one idea of its own (straw walls for the great stroke, bells and painted
 // bridges, the ferry, the avalanche, the hidden fox shrines). A stretch is drawn like a page of its own and sewn in at a
 // column of the page as it was, so nothing in that page's drawing has to move; both ends must meet the ground there.
 import { page } from "./build.js";
@@ -16,7 +16,7 @@ export function sew(def, x, s) {
   };
 }
 
-/** 1-2: the draw cut. Three straw walls in a row, and one stroke that goes through them all. */
+/** 1-2: the great stroke. Three straw walls in a row, and one stroke that goes through them all. */
 export const strawWalls = {
   w: 30,
   draw(p) {
@@ -26,8 +26,8 @@ export const strawWalls = {
   },
   signs: {
     7: {
-      text: ["The draw cut: stand still,", "hold Act (J or click), let go."],
-      touch: ["The draw cut: stand still,", "hold Act, then let go."],
+      text: ["The great stroke: stand still,", "hold Act (J or click), let go."],
+      touch: ["The great stroke: stand still,", "hold Act, then let go."],
     },
   },
 };
@@ -56,7 +56,7 @@ export const ferryRide = {
     p.arc(15, 6, 27, 6, 4, 0.6).arc(39, 6, 50, 6, 4, 0.6);
     p.ground(53, 62, 4);
   },
-  signs: { 7: { text: ["The ferry of the Lanternfolk.", "Step aboard, and keep your fan ready."] } },
+  signs: { 7: { text: ["The ferry of the Lanternfolk.", "Step aboard, and keep your ink ready."] } },
 };
 
 /** 1-5: a shaft of reeds with a shelf at the top, and a straw wall that hides what stands behind it. */

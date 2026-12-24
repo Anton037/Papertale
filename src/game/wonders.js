@@ -1,4 +1,4 @@
-// The things along the way that Kit can set going: temple bells that wake painted bridges, straw walls for the draw cut,
+// The things along the way that Kit can set going: temple bells that wake painted bridges, straw walls for the great stroke,
 // the ferry, the avalanche, and the hidden fox shrines. (Map letters: t bell, e painted bridge, u straw wall, m ferry,
 // q and Q where an avalanche starts and where it is spent, h fox shrine.)
 import { cellAt } from "./world.js";
@@ -58,7 +58,7 @@ export function makeWonders(G, L) {
   G.slide = at("q").length
     ? { from: at("q")[0].x, to: end.x, y: at("q")[0].y, x: null, t: 0, over: false, back: null }
     : null;
-  /** A straw wall met by the draw cut: the whole of it falls in two. */
+  /** A straw wall met by the great stroke: the whole of it falls in two. */
   G.fell = (cx, cy) => {
     if (cellAt(L, cx, cy) !== "u") return;
     let y0 = cy,

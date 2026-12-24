@@ -1,14 +1,32 @@
 # Papertale
 
 A folded-paper platformer in a pop-up storybook. The Hush has spilled its ink across the pages, and you are Kit, a
-paper samurai folded as a fox, with a lantern spark in your chest. Your tail is a brush: paint yourself **ink wings**, a **great leap** and a **moon mallet** in the middle of a move,
-parry gold ink back with your war fan, slip into the page to let violet ink pass, and free the inked Guardians so
+paper samurai folded as a fox, with a lantern spark in your chest. Your tail is dipped in ink: it is what you fight with, and it paints you **ink wings**, a **great leap** and a **moon mallet** in the middle of a move,
+parry gold ink back with a painted ring, slip into the page to let violet ink pass, and free the inked Guardians so
 their pages turn back to paper. Plays in the browser on desktop (keyboard, or mouse for strikes and parries) and on
 phones and tablets held sideways (held upright, it asks you to turn the device). On a phone the first tap goes full
 screen and locks to landscape, and on Android the book offers to install it as an app that opens full screen. Works
 offline after the first load. Nothing is ever sent anywhere: progress stays on the device.
 
 [Play Papertale](https://anton037.github.io/Papertale/)
+
+## Version 17.3
+
+**Kit fights with its tail.** No more sword, no more fan. The tail is dipped in the gourd of ink at Kit's hip, lashes out
+as a long line of wet ink, and the stroke it paints is the blow.
+
+- **How you move is how you strike.** It is still one button. In a row, Act strikes over the back, up from below, and
+  then a whole ring. On the run it is a **long stroke** that doesn't break step. Crouched, a **low sweep** that goes under
+  a shield (once; then it watches its feet). Out of a slip, a **rising stroke** that reaches overhead. After a perfect
+  parry, a **straight answer** into the opening, harder than the rest. In the air, an **ink wheel** on every side. And the
+  third blow held back a beat is an **ink stamp**: slow, heavy, and it knocks a shield aside.
+- **The great stroke** (once the draw cut). Hold Act standing still: a drop swells on the raised tail and trembles,
+  rimmed with gold, when it is full. Let go, and it is one line across the page.
+- **The parry is a ring of ink**, painted in one go and gold for as long as it can turn a blow. Three caught in a row
+  leave a small gold ring behind Kit's shoulder: the next Act throws it. Violet ink slipped through wets the tail violet.
+- **Every stroke has a body behind it.** Front paws planted and hindquarters up for the one over the back, down on the
+  elbows for the one from below, nose to tail in one line for the long one, reared up under the filling brush for the
+  stamp. Drops fly off the end, and when the fight is over one whisk of the tail shakes the last of the ink off.
 
 ## Version 17.2
 
@@ -315,24 +333,25 @@ page 1-4 now). Snow Ridge got the same treatment in 10.1.
 
 ## The game
 
-- **One fox, and a brush for a tail.** Kit runs fast, strikes a three-hit slash combo, clings to reed walls and kicks
-  off them (after the Heron it also dashes in the air, and a dash that hits can dash again). From page 1-4 its tail
-  paints **ink wings**: hold Jump to glide, ride the warm air over the pond, plunge in the air to bounce off whatever it
+- **One fox, and a brush for a tail.** Kit runs fast, fights with its ink tail (nine strokes on one button, chosen by how it is
+  moving), clings to reed walls and kicks
+  off them (after the Heron it also dashes in the air, and a dash that hits can dash again). From page 1-4 the tail
+  also paints **ink wings**: hold Jump to glide, ride the warm air over the pond, plunge in the air to bounce off whatever it
   hits. In the snow the Moon Hare adds a **great leap** (hold Down, then Jump) and a **mallet** that breaks cracked paper
   and ice. Coming down on an ink creature's head bounces off it and squashes it.
-- **Gold and violet.** Gold ink glints before it strikes: open the fan just in time and it flies back at whoever sent
-  it, and a parry in time resets the fan at once, so parries chain. Every third perfect parry in a row charges the
-  fan: the next Act throws a **Counter-fold**, a gold paper dart that strikes hard and creases a Guardian (a hit, or
-  four seconds unused, loses the charge). Violet ink can't be parried: jump it, or slip flat into the page and let it
-  pass through you. The ink you slipped through soaks the blade, and the next blow throws it on.
-- **The draw cut.** Hold Act standing still until the hilt glints, then let go: it cuts straw walls and shots, knocks a
+- **Gold and violet.** Gold ink glints before it strikes: paint the ring just in time and it flies back at whoever sent
+  it, and a parry in time resets it at once, so parries chain. Every third perfect parry in a row leaves a
+  **gold ring**: the next Act throws it, and it strikes hard and creases a Guardian (a hit, or
+  four seconds unused, loses it). Violet ink can't be parried: jump it, or slip flat into the page and let it
+  pass through you. The ink you slipped through stays on the tail, and the next blow throws it on.
+- **The great stroke.** Hold Act standing still until the drop on the tail glints, then let go: it cuts straw walls and shots, knocks a
   shield aside and lands on whoever is in mid-blow or out of breath. A samurai or a spearman on guard sees it coming.
 - **Guardians.** Each chapter ends in a Guardian fight. Every parried blow folds a gold crease into the Guardian; five
   creases fold it over, stunned and open to double damage. The **Ink Heron** stalks the dusk shallows of Lantern
   Pond: strings of gold jabs, volleys, a gold charge, rolling ink waves, drops that hunt you, a stamp if you loiter
   underfoot, and ink rain and dives once it is hurt. The **Frost Owl** keeps to two pine branches above Snow Ridge: gold
   feather volleys that ride its gusts, feathers that hang and fly one by one, a gold rake along the snow, fast ice
-  shards, marked talon dives, and frost-stiff feathers that turn blades half aside (its own reflected feathers,
+  shards, marked talon dives, and frost-stiff feathers that turn blows half aside (its own reflected feathers,
   and blows while it is grounded or folded, land in full).
 - **Two chapters.** Lantern Pond (the Reed Path, Glowworm Banks, Crow Marsh, the Ink Pond, Frog Hollow, Lantern Night
   and the Heron's Pond) and Snow Ridge (Windy Steps, Icicle Cliffs, the Owl's Summit), each with its own ink
@@ -372,7 +391,8 @@ page 1-4 now). Snow Ridge got the same treatment in 10.1.
 | Jump, glide  | The big button (hold) | `Space` / `W` / up (hold) |
 | Crouch, drop | Pull the pad down     | `S` / down                |
 | Act (strike) | Act                   | `J` / `X` / left click    |
-| Draw cut     | Hold Act, let go      | Hold the same, let go     |
+| Great stroke | Hold Act, let go      | Hold the same, let go     |
+| Low sweep    | Pull down, Act        | Hold Down, Act            |
 | Parry        | Parry                 | `K` / `C` / right click   |
 | Slip         | Slip                  | `L` / `Shift` / `Z`       |
 | Wing parry   | Tap Jump in a glide   | The same                  |

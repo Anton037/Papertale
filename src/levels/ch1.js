@@ -49,8 +49,8 @@ function reedPath() {
         touch: ["Move with the left pad", "Jump with the big button"],
       },
       2: {
-        text: ["Act (J or click) strikes.", "Three in a row: full combo."],
-        touch: ["Act strikes.", "Three in a row: full combo."],
+        text: ["Act (J or click): your tail strikes.", "The third in a row is a whole ring."],
+        touch: ["Act: your ink tail strikes.", "The third in a row is a whole ring."],
       },
       3: { text: ["A spring reed!", "Land on it to fly high."] },
       4: { text: ["Lily pads sink", "while you stand on them."] },
@@ -104,7 +104,7 @@ function glowwormBanks() {
       2: { text: ["A lantern gate.", "Strike its lantern to open it."] },
       3: { text: ["Some lanterns sit up high:", "climb to them first."] },
       4: { text: ["A warden bars the way.", "Parry its lunges to break its guard."] },
-      5: { text: ["A shield stops every blow.", "Parry its strike, or slip behind it."] },
+      5: { text: ["A shield stops blows, but not at its feet.", "Hold Down and strike, or parry it."] },
     },
   };
 }
@@ -286,7 +286,7 @@ function lanternNight() {
     dusk: true,
     map: p.rows(),
     signs: {
-      1: { text: ["Night falls on the pond.", "The Heron's reeds are close."] },
+      1: { text: ["How you move is how you paint.", "Strike on the run, or out of a slip."] },
       2: { text: ["A still master draws only once.", "Wait for the gold, not for the click."] },
       3: { text: ["Jump the chain when it whirls low.", "Parry its throw to reel the warden in."] },
     },
@@ -307,7 +307,7 @@ function heronArena() {
     map: p.rows(),
     signs: {
       1: {
-        text: ["Three perfect parries in a row", "charge your fan: Act throws it."],
+        text: ["Three perfect parries in a row", "leave you a gold ring: Act throws it."],
       },
     },
     arena: {

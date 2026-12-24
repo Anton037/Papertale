@@ -16,7 +16,7 @@ const PIT_HOLD = 0.3; // after a fall into ink, the held direction is ignored th
 export const heartsOf = (n) => Math.floor(n / 2);
 const SPRING = 25; // a spring reed's fling: about six cells up
 
-/** In the last stroke of a Guardian fight Kit stands: only the hand on the sword counts (see bosses.js). */
+/** In the last stroke of a Guardian fight Kit stands: only the raised tail counts (see bosses.js). */
 const standOff = (inp) => ({
   ...inp,
   x: 0,

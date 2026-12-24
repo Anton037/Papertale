@@ -28,6 +28,16 @@ const FLING = {
   blot: [1.4, 0.5, 1.2],
   wheel: [-0.4, 1.2, 2.2],
 };
+// ...and what it is called, said the first time it comes out (once a sitting)
+const NAMES = {
+  line: "Long stroke",
+  low: "Low sweep",
+  rise: "Rising stroke",
+  answer: "Straight answer",
+  blot: "Ink stamp",
+  wheel: "Ink wheel",
+};
+const named = new Set();
 const FUR = ["#f39a4a", "#de7430", "#fff1dc"]; // the scraps Kit loses
 // What drifts through a page's air: how many a second, in what colours, how big and how fast they fall. The petals of
 // the pond and the snow of the ridge are the land's own; these pages have theirs.
@@ -426,6 +436,10 @@ export function createPlay(
           });
         }
         if (e.move === "blot") blotT = 0.12;
+        if (NAMES[e.move] && !named.has(e.move) && !backdrop) {
+          named.add(e.move);
+          fx.word(h.x, h.y + 2.1, NAMES[e.move], "");
+        }
         break;
       case "dash":
         fx.slash("dash", h.x, h.y + 0.55, h.face, { follow: h, scale: 2.4, life: 0.22, color: "#a9c8ff", ink: true });

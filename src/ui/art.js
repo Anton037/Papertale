@@ -165,6 +165,9 @@ const CAST = {
         ],
         p.cream,
       ],
+      // (the tip of the tail, wet with ink)
+      stroke(-12.3, 10.4, 1.45, 6.4, 3.3, 0.35, "#1f3074"),
+      stroke(-11.7, 11, 1.5, 4.4, 1.1, 0.35, "#3a5cb0"),
       [
         [
           [-5.5, 0],
@@ -256,38 +259,20 @@ const CAST = {
         ],
         p.cream,
       ],
-      // the headband, its knot streaming behind, and the sword at the hip
+      // the headband, its knot streaming behind, and the gourd of ink at the hip
       ...band(p),
       eye(3.5, 11.9),
       eye(8.8, 10.1, 0.6),
+      [ellipsePts(-0.6, 2.6, 1.5, 1.5, 9), SUMI],
+      [ellipsePts(-0.6, 4.5, 0.95, 0.95, 8), SUMI],
       [
         [
-          [-9.4, 2.2],
-          [-9.6, 3.1],
-          [-4, 3.4],
-          [2, 4.4],
-          [2.2, 3.5],
-          [-3.6, 2.4],
+          [-1.6, 3.5],
+          [0.4, 3.7],
+          [0.4, 4.1],
+          [-1.6, 3.9],
         ],
-        SUMI,
-      ],
-      [
-        [
-          [2.6, 3.6],
-          [2.4, 4.6],
-          [6, 5.2],
-          [6.2, 4.3],
-        ],
-        "#3c4f86",
-      ],
-      [
-        [
-          [2, 2.9],
-          [2.8, 3],
-          [2.5, 5.2],
-          [1.7, 5.1],
-        ],
-        KIN,
+        SHU,
       ],
       ...(c.wings ? feathers(-3, 8.6, 1.95, 3.3, 6, 18, "#1f3074") : []),
       ...(c.mallet

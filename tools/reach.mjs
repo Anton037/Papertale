@@ -46,7 +46,7 @@ function plans(arts, dash, straw) {
       P.push((t) => ({ x: dir, jump: t < 1 / 60, jumpHeld: t < 0.05, act: t > 0.1 && t < 0.1 + 1 / 60 }));
     }
   }
-  // the draw cut, where there is straw to fell
+  // the great stroke, where there is straw to fell
   if (straw)
     for (const x of [-1, 1])
       P.push((t) => ({ x: t < 0.03 ? x : 0, act: t > 0.1 && t < 0.12, actHeld: t > 0.1 && t < 0.8 }));

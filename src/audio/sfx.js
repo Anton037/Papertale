@@ -50,7 +50,7 @@ const MIX = {
   bigJump: -4.5,
   land: -4,
   slash: -5,
-  inkOff: -6,
+  inkOff: 0,
   windbell: -8,
   drum: -3,
   knockBamboo: -7,
@@ -276,7 +276,7 @@ export function createSfx(A) {
         long = move === "line" || move === "answer",
         k = long ? 1.25 : up ? 1.12 : move === "blot" ? 0.7 : 1;
       rec("cut", 0.26 + n * 0.04, { rate: k * 1.02 });
-      rec("slide", 0.22 + (long || move === "low" ? 0.12 : 0), { rate: 1.5 * k, at: 0.015 });
+      rec("slide", 0.22 + (long ? 0.12 : 0), { rate: 1.5 * k, at: 0.015 });
       A.noise({ dur: 0.11, freq: 3000 * k * r(0.9, 0.2), sweep: up ? 2.2 : 0.35, q: 1.2, gain: 0.07 });
       if (move === "blot") {
         rec("plop", 0.5, { rate: 0.7, at: 0.1 });
@@ -412,6 +412,7 @@ export function createSfx(A) {
       rec("slide", 0.34, { rate: 1.9 });
       rec("cut", 0.16, { rate: 1.6 });
       rec("plop", 0.1, { rate: 1.6, at: 0.05 });
+      A.foley("stylus_tap_001", { gain: 0.08, rate: r(1.2, 0.2) }); // (the brush set down)
     },
     parry: ({ chain = 1 }) => {
       const k = Math.min(9, chain - 1);
@@ -998,8 +999,9 @@ export function createSfx(A) {
     },
     // it has seen Kit: the blade comes out
     duelSpot: () => {
-      rec("slide", 0.26, { rate: 0.8 });
-      A.foley("ceramic_knock_000", { gain: 0.12, rate: 1.8, when: A.now + 0.14 });
+      rec("slide", 0.2, { rate: 0.8 });
+      rec("draw", 0.13, { rate: 0.95, at: 0.05 });
+      A.foley("ceramic_knock_000", { gain: 0.1, rate: 1.8, when: A.now + 0.14 });
     },
     duelHop: () => {
       rec("pat", 0.24, { rate: 0.9 });
@@ -1159,7 +1161,10 @@ export function createSfx(A) {
       A.note("flute", 63, { when: A.now + 0.05, dur: 0.35, gain: 0.1 });
     },
     // a thumb pushes the sword a finger's breadth out of its sheath
-    feint: () => A.foley("ceramic_knock_000", { gain: 0.2, rate: r(2.1, 0.08) }),
+    feint: () => {
+      A.foley("ceramic_knock_000", { gain: 0.16, rate: r(2.1, 0.08) });
+      rec("sheathe", 0.12, { rate: 1.1 });
+    },
     slam: ({ stuck }) => {
       A.drum("taiko", { gain: 0.5, rate: 0.8 });
       A.foley("clay_thump", { gain: 0.36, rate: r(0.7, 0.06) });

@@ -1,5 +1,5 @@
 // How Kit holds itself. Every frame a whole pose is made up from what the hero is doing (the gait, the air, a blow, the
-// fan, the mallet...) and the puppet's joints ease into it, so one move runs into the next. What has no muscle of its
+// ring, the mallet...) and the puppet's joints ease into it, so one move runs into the next. What has no muscle of its
 // own, the tail, its tip and the ears, hangs on springs and follows late.
 import { clamp } from "./origami.js";
 import { C, KIT } from "../game/hero.js";
