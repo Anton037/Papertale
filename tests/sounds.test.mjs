@@ -35,7 +35,7 @@ function listener() {
 // every recipe's name, from the source (the table itself is private to createSfx)
 const source = fs.readFileSync(new URL("../src/audio/sfx.js", import.meta.url), "utf8");
 const names = [...source.matchAll(/^ {4}(\w+)(?:: \(|\(kind\) \{)/gm)].map((m) => m[1]);
-const KINDS = ["blot", "spitter", "crow", "icicle", "puff", "frostblot", "gold", "violet", "I", "=", "R", "snow"];
+const KINDS = ["footman", "archer", "crow", "icicle", "roller", "shield", "gold", "violet", "I", "=", "R", "snow"];
 const VARIANTS = [
   {},
   ...KINDS.map((kind) => ({ kind })),

@@ -1,21 +1,23 @@
-// The Hush's ink creatures that walk, spit, swoop and fall across the pages, and every shot of ink in flight.
+// The Hush's fighters on the ground (archers, shinobi and rollers here; those who duel are in duelist.js), its crows and
+// the ice that falls across the pages, and every shot of ink in flight.
 import { move, overlap, boxOf, floorBelow, isSolid, cellAt } from "./world.js";
 import { hurtHero, heroHits, heroCentre, C } from "./hero.js";
 import { wardenStats, wardenTakes, wardenReads, updateWarden } from "./warden.js";
 import { isDuelist, duelistStats, duelTakes, duelBusy, updateDuelist } from "./duelist.js";
 
 const KINDS = {
-  b: "blot",
-  s: "spitter",
-  v: "spitterV",
+  b: "footman",
+  s: "archer",
+  v: "archerV",
   r: "crow",
   i: "icicle",
-  n: "puff",
-  f: "frostblot",
-  j: "frog",
+  n: "roller",
+  f: "shield",
+  j: "shinobi",
   W: "warden",
   B: "blade",
   T: "lancer",
+  M: "master",
 };
 /**
  * How fast the creatures are. Kit crosses a phone's view in about a second and a half, so a thrower has to get a shot
@@ -23,23 +25,11 @@ const KINDS = {
  */
 export const PACE = {
   spit: { first: 0.12, wind: 0.42, close: 0.32, cd: 1, gold: 11, violet: 9, twice: 0.36 },
-  puff: { first: 0.12, wind: 0.42, cd: 1.35, speed: 7.5 },
+  roller: { first: 0.12, wind: 0.42, cd: 1.35, speed: 7.5 },
   close: 3.6, // this near, a thrower doesn't wait: it answers at once
   crow: { aim: 0.58, speed: 16, cd: 0.9 },
-  frog: { crouch: 0.3, cd: 0.7 },
-  // a blot in reach flashes gold and throws itself at Kit: parried, it lies stunned (a frost blot comes once more first)
-  lunge: {
-    reach: 5.6,
-    wind: 0.48,
-    windFierce: [0.36, 0.48, 0.72],
-    again: 0.4,
-    speed: 15,
-    len: 0.36,
-    rest: 0.55,
-    cd: 0.9,
-  },
-  stun: 1.3,
-  chase: 1.65, // a blot that has seen Kit comes at Kit this much faster than it strolls
+  shinobi: { crouch: 0.3, cd: 0.7 },
+  stun: 1.3, // how long a parried shinobi lies there
 };
 export const foeChars = Object.keys(KINDS);
 
@@ -65,27 +55,26 @@ export function makeFoe(e, i, { fierce = false } = {}) {
     home: { x: e.x, y: e.y },
   };
   switch (kind) {
-    case "blot":
-      return { ...base, speed: 1.7, hp: 4, fierce, lcd: 0.35 };
     case "warden":
       return { ...base, ...wardenStats(fierce) };
+    case "footman":
+    case "shield":
     case "blade":
     case "lancer":
+    case "master":
       return { ...base, ...duelistStats(kind, fierce) };
-    case "frostblot":
-      return { ...base, speed: 2.6, hp: 6, w: 1.0, h: 0.85, fierce: true, lcd: 0.35 };
-    case "spitter":
-    case "spitterV":
-      return { ...base, w: 0.9, h: 1.3, hp: 4, cd: PACE.spit.first, violet: kind === "spitterV", fierce };
+    case "archer":
+    case "archerV":
+      return { ...base, w: 0.8, h: 1.6, hp: 4, cd: PACE.spit.first, violet: kind === "archerV", fierce };
     case "crow":
       return { ...base, y: e.y + 0.4, w: 0.9, h: 0.7, hp: 1, mode: "hover", fierce, home: { x: e.x, y: e.y + 0.4 } };
     case "icicle": {
       return { ...base, w: 0.5, h: 1.2, hp: 1, mode: "hang", y: e.y - 0.2, home: { x: e.x, y: e.y - 0.2 } };
     }
-    case "puff":
-      return { ...base, w: 1.1, h: 1.0, hp: 4, cd: PACE.puff.first };
-    case "frog":
-      return { ...base, w: 0.95, h: 0.75, hp: 4, cd: 0.6 + (i % 3) * 0.3, ground: true };
+    case "roller":
+      return { ...base, w: 0.9, h: 1.6, hp: 4, cd: PACE.roller.first };
+    case "shinobi":
+      return { ...base, w: 0.8, h: 1.4, hp: 4, cd: 0.6 + (i % 3) * 0.3, ground: true };
   }
   return base;
 }
@@ -129,8 +118,7 @@ export function hurtFoe(G, e, n, how) {
   e.flash = G.t;
   // a finishing blow (the combo's third slash, or the kill) lands harder: a longer freeze and a bigger shove
   const heavy = e.hp <= 0 || G.hero.atk?.n === 3;
-  if (e.kind !== "warden" && !isDuelist(e) && !e.lunge) {
-    // (in the middle of a lunge a blade doesn't stop it: only the fan does)
+  if (e.kind !== "warden" && !isDuelist(e)) {
     e.vx = (e.x > G.hero.x ? 1 : -1) * (heavy ? 6 : 4.5);
     e.stagger = 0.28; // walkers reel back instead of walking straight into the next swing
   }
@@ -181,55 +169,6 @@ export function shoot(G, s) {
   G.shots.push({ r: 0.3, life: 5, owner: "foe", grav: 0, ...s, born: G.t });
 }
 
-const canLunge = (e, dx, dy) =>
-  e.spotted && e.ground && e.lcd <= 0 && Math.abs(dx) < PACE.lunge.reach && Math.abs(dy) < 1.3;
-
-/** A blot's lunge: it gathers itself with a gold flash, flies at the hero, and is spent for a moment after. */
-function lunge(G, e, dt, dx, hb) {
-  const P = PACE.lunge,
-    l = e.lunge;
-  l.t += dt;
-  if (l.spent) {
-    e.vx *= Math.pow(0.002, dt);
-    if (l.t > P.rest) {
-      e.lunge = null;
-      e.lcd = P.cd + Math.random() * 0.5;
-    }
-    return;
-  }
-  if (!l.going) {
-    e.vx = 0;
-    if (l.t < l.wind - 0.1) e.face = dx < 0 ? -1 : 1;
-    if (l.t >= l.wind) {
-      l.going = true;
-      l.t = 0;
-      G.emit("lunge", { x: e.x, y: e.y, dir: e.face });
-    }
-    return;
-  }
-  e.vx = e.face * P.speed;
-  if (dx * e.face > -1 && tryParry(G, e.x, e.y + e.h / 2, 1.6)) {
-    e.lunge = null;
-    if (l.again) {
-      // frost is tougher: it bounces off the fan and comes straight back
-      e.lunge = { t: 0, wind: P.again + (Math.random() < 0.4 ? 0.3 : 0), going: false, again: false };
-      G.emit("windup", { x: e.x, y: e.y + 0.5, kind: "gold" });
-    } else e.stun = PACE.stun;
-    hurtFoe(G, e, e.kind === "frostblot" ? 3 : 4, "parry");
-    e.vx = -e.face * 6;
-    return;
-  }
-  // it may overshoot its ground a little, but never off it
-  const out = e.range && (e.face > 0 ? e.x > e.range.hi + 1.2 : e.x < e.range.lo - 1.2);
-  if (l.t > P.len || out || overlap(hb, e.box)) {
-    if (overlap(hb, e.box)) hurtHero(G, 1, { x: e.x, y: e.y, gold: true });
-    l.spent = true;
-    if (out) e.vx = 0;
-    l.going = false;
-    l.t = 0;
-  }
-}
-
 export function updateFoes(G, dt) {
   const h = G.hero,
     L = G.L,
@@ -261,7 +200,7 @@ export function updateFoes(G, dt) {
   let taken = busy;
   const jumping = !h.ground && !h.gliding && !h.glided;
   // one creature throws itself at the hero at a time: every lunge can be read
-  let lunging = G.foes.some((e) => !e.dead && (e.lunge || (isDuelist(e) && duelBusy(e))));
+  let lunging = G.foes.some((e) => !e.dead && isDuelist(e) && duelBusy(e));
   for (const e of G.foes) {
     e.box = boxOf(e);
     if (e.dead) continue;
@@ -273,57 +212,8 @@ export function updateFoes(G, dt) {
     const dx = hc.x - e.x,
       dy = hc.y - (e.y + e.h / 2);
     switch (e.kind) {
-      case "blot":
-      case "frostblot": {
-        // the first time it notices the hero (close, level and in sight) it starts with a little hop
-        const close = Math.abs(dx) < 6.5 && Math.abs(dy) < 2.5;
-        if (!e.spotted && close && e.ground && seen(e)) {
-          e.spotted = true;
-          e.face = dx < 0 ? -1 : 1;
-          e.vy = 5.5;
-          G.emit("spot", { x: e.x, y: e.y + e.h, kind: e.kind });
-        } else if (e.spotted && Math.abs(dx) > 11) e.spotted = false;
-        if (e.stun > 0) {
-          e.stun -= dt;
-          e.vx *= Math.pow(0.01, dt);
-        } else if (e.lunge) lunge(G, e, dt, dx, hb);
-        else if (e.stagger > 0) {
-          e.stagger -= dt;
-          e.vx *= Math.pow(0.004, dt);
-        } else if (canLunge(e, dx, dy) && !resting && seen(e) && !lunging) {
-          lunging = true;
-          const P = PACE.lunge;
-          const wind = e.fierce ? P.windFierce[Math.floor(Math.random() * 3)] : P.wind;
-          e.lunge = { t: 0, wind, going: false, again: e.kind === "frostblot" };
-          e.face = dx < 0 ? -1 : 1;
-          e.vx = 0;
-          G.emit("windup", { x: e.x, y: e.y + 0.5, kind: "gold" });
-        } else if (Math.abs(e.vx) > e.speed * PACE.chase + 0.1) e.vx *= Math.pow(0.02, dt);
-        else {
-          // once it has seen the hero it comes at the hero, as far as its stretch of ground goes
-          const chasing = e.spotted && Math.abs(dy) < 2.5;
-          e.lcd -= dt;
-          e.turnT = Math.max(0, (e.turnT || 0) - dt);
-          if (chasing && Math.abs(dx) > 0.8 && Math.sign(dx) !== e.face && e.turnT <= 0) {
-            e.face = Math.sign(dx);
-            e.turnT = 0.45; // (a jump over it gets past: it needs a moment to come about)
-          }
-          const ahead = e.x + e.face * (e.w / 2 + 0.1);
-          const wall = isSolid(L, Math.floor(ahead), Math.floor(e.y + 0.3));
-          const edge = !floorBelow(L, ahead, e.y + 0.01, 1);
-          const out = e.range && (e.x < e.range.lo ? -1 : e.x > e.range.hi ? 1 : 0);
-          // at the end of its ground it stands and glares while the hero is out there, and strolls back otherwise
-          const held = chasing && (wall || edge || (out && out === e.face)) && Math.sign(dx) === e.face;
-          if (!held && (wall || edge)) e.face *= -1;
-          else if (!held && out) e.face = -out;
-          e.vx = held ? 0 : e.face * e.speed * (chasing ? PACE.chase : 1);
-        }
-        e.vy -= C.G * dt;
-        e.ground = !!move(L, e, dt, { platforms: G.platforms }).ground;
-        break;
-      }
-      case "spitter":
-      case "spitterV": {
+      case "archer":
+      case "archerV": {
         e.face = dx < 0 ? -1 : 1;
         const near = Math.abs(dx) < 12 && Math.abs(dy) < 7;
         const P = PACE.spit;
@@ -338,7 +228,7 @@ export function updateFoes(G, dt) {
             e.second = twice;
             e.cd = twice ? 0 : P.cd + Math.random() * 0.3;
             const sx = e.x + e.face * 0.45,
-              sy = e.y + 0.95;
+              sy = e.y + 1.05;
             const d = Math.hypot(hc.x - sx, hc.y - sy) || 1;
             const sp = e.violet ? P.violet : P.gold;
             shoot(G, {
@@ -347,9 +237,10 @@ export function updateFoes(G, dt) {
               vx: ((hc.x - sx) / d) * sp,
               vy: ((hc.y - sy) / d) * sp,
               kind: e.violet ? "violet" : "gold",
+              arrow: true,
               src: e,
             });
-            G.emit("spit", { x: sx, y: sy, kind: e.violet ? "violet" : "gold" });
+            G.emit("spit", { x: sx, y: sy, kind: e.violet ? "violet" : "gold", arrow: true });
           }
         } else if (near) {
           e.cd -= dt;
@@ -358,7 +249,7 @@ export function updateFoes(G, dt) {
           if (e.cd <= 0 && !resting && seen(e)) {
             e.wind = 0.001;
             e.windFor = e.second ? (Math.random() < 0.4 ? P.twice + 0.3 : P.twice) : arm ? P.close : P.wind;
-            G.emit("windup", { x: e.x, y: e.y + 1, kind: e.violet ? "violet" : "gold" });
+            G.emit("windup", { x: e.x, y: e.y + 1.1, kind: e.violet ? "violet" : "gold" });
           }
         }
         break;
@@ -476,8 +367,8 @@ export function updateFoes(G, dt) {
         e.box = boxOf(e);
         continue; // icicles can't be hit
       }
-      case "frog": {
-        // an ink frog squats, swells, then leaps at the hero in a long arc; it won't leap where it can't land
+      case "shinobi": {
+        // a shinobi crouches, then leaps at the hero in a long arc; it won't leap where it can't land
         // the leap glints gold: a perfect parry swats it out of the air
         if (!e.ground && e.leaping && tryParry(G, e.x, e.y + 0.4, 1.5)) {
           e.leaping = false;
@@ -497,7 +388,7 @@ export function updateFoes(G, dt) {
           const near = Math.abs(dx) < 8 && Math.abs(dy) < 4;
           if (e.crouch > 0) {
             e.crouch += dt;
-            if (e.crouch > PACE.frog.crouch) {
+            if (e.crouch > PACE.shinobi.crouch) {
               e.crouch = 0;
               const reach = Math.min(3.2, Math.max(1.2, Math.abs(dx)));
               let land = reach;
@@ -505,10 +396,10 @@ export function updateFoes(G, dt) {
               if (land > 0.9 && !isSolid(L, Math.floor(e.x + e.face * 0.8), Math.floor(e.y + 0.5))) {
                 e.vy = 12.5;
                 e.vx = e.face * land * 2.2;
-                e.cd = PACE.frog.cd + Math.random() * 0.3;
+                e.cd = PACE.shinobi.cd + Math.random() * 0.3;
                 e.ground = false;
                 e.leaping = true;
-                G.emit("frogLeap", { x: e.x, y: e.y });
+                G.emit("shinobiLeap", { x: e.x, y: e.y });
               } else e.cd = 0.6;
             }
           } else if (e.stagger > 0) e.stagger -= dt;
@@ -516,7 +407,7 @@ export function updateFoes(G, dt) {
             e.cd -= dt;
             if (e.cd <= 0 && !resting && seen(e)) {
               e.crouch = 0.001;
-              G.emit("frogCroak", { x: e.x, y: e.y });
+              G.emit("shinobiCrouch", { x: e.x, y: e.y });
             }
           }
         }
@@ -525,30 +416,33 @@ export function updateFoes(G, dt) {
         e.ground = !!move(L, e, dt, { platforms: G.platforms }).ground;
         if (e.ground && !was) {
           e.vx = 0;
-          G.emit("frogLand", { x: e.x, y: e.y });
+          G.emit("shinobiLand", { x: e.x, y: e.y });
         }
         break;
       }
       case "warden":
         updateWarden(G, e, dt, { hc, hb, resting, seen, hurtFoe });
         break;
+      case "footman":
+      case "shield":
       case "blade":
       case "lancer":
+      case "master":
         if (updateDuelist(G, e, dt, { hc, hb, resting, seen, hurtFoe, taken: lunging })) lunging = true;
         break;
-      case "puff": {
+      case "roller": {
         e.face = dx < 0 ? -1 : 1;
         const near = Math.abs(dx) < 13 && Math.abs(dy) < 5;
-        if (!near) e.cd = PACE.puff.first;
+        if (!near) e.cd = PACE.roller.first;
         if (e.wind > 0) {
           e.wind += dt;
-          if (e.wind > PACE.puff.wind) {
+          if (e.wind > PACE.roller.wind) {
             e.wind = 0;
-            e.cd = PACE.puff.cd + Math.random() * 0.4;
+            e.cd = PACE.roller.cd + Math.random() * 0.4;
             shoot(G, {
               x: e.x + e.face * 0.7,
               y: e.y + 0.35,
-              vx: e.face * PACE.puff.speed,
+              vx: e.face * PACE.roller.speed,
               vy: 0,
               r: 0.35,
               kind: "violet",
@@ -556,7 +450,7 @@ export function updateFoes(G, dt) {
               src: e,
               life: 6,
             });
-            G.emit("puffThrow", { x: e.x, y: e.y });
+            G.emit("rollerThrow", { x: e.x, y: e.y });
           }
         } else if (near) {
           e.cd -= dt;
@@ -578,24 +472,12 @@ export function updateFoes(G, dt) {
     e.box = boxOf(e);
     // hero attacks
     heroHits(G, e, (dmg, how) => hurtFoe(G, e, dmg, how));
-    // touching an ink creature hurts (a slip passes under it), but coming down on top of one never does: a jump that
-    // only just reaches a creature is not punished for it
-    if (
-      !e.dead &&
-      e.kind !== "crow" &&
-      e.kind !== "warden" &&
-      !isDuelist(e) &&
-      !(e.stun > 0) &&
-      !(e.stagger > 0) &&
-      overlap(hb, e.box)
-    ) {
-      if (h.stomp) continue;
-      if (onHead(e)) {
-        bounce(e);
-        continue;
-      }
-      hurtHero(G, 1, e.lunge?.going || e.leaping ? { x: e.x, y: e.y, gold: true } : e);
-    }
+    // coming down on the head of one of the lesser fighters squashes it (a trained one steps aside), and only a leaping
+    // shinobi hurts by touch: everyone else has a weapon for that
+    if (e.dead || e.kind === "crow" || e.kind === "warden" || (isDuelist(e) && e.kind !== "footman")) continue;
+    if (e.stun > 0 || e.stagger > 0 || h.stomp || !overlap(hb, e.box)) continue;
+    if (onHead(e)) bounce(e);
+    else if (e.leaping) hurtHero(G, 1, { x: e.x, y: e.y, gold: true });
   }
 }
 

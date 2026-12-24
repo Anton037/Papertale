@@ -1,14 +1,15 @@
 // Chapter one: Lantern Pond. Six pages that teach the pond one thing at a time (strikes and spring reeds, the
-// parry and lantern gates, crows, violet ink and reed walls, the Crane, ink frogs) and then mix it all at dusk,
+// parry and lantern gates, crows, violet ink and reed walls, the Crane, shinobi) and then mix it all at dusk,
 // ending at the Ink Heron's pond.
 //
 // Map characters (see world.js and game.js): # ground, = one-way ledge, w ink (from p.ink), x thorns, ^ warm air,
 // Y reed wall (the Fox clings to it), H lantern gate (open once its nearest lantern "l" is struck), * spring reed,
 // o lily pad, P start, F finish lantern, K page mark, L lost page, g glimmer, 1-9 signs,
-// b blot, s gold spitter, v violet spitter, r crow, j ink frog.
+// the inkfolk, from weak to strong: b footman, f shield bearer, s archer, v archer with violet ink, j shinobi,
+// T spearman, B samurai, M sword master, W warden; and r crow.
 import { page } from "./build.js";
 
-/** 1-1: moving, jumping, striking blots, sinking lily pads and the first spring reeds. */
+/** 1-1: moving, jumping, striking footmen, sinking lily pads and the first spring reeds. */
 function reedPath() {
   const p = page(192, 18);
   p.ground(0, 30, 3).ground(14, 30, 4);
@@ -25,7 +26,7 @@ function reedPath() {
   p.ground(86, 100, 3).at(90, 3, "b").at(96, 3, "b").at(93, 6, "g");
   p.ground(100, 104, 4).ground(104, 108, 5).ground(108, 142, 6);
   p.row(114, 116, 6, "x").arc(112, 8, 117, 8, 3, 1);
-  // the first of the inkfolk, on open ground: a guard that has to be parried open
+  // the first samurai, on open ground: a guard that has to be parried open
   p.at(119, 6, "K").at(124, 6, "6").at(134, 6, "B");
   // a ladder of ledges, and a spring reed on the top one for the lost page high above
   p.ledge(128, 133, 8).ledge(133, 138, 11).at(136, 12, "*").at(130, 9, "g");
@@ -53,8 +54,8 @@ function reedPath() {
       3: { text: ["A spring reed!", "Land on it to fly high."] },
       4: { text: ["Lily pads sink", "while you stand on them."] },
       5: {
-        text: ["Blots flash gold, then lunge.", "Parry just then: K or right click."],
-        touch: ["Blots flash gold, then lunge.", "Tap Parry just as they leap."],
+        text: ["A blade flashes gold, then falls.", "Parry just then: K or right click."],
+        touch: ["A blade flashes gold, then falls.", "Tap Parry just then."],
       },
       6: { text: ["Hacking at a raised guard fails.", "Parry its strike, then hit back."] },
     },
@@ -75,8 +76,8 @@ function glowwormBanks() {
   p.block(82, 6, 83, 20, "H");
   p.ground(82, 102, 6).at(85, 6, "K").at(88, 6, "4").at(95, 6, "W").at(101, 6, "|").arc(94, 9, 98, 9, 3, 0.5);
   p.ink(102, 114).at(104, 2, "o").at(109, 2, "o").arc(103, 7, 112, 7, 4, 1.2);
-  // the third gate's lantern sits on a high shelf: a spring reed between two blots gets you up to it
-  p.ground(114, 134, 4).at(118, 4, "b").at(122, 4, "*").at(126, 4, "b").ledge(126, 131, 9).at(129, 10, "l");
+  // the third gate's lantern sits on a high shelf: a spring reed by a shield bearer gets you up to it
+  p.ground(114, 134, 4).at(116, 4, "5").at(121, 4, "*").at(126, 4, "f").ledge(126, 131, 9).at(129, 10, "l");
   p.block(132, 4, 133, 20, "H").at(127, 12, "g");
   // a spring reed up to the lost page, tucked on a high shelf
   p.ground(134, 152, 4).at(138, 4, "*").ledge(141, 148, 8).at(146, 9, "L").at(138, 9, "g");
@@ -102,6 +103,7 @@ function glowwormBanks() {
       2: { text: ["A lantern gate.", "Strike its lantern to open it."] },
       3: { text: ["Some lanterns sit up high:", "climb to them first."] },
       4: { text: ["A warden bars the way.", "Parry its lunges to break its guard."] },
+      5: { text: ["A shield stops every blow.", "Parry its strike, or slip behind it."] },
     },
   };
 }
@@ -118,7 +120,7 @@ function crowMarsh() {
   // the first reed wall: a shaft between two walls of reeds, up to a shelf
   p.ground(86, 98, 4).at(88, 4, "3").block(92, 7, 93, 24, "Y").ground(96, 108, 13).block(96, 4, 97, 13, "Y");
   p.arc(93, 9, 95, 12, 3, 0);
-  p.at(99, 13, "K").at(104, 13, "b");
+  p.at(99, 13, "K").at(104, 13, "f");
   // over the ink on a high path, a crow above the ledge in the middle (a place to stand and meet it)
   p.ink(108, 126).at(112, 2, "o").at(118, 2, "o").at(118, 16, "r");
   p.ground(108, 111, 13).ledge(114, 120, 12).ground(123, 126, 13).arc(115, 15, 119, 15, 3, 1);
@@ -166,7 +168,7 @@ function inkPond() {
   p.ground(60, 76, 3).at(62, 3, "K").at(70, 3, "3").at(66, 3, "b");
   p.ink(76, 96).draft(78, 80, 2, 13).ledge(84, 90, 11).arc(84, 12, 89, 12, 3, 0.5);
   p.ground(96, 120, 5).at(98, 5, "K").at(110, 5, "W").at(119, 5, "|").arc(100, 8, 104, 8, 3, 1);
-  p.ground(120, 140, 3).ledge(124, 136, 7).at(130, 3, "B").arc(125, 9, 135, 9, 5, 1);
+  p.ground(120, 140, 3).ledge(124, 136, 7).at(122, 3, "5").at(131, 3, "M").arc(125, 9, 135, 9, 5, 1);
   p.ink(140, 160).at(143, 2, "o").draft(148, 150, 2, 15).at(149, 16, "L").at(156, 2, "o").arc(141, 6, 158, 6, 4, 2);
   p.ground(160, 176, 4).at(162, 4, "K").at(167, 4, "4").at(173, 7, "g");
   // a crow over a glide, right after the sign that tells how the wings beat it away
@@ -193,15 +195,16 @@ function inkPond() {
         text: ["A crow while you glide?", "Tap Jump again to beat your wings."],
         touch: ["A crow while you glide?", "Tap Jump again to beat your wings."],
       },
+      5: { text: ["A sword master parries every blow.", "Parry three in a row to stun it."] },
     },
   };
 }
 
-/** 1-5: ink frogs, and every fold together: springs, reed walls, warm air and long glides. */
+/** 1-5: shinobi, and every fold together: springs, reed walls, warm air and long glides. */
 function frogHollow() {
   const p = page(214, 22);
   p.ground(0, 22, 3).at(3, 3, "P").at(8, 3, "1").at(17, 3, "j").arc(10, 6, 15, 6, 3, 1);
-  p.ground(22, 38, 4).at(27, 4, "j").at(33, 4, "b").arc(24, 7, 36, 7, 4, 1);
+  p.ground(22, 38, 4).at(27, 4, "j").at(33, 4, "f").arc(24, 7, 36, 7, 4, 1);
   // a long pond: glide it, or ride the lily pads
   p.ink(38, 58).at(42, 2, "o").at(48, 2, "o").at(54, 2, "o").at(47, 8, "r").arc(40, 6, 56, 6, 5, 1.5);
   p.ground(58, 74, 4).at(60, 4, "K").at(64, 4, "2").at(70, 4, "j");
@@ -226,7 +229,7 @@ function frogHollow() {
     theme: "pond",
     map: p.rows(),
     signs: {
-      1: { text: ["Ink frogs leap at you.", "Strike them, or land on their heads."] },
+      1: { text: ["Shinobi leap at you.", "Parry them out of the air."] },
       2: { text: ["A spring reed flings the Crane too:", "open your wings at the top."] },
       3: { text: ["Reed walls are for the Fox.", "Refold to climb them."] },
     },
@@ -250,13 +253,13 @@ function lanternNight() {
   p.ground(96, 104, 16).ground(104, 112, 10).ground(112, 124, 4).block(117, 4, 118, 24, "H");
   // ledges back up both drops: whoever jumps down without striking the lantern has to be able to climb back to it
   p.ledge(104, 107, 12).ledge(112, 115, 6);
-  p.at(99, 16, "K").at(109, 10, "b").at(115, 4, "g");
-  p.ground(118, 138, 4).at(126, 4, "B").at(133, 4, "T").arc(120, 7, 136, 7, 5, 1);
+  p.at(99, 16, "K").at(109, 10, "f").at(115, 4, "g");
+  p.ground(118, 138, 4).at(125, 4, "b").at(132, 4, "M").arc(120, 7, 136, 7, 5, 1);
   // warm air and a high crossing: gold ink comes at the glide, and the wings can send it back
   p.ink(138, 160).draft(141, 143, 2, 16).ledge(146, 152, 15).ledge(154, 158, 13).at(150, 16, "s");
   p.arc(146, 17, 157, 15, 4, 1);
   p.ground(160, 176, 6).at(162, 6, "K").at(166, 6, "*").ledge(170, 176, 10).at(173, 11, "L").at(171, 6, "b");
-  // the last gate's lantern is up on a shelf: a spring reed, with a frog and a crow in the way
+  // the last gate's lantern is up on a shelf: a spring reed, with a shinobi and a crow in the way
   p.ground(176, 196, 6).at(179, 6, "j").at(184, 6, "*").at(191, 13, "r").ledge(188, 194, 9).at(190, 10, "l");
   p.block(194, 6, 195, 24, "H");
   p.ground(195, 226, 6).at(197, 6, "K").at(205, 6, "W").at(213, 6, "|").arc(206, 9, 212, 9, 3, 1).at(219, 6, "F");

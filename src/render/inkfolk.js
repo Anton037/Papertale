@@ -9,29 +9,55 @@ import { DUEL } from "../game/duelist.js";
 const GOLD = "#ffc94d",
   VIOLET = "#b277ff";
 const TELL = { gold: new GFX.Color(GOLD), violet: new GFX.Color(VIOLET) };
-// robe light / mid / dark, lining and sash, hat and trim, legs
-const INKED = {
-  l: "#4a3870",
-  m: "#33264f",
-  d: "#1c1330",
-  sash: "#b0413e",
-  hat: "#8d6f9e",
-  hatD: "#5d4674",
-  leg: "#120c1e",
-};
-const FROSTED = {
-  l: "#5d7cb0",
-  m: "#3d5889",
-  d: "#24385f",
-  sash: "#e9f4fb",
-  hat: "#cfe4f2",
-  hatD: "#93b7d3",
-  leg: "#182440",
-};
 const PAPER = "#f4e9d2",
   PAPER_D = "#d9c7a2",
   STEEL = "#eef1f6",
-  STEEL_D = "#a9b3c6";
+  STEEL_D = "#a9b3c6",
+  WOOD = "#7a5433",
+  WOOD_D = "#583a24",
+  BRASS = "#d9a441",
+  RED = "#c8402f",
+  RED_D = "#8e2a26";
+// each class has its own clothes, so what somebody can do is told from afar: l, m, d are the robe's light, middle and
+// dark folds. The plainer the cloth, the weaker the fighter; only a master wears red
+const DYE = {
+  footman: {
+    l: "#a08f86",
+    m: "#7f6f6d",
+    d: "#574a50",
+    sash: "#4a3870",
+    hat: "#c9a86a",
+    hatD: "#9c7c48",
+    leg: "#2a2028",
+  },
+  shield: { l: "#5a7a72", m: "#416058", d: "#2a423f", sash: BRASS, hat: "#33264f", hatD: "#1c1330", leg: "#141d1e" },
+  archer: { l: "#7d8a4e", m: "#5d6a3b", d: "#3d4729", sash: BRASS, hat: "#33264f", hatD: "#1c1330", leg: "#1c1a18" },
+  archerV: { l: "#8a5fae", m: "#694491", d: "#452a66", sash: VIOLET, hat: "#33264f", hatD: "#1c1330", leg: "#1a1226" },
+  shinobi: { l: "#3b3850", m: "#282538", d: "#171522", sash: RED, hat: "#282538", hatD: "#171522", leg: "#12101a" },
+  roller: { l: "#8f86b8", m: "#6e6599", d: "#4a4370", sash: VIOLET, hat: "#c9a86a", hatD: "#9c7c48", leg: "#241f38" },
+  blade: { l: "#4a3870", m: "#33264f", d: "#1c1330", sash: RED, hat: "#8d6f9e", hatD: "#5d4674", leg: "#120c1e" },
+  lancer: { l: "#3f5c8c", m: "#2b3f68", d: "#192644", sash: RED, hat: "#2b3f68", hatD: "#192644", leg: "#10182c" },
+  master: { l: "#d2503a", m: "#a8332c", d: "#6d1f22", sash: BRASS, hat: PAPER, hatD: PAPER_D, leg: "#1c0f14" },
+  knight: { l: "#4a3870", m: "#33264f", d: "#1c1330", sash: RED, hat: "#33264f", hatD: "#1c1330", leg: "#120c1e" },
+};
+/** On the snowy pages the same clothes are washed out with frost. */
+const frosted = (P) => {
+  const o = {};
+  for (const k in P)
+    o[k] =
+      `#${new GFX.Color(P[k]).lerp(new GFX.Color("#a9cdec"), k === "leg" ? 0.08 : k === "sash" || P === DYE.master ? 0.1 : 0.26).getHexString()}`;
+  return o;
+};
+const SIZE = {
+  footman: 0.92,
+  shield: 1,
+  shinobi: 0.92,
+  archer: 0.98,
+  archerV: 0.98,
+  roller: 1.04,
+  master: 1.16,
+  knight: 1.32,
+};
 
 /** The bow of light a swing leaves behind, from angle a0 round to a1. */
 function crescent(r, thick, a0, a1) {
@@ -50,109 +76,426 @@ function crescent(r, thick, a0, a1) {
   return new GFX.ShapeGeometry(shapeOf(out));
 }
 
+const rect = (x0, y0, x1, y1) => [
+  [x0, y0],
+  [x1, y0],
+  [x1, y1],
+  [x0, y1],
+];
+/** What each class carries: its facets along +x from the hand, and how far off the tip is. */
 function weapon(kind, mat) {
-  if (kind === "lancer")
-    return {
-      tip: 1.75,
-      g: part(
-        [
-          {
-            p: [
-              [-0.95, -0.03],
-              [1.4, -0.03],
-              [1.4, 0.03],
-              [-0.95, 0.03],
-            ],
-            c: "#6b4a2f",
-          },
-          {
-            p: [
-              [1.32, -0.11],
-              [1.85, 0],
-              [1.32, 0],
-            ],
-            c: STEEL_D,
-          },
-          {
-            p: [
-              [1.32, 0],
-              [1.85, 0],
-              [1.32, 0.11],
-            ],
-            c: STEEL,
-          },
-          {
-            p: [
-              [1.3, -0.02],
-              [1.18, -0.3],
-              [1.08, -0.02],
-            ],
-            c: "#b0413e",
-          },
-        ],
-        mat,
-        { depth: 0.05 },
-      ),
-    };
-  const L = kind === "knight" ? 1.6 : 1.2,
-    W = kind === "knight" ? 0.13 : 0.075;
-  return {
-    tip: L,
-    g: part(
+  const sword = (L, W, hilt = "#3a2430", guard = BRASS) => [
+    { p: rect(-0.24, -0.04, 0.04, 0.04), c: hilt },
+    { p: rect(0.02, -0.12, 0.08, 0.12), c: guard },
+    // (a katana's slight bow: its back is hollow, its edge is the light side)
+    {
+      p: [
+        [0.08, -W],
+        [L * 0.55, -W * 0.7],
+        [L * 0.94, W * 0.5],
+        [L * 0.55, 0],
+        [0.08, 0],
+      ],
+      c: STEEL_D,
+    },
+    {
+      p: [
+        [0.08, 0],
+        [L * 0.55, W * 0.3],
+        [L, W * 1.5],
+        [L * 0.9, W * 1.7],
+        [L * 0.5, W * 1.4],
+        [0.08, W],
+      ],
+      c: STEEL,
+    },
+  ];
+  const W = {
+    footman: [
+      0.95,
       [
+        { p: rect(-0.18, -0.035, 0.2, 0.035), c: WOOD_D },
         {
           p: [
-            [-0.24, -0.04],
-            [0.04, -0.04],
-            [0.04, 0.04],
-            [-0.24, 0.04],
+            [0.2, -0.05],
+            [0.95, -0.06],
+            [0.98, 0.03],
+            [0.2, 0.0],
           ],
-          c: "#3a2430",
+          c: WOOD,
         },
         {
           p: [
-            [0.02, -0.17],
-            [0.09, -0.17],
-            [0.09, 0.17],
-            [0.02, 0.17],
+            [0.2, 0.0],
+            [0.98, 0.03],
+            [0.9, 0.07],
+            [0.2, 0.05],
           ],
-          c: "#d9a441",
+          c: "#a5794b",
         },
+      ],
+    ],
+    shield: [0.95, sword(0.95, 0.06)],
+    shinobi: [0.85, sword(0.85, 0.05, "#171522", "#54506a")],
+    blade: [1.25, sword(1.25, 0.07)],
+    master: [1.45, sword(1.45, 0.075, PAPER_D, BRASS)],
+    knight: [1.7, sword(1.7, 0.12)],
+    lancer: [
+      1.75,
+      [
+        { p: rect(-0.95, -0.03, 1.4, 0.03), c: "#6b4a2f" },
         {
           p: [
-            [0.09, -W],
-            [L * 0.88, -W],
-            [L, 0],
-            [0.09, 0],
+            [1.32, -0.11],
+            [1.85, 0],
+            [1.32, 0],
           ],
           c: STEEL_D,
         },
         {
           p: [
-            [0.09, 0],
-            [L, 0],
-            [L * 0.88, W],
-            [0.09, W],
+            [1.32, 0],
+            [1.85, 0],
+            [1.32, 0.11],
           ],
           c: STEEL,
         },
+        {
+          p: [
+            [1.3, -0.02],
+            [1.18, -0.3],
+            [1.08, -0.02],
+          ],
+          c: RED,
+        },
       ],
-      mat,
-      { depth: 0.05 },
-    ),
+    ],
   };
+  // an archer's bow, held upright across the arm, taller above the hand than below it
+  const limb = [
+    [0.02, 0],
+    [0.06, 0.35],
+    [-0.02, 0.7],
+    [-0.2, 1.0],
+    [-0.16, 1.04],
+    [0.04, 0.73],
+    [0.12, 0.36],
+    [0.09, 0],
+  ];
+  const lower = [
+    [0.02, 0],
+    [0.05, -0.24],
+    [-0.04, -0.46],
+    [-0.2, -0.62],
+    [-0.16, -0.66],
+    [0.02, -0.48],
+    [0.11, -0.25],
+    [0.09, 0],
+  ];
+  const bow = [
+    0.55,
+    [
+      { p: limb, c: "#a5492f" },
+      { p: lower, c: "#7c3524" },
+      { p: rect(0.0, -0.09, 0.11, 0.09), c: BRASS },
+    ],
+  ];
+  W.archer = W.archerV = bow;
+  // a roller has a snowball ready on its palm
+  W.roller = [
+    0.2,
+    [
+      { p: ellipsePts(0.16, 0.14, 0.27, 0.26, 9), c: "#e4ebf6", d: 0.4 },
+      { p: ellipsePts(0.13, 0.2, 0.17, 0.15, 7), c: "#ffffff", d: 0.44 },
+    ],
+  ];
+  const [tip, facets] = W[kind];
+  return { tip, g: part(facets, mat, { depth: 0.05 }) };
 }
 
-/** One of the inkfolk: "blade", "lancer" or "knight" (a warden). About 1.6 high before its scale. */
+/** Everything a class wears on its head, behind and before the mask. */
+function headFacets(kind, P, frost) {
+  const cone = (y, r, h, c = P.hat, d = P.hatD) => [
+    {
+      p: [
+        [-r, y],
+        [-0.02, y + h],
+        [0.05, y - 0.03],
+      ],
+      c,
+      d: 0.42,
+    },
+    {
+      p: [
+        [-0.02, y + h],
+        [r * 1.06, y - 0.04],
+        [0.05, y - 0.03],
+      ],
+      c: d,
+      d: 0.42,
+    },
+  ];
+  const band = (c) => [
+    { p: rect(-0.24, 0.13, 0.24, 0.21), c, d: 0.36 },
+    {
+      p: [
+        [-0.22, 0.2],
+        [-0.5, 0.28],
+        [-0.46, 0.18],
+        [-0.22, 0.14],
+      ],
+      c,
+      d: 0.04,
+    },
+  ];
+  const hair = (c, d) => [
+    {
+      p: [
+        [-0.26, 0.02],
+        [-0.24, 0.26],
+        [0.02, 0.36],
+        [0.24, 0.24],
+        [0.2, 0.14],
+        [-0.1, 0.18],
+      ],
+      c,
+      d,
+    },
+  ];
+  switch (kind) {
+    case "footman":
+      // a flat soldier's hat with a red dot
+      return [...cone(0.16, 0.4, 0.2), { p: ellipsePts(0.0, 0.23, 0.05, 0.045, 7), c: RED, z: 0.01, d: 0.44 }];
+    case "blade":
+      return cone(0.17, 0.5, 0.33);
+    case "roller":
+      return cone(0.12, 0.46, 0.36);
+    case "shield":
+      return [
+        {
+          p: [
+            [-0.27, 0.06],
+            [-0.24, 0.3],
+            [0.02, 0.36],
+            [0.25, 0.27],
+            [0.25, 0.14],
+          ],
+          c: P.hat,
+          d: 0.42,
+        },
+        { p: rect(-0.27, 0.08, 0.27, 0.15), c: BRASS, d: 0.44 },
+      ];
+    case "archer":
+    case "archerV":
+      // a tall black cap, tied on with the colour of what it shoots
+      return [
+        {
+          p: [
+            [-0.24, 0.14],
+            [-0.2, 0.44],
+            [-0.02, 0.56],
+            [0.06, 0.16],
+          ],
+          c: P.hat,
+          d: 0.34,
+        },
+        {
+          p: [
+            [-0.02, 0.56],
+            [0.2, 0.34],
+            [0.24, 0.14],
+            [0.06, 0.16],
+          ],
+          c: P.hatD,
+          d: 0.34,
+        },
+        ...band(kind === "archer" ? GOLD : VIOLET),
+      ];
+    case "shinobi":
+      return [
+        {
+          p: [
+            [-0.27, -0.24],
+            [-0.28, 0.2],
+            [0.0, 0.34],
+            [0.0, 0.12],
+            [-0.12, -0.24],
+          ],
+          c: P.m,
+          d: 0.42,
+        },
+        {
+          p: [
+            [0.0, 0.34],
+            [0.26, 0.2],
+            [0.24, 0.12],
+            [0.0, 0.12],
+          ],
+          c: P.l,
+          d: 0.42,
+        },
+        // all but the eyes is wrapped
+        {
+          p: [
+            [-0.18, -0.02],
+            [0.23, -0.02],
+            [0.18, -0.24],
+            [-0.1, -0.24],
+          ],
+          c: P.d,
+          d: 0.44,
+        },
+      ];
+    case "lancer":
+      return [
+        {
+          p: [
+            [-0.26, -0.1],
+            [-0.3, 0.26],
+            [0.02, 0.44],
+            [0.0, 0.12],
+          ],
+          c: P.m,
+          d: 0.42,
+        },
+        {
+          p: [
+            [0.02, 0.44],
+            [0.26, 0.24],
+            [0.0, 0.12],
+          ],
+          c: P.l,
+          d: 0.42,
+        },
+        {
+          p: [
+            [-0.02, 0.4],
+            [-0.42, 0.66],
+            [-0.24, 0.34],
+          ],
+          c: P.sash,
+          d: 0.1,
+        },
+      ];
+    case "master":
+      // white hair, long down the back and tied up on top, and a red face under it
+      return [
+        {
+          p: [
+            [-0.2, 0.2],
+            [-0.42, 0.0],
+            [-0.5, -0.5],
+            [-0.34, -0.42],
+            [-0.18, -0.1],
+          ],
+          c: P.hatD,
+          z: -0.12,
+          d: 0.1,
+        },
+        ...hair(P.hat, 0.42),
+        {
+          p: [
+            [-0.06, 0.32],
+            [-0.3, 0.5],
+            [-0.12, 0.62],
+            [0.06, 0.36],
+          ],
+          c: P.hat,
+          d: 0.14,
+        },
+        { p: rect(-0.1, 0.3, 0.06, 0.37), c: BRASS, d: 0.2 },
+        {
+          p: [
+            [0.05, -0.12],
+            [0.2, -0.1],
+            [0.14, -0.4],
+            [0.02, -0.26],
+          ],
+          c: P.hat,
+          d: 0.44,
+        },
+      ];
+    default: {
+      // a warden's helmet: a wide neck guard, a brass crescent and horns
+      const horn = frost ? "#cfeefc" : "#e6d8b4",
+        hornD = frost ? "#9fd3ee" : "#b8a176";
+      return [
+        {
+          p: [
+            [-0.2, 0.12],
+            [-0.56, -0.12],
+            [-0.4, -0.24],
+            [-0.14, -0.06],
+          ],
+          c: P.l,
+          d: 0.4,
+        },
+        {
+          p: [
+            [-0.3, 0.0],
+            [-0.3, 0.24],
+            [0.0, 0.42],
+            [0.02, 0.12],
+          ],
+          c: P.m,
+          d: 0.42,
+        },
+        {
+          p: [
+            [0.0, 0.42],
+            [0.3, 0.22],
+            [0.02, 0.12],
+          ],
+          c: P.l,
+          d: 0.42,
+        },
+        { p: rect(-0.3, 0.1, 0.32, 0.17), c: RED, d: 0.44 },
+        {
+          p: [
+            [0.02, 0.24],
+            [-0.32, 0.5],
+            [-0.42, 0.88],
+            [-0.16, 0.54],
+            [0.06, 0.38],
+          ],
+          c: horn,
+          d: 0.1,
+        },
+        {
+          p: [
+            [0.1, 0.24],
+            [0.4, 0.46],
+            [0.54, 0.84],
+            [0.28, 0.54],
+            [0.08, 0.38],
+          ],
+          c: hornD,
+          d: 0.1,
+        },
+        { p: ellipsePts(0.08, 0.3, 0.1, 0.1, 8), c: BRASS, d: 0.5 },
+      ];
+    }
+  }
+}
+
+/** A sleeve plate of laced rows, as the wardens and the shield bearers wear. */
+const plates = (x, w, c, d, rows = 3) =>
+  Array.from({ length: rows }, (_, i) => ({
+    p: rect(x - w * (1 + i * 0.12), 0.56 - i * 0.12, x + w * (1 + i * 0.12), 0.67 - i * 0.12),
+    c: i % 2 ? d : c,
+  }));
+
+/** One of the inkfolk, by class ("knight" is a warden). About 1.6 high before its scale. */
 export function buildFighter(kind, frost) {
-  const P = frost ? FROSTED : INKED;
+  const P = frost ? frosted(DYE[kind]) : DYE[kind];
   const mat = creatureMat({ rough: 0.5 });
   const steel = creatureMat({ rough: 0.35 });
   const root = new GFX.Group(),
     fig = new GFX.Group(); // (the figure is scaled inside, since the puppet's own scale turns it round)
   root.add(fig);
-  const knight = kind === "knight";
-  fig.scale.setScalar(knight ? 1.32 : 1.06);
+  const knight = kind === "knight",
+    heavy = knight || kind === "shield" || kind === "roller";
+  fig.scale.setScalar(SIZE[kind] || 1.06);
   const leg = (z) =>
     part(
       [
@@ -165,6 +508,7 @@ export function buildFighter(kind, frost) {
           ],
           c: P.leg,
         },
+        { p: rect(-0.08, -0.46, 0.08, -0.26), c: P.d, d: 0.14 },
         {
           p: [
             [-0.08, -0.5],
@@ -185,107 +529,127 @@ export function buildFighter(kind, frost) {
   const torso = new GFX.Group();
   torso.position.y = 0.58;
   fig.add(torso);
-  const w = knight ? 1.25 : 1;
-  torso.add(
-    part(
-      [
-        // the skirt of the robe, in three folds
-        {
-          p: [
-            [-0.38 * w, -0.12],
-            [-0.1, -0.18],
-            [-0.06, 0.14],
-            [-0.2 * w, 0.14],
-          ],
-          c: P.m,
-        },
-        {
-          p: [
-            [-0.1, -0.18],
-            [0.16, -0.09],
-            [0.1, 0.14],
-            [-0.06, 0.14],
-          ],
-          c: P.d,
-        },
-        {
-          p: [
-            [0.16, -0.09],
-            [0.38 * w, -0.15],
-            [0.2 * w, 0.14],
-            [0.1, 0.14],
-          ],
-          c: P.l,
-        },
-        // the chest, crossed over
-        {
-          p: [
-            [-0.2 * w, 0.14],
-            [0.02, 0.14],
-            [0.12, 0.62],
-            [-0.24 * w, 0.62],
-          ],
-          c: P.m,
-        },
-        {
-          p: [
-            [0.02, 0.14],
-            [0.2 * w, 0.14],
-            [0.26 * w, 0.62],
-            [0.12, 0.62],
-          ],
-          c: P.l,
-        },
-        {
-          p: [
-            [-0.21 * w, 0.1],
-            [0.21 * w, 0.1],
-            [0.21 * w, 0.2],
-            [-0.21 * w, 0.2],
-          ],
-          c: P.sash,
-        },
+  const w = heavy ? 1.22 : kind === "shinobi" ? 0.86 : 1;
+  const hem = kind === "shinobi" || kind === "footman" ? 0.55 : 1; // (the light-footed wear short tunics)
+  const body = [
+    // the skirt of the robe, in three folds
+    {
+      p: [
+        [-0.38 * w * hem, -0.12],
+        [-0.1, -0.18],
+        [-0.06, 0.14],
+        [-0.2 * w, 0.14],
       ],
-      mat,
-      { depth: knight ? 0.42 : 0.3 },
-    ),
-  );
-  if (knight)
-    for (const s of [-1, 1])
-      torso.add(
-        part(
-          [
-            {
-              p: [
-                [s * 0.1, 0.66],
-                [s * 0.52, 0.6],
-                [s * 0.42, 0.38],
-                [s * 0.14, 0.46],
-              ],
-              c: P.l,
-            },
-            {
-              p: [
-                [s * 0.1, 0.66],
-                [s * 0.66, 0.8],
-                [s * 0.52, 0.6],
-              ],
-              c: frost ? "#cfeefc" : "#7d62b0",
-            },
-          ],
-          mat,
-          { pz: 0.12, depth: 0.34 },
-        ),
-      );
-  // the ends of the sash stream behind
+      c: P.m,
+    },
+    {
+      p: [
+        [-0.1, -0.18],
+        [0.16, -0.09],
+        [0.1, 0.14],
+        [-0.06, 0.14],
+      ],
+      c: P.d,
+    },
+    {
+      p: [
+        [0.16, -0.09],
+        [0.38 * w * hem, -0.15],
+        [0.2 * w, 0.14],
+        [0.1, 0.14],
+      ],
+      c: P.l,
+    },
+    // the chest, crossed over
+    {
+      p: [
+        [-0.2 * w, 0.14],
+        [0.02, 0.14],
+        [0.12, 0.62],
+        [-0.24 * w, 0.62],
+      ],
+      c: P.m,
+    },
+    {
+      p: [
+        [0.02, 0.14],
+        [0.2 * w, 0.14],
+        [0.26 * w, 0.62],
+        [0.12, 0.62],
+      ],
+      c: P.l,
+    },
+    { p: rect(-0.21 * w, 0.1, 0.21 * w, 0.2), c: P.sash },
+  ];
+  if (kind === "master")
+    // a gold hem, and a second sword through the belt
+    body.push(
+      {
+        p: [
+          [0.02, 0.2],
+          [0.07, 0.2],
+          [0.17, 0.62],
+          [0.1, 0.62],
+        ],
+        c: BRASS,
+      },
+      {
+        p: [
+          [-0.72, -0.12],
+          [-0.68, -0.18],
+          [0.14, 0.16],
+          [0.12, 0.22],
+        ],
+        c: "#241f2b",
+        z: 0.14,
+      },
+    );
+  if (kind === "archer" || kind === "archerV")
+    // the quiver on its back
+    body.push(
+      {
+        p: [
+          [-0.5, 0.62],
+          [-0.32, 0.74],
+          [-0.12, 0.2],
+          [-0.24, 0.12],
+        ],
+        c: WOOD_D,
+        z: -0.16,
+        d: 0.12,
+      },
+      {
+        p: [
+          [-0.6, 0.9],
+          [-0.44, 1.0],
+          [-0.34, 0.72],
+          [-0.48, 0.64],
+        ],
+        c: PAPER,
+        z: -0.17,
+        d: 0.04,
+      },
+    );
+  if (heavy && kind !== "roller") {
+    // laced armour: rows across the chest and on the shoulders
+    for (let i = 0; i < 3; i++)
+      body.push({ p: rect(-0.2 * w, 0.24 + i * 0.12, 0.22 * w, 0.32 + i * 0.12), c: i % 2 ? P.d : P.l, z: 0.01 });
+    if (knight)
+      body.push(...plates(-0.34, 0.15, P.l, RED_D), ...plates(0.36, 0.15, P.l, RED_D).map((f) => ({ ...f, z: 0.04 })));
+  }
+  if (kind === "roller")
+    body.push({ p: ellipsePts(0, 0.3, 0.3, 0.3, 9), c: P.m }, { p: ellipsePts(0.08, 0.28, 0.2, 0.22, 8), c: P.l });
+  torso.add(part(body, mat, { depth: heavy ? 0.42 : 0.3 }));
+  // the ends of the sash stream behind (a shinobi's scarf is longer than it is)
+  const long = kind === "shinobi" ? 1.7 : 1;
   const ribbon = part(
     [
       {
         p: [
           [0, 0.04],
-          [-0.34, 0.0],
-          [-0.62, -0.12],
-          [-0.34, -0.09],
+          [-0.34 * long, 0.0],
+          [-0.62 * long, -0.12],
+          [-0.34 * long, -0.09],
           [0, -0.05],
         ],
         c: P.sash,
@@ -293,19 +657,19 @@ export function buildFighter(kind, frost) {
       {
         p: [
           [0, 0.0],
-          [-0.26, -0.14],
-          [-0.44, -0.34],
-          [-0.2, -0.2],
+          [-0.26 * long, -0.14],
+          [-0.44 * long, -0.34],
+          [-0.2 * long, -0.2],
         ],
-        c: frost ? "#b9d3e6" : "#7c2b2e",
+        c: P.sash === RED ? RED_D : P.d,
       },
     ],
     mat,
-    { px: -0.18, py: 0.15, pz: -0.1, depth: 0.03 },
+    { px: -0.18, py: kind === "shinobi" ? 0.6 : 0.15, pz: -0.1, depth: 0.03 },
   );
   torso.add(ribbon);
-  // the far arm: loose, or a hand on the shaft
-  const arm = (z, c) =>
+  // the far arm: loose, or a hand on the shaft; a shield bearer's holds its shield before it
+  const arm = (z, c, more = []) =>
     part(
       [
         {
@@ -318,6 +682,7 @@ export function buildFighter(kind, frost) {
           c,
         },
         { p: ellipsePts(0.4, 0, 0.075, 0.07, 6), c: P.leg },
+        ...more,
       ],
       mat,
       { py: 0.54, pz: z, depth: 0.12 },
@@ -325,9 +690,71 @@ export function buildFighter(kind, frost) {
   const armF = arm(-0.2, P.d),
     armN = arm(0.24, P.l);
   torso.add(armF, armN);
+  let board = null;
+  if (kind === "shield") {
+    // a tall board with a crest on it, carried in front
+    board = part(
+      [
+        {
+          p: [
+            [-0.13, -0.62],
+            [0.1, -0.62],
+            [0.1, 0.6],
+            [-0.02, 0.68],
+            [-0.13, 0.6],
+          ],
+          c: WOOD,
+          d: 0.5,
+        },
+        { p: rect(-0.15, 0.38, 0.12, 0.46), c: P.hatD, d: 0.54 },
+        { p: rect(-0.15, -0.46, 0.12, -0.38), c: P.hatD, d: 0.54 },
+        { p: ellipsePts(-0.01, 0, 0.09, 0.16, 8), c: BRASS, d: 0.56 },
+      ],
+      mat,
+      { px: 0.5, py: 0.12, pz: 0.1 },
+    );
+    torso.add(board);
+  }
   const W = weapon(kind, steel);
   W.g.position.set(0.4, 0, 0.08);
   armN.add(W.g);
+  // a nocked arrow and the drawn string
+  let nock = null;
+  if (kind === "archer" || kind === "archerV") {
+    nock = part(
+      [
+        { p: rect(-0.55, -0.012, 0.35, 0.012), c: WOOD },
+        {
+          p: [
+            [0.33, -0.06],
+            [0.5, 0],
+            [0.33, 0.06],
+          ],
+          c: kind === "archer" ? GOLD : VIOLET,
+        },
+        {
+          p: [
+            [-0.55, 0],
+            [-0.62, 0.07],
+            [-0.44, 0.02],
+          ],
+          c: PAPER,
+        },
+        {
+          p: [
+            [-0.55, 0],
+            [-0.62, -0.07],
+            [-0.44, -0.02],
+          ],
+          c: PAPER_D,
+        },
+      ],
+      steel,
+      { px: 0.1, depth: 0.03 },
+    );
+    nock.visible = false;
+    W.g.add(nock);
+  }
   const tip = glow(GOLD, 1.5, 0);
   tip.position.set(W.tip * 0.85, 0, 0.2);
   tip.visible = false;
@@ -337,129 +764,72 @@ export function buildFighter(kind, frost) {
   const head = new GFX.Group();
   head.position.set(0.03, 0.74, 0);
   torso.add(head);
-  const cap =
-    kind === "blade"
-      ? [
-          {
-            p: [
-              [-0.5, 0.18],
-              [0.0, 0.5],
-              [0.05, 0.16],
-            ],
-            c: P.hat,
-          },
-          {
-            p: [
-              [0.0, 0.5],
-              [0.54, 0.14],
-              [0.05, 0.16],
-            ],
-            c: P.hatD,
-          },
-        ]
-      : kind === "lancer"
-        ? [
-            {
-              p: [
-                [-0.26, -0.1],
-                [-0.3, 0.26],
-                [0.02, 0.44],
-                [0.0, 0.12],
-              ],
-              c: P.m,
-            },
-            {
-              p: [
-                [0.02, 0.44],
-                [0.26, 0.24],
-                [0.0, 0.12],
-              ],
-              c: P.l,
-            },
-            {
-              p: [
-                [-0.02, 0.4],
-                [-0.42, 0.66],
-                [-0.24, 0.34],
-              ],
-              c: P.sash,
-            },
-          ]
-        : [
-            {
-              p: [
-                [-0.3, -0.08],
-                [-0.3, 0.22],
-                [0.0, 0.4],
-                [0.02, 0.1],
-              ],
-              c: P.m,
-            },
-            {
-              p: [
-                [0.0, 0.4],
-                [0.3, 0.2],
-                [0.02, 0.1],
-              ],
-              c: P.l,
-            },
-            {
-              p: [
-                [-0.24, 0.26],
-                [-0.58, 0.72],
-                [-0.1, 0.36],
-              ],
-              c: frost ? "#cfeefc" : "#9478c9",
-            },
-            {
-              p: [
-                [0.08, 0.36],
-                [0.46, 0.74],
-                [0.24, 0.24],
-              ],
-              c: frost ? "#9fd3ee" : "#6f55a3",
-            },
-          ];
-  head.add(part([{ p: ellipsePts(0, 0.06, 0.22, 0.24, 9), c: P.d }], mat, { depth: 0.3 }));
-  head.add(part(cap, mat, { pz: 0.04, depth: 0.42 }));
-  const mask = new GFX.Group();
-  mask.position.set(0.07, 0.04, 0.2);
-  head.add(mask);
-  mask.add(
-    part(
-      [
-        {
-          p: [
-            [-0.2, 0.15],
-            [0.04, 0.17],
-            [0.03, -0.24],
-            [-0.15, -0.1],
-          ],
-          c: PAPER,
-        },
-        {
-          p: [
-            [0.04, 0.17],
-            [0.2, 0.13],
-            [0.17, -0.1],
-            [0.03, -0.24],
-          ],
-          c: PAPER_D,
-        },
+  const face = kind === "master" ? ["#c23a30", "#8e2a26"] : [PAPER, PAPER_D];
+  const maskF = [
+    {
+      p: [
+        [-0.2, 0.15],
+        [0.04, 0.17],
+        [0.03, -0.24],
+        [-0.15, -0.1],
       ],
-      creatureMat({ rough: 0.8 }),
-      { depth: 0.05 },
-    ),
-  );
+      c: face[0],
+    },
+    {
+      p: [
+        [0.04, 0.17],
+        [0.2, 0.13],
+        [0.17, -0.1],
+        [0.03, -0.24],
+      ],
+      c: face[1],
+    },
+  ];
+  if (kind === "master")
+    // a demon's mask: bared teeth
+    maskF.push({
+      p: [
+        [-0.08, -0.08],
+        [0.14, -0.07],
+        [0.09, -0.15],
+        [-0.04, -0.15],
+      ],
+      c: PAPER,
+    });
+  const skull = { p: ellipsePts(0, 0.06, 0.22, 0.24, 9), c: kind === "master" ? P.hatD : P.d, d: 0.3 };
+  const MX = 0.07,
+    MY = 0.04,
+    MZ = 0.2;
+  // a warden's mask is its own piece (it cracks and slips off); everyone else's is one piece with the head
+  const inHead = knight ? [] : maskF.map((q) => ({ ...q, p: q.p.map(([x, y]) => [x + MX, y + MY]), z: MZ, d: 0.05 }));
+  head.add(part([skull, ...inHead, ...headFacets(kind, P, frost).map((q) => ({ ...q, z: (q.z || 0) + 0.04 }))], mat));
+  const mask = new GFX.Group();
+  mask.position.set(MX, MY, MZ);
+  head.add(mask);
+  if (knight) mask.add(part(maskF, creatureMat({ rough: 0.8 }), { depth: 0.05 }));
   // two slits that light up with the colour of what is coming
   const eyeM = paperMat("#2a1a3a", { emissive: "#ffffff", emissiveIntensity: 0 });
-  const slits = [-0.07, 0.1].map((x) => {
-    const m = new GFX.Mesh(new GFX.PlaneGeometry(0.1, 0.045), eyeM);
-    m.position.set(x, 0.03, 0.07);
-    m.rotation.z = x < 0 ? -0.22 : 0.22;
-    mask.add(m);
-    return m;
-  });
+  const slits = new GFX.Mesh(
+    GFX.mergeGeometries(
+      [
+        [
+          [-0.12, 0.06],
+          [-0.13, 0.02],
+          [-0.03, -0.01],
+          [-0.02, 0.03],
+        ],
+        [
+          [0.05, 0.03],
+          [0.06, -0.01],
+          [0.15, 0.02],
+          [0.15, 0.06],
+        ],
+      ].map((q) => new GFX.ShapeGeometry(shapeOf(q))),
+    ),
+    eyeM,
+  );
+  slits.position.z = 0.07;
+  mask.add(slits);
   const crackM = new GFX.UnlitMaterial({ color: "#2b1a10" });
   const cracks = (
     knight
@@ -500,7 +870,7 @@ export function buildFighter(kind, frost) {
 
   // how much ink it has left
   const bar = new GFX.Group();
-  const bw = knight ? 1.6 : 1;
+  const bw = knight ? 1.6 : kind === "master" ? 1.2 : 0.9;
   const back = new GFX.Mesh(new GFX.PlaneGeometry(bw + 0.1, 0.16), new GFX.UnlitMaterial({ color: "#1a1222" }));
   const fill = new GFX.Mesh(
     new GFX.PlaneGeometry(bw, 0.08),
@@ -508,9 +878,28 @@ export function buildFighter(kind, frost) {
   );
   fill.position.z = 0.01;
   bar.add(back, fill);
-  bar.position.set(0, knight ? 2.75 : 2.1, 0.6);
+  bar.position.set(0, knight ? 2.95 : kind === "master" ? 2.4 : 2.1, 0.6);
   bar.visible = false;
   root.add(bar);
+  // a master's balance: three seals over its head, and one goes out with every parry in a row
+  let seals = null;
+  if (kind === "master") {
+    const on = new GFX.UnlitMaterial({ color: GOLD }),
+      off = new GFX.UnlitMaterial({ color: "#3a2430" }),
+      seal = new GFX.ShapeGeometry(
+        shapeOf([
+          [0, -0.15],
+          [0.12, 0],
+          [0, 0.15],
+          [-0.12, 0],
+        ]),
+      );
+    seals = { on, off, list: [-1, 0, 1].map((x) => new GFX.Mesh(seal, on)) };
+    seals.list.forEach((m, i) => {
+      m.position.set((i - 1) * 0.32, 0.26, 0.02);
+      bar.add(m);
+    });
+  }
   return {
     root,
     fig,
@@ -525,7 +914,9 @@ export function buildFighter(kind, frost) {
     tip,
     mask,
     eyeM,
-    slits,
+    seals,
+    board,
+    nock,
     cracks,
     ribbon,
     trail,
@@ -570,6 +961,34 @@ const POSES = {
     lunge: at(-0.05, -0.1, -0.5, -0.45, 0.14, 0.9, -0.9),
   },
 };
+// the footman holds its stick low and winds up like a woodcutter; the shield bearer keeps its board up; a master waits
+// with the blade drawn back beside its head
+POSES.footman = {
+  ...POSES.blade,
+  idle: at(-0.9, 0.9, -1.4, 0.03),
+  guard: at(-0.55, 0.5, -1.1, -0.06, 0.06, 0.25, -0.25),
+  wind: at(2.3, 2.9, 1.9, 0.26, 0.08, 0.3, -0.35),
+};
+POSES.shield = {
+  ...POSES.blade,
+  idle: at(-1.3, -0.9, -0.5, 0.02),
+  guard: at(-0.9, 0.35, 0.0, 0.0, 0.12, 0.3, -0.35),
+  wind: at(2.4, 2.8, 0.0, 0.12, 0.14, 0.3, -0.4),
+  strike: at(-0.1, -0.35, -0.9, -0.28, 0.12, 0.6, -0.55),
+};
+POSES.master = {
+  ...POSES.blade,
+  idle: at(-1.3, -2.6, -1.2, 0.0),
+  guard: at(1.15, 0.12, 0.55, 0.06, 0.06, 0.3, -0.35),
+  wind: at(1.9, 2.4, 1.2, 0.14, 0.1, 0.35, -0.45),
+};
+POSES.shinobi = { ...POSES.blade, idle: at(-1.0, -2.9, -1.2, -0.1, 0.1, 0.25, -0.3) };
+POSES.archer = {
+  idle: at(-1.0, -0.6, -1.4, 0.02),
+  guard: at(-0.6, -0.4, -1.2, 0.02, 0.02, 0.15, -0.2),
+};
+POSES.archerV = POSES.archer;
+POSES.roller = { idle: at(-0.4, 0, -0.9, 0.02), guard: at(-0.2, 0, -0.4, 0.05, 0.05, 0.2, -0.2) };
 const LOW = at(-2.3, -2.75, -0.4, -0.16, 0.24, 0.5, -0.6);
 const LOW_CUT = at(-0.75, -0.35, -2.4, -0.2, 0.26, 0.75, -0.6);
 const RISE = at(-1.7, -1.3, -0.4, -0.1, 0.24, 0.3, -0.4);
@@ -582,8 +1001,31 @@ const HOP = at(0.2, 1.0, -0.6, -0.12, -0.06, 0.7, 0.3);
 const LEAP = at(1.6, 1.75, 1.5, -0.1, -0.08, 0.6, 0.2);
 const CROUCH = at(2.0, 2.6, 1.6, 0.1, 0.32, 0.5, -0.6);
 
-function poseOf(e, v) {
+/** The poses of those who don't duel: an archer draws, a roller heaves, a shinobi crouches and leaps. */
+function simplePose(e, v, look) {
   const S = POSES[v.type];
+  if (e.stun > 0) return REEL;
+  if (e.stagger > 0) return at(-1.2, -0.8, 1.6, 0.3, 0.06, 0.35, -0.2);
+  const w = e.wind > 0 ? clamp(e.wind / (e.windFor || 0.42), 0, 1) : 0;
+  if (v.type === "roller") {
+    if (w) return at(1.6 + w * 0.6, 0, 1.5 + w * 0.5, 0.1 + w * 0.2, 0.08, 0.3, -0.35);
+    return v.loosed > 0 ? at(-0.7, 0, -0.9, -0.35, 0.14, 0.5, -0.5) : Math.abs(look.x) < 13 ? S.guard : S.idle;
+  }
+  if (v.type === "shinobi") {
+    if (e.crouch > 0) return at(2.4, 0.4, -0.6, -0.3, 0.34, 0.7, -0.7);
+    if (e.leaping)
+      return e.vy > -2 ? at(1.5, 2.4, -2.2, 0.0, -0.05, 1.1, 0.5) : at(-0.2, -0.4, -2.6, -0.4, 0, 0.6, -0.6);
+    return Math.abs(look.x) < 9 ? at(-0.4, 2.9, 0.1, -0.12, 0.14, 0.4, -0.4) : S.idle;
+  }
+  // the bow follows whoever it is for, and the string hand draws back
+  const aim = clamp(Math.atan2(look.y - 0.3, Math.max(0.4, look.x)), -0.8, 1.1);
+  if (w) return at(aim, aim, aim + 0.12, 0.02 + aim * 0.12, 0.05, 0.3, -0.35);
+  return Math.abs(look.x) < 12 ? at(aim * 0.5 - 0.3, aim * 0.5 - 0.2, -0.7, 0.02, 0.03, 0.2, -0.25) : S.idle;
+}
+
+function poseOf(e, v, look) {
+  const S = POSES[v.type];
+  if (!e.mode) return simplePose(e, v, look);
   const m = e.str?.[e.n];
   switch (e.mode) {
     // the duelists
@@ -619,7 +1061,7 @@ function poseOf(e, v) {
 
 /** Put a fighter in the pose its mode asks for. `look` is where the hero is, seen from it (ahead is positive). */
 export function poseFighter(e, v, R, dt, t, look) {
-  const p = poseOf(e, v),
+  const p = poseOf(e, v, look),
     j = v.j;
   const quick = e.mode === "strike" || e.mode === "lunge" || e.mode === "leap" || e.mode === "hop";
   const q = quick ? 34 : e.mode === "open" ? 20 : 13;
@@ -627,7 +1069,8 @@ export function poseFighter(e, v, R, dt, t, look) {
   j.arm = damp(j.arm, p.arm, q, dt);
   j.wpn = damp(j.wpn, p.wpn, q, dt);
   // on its feet it breathes; walking, the legs swing with the ground it covers
-  const walk = e.mode === "idle" || e.mode === "guard" || e.mode === "stalk" ? clamp(Math.abs(e.vx) / 2, 0, 1) : 0;
+  const walk =
+    !e.mode || e.mode === "idle" || e.mode === "guard" || e.mode === "stalk" ? clamp(Math.abs(e.vx) / 2, 0, 1) : 0;
   v.ph += Math.abs(e.vx) * dt * 3.4;
   const sw = Math.sin(v.ph) * 0.5 * walk,
     breath = Math.sin(t * 2.4 + e.id) * 0.02;
@@ -648,8 +1091,42 @@ export function poseFighter(e, v, R, dt, t, look) {
   v.head.rotation.z = j.nod - j.lean * 0.6 + clamp(look.y * 0.08, -0.25, 0.35);
   v.ribbon.rotation.z = Math.sin(t * 3 + e.id) * 0.12 + clamp(e.vx * (e.face || 1) * -0.03, -0.4, 0.4);
   v.ribbon.scale.y = 1 + Math.sin(t * 5 + e.id) * 0.12;
+  if (v.board) {
+    // the board is up while it stands its guard, and swings aside when it strikes or is beaten open
+    const up =
+      e.mode === "guard" || e.mode === "draw" || e.mode === "hold" || e.mode === "hop"
+        ? 1
+        : e.mode === "idle"
+          ? 0.5
+          : 0;
+    v.boardUp = damp(v.boardUp ?? 0.5, up, 18, dt);
+    v.board.position.set(-0.05 + v.boardUp * 0.55, 0.06 + v.boardUp * 0.08, v.boardUp > 0.5 ? 0.3 : -0.2);
+    v.board.rotation.z = (1 - v.boardUp) * 0.5 - v.torso.rotation.z;
+  }
+  const drawn = e.wind > 0 ? clamp(e.wind / (e.windFor || 0.42), 0, 1) : 0;
+  if (v.nock) {
+    v.nock.visible = drawn > 0;
+    v.nock.position.x = 0.12 - drawn * 0.3;
+  }
+  if (v.type === "roller") {
+    // the snowball grows in its hands, and is gone for a moment after the throw
+    if (v.was > 0 && !drawn) v.loosed = 0.35;
+    v.was = drawn;
+    v.loosed = Math.max(0, (v.loosed || 0) - dt);
+    v.weapon.visible = v.loosed <= 0;
+    v.weapon.scale.setScalar(0.8 + drawn * 0.5);
+    v.weapon.rotation.z = 0;
+  }
   // the flash at the weapon's tip, and the same colour behind the mask
-  const tell = e.glint || null;
+  const tell = e.mode
+    ? e.glint || null
+    : drawn > 0
+      ? v.type === "archer"
+        ? "gold"
+        : "violet"
+      : e.leaping || e.crouch > 0
+        ? "gold"
+        : null;
   const flash = tell && e.mode !== "guard" ? 1 : 0;
   v.tip.visible = !!flash;
   if (flash) {
@@ -675,9 +1152,16 @@ export function poseFighter(e, v, R, dt, t, look) {
     v.streak.rotation.z = -v.torso.rotation.z;
   }
   // the bar never turns with the puppet, and only shows once blood is up
-  v.bar.visible = v.type === "knight" ? e.mode !== "wait" : e.hp < e.maxHp && e.mode !== "idle";
+  v.bar.visible =
+    v.type === "knight" ? e.mode !== "wait" : (e.hp < e.maxHp || !!v.seals) && !!e.mode && e.mode !== "idle";
+  if (v.seals)
+    v.seals.list.forEach((m, i) => {
+      const lit = e.mode !== "open" && i < DUEL.poise - e.poise;
+      m.material = lit ? v.seals.on : v.seals.off;
+      m.scale.setScalar(damp(m.scale.x, lit ? 1 : 0.7, 14, dt));
+    });
   v.bar.scale.x = Math.sign(R.scale.x) || 1;
-  v.fill.scale.x = damp(v.fill.scale.x, clamp(e.hp / e.maxHp, 0.001, 1), 12, dt);
+  v.fill.scale.x = damp(v.fill.scale.x, clamp(e.hp / (e.maxHp || e.hp || 1), 0.001, 1), 12, dt);
   v.fill.position.x = (-v.bw / 2) * (1 - v.fill.scale.x);
   if (v.cracks.length) {
     const open = e.mode === "open";

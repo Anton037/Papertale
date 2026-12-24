@@ -17,11 +17,11 @@ test("a slip through an ink creature hurts it, and the hero comes through unhurt
   const p = page(40, 12);
   p.ground(0, 40, 3).at(2, 3, "P").at(9, 3, "b");
   const G = createGame({ id: "t", name: "t", forms: ["fox"], theme: "pond", map: p.rows() });
-  const blot = G.foes.find((e) => e.kind === "blot");
-  const hp0 = blot.hp;
+  const footman = G.foes.find((e) => e.kind === "footman");
+  const hp0 = footman.hp;
   G.hero.x = 6.5;
   run(G, 0.5, (G, t) => ({ x: 1, dodge: t < STEP }));
-  assert.ok(blot.hp < hp0 || blot.dead, `blot hp ${blot.hp} of ${hp0}`);
+  assert.ok(footman.hp < hp0 || footman.dead, `footman hp ${footman.hp} of ${hp0}`);
   assert.equal(G.stats.hits, 0);
 });
 

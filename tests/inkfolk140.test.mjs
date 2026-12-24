@@ -3,7 +3,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createGame, STEP } from "../src/game/game.js";
-import { DUEL } from "../src/game/duelist.js";
+import { DUEL, flashOf } from "../src/game/duelist.js";
 import { C, stunHero } from "../src/game/hero.js";
 import { page } from "../src/levels/build.js";
 import { createCoach } from "../src/coach.js";
@@ -71,13 +71,13 @@ function fight(foes, chapter, style, skill = 0) {
       return inp;
     }
     const threat = live.find((q) => q.mode === "flash" || q.mode === "strike");
-    if (e.mode === "open" || e.mode === "rest") {
+    if (e.mode === "open" || (e.mode === "rest" && e.kind !== "master")) {
       if (far > 1.5 || h.face !== s) inp.x = s;
       inp.act = far < 1.8 && step % 16 === 0;
     } else if (!threat) inp.x = far > 3.2 ? s : far < 1.8 ? -s : 0;
     const m = threat?.str?.[threat.n];
     if (m && !m.knife) {
-      const long = m.kind === "violet" ? DUEL.flashViolet : DUEL.flash,
+      const long = flashOf(threat, m),
         away = Math.abs(threat.x - h.x),
         left = threat.mode === "flash" ? long - threat.mt : 0;
       const lead = m.dash ? -Math.max(0, away - 2.6) / DUEL.dash : 0.05;
@@ -105,6 +105,8 @@ test("reading the inkfolk wins, hammering the button doesn't", () => {
     ["B", 1],
     ["T", 1],
     ["BT", 2],
+    ["M", 1],
+    ["M", 2],
   ]) {
     const mash = wins(20, foes, chapter, "mash"),
       read = wins(20, foes, chapter, "read", 0.85);
@@ -114,7 +116,7 @@ test("reading the inkfolk wins, hammering the button doesn't", () => {
 });
 
 test("every strike flashes first, for the same time each time", () => {
-  for (const foes of ["B", "T"])
+  for (const foes of ["b", "f", "B", "T", "M"])
     for (const chapter of [1, 2])
       seeded(7, () => {
         const G = arena(foes, chapter),
@@ -126,18 +128,17 @@ test("every strike flashes first, for the same time each time", () => {
           // (a Kit who only stands there is knocked away: it is put back in front of the fighter)
           G.hero.hp = 5;
           if (Math.abs(G.hero.x - e.x) > 5) G.hero.x = e.x - 3;
-          const violet = e.str?.[e.n]?.kind === "violet";
           if (e.mode === "flash") flash = e.mt;
           if (e.mode === "strike" && was !== "strike") {
             strikes++;
-            const want = violet ? DUEL.flashViolet : DUEL.flash;
+            const want = flashOf(e, e.str[e.n]);
             assert.equal(was, "flash", "a strike came without its flash");
             assert.ok(Math.abs(flash - want) < 0.03, `flashed ${flash.toFixed(2)} s, not ${want}`);
           }
           was = e.mode;
           return idle;
         });
-        assert.ok(strikes > 5, `only ${strikes} strikes`);
+        assert.ok(strikes >= 4, `only ${strikes} strikes`);
       });
 });
 
@@ -213,4 +214,74 @@ test("parried twice, the player is told how to get past a guard", () => {
   assert.equal(tell({ type: "stunned" }), null);
   assert.match(tell({ type: "stunned" }), /guard/);
   assert.equal(tell({ type: "stunned" }), null);
+});
+
+test("the classes go from weak to strong", () => {
+  // a footman falls to anyone who swings first; a shield bearer costs a masher hearts; a master can't be mashed at all
+  assert.equal(wins(20, "b", 1, "mash"), 20);
+  const by = (foes) => wins(20, foes, 2, "mash");
+  assert.ok(by("f") < 14 && by("M") === 0, `shield ${by("f")}, master ${by("M")}`);
+});
+
+test("a shield stops every blow from the front, a slip behind it finds its back", () => {
+  const G = arena("f"),
+    e = G.foes[0],
+    h = G.hero;
+  Object.assign(e, { mode: "guard", face: -1 });
+  h.x = e.x - 1.4;
+  h.face = 1;
+  let i = 0;
+  const seen = run(G, 0.8, () => {
+    Object.assign(e, { mode: "guard", mt: 0, cd: 2, face: -1 });
+    return { ...idle, act: i++ % 30 === 0 };
+  }).map((v) => v.type);
+  assert.equal(e.hp, e.maxHp);
+  assert.ok(seen.includes("clash") && !seen.includes("stunned"), "it blocks, it doesn't parry");
+  h.x = e.x + 1.3;
+  h.face = -1;
+  run(G, 0.2, () => ({ ...idle, act: i++ % 12 === 0 }));
+  assert.ok(e.hp < e.maxHp, "its back is open");
+});
+
+test("a master parries every blow from every side, and only three parries in a row break it", () => {
+  const G = arena("M"),
+    e = G.foes[0],
+    h = G.hero;
+  for (const side of [-1, 1]) {
+    Object.assign(e, { mode: "guard", mt: 0, cd: 2, face: -1, str: null });
+    Object.assign(h, { x: e.x + side * 1.4, face: -side, stunT: 0, atk: null, inv: 0 });
+    let i = 0;
+    const seen = run(G, 0.2, () => ({ ...idle, act: i++ === 0 })).map((v) => v.type);
+    assert.ok(seen.includes("foeParry"), `struck from ${side > 0 ? "behind" : "the front"}`);
+    assert.equal(e.hp, e.maxHp);
+  }
+  // now its strikes, each met by the fan
+  Object.assign(e, { mode: "guard", mt: 0, cd: 0, str: null });
+  Object.assign(h, { x: e.x - 2, stunT: 0, inv: 0 });
+  const seen = run(G, 8, () => {
+    if (e.mode === "open") return null;
+    if (e.mode === "strike" && e.mt < STEP * 1.5 && !h.parry) h.parry = { t: 0, win: 0.3 };
+    return idle;
+  }).filter((v) => v.type === "poise");
+  assert.deepEqual(
+    seen.map((v) => v.n),
+    [1, 2, 3],
+  );
+  assert.equal(e.mode, "open");
+  assert.equal(G.stats.hits, 0);
+});
+
+test("a heart lost in the middle gives a master its balance back", () => {
+  seeded(5, () => {
+    const G = arena("M"),
+      e = G.foes[0],
+      h = G.hero;
+    e.poise = 2;
+    e.poiseT = G.t;
+    run(G, 8, () => (G.stats.hits ? null : idle));
+    run(G, 0.4); // (past the freeze of the blow)
+    assert.equal(G.stats.hits, 1);
+    assert.ok(h.hp < h.maxHp);
+    assert.equal(e.poise, 0);
+  });
 });

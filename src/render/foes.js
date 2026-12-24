@@ -1,4 +1,4 @@
-// The Hush's creatures as folded ink-paper puppets (blots, spitters, crows, icicles, snow puffs), and every shot in
+// The Hush's creatures as folded ink-paper puppets (the crows and the ice; its fighters are in inkfolk.js), and every shot in
 // flight. Gold always means "parry me", violet always means "get out of the way".
 import { PACE } from "../game/foes.js";
 import { unfoldAt } from "./unfold.js";
@@ -7,274 +7,32 @@ import { part, creatureMat, damp, clamp } from "./origami.js";
 import { paperMat, glow, ellipsePts, disposeTree } from "./paper.js";
 import { buildFighter, poseFighter } from "./inkfolk.js";
 
-const INK = { l: "#3a2d57", m: "#271d3e", d: "#160f26", gloss: "#5b4a86" };
 const FROST = { l: "#4f6c9e", m: "#36507c", d: "#22355a", ice: "#cfeefc", iceD: "#9fd3ee" };
 export const GOLD = "#ffc94d";
 export const VIOLET = "#b277ff";
 const REFLECTED = new GFX.Color("#fff2b0");
 const INK_DROPS = ["#2b2140", "#160f26", "#3a2d57"],
   FROST_DROPS = ["#22355a", "#36507c", "#1a2440"];
-const SHOT_KINDS = ["gold", "violet", "counter", "feather", "shard", "snow", "pellet"];
+const SHOT_KINDS = ["gold", "violet", "counter", "feather", "shard", "snow", "pellet", "arrow", "arrowV"];
 
-/** Facets of a dome cut into wedges, lit from the top left. */
-function dome(rx, ry, cols, { y0 = 0, n = 6 } = {}) {
-  const f = [];
-  for (let i = 0; i < n; i++) {
-    const a0 = (i / n) * Math.PI,
-      a1 = ((i + 1) / n) * Math.PI;
-    f.push({
-      p: [
-        [0, y0 + ry * 0.25],
-        [Math.cos(a0) * rx, y0 + Math.sin(a0) * ry],
-        [Math.cos(a1) * rx, y0 + Math.sin(a1) * ry],
-      ],
-      c: cols[(i + (i > n / 2 ? 1 : 0)) % cols.length],
-    });
-  }
-  f.push({
-    p: [
-      [-rx, y0],
-      [rx, y0],
-      [0, y0 + ry * 0.25],
-    ],
-    c: cols[cols.length - 1],
-  });
-  return f;
-}
-
-/** A pair of paper eyes that look toward a point. */
-function eyes(parent, positions, size = 0.085) {
-  const white = paperMat("#fbf5e8");
-  const pupilM = paperMat("#1a1222");
-  const list = positions.map(([x, y, z = 0.12]) => {
-    const g = new GFX.Group();
-    const w = new GFX.Mesh(new GFX.CircleGeometry(size, 12), white);
-    w.scale.y = 1.25;
-    const p = new GFX.Mesh(new GFX.CircleGeometry(size * 0.5, 10), pupilM);
-    p.position.z = 0.005;
-    g.add(w, p);
-    g.position.set(x, y, z);
-    parent.add(g);
-    return { g, w, p };
-  });
-  return {
-    list,
-    look(dx, dy, blink) {
-      for (const e of list) {
-        const d = Math.hypot(dx, dy) || 1;
-        e.p.position.x = (dx / d) * 0.035;
-        e.p.position.y = (dy / d) * 0.04;
-        e.g.scale.y = blink ? 0.12 : 1;
-      }
-    },
-    tint(hex) {
-      for (const e of list) e.p.material = paperMat(hex, { emissive: hex, emissiveIntensity: 0.9 });
-    },
-  };
-}
-
-function buildBlot(frost) {
-  const P = frost ? FROST : INK;
-  const mat = creatureMat({ rough: 0.35 });
-  const root = new GFX.Group();
-  const body = part(
-    [
-      ...dome(0.5, 0.62, [P.l, P.m, P.l, P.m, P.d, P.d]),
-      {
-        p: [
-          [-0.36, 0.0],
-          [-0.26, -0.13],
-          [-0.18, 0.0],
-        ],
-        c: P.d,
-      },
-      {
-        p: [
-          [0.08, 0],
-          [0.16, -0.1],
-          [0.24, 0],
-        ],
-        c: P.d,
-      },
-      {
-        p: [
-          [0.22, 0.42],
-          [0.3, 0.38],
-          [0.2, 0.5],
-        ],
-        c: P.gloss || "#7a96c8",
-      },
-    ],
-    mat,
-    { py: 0.05, depth: 0.5 },
-  );
-  root.add(body);
-  if (frost) {
-    const spikes = part(
-      [
-        {
-          p: [
-            [-0.3, 0.42],
-            [-0.16, 0.5],
-            [-0.3, 0.82],
-          ],
-          c: P.ice,
-        },
-        {
-          p: [
-            [-0.08, 0.56],
-            [0.08, 0.56],
-            [0.0, 1.0],
-          ],
-          c: P.ice,
-        },
-        {
-          p: [
-            [0.0, 0.56],
-            [0.08, 0.56],
-            [0.0, 1.0],
-          ],
-          c: P.iceD,
-        },
-        {
-          p: [
-            [0.16, 0.5],
-            [0.3, 0.42],
-            [0.32, 0.78],
-          ],
-          c: P.iceD,
-        },
-      ],
-      mat,
-      { pz: 0.05 },
-    );
-    body.add(spikes);
-  }
-  const E = eyes(body, [
-    [0.12, 0.34, 0.28],
-    [-0.1, 0.36, 0.28],
-  ]);
-  return { root, body, E, mat };
-}
-
-function buildSpitter(violet) {
-  const mat = creatureMat({ rough: 0.4 });
-  const root = new GFX.Group();
-  const lipC = violet ? VIOLET : GOLD;
-  const stem = part(
-    [
-      {
-        p: [
-          [-0.07, 0],
-          [0.07, 0],
-          [0.05, 0.75],
-          [-0.05, 0.75],
-        ],
-        c: "#2f3b2a",
-      },
-      {
-        p: [
-          [0.03, 0.25],
-          [0.3, 0.38],
-          [0.04, 0.34],
-        ],
-        c: "#3d5236",
-      },
-      {
-        p: [
-          [-0.03, 0.12],
-          [-0.32, 0.2],
-          [-0.04, 0.24],
-        ],
-        c: "#2f3b2a",
-      },
-    ],
-    mat,
-  );
-  root.add(stem);
-  const head = new GFX.Group();
-  head.position.set(0, 0.98, 0);
-  root.add(head);
-  const bulb = part(
-    [
-      { p: ellipsePts(0, 0, 0.42, 0.38, 8), c: INK.m },
-      {
-        p: [
-          [-0.3, 0.26],
-          [0.0, 0.38],
-          [0.1, 0.1],
-          [-0.2, 0.05],
-        ],
-        c: INK.l,
-      },
-      {
-        p: [
-          [-0.42, 0],
-          [-0.2, 0.05],
-          [0.1, 0.1],
-          [0.3, -0.27],
-          [0, -0.38],
-        ],
-        c: INK.d,
-      },
-    ],
-    mat,
-    { depth: 0.5 },
-  );
-  head.add(bulb);
-  const lipMat = paperMat(lipC, { emissive: lipC, emissiveIntensity: 0.25 });
-  const lip = new GFX.Mesh(new GFX.TorusGeometry(0.17, 0.05, 6, 12), lipMat);
-  lip.position.set(0.36, -0.02, 0.0);
-  lip.rotation.y = Math.PI / 2;
-  head.add(lip);
-  const mouth = new GFX.Mesh(new GFX.CircleGeometry(0.14, 12), paperMat("#0b0712"));
-  mouth.position.set(0.38, -0.02, 0);
-  mouth.rotation.y = Math.PI / 2;
-  head.add(mouth);
-  const E = eyes(
-    head,
-    [
-      [0.12, 0.18, 0.27],
-      [-0.08, 0.2, 0.27],
-    ],
-    0.075,
-  );
-  const g = glow(lipC, 1.6, 0);
-  g.position.set(0.4, 0, 0.3);
-  head.add(g);
-  return { root, head, lip, lipMat, glow: g, E, mat, stem };
-}
-
+const P2 = (...n) => Array.from({ length: n.length / 2 }, (_, i) => [n[i * 2], n[i * 2 + 1]]);
+/** A crow of black card with a blue sheen: layered feathers, a fanned tail, and a red cord with a bell at its throat. */
 function buildCrow() {
-  const mat = creatureMat({ rough: 0.55 });
+  const mat = creatureMat({ rough: 0.42 });
   const root = new GFX.Group();
+  const C = { k: "#17131f", d: "#231d30", m: "#322a45", l: "#46406a", sheen: "#5d6fa0" };
   const body = part(
     [
-      {
-        p: [
-          [-0.45, 0.05],
-          [0.0, -0.12],
-          [0.2, 0.18],
-          [-0.1, 0.25],
-        ],
-        c: "#2a2433",
-      },
-      {
-        p: [
-          [-0.45, 0.05],
-          [-0.1, 0.25],
-          [-0.7, 0.22],
-        ],
-        c: "#1b1722",
-      },
-      {
-        p: [
-          [0.0, -0.12],
-          [0.34, 0.08],
-          [0.2, 0.18],
-        ],
-        c: "#352e40",
-      },
+      // the tail, fanned
+      { p: P2(-0.34, 0.06, -0.98, 0.3, -0.86, 0.12), c: C.k, d: 0.03 },
+      { p: P2(-0.34, 0.04, -1.04, 0.12, -0.86, -0.02), c: C.d, d: 0.03 },
+      { p: P2(-0.34, 0.0, -0.96, -0.08, -0.7, -0.14), c: C.m, d: 0.03 },
+      // the belly, the back, and the gloss along it
+      { p: P2(-0.5, 0.06, -0.12, -0.18, 0.24, -0.08, 0.36, 0.12, 0.0, 0.1), c: C.d, d: 0.24 },
+      { p: P2(-0.5, 0.06, 0.0, 0.1, 0.36, 0.12, 0.26, 0.26, -0.1, 0.27), c: C.m, d: 0.24 },
+      { p: P2(-0.3, 0.14, 0.0, 0.14, 0.24, 0.22, -0.06, 0.24), c: C.sheen, d: 0.26 },
+      // the feet, drawn up
+      { p: P2(-0.12, -0.14, -0.04, -0.15, -0.16, -0.32, -0.22, -0.3), c: "#d9a441", d: 0.06 },
     ],
     mat,
     { py: 0.3 },
@@ -282,55 +40,40 @@ function buildCrow() {
   root.add(body);
   const head = part(
     [
-      {
-        p: [
-          [-0.06, -0.08],
-          [0.16, -0.06],
-          [0.14, 0.14],
-          [-0.04, 0.12],
-        ],
-        c: "#2a2433",
-      },
-      {
-        p: [
-          [0.14, -0.02],
-          [0.4, -0.06],
-          [0.14, 0.08],
-        ],
-        c: "#d9a441",
-      },
+      { p: P2(-0.12, -0.14, 0.12, -0.12, 0.2, 0.04, 0.12, 0.17, -0.06, 0.16), c: C.m, d: 0.2 },
+      { p: P2(-0.06, 0.16, -0.2, 0.24, -0.12, 0.08, 0.06, 0.12), c: C.l, d: 0.16 },
+      { p: P2(0.14, 0.09, 0.3, 0.07, 0.5, -0.06, 0.16, 0.0), c: "#f0c25a", d: 0.1 },
+      { p: P2(0.16, 0.0, 0.38, -0.03, 0.14, -0.08), c: "#b57a2a", d: 0.1 },
+      // the cord and its bell
+      { p: P2(-0.16, -0.08, -0.1, -0.14, 0.13, -0.13, 0.12, -0.07), c: "#c8402f", d: 0.24 },
+      { p: ellipsePts(0.04, -0.18, 0.05, 0.05, 7), c: "#f2b33d", d: 0.28 },
     ],
     mat,
-    { px: 0.26, py: 0.22, pz: 0.02 },
+    { px: 0.3, py: 0.22, pz: 0.02 },
   );
   body.add(head);
   const eyeM = paperMat("#ffd86b", { emissive: "#ffb21f", emissiveIntensity: 0.4 });
-  const eye = new GFX.Mesh(new GFX.CircleGeometry(0.035, 8), eyeM);
-  eye.position.set(0.08, 0.05, 0.06);
+  const eye = new GFX.Mesh(new GFX.CircleGeometry(0.04, 8), eyeM);
+  eye.position.set(0.08, 0.05, 0.13);
   head.add(eye);
-  const wing = (far) =>
-    part(
+  // a wing in two rows: long flight feathers with cut tips, and the short ones that cover them
+  const wing = (far) => {
+    const c = far ? [C.k, "#1d1828", C.d] : [C.d, C.m, C.l];
+    const quills = [0, 1, 2, 3, 4].map((i) => {
+      const x = 0.14 - i * 0.11,
+        len = 0.92 - i * 0.12;
+      return { p: P2(x, 0.1, x + 0.1, 0.12, x - 0.16, len, x - 0.24, len - 0.1), c: c[i % 2], d: 0.02 };
+    });
+    return part(
       [
-        {
-          p: [
-            [-0.1, 0],
-            [0.18, 0.0],
-            [-0.2, 0.62],
-          ],
-          c: far ? "#15111b" : "#3a3346",
-        },
-        {
-          p: [
-            [0.18, 0],
-            [-0.2, 0.62],
-            [0.05, 0.4],
-          ],
-          c: far ? "#1b1722" : "#2a2433",
-        },
+        ...quills,
+        { p: P2(-0.38, 0.06, 0.2, 0.0, 0.1, 0.44, -0.18, 0.38), c: c[1], d: 0.04 },
+        { p: P2(-0.1, 0.0, 0.24, 0.0, 0.08, 0.46, 0.0, 0.3), c: c[2], d: 0.05 },
       ],
       mat,
-      { px: 0.0, py: 0.12, pz: far ? -0.1 : 0.1 },
+      { px: 0.0, py: 0.14, pz: far ? -0.12 : 0.14 },
     );
+  };
   const wn = wing(false),
     wf = wing(true);
   body.add(wn, wf);
@@ -380,127 +123,13 @@ function buildIcicle() {
   return { root, body, mat };
 }
 
-function buildPuff() {
-  const mat = creatureMat({ rough: 0.9 });
-  const root = new GFX.Group();
-  const body = part(
-    [
-      { p: ellipsePts(0, 0.45, 0.55, 0.42, 9), c: "#eef3fb" },
-      { p: ellipsePts(-0.36, 0.3, 0.3, 0.26, 7), c: "#dfe7f3" },
-      { p: ellipsePts(0.38, 0.32, 0.28, 0.25, 7), c: "#e6edf7" },
-      { p: ellipsePts(-0.08, 0.78, 0.3, 0.22, 7), c: "#ffffff" },
-      { p: ellipsePts(0.25, 0.25, 0.08, 0.05, 6), c: "#b9c8f2" },
-      { p: ellipsePts(-0.2, 0.25, 0.08, 0.05, 6), c: "#b9c8f2" },
-    ],
-    mat,
-    { depth: 0.6 },
-  );
-  root.add(body);
-  const E = eyes(
-    body,
-    [
-      [0.14, 0.46, 0.36],
-      [-0.12, 0.48, 0.36],
-    ],
-    0.07,
-  );
-  E.tint("#7a4fd0");
-  return { root, body, E, mat };
-}
-
-/** An ink frog: a squat dome with bulging eyes on top, folded legs at the back, a pale throat that swells. */
-function buildFrog() {
-  const P = INK;
-  const mat = creatureMat({ rough: 0.35 });
-  const root = new GFX.Group();
-  const body = part(
-    [
-      ...dome(0.52, 0.46, [P.l, P.m, P.l, P.m, P.d, P.d]),
-      // the folded back leg and the front foot
-      {
-        p: [
-          [-0.52, 0.0],
-          [-0.2, 0.0],
-          [-0.42, 0.3],
-        ],
-        c: P.d,
-      },
-      {
-        p: [
-          [0.18, 0.0],
-          [0.42, 0.0],
-          [0.3, 0.12],
-        ],
-        c: P.d,
-      },
-      {
-        p: [
-          [0.18, 0.38],
-          [0.28, 0.34],
-          [0.2, 0.44],
-        ],
-        c: P.gloss,
-      },
-    ],
-    mat,
-    { py: 0.02, depth: 0.55 },
-  );
-  root.add(body);
-  // the eye bumps, then the eyes on them
-  const bumps = part(
-    [
-      ...dome(0.13, 0.13, [P.m, P.l], { y0: 0.4, n: 4 }).map((f) => ({ ...f, p: f.p.map(([x, y]) => [x + 0.2, y]) })),
-      ...dome(0.13, 0.13, [P.m, P.l], { y0: 0.4, n: 4 }).map((f) => ({ ...f, p: f.p.map(([x, y]) => [x - 0.1, y]) })),
-    ],
-    mat,
-    { pz: 0.02 },
-  );
-  body.add(bumps);
-  const E = eyes(body, [
-    [0.2, 0.47, 0.3],
-    [-0.1, 0.47, 0.3],
-  ]);
-  const throat = part(
-    [
-      {
-        p: [
-          [0.12, 0.08],
-          [0.46, 0.08],
-          [0.4, 0.24],
-          [0.18, 0.26],
-        ],
-        c: "#8a73b8",
-      },
-    ],
-    mat,
-    { pz: 0.29 },
-  );
-  body.add(throat);
-  return { root, body, E, mat, throat };
-}
-
-/** The gold (or violet) flash a creature shows before it throws itself at Kit. */
-function withGlint(v, y) {
-  v.glint = glow(GOLD, 1.8, 0);
-  v.glint.position.set(0.1, y, 0.5);
-  v.glint.visible = false;
-  v.root.add(v.glint);
-  return v;
-}
-
+const FIGHTERS = ["footman", "shield", "archer", "archerV", "shinobi", "roller", "blade", "lancer", "master"];
 const BUILD = {
-  frog: () => withGlint(buildFrog(), 0.35),
   warden: (frost) => buildFighter("knight", frost),
-  blade: (frost) => buildFighter("blade", frost),
-  lancer: (frost) => buildFighter("lancer", frost),
-  blot: () => withGlint(buildBlot(false), 0.4),
-  frostblot: () => withGlint(buildBlot(true), 0.45),
-  spitter: () => buildSpitter(false),
-  spitterV: () => buildSpitter(true),
   crow: buildCrow,
   icicle: buildIcicle,
-  puff: buildPuff,
 };
+for (const kind of FIGHTERS) BUILD[kind] = (frost) => buildFighter(kind, frost);
 
 // ---------- shots ----------
 function buildShot(kind) {
@@ -580,6 +209,48 @@ function buildShot(kind) {
       paperMat("#dff6ff", { emissive: "#ffd36a", emissiveIntensity: 0.45, rough: 0.3, flat: true }),
     );
     core.scale.set(2.0, 0.6, 0.6);
+  } else if (kind === "arrow" || kind === "arrowV") {
+    const c = kind === "arrow" ? "#ffd25e" : "#9c6af0";
+    core = part(
+      [
+        {
+          p: [
+            [-0.6, -0.025],
+            [0.35, -0.025],
+            [0.35, 0.025],
+            [-0.6, 0.025],
+          ],
+          c: "#4a3324",
+        },
+        {
+          p: [
+            [0.3, -0.13],
+            [0.68, 0],
+            [0.3, 0.13],
+            [0.38, 0],
+          ],
+          c,
+        },
+        {
+          p: [
+            [-0.62, 0],
+            [-0.78, 0.14],
+            [-0.42, 0.03],
+          ],
+          c: "#f4e9d2",
+        },
+        {
+          p: [
+            [-0.62, 0],
+            [-0.78, -0.14],
+            [-0.42, -0.03],
+          ],
+          c: "#d9c7a2",
+        },
+      ],
+      creatureMat({ emissive: kind === "arrow" ? "#8a5410" : "#4a1f99" }),
+      { depth: 0.05 },
+    );
   } else if (kind === "snow") {
     core = new GFX.Mesh(
       new GFX.IcosahedronGeometry(0.36, 1),
@@ -612,7 +283,7 @@ function buildShot(kind) {
     ink.position.z = -0.12;
     g.add(ink);
   }
-  const col = kind === "violet" || kind === "snow" || kind === "pellet" ? VIOLET : GOLD;
+  const col = kind === "violet" || kind === "arrowV" || kind === "snow" || kind === "pellet" ? VIOLET : GOLD;
   const halo = glow(col, kind === "pellet" ? 0.9 : 1.5, kind === "counter" ? 0.95 : 0.75);
   g.add(halo);
   const trail = [];
@@ -621,13 +292,6 @@ function buildShot(kind) {
     trail.push(s);
   }
   return { g, core, halo, trail, kind, col: new GFX.Color(col), tint: null };
-}
-
-function setGlint(v, k, t) {
-  v.glint.visible = k > 0.01;
-  if (!v.glint.visible) return;
-  v.glint.material.opacity = k * 0.9;
-  v.glint.scale.setScalar(1.5 + k * 0.5 + Math.sin(t * 30) * 0.2);
 }
 
 export function createFoesView(stage, fx = null) {
@@ -645,7 +309,20 @@ export function createFoesView(stage, fx = null) {
     sv.trail.forEach((p) => ((p.visible = false), root.add(p)));
     shotPool[k] = [sv];
   }
-  const shotKind = (s) => (s.feather ? "feather" : s.shard ? "shard" : s.roll ? "snow" : s.pellet ? "pellet" : s.kind);
+  const shotKind = (s) =>
+    s.feather
+      ? "feather"
+      : s.arrow
+        ? s.kind === "violet"
+          ? "arrowV"
+          : "arrow"
+        : s.shard
+          ? "shard"
+          : s.roll
+            ? "snow"
+            : s.pellet
+              ? "pellet"
+              : s.kind;
 
   function bind(G) {
     if (bound === G.foes) return;
@@ -653,7 +330,7 @@ export function createFoesView(stage, fx = null) {
     G.foes.forEach((e, i) => {
       if (!views[i] || views[i].kind !== e.kind) {
         if (views[i]) drop(views[i]);
-        views[i] = { kind: e.kind, ...BUILD[e.kind](G.def.chapter > 1), sq: 1, blink: Math.random() * 3, grow: 1 };
+        views[i] = { kind: e.kind, ...BUILD[e.kind](G.def.chapter > 1), grow: 1 };
         root.add(views[i].root);
       }
       views[i].root.visible = true;
@@ -668,17 +345,8 @@ export function createFoesView(stage, fx = null) {
     disposeTree(v.root);
   }
 
-  // a creature beaten close by makes the others start; a hero who falls gets a little bounce of glee
-  let down = null,
-    lastT = 0;
-  function onEvent(e) {
-    if (e.type === "foeDown") down = { x: e.x, y: e.y, t: lastT };
-  }
-
   function update(G, dt, t) {
     bind(G);
-    lastT = G.t;
-    const glee = G.state === "dead";
     const hx = G.hero.x,
       hy = G.hero.y + 0.6;
     const hw = stage.halfW() + 4;
@@ -708,7 +376,7 @@ export function createFoesView(stage, fx = null) {
           if (fx && Math.abs(e.x - stage.view.x) < stage.halfW() + 2)
             fx.scraps(e.x, e.y + 0.08, {
               n: 4,
-              colors: e.kind === "frostblot" || e.kind === "puff" || e.kind === "icicle" ? FROST_DROPS : INK_DROPS,
+              colors: e.kind === "shield" || e.kind === "roller" || e.kind === "icicle" ? FROST_DROPS : INK_DROPS,
               speed: 2.4,
               up: 0.6,
               size: 0.11,
@@ -731,72 +399,22 @@ export function createFoesView(stage, fx = null) {
       R.rotation.y = 0;
       const flash = clamp(1 - (G.t - e.flash) / 0.12, 0, 1);
       v.mat.emissive.setRGB(flash, flash * 0.95, flash * 0.85);
-      v.blink -= dt;
-      if (v.blink < 0) v.blink = 2 + Math.random() * 3;
-      const blink = v.blink < 0.1;
       const lookX = (hx - e.x) * (e.face || 1),
         lookY = hy - (e.y + e.h * 0.6);
       R.position.set(ex, ey, 0);
       switch (e.kind) {
-        case "blot":
-        case "frostblot": {
-          const ph = t * (e.kind === "frostblot" ? 9 : 7) + e.id;
-          const near = (x, y, d) => Math.abs(x - e.x) < d && Math.abs(y - e.y) < 3;
-          // startled: a friend just went down nearby, so it jumps tall and stares at the spot
-          const jolt = down && down.x !== e.x && near(down.x, down.y, 6) ? clamp(1 - (G.t - down.t) / 0.6, 0, 1) : 0;
-          const hop = glee && near(hx, hy, 8) ? Math.abs(Math.sin(t * 9 + e.id)) : 0;
-          v.body.scale.set(1 + Math.sin(ph) * 0.06 - jolt * 0.12, 1 - Math.sin(ph) * 0.07 + jolt * 0.22, 1);
-          v.body.rotation.z = -0.08 + Math.sin(ph * 0.5) * 0.04;
-          R.position.y += hop * 0.18;
-          // a lunge: it squeezes down with a gold flash, stretches out flat as it flies, and slumps when it is spent
-          const l = e.lunge;
-          const gather = l && !l.going ? clamp(l.t / l.wind, 0, 1) : 0;
-          if (gather) {
-            v.body.scale.set(1 + gather * 0.28, 1 - gather * 0.34, 1);
-            v.body.rotation.z = gather * 0.22;
-            R.position.x += Math.sin(t * 70) * 0.025 * gather;
-          } else if (l?.going) {
-            v.body.scale.set(1.4, 0.72, 1);
-            v.body.rotation.z = -0.12;
-          } else if (e.stun > 0) {
-            v.body.scale.set(1.25, 0.55 + Math.sin(t * 9) * 0.03, 1);
-            v.body.rotation.z = Math.sin(t * 9) * 0.1;
-          }
-          setGlint(v, l ? (l.going ? 1 : 0.35 + gather * 0.65) : 0, t);
-          if (jolt > 0) v.E.look((down.x - e.x) * (e.face || 1), down.y - (e.y + e.h * 0.6), false);
-          else v.E.look(lookX, lookY, blink && !hop);
-          break;
-        }
-        case "frog": {
-          // squats and swells its throat before a leap, stretches out in the air, squashes as it lands
-          const c = e.crouch > 0 ? clamp(e.crouch / PACE.frog.crouch, 0, 1) : 0;
-          const air = !e.ground ? clamp(e.vy / 12, -1, 1) : 0;
-          v.squash = damp(v.squash ?? 0, e.ground ? 0 : 1, 10, dt);
-          v.body.scale.set(1 + c * 0.18 - Math.abs(air) * 0.15, 1 - c * 0.28 + Math.abs(air) * 0.25, 1);
-          v.body.rotation.z = air * 0.35;
-          v.throat.scale.set(1 + c * 0.6 + Math.sin(t * 5 + e.id) * 0.06, 1 + c * 0.8, 1);
-          setGlint(v, e.leaping ? 0.9 : c * 0.8, t);
-          v.E.look(lookX, lookY, (blink && !c) || e.stun > 0);
-          if (e.stun > 0) v.body.scale.set(1.25, 0.6, 1);
-          break;
-        }
         case "warden":
+        case "footman":
+        case "shield":
+        case "archer":
+        case "archerV":
+        case "shinobi":
+        case "roller":
         case "blade":
         case "lancer":
+        case "master":
           poseFighter(e, v, R, dt, t, { x: lookX, y: lookY });
           break;
-        case "spitter":
-        case "spitterV": {
-          const w = e.wind > 0 ? clamp(e.wind / e.windFor, 0, 1) : 0;
-          v.head.scale.setScalar(1 + w * 0.32 + Math.sin(t * 2 + e.id) * 0.02);
-          const ang = Math.atan2(hy - (e.y + 1), Math.abs(hx - e.x));
-          v.head.rotation.z = damp(v.head.rotation.z, clamp(ang, -0.7, 0.7), 8, dt);
-          v.lipMat.emissiveIntensity = 0.25 + w * 1.2;
-          v.glow.material.opacity = w * 0.9;
-          v.stem.rotation.z = Math.sin(t * 1.4 + e.id) * 0.05;
-          v.E.look(1, lookY, blink);
-          break;
-        }
         case "crow": {
           let flap = Math.sin(t * 14 + e.id) * 0.9;
           let glint = 0;
@@ -850,17 +468,6 @@ export function createFoesView(stage, fx = null) {
           }
           break;
         }
-        case "puff": {
-          const w = e.wind > 0 ? clamp(e.wind / PACE.puff.wind, 0, 1) : 0;
-          v.body.scale.set(
-            1 + w * 0.22 + Math.sin(t * 2.5 + e.id) * 0.03,
-            1 + w * 0.18 - Math.sin(t * 2.5 + e.id) * 0.03,
-            1,
-          );
-          R.position.y = ey + Math.sin(t * 2 + e.id) * 0.06;
-          v.E.look(lookX, lookY, blink);
-          break;
-        }
       }
     });
 
@@ -891,11 +498,12 @@ export function createFoesView(stage, fx = null) {
         sy = s.ry ?? s.y;
       sv.g.position.set(sx, sy, 0.2);
       const reflected = s.owner === "hero";
-      if (sv.kind === "feather" || sv.kind === "shard" || sv.kind === "counter")
+      if (sv.kind === "feather" || sv.kind === "shard" || sv.kind.startsWith("arrow") || sv.kind === "counter")
         // (a feather hanging in the air already points where it will go)
         sv.g.rotation.z = s.hold ? Math.atan2(hy - sy, hx - sx) : Math.atan2(s.vy, s.vx);
       if (sv.kind === "counter")
         sv.core.rotation.x = Math.sin(t * 22) * 0.35; // the dart's wings rock as it flies
+      else if (sv.kind.startsWith("arrow")) sv.core.rotation.x = t * 9;
       else if (sv.kind === "snow") sv.core.rotation.z = s.spin || 0;
       else sv.core.rotation.set(t * 5, t * 7, 0);
       const pulse = 1 + Math.sin(t * 18 + s.born * 7) * 0.12;
@@ -920,5 +528,5 @@ export function createFoesView(stage, fx = null) {
       });
     }
   }
-  return { root, update, onEvent };
+  return { root, update };
 }

@@ -652,6 +652,7 @@ async function boot() {
   const NEWS = {
     "15.0":
       "Papertale 15.0: the way of the paper samurai. A new look for every page, a sword for Kit, armour for the Guardians, and flute, koto and taiko in the music",
+    14.1: "Papertale 14.1: every enemy on the ground is a standing fighter now, from footmen to sword masters. A master parries everything: parry three of its attacks in a row to stun it",
     "14.0":
       "Papertale 14.0: the inkfolk stand up. Sword and spear fighters guard, dodge and parry you back, so don't hack at a raised guard: read the flash, parry, then strike",
     13.1: "Papertale 13.1: new sound. The hiss behind the pages is gone, and the music is a recorded soundtrack now: guitar, flute, lute, harp and drums",

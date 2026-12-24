@@ -25,7 +25,7 @@ const LIST = [
   S("land", { v: 25, kind: "snow" }, "land snow"),
   ...["fox", "crane", "hare"].map((form) => S("refold", { form }, `refold ${form}`)),
   ...[1, 3].map((n) => S("slash", { n }, `slash ${n}`)),
-  S("foeDown", { kind: "blot" }),
+  S("foeDown", { kind: "footman" }),
   ...["fly", "hop", "bloom"].map((how) => S("freed", { how }, `freed ${how}`)),
   S("chain", { n: 3 }),
   S("crease", { n: 2 }),
@@ -36,18 +36,33 @@ const LIST = [
   S("ui", { press: true }, "ui press"),
   S("ui"),
   S("stamp"),
-  ...["clash", "foeParry", "stunned", "slashFoe", "duelSpot", "duelHop", "guardDown"].map((name) => S(name)),
+  ...[
+    "clash",
+    "foeParry",
+    "stunned",
+    "slashFoe",
+    "duelSpot",
+    "duelHop",
+    "guardDown",
+    "poise",
+    "masterDown",
+    "shinobiCrouch",
+    "shinobiLeap",
+    "shinobiLand",
+  ].map((name) => S(name)),
   S("rustle", { k: 0.6 }),
   ...["snip", "down", "leaves", "chink", "knock", "birdsong", "birdsOff", "shakeDry", "shed"].map((name) => S(name)),
   S("ring", { n: 2 }, "ring shroom"),
   S("ring", { n: 2, glass: true }, "ring crystal"),
-  ...["blot", "crow", "icicle", "puff", "frostblot"].map((kind) => S("hitFoe", { kind }, `hitFoe ${kind}`)),
+  ...["footman", "crow", "icicle", "roller", "shield"].map((kind) => S("hitFoe", { kind }, `hitFoe ${kind}`)),
   S("hitBoss", { how: "slash" }),
   S("bossLand"),
   ..."refoldBlocked dash dive pogo flap kick spring cling wallJump lantern gate iceBreak shiver crumble regrow"
-    .concat(" frogCroak frogLeap frogLand stompStart stomp crack fan parry counterReady counter counterLost settle")
+    .concat(
+      " shinobiCrouch shinobiLeap shinobiLand stompStart stomp crack fan parry counterReady counter counterLost settle",
+    )
     .concat(" slip slipPast hurt die respawn pit glimmer allGlimmers lostPage mark finish unfold heartbeat glide")
-    .concat(" chargeFull spot crowCaw swoop icicleShake shatter icicleGrow puffThrow splat foldOver bossStart")
+    .concat(" chargeFull spot crowCaw swoop icicleShake shatter icicleGrow rollerThrow splat foldOver bossStart")
     .concat(" bossFight bossPhase bossDown rain feathers gustSlow gustFast owlScreech page build restore lamp")
     .split(" ")
     .map((n) => S(n)),

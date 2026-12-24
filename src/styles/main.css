@@ -68,8 +68,8 @@ button { font: inherit; color: inherit; }
 #bossBar.folded .bar { box-shadow: inset 0 0 0 2px var(--gold), 0 0 14px var(--gold); }
 #chain { position: absolute; right: calc(20px + var(--safe-r)); top: calc(72px + var(--safe-t)); font-weight: 600; font-size: 22px; color: var(--gold); text-shadow: 0 2px 3px rgba(0,0,0,.6); }
 #perf { position: absolute; left: calc(18px + var(--safe-l)); bottom: calc(10px + var(--safe-b)); font: 12px ui-monospace, monospace; color: #fff; background: rgba(0,0,0,.45); padding: 3px 7px; border-radius: 6px; }
-#pageTitle { position: absolute; left: 50%; top: 17%; transform: translateX(-50%); text-align: center; pointer-events: none; color: var(--paper); text-shadow: 0 2px 10px rgba(20,12,30,.6), 0 0 2px rgba(20,12,30,.45); white-space: nowrap; }
-#pageTitle .pt-ch { font-family: "Zen Antique", serif; font-size: clamp(14px, 2.2vw, 20px); letter-spacing: .04em; opacity: .9; }
+#pageTitle { position: absolute; left: 50%; top: 17%; transform: translateX(-50%); text-align: center; pointer-events: none; color: var(--paper); text-shadow: 0 0 3px rgba(30,18,28,.95), 0 0 8px rgba(30,18,28,.7), 0 3px 14px rgba(30,18,28,.7); white-space: nowrap; }
+#pageTitle .pt-ch { font-family: "Zen Antique", serif; font-size: clamp(14px, 2.2vw, 20px); letter-spacing: .04em; }
 #pageTitle .pt-nm { font-family: "Zen Antique", serif; font-size: clamp(30px, 5.4vw, 54px); line-height: 1.05; }
 #pageTitle .pt-nm::after { content: ""; display: block; margin: 6px auto 0; width: 0; height: 2px; background: var(--gold); box-shadow: 0 0 8px var(--gold); }
 #pageTitle .pt-kj { font-size: .5em; vertical-align: .28em; margin-right: .45em; text-shadow: none; }

@@ -47,7 +47,7 @@ export function createPlay(
   const life = createLife(level.root, def);
   const freed = createFreed(level.root, {
     snow: def.theme === "snow",
-    inkIsBack: (x) => G.foes.some((f) => !f.dead && f.kind.startsWith("spitter") && Math.abs(f.x - x) < 0.5),
+    inkIsBack: (x) => G.foes.some((f) => !f.dead && f.kind.startsWith("archer") && Math.abs(f.x - x) < 0.5),
   });
   if (!backdrop) {
     freed.prepare(G.foes.map((f) => f.kind));
@@ -262,7 +262,6 @@ export function createPlay(
     const tip = coach?.(e);
     if (tip) hud.toast(tip, 6);
     views.hero.onEvent(e);
-    views.foes.onEvent?.(e);
     sfx.play(e.type, {
       ...e,
       pan: panAt(e.x ?? (e.x0 + e.x1) / 2),
@@ -513,18 +512,18 @@ export function createPlay(
             life: 1.1,
           });
         break;
-      case "frogLand":
+      case "shinobiLand":
         fx.scraps(e.x, e.y + 0.05, { n: 4, colors: INK_BITS, speed: 2, up: 1, size: 0.08, life: 0.4, grav: 8 });
         break;
-      case "frogLeap":
-        // the ink frog pushes off: drops of ink flick back off its feet
+      case "shinobiLeap":
+        // a shinobi pushes off: drops of ink flick back off its feet
         fx.scraps(e.x, e.y + 0.1, { n: 5, colors: INK_BITS, speed: 2.5, up: 2, size: 0.07, life: 0.45, grav: 9 });
         break;
-      case "frogCroak":
+      case "shinobiCrouch":
         fx.ring(e.x, e.y + 0.45, { color: "#b48cff", r0: 0.15, r1: 0.7, life: 0.25, opacity: 0.5 });
         break;
       case "windup":
-        // a spitter gathers its shot: a glint of its colour so the shot can be read before it flies
+        // an archer draws, or a blade is about to fall: a glint of its colour so the shot can be read before it flies
         fx.burst(e.x, e.y, { color: e.kind === "violet" ? "#b48cff" : "#ffd76a", size: 1.2, life: 0.3, opacity: 0.6 });
         break;
       case "lunge":
@@ -589,6 +588,25 @@ export function createPlay(
         // its guard is broken open: now
         fx.ring(e.x, e.y, { color: "#f2b33d", r1: 2, life: 0.3, blend: "normal", outline: true });
         break;
+      case "poise":
+        // one of a master's three seals goes out
+        fx.ring(e.x, e.y + 0.6, { color: "#ffc94d", r0: 0.2, r1: 0.9 + e.n * 0.3, life: 0.3, outline: true });
+        fx.word(e.x, e.y + 0.9, `${e.n} / ${e.of}`, e.n === e.of ? "big" : "gold");
+        break;
+      case "masterDown":
+        fx.burst(e.x, e.y, { color: "#ffd76a", size: 5, life: 0.4 });
+        fx.scraps(e.x, e.y + 0.3, {
+          n: 16,
+          colors: ["#c8402f", "#f4e9d2", "#ffd25e"],
+          speed: 7,
+          up: 3,
+          size: 0.14,
+          life: 0.9,
+        });
+        fx.word(e.x, e.y + 2.1, "Stunned!", "big");
+        shake(0.6);
+        vibrate(50);
+        break;
       case "wardenWake":
         fx.word(e.x, e.y + 0.9, "Warden", "spot violet");
         fx.ring(e.x, e.y - 0.6, { color: "#b277ff", r0: 0.5, r1: 3, life: 0.45, opacity: 0.6 });
@@ -645,7 +663,7 @@ export function createPlay(
           flutter: 1.2,
         });
         break;
-      case "puffThrow":
+      case "rollerThrow":
         fx.scraps(e.x, e.y + 0.5, {
           n: 5,
           colors: ["#ffffff", "#e6eef8"],
@@ -910,10 +928,6 @@ export function createPlay(
           size: 0.13,
           life: 0.8,
         });
-        break;
-      case "spot":
-        // an ink creature notices Kit: a startled hop and a little ink mark over its head
-        fx.word(e.x, e.y + 0.55, "!", e.kind === "frostblot" ? "spot frost" : "spot violet");
         break;
       case "hitFoe":
         fx.scraps(e.x, e.y, { n: 8, colors: INK_BITS, speed: 6, up: 2, size: 0.12, life: 0.6 });
