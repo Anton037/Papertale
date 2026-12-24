@@ -1622,8 +1622,7 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
   };
   // (in the open; on a page that is all caves, on a cave's wall)
   const open = (x, y) => !caves.has(Math.floor(x), y) && !underLedge(x, y);
-  const hung =
-    A || scenery ? null : scrollSpot(G, tops, open) || scrollSpot(G, tops, (x, y) => !underLedge(x, y + 1));
+  const hung = A || scenery ? null : scrollSpot(G, tops, open) || scrollSpot(G, tops, (x, y) => !underLedge(x, y + 1));
   const posts = G.rings.flatMap((r) => [r.x0 + 0.5, r.x1 - 0.5].map((x) => ({ x, y: r.y })));
   const keys = [G.finish, ...G.marks, ...G.bells, ...G.shrines, ...posts, hung].filter(Boolean);
   const nearKey = (x, y, d) => keys.some((e) => Math.abs(e.x - x) < d && Math.abs(e.y - y) < 3);
