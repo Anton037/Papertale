@@ -41,7 +41,7 @@ function windySteps() {
   p.block(110, 9, 134, 22, "R").at(116, 8, "i").at(121, 8, "i").at(126, 8, "i").at(131, 8, "i");
   p.at(106, 6, "K").at(111, 4, "4").at(122, 4, "f").arc(113, 5, 131, 5, 6, 0.5);
   // snow puffs roll snowballs along the flat
-  p.ground(136, 150, 4).at(143, 4, "M").at(140, 7, "g");
+  p.ground(136, 150, 4).at(137, 4, "6").at(143, 4, "O").at(140, 7, "g");
   // the second snowfield, gusting harder
   p.ground(150, 156, 4).at(152, 4, "K");
   p.ink(156, 160)
@@ -74,6 +74,7 @@ function windySteps() {
       3: { text: ["Gusts! Crouch as the Hare to dig in.", "The Crane is light: it gets blown back."] },
       4: { text: ["Icicles fall when you pass under.", "Don't stop beneath them."] },
       5: { text: ["A cliff for the Hare's big leap."] },
+      6: { text: ["No blade stops an oni.", "Leap its club and it sticks fast."] },
     },
   };
 }
@@ -143,7 +144,7 @@ function crumblingDrifts() {
   p.at(167, 12, "s");
   // down the far side over one last pool
   p.ink(170, 186).row(170, 175, 9, "S").row(178, 186, 7, "S").arc(171, 12, 185, 10, 4, 1);
-  p.ground(186, 212, 6).at(191, 6, "M").at(198, 9, "g").at(206, 6, "F");
+  p.ground(186, 212, 6).at(191, 6, "A").at(198, 9, "g").at(206, 6, "F");
   return {
     id: "2-4",
     chapter: 2,
@@ -178,7 +179,7 @@ function steamCaves() {
   p.ground(128, 134, 10).arc(109, 14, 126, 16, 5, 1.5).at(131, 10, "K");
   // the last cave: icicles, puffs, and a cracked floor down to the way out
   p.block(128, 15, 204, 28, "R").ground(134, 160, 10).at(138, 14, "i").at(146, 14, "i").at(154, 14, "i");
-  p.at(148, 10, "M").arc(136, 11, 158, 11, 6, 0.5);
+  p.at(148, 10, "O").arc(136, 11, 158, 11, 6, 0.5);
   p.clear(160, 4, 172, 10).block(160, 8, 172, 10, "C").ground(160, 172, 4).at(166, 4, "g").at(169, 4, "f");
   p.ground(172, 204, 4).block(176, 4, 178, 10, "X").at(183, 4, "s").at(198, 4, "F");
   p.arc(180, 6, 196, 6, 4, 1);
@@ -260,7 +261,7 @@ function icicleCliffs() {
   // the icicle gallery on ice
   p.ground(104, 140, 4).row(104, 140, 3, "I").block(106, 9, 138, 30, "R");
   for (let x = 108; x < 138; x += 4) p.at(x, 8, "i");
-  p.at(115, 4, "f").at(129, 4, "T").arc(108, 5, 136, 5, 8, 0.3);
+  p.at(115, 4, "f").at(129, 4, "N").arc(108, 5, 136, 5, 8, 0.3);
   // crows over the ink, and a climb of ledges to the summit path
   p.ink(140, 160).at(143, 2, "o").at(148, 2, "o").at(153, 2, "o").at(150, 8, "r").arc(141, 6, 158, 6, 5, 1.5);
   p.ground(160, 172, 4).at(162, 4, "K").ledge(164, 170, 7).ledge(160, 166, 10).ledge(166, 172, 13).at(169, 14, "g");

@@ -556,7 +556,13 @@ export function createPlay(
           });
         break;
       case "duelSpot":
-        fx.word(e.x, e.y + 0.7, "!", "spot violet");
+        // the elite are met by name
+        fx.word(
+          e.x,
+          e.y + 0.7,
+          { master: "Storm master", still: "Still master", shade: "Shade", oni: "Oni" }[e.kind] || "!",
+          "spot violet",
+        );
         break;
       case "duelHop":
         fx.scraps(e.x, e.y + 0.1, { n: 4, colors: DUST, speed: 2.5, up: 1, size: 0.1, life: 0.4 });
@@ -574,6 +580,26 @@ export function createPlay(
         });
         shake(0.12);
         break;
+      case "bladeLock":
+        // blade against blade: gold, because a parry is what wins it
+        fx.burst(e.x, e.y, { color: "#ffd25e", size: 2.2, life: 0.16 });
+        fx.ring(e.x, e.y, { color: "#f2b33d", r0: 1.8, r1: 0.4, life: 0.5, blend: "normal", outline: true });
+        fx.word(e.x, e.y + 1.4, "Locked!", "gold");
+        shake(0.25);
+        vibrate(25);
+        break;
+      case "log":
+        // the blow split a log: whoever stood there is on Kit's other side
+        fx.scraps(e.x, e.y, {
+          n: 12,
+          colors: ["#7a5433", "#a5794b", "#583a24"],
+          speed: 5,
+          up: 3,
+          size: 0.17,
+          life: 0.8,
+        });
+        fx.scraps(e.x1, e.y, { n: 8, colors: ["#3b3850", "#282538"], speed: 3, up: 2, size: 0.13, life: 0.5 });
+        break;
       case "foeParry":
         fx.burst(e.x, e.y, { color: "#dfe8ff", size: 3.4, life: 0.25 });
         fx.ring(e.x, e.y, { color: "#e0453a", r1: 2.4, life: 0.32, blend: "normal", outline: true });
@@ -589,7 +615,7 @@ export function createPlay(
         fx.ring(e.x, e.y, { color: "#f2b33d", r1: 2, life: 0.3, blend: "normal", outline: true });
         break;
       case "poise":
-        // one of a master's three seals goes out
+        // a blow of a storm's string answered: one of its seals goes out
         fx.ring(e.x, e.y + 0.6, { color: "#ffc94d", r0: 0.2, r1: 0.9 + e.n * 0.3, life: 0.3, outline: true });
         fx.word(e.x, e.y + 0.9, `${e.n} / ${e.of}`, e.n === e.of ? "big" : "gold");
         break;
@@ -603,9 +629,36 @@ export function createPlay(
           size: 0.14,
           life: 0.9,
         });
-        fx.word(e.x, e.y + 2.1, "Stunned!", "big");
+        fx.word(
+          e.x,
+          e.y + 2.1,
+          { master: "Broken!", still: "Open!", shade: "Caught!", oni: "Stuck!", lancer: "Pinned!" }[e.kind],
+          "big",
+        );
         shake(0.6);
         vibrate(50);
+        break;
+      case "vanish":
+      case "gather":
+        // a shade goes up in smoke, and the smoke draws together somewhere else
+        fx.scraps(e.x, e.y, {
+          n: e.type === "vanish" ? 14 : 6,
+          colors: ["#4b2a5e", "#2a1638", "#130a1c"],
+          speed: 3.5,
+          up: 2,
+          size: 0.16,
+          life: 0.7,
+        });
+        break;
+      case "feint":
+        // a sword clicks loose in its sheath: a white glimmer, never a gold one
+        fx.burst(e.x, e.y, { color: "#ffffff", size: 0.8, life: 0.1 });
+        break;
+      case "slam":
+        fx.ring(e.x, e.y + 0.2, { color: "#b277ff", r0: 0.4, r1: 3, life: 0.35, opacity: 0.6 });
+        fx.scraps(e.x, e.y + 0.1, { n: 16, colors: DUST, speed: 7, up: 5, size: 0.13, life: 0.7 });
+        shake(0.6);
+        vibrate(40);
         break;
       case "wardenWake":
         fx.word(e.x, e.y + 0.9, "Warden", "spot violet");
