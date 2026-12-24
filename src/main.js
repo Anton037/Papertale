@@ -674,6 +674,7 @@ async function boot() {
   }
   // a returning player is told once that the book was updated, so they know they are on the newest version
   const NEWS = {
+    18.7: "Papertale 18.7: fights are really hard now. A parry buys you a blow or two and then they break free, the great stroke gets parried, and whoever is nearly beaten gets a second wind",
     18.6: "Papertale 18.6: the story is painted anew, glimmers are folded paper stars, and the buttons show their moves in brush strokes",
     18.5: "Papertale 18.5: somebody lived in the snow caves. Old paintings, stone foxes whose candles wake as you come by, hanging lanterns and hot springs. Floors tear, ice holds things from long ago, and the warden's seal keeps an eye on you",
     18.4: "Papertale 18.4: the Guardians have come into their feathers. Every quill opens and ruffles on its own, ink drips from them and thins with each wound, and every enemy blow is a stroke of the brush",

@@ -66,10 +66,10 @@ export const C = {
   counterSpeed: 23,
   // the great stroke: Act held, standing still, gathers it, letting go looses it
   drawFrom: 0.2, // held this long, the tail goes up (a slow tap never does it)
-  drawReady: 0.55, // ...and from here on it is ready
+  drawReady: 0.65, // ...and from here on it is ready
   drawSpeed: 40,
   drawLen: 0.15,
-  drawDmg: 9,
+  drawDmg: 6,
   // violet ink slipped through soaks the brush: the next Act throws it
   soakLen: 5,
   waveSpeed: 21,

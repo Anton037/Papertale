@@ -7,7 +7,7 @@ import { paperMat, glow, ellipsePts, keep, shapeOf } from "./paper.js";
 import { dash, strokeMat, swingGeo, thrustGeo } from "./brushwork.js";
 import { SUMI } from "./motifs.js";
 import { DUEL } from "../game/duelist.js";
-import { WHIRL } from "../game/kits.js";
+import { WHIRL, boutsOf } from "../game/kits.js";
 
 const GOLD = "#ffc94d",
   VIOLET = "#b277ff";
@@ -1645,6 +1645,10 @@ function poseOf(e, v, look, t) {
       return BUTT;
     case "shoved":
       return SHOVED;
+    case "tumble":
+      return SHOVED;
+    case "fallen":
+      return e.mt < 0.72 ? DOWN : SPENT;
     case "swap":
       return e.mt < 0.45 ? at(1.7, 2.6, 1.2, 0.25, 0.02, 0.2, -0.3, 0.2) : POSES.chain.guard;
     case "hold":
@@ -1861,8 +1865,8 @@ export function poseFighter(e, v, R, dt, t, look, fx = null) {
     v.tip.material.opacity = 0.95;
     v.tip.scale.setScalar((1.35 + Math.sin(t * 34) * 0.2) * pop);
     v.eyeM.emissive.copy(TELL[tell]);
-  } else if (v.type === "shade") v.eyeM.emissive.set("#ff4a4a");
-  v.eyeM.emissiveIntensity = damp(v.eyeM.emissiveIntensity, flash || v.type === "shade" ? 1.4 : 0, 25, dt);
+  } else if (v.type === "shade" || e.fury) v.eyeM.emissive.set("#ff4a4a");
+  v.eyeM.emissiveIntensity = damp(v.eyeM.emissiveIntensity, flash || v.type === "shade" || e.fury ? 1.4 : 0, 25, dt);
   // the bow of light behind the swing
   const cutting =
     !e.dead && ((e.mode === "strike" && !e.str?.[e.n]?.knife) || e.mode === "lunge" || e.mode === "charge");
@@ -1924,7 +1928,8 @@ export function poseFighter(e, v, R, dt, t, look, fx = null) {
   if (v.cracks.length) {
     const open = e.mode === "open";
     // (a wrestler's mask cracks when it goes over the rope)
-    const worn = v.type === "wrestler" ? (e.falls || 0) * 2 : Math.ceil((e.guard / e.maxGuard) * 3);
+    const worn =
+      v.type === "wrestler" ? Math.ceil(((e.falls || 0) / boutsOf(e)) * 3) : Math.ceil((e.guard / e.maxGuard) * 3);
     v.cracks.forEach((m, i) => (m.visible = open || i < worn));
     v.mask.position.x = damp(v.mask.position.x, open ? 0.3 : 0.07, 12, dt);
     v.mask.position.y = damp(v.mask.position.y, open ? -0.12 : 0.04, 12, dt);

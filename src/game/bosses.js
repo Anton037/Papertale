@@ -196,7 +196,7 @@ function baseBoss(G, o) {
     if (b.crease >= 5) {
       b.endMove();
       b.crease = 0;
-      b.fold = 3.4;
+      b.fold = 2.7;
       b.mode = "folded";
       b.mt = 0;
       b.onFold?.();

@@ -92,7 +92,10 @@ const MIX = {
   lunge: -5,
   wardenWake: -2,
   dart: -6,
+  breakOut: -5,
+  fury: -4,
   ringOut: -4,
+  ringDown: -4,
   teeter: -4,
   drumKnock: -3,
   drumBeat: -5,
@@ -607,6 +610,18 @@ export function createSfx(A) {
       rec("crumple", 0.4, { rate: 0.6 });
       A.drum("taiko", { when: A.now + 0.25, gain: 0.3 });
     },
+    // out of an opening with a heave: cloth, a stamp, and a knock of armour
+    breakOut: () => {
+      rec("sheet", 0.34, { rate: 0.75 });
+      A.foley("wooden_resonator", { gain: 0.2, rate: r(0.75, 0.05) });
+      A.drum("tumba", { gain: 0.2, rate: 0.9 });
+    },
+    // a second wind: a drawn breath and two hard strokes
+    fury: () => {
+      rec("tear", 0.26, { rate: 0.7 });
+      A.drum("taiko", { gain: 0.3, rate: 1.2 });
+      A.drum("taiko", { when: A.now + 0.14, gain: 0.36, rate: 0.9 });
+    },
     // a quick step: one foot scuffs, the cloth snaps after it
     dart: () => {
       rec("foot_grass", 0.3, { rate: 1.25 });
@@ -618,6 +633,12 @@ export function createSfx(A) {
       rec("crumple", 0.36, { rate: 0.7 });
       A.drum("taiko", { when: A.now + 0.22, gain: 0.26, rate: 1.1 });
       A.drum("taiko", { when: A.now + 0.34, gain: 0.3, rate: 1.1 });
+    },
+    // ...and the thump of all of it on the sand
+    ringDown: () => {
+      A.drum("taiko", { gain: 0.34, rate: 0.62 });
+      rec("crumple", 0.26, { rate: 0.6 });
+      rec("foot_grass", 0.3, { rate: 0.7 });
     },
     teeter: () => {
       rec("sheet", 0.3, { rate: 0.8 });

@@ -771,7 +771,7 @@ export function createPlay(
         break;
       case "ringOut":
         // over the bales it goes, in a cloud of dust and salt
-        fx.word(e.x, e.y + 1.4, e.last ? "Out of the ring!" : "Out! Once more!", "big");
+        fx.word(e.x, e.y + 1.4, e.last ? "Out of the ring!" : `Out! ${e.n} of ${e.of}`, "big");
         fx.ring(e.x, e.y - 0.8, { color: "#f2b33d", r1: 3, life: 0.4, blend: "normal", outline: true });
         fx.scraps(e.x, e.y - 0.8, {
           n: 18,
@@ -784,6 +784,11 @@ export function createPlay(
         shake(0.6);
         vibrate(50);
         break;
+      case "ringDown":
+        // and flat on its back it lands
+        fx.scraps(e.x, e.y + 0.1, { n: 12, colors: DUST, speed: 4, up: 2, size: 0.12, life: 0.6 });
+        shake(0.35);
+        break;
       case "teeter":
         fx.word(e.x, e.y + 0.8, "Off balance!", "gold");
         break;
@@ -793,6 +798,24 @@ export function createPlay(
       case "drumBeat":
         fx.ring(e.x, e.y, { color: e.kind === "gold" ? "#ffd76a" : "#b277ff", r0: 0.3, r1: 1.4, life: 0.24 });
         shake(0.14);
+        break;
+      case "fury":
+        // a second wind: red behind the mask, and ink smoking off the shoulders
+        fx.ring(e.x, e.y, { color: "#e2553a", r0: 0.2, r1: 1.9, life: 0.35, opacity: 0.8 });
+        fx.scraps(e.x, e.y, {
+          n: 8,
+          colors: ["#e2553a", "#2a1638", "#8e2a26"],
+          speed: 3,
+          up: 3,
+          size: 0.12,
+          life: 0.6,
+        });
+        break;
+      case "breakOut":
+        // enough: it wrenches free, and the air it throws off pushes Kit back
+        fx.ring(e.x, e.y, { color: "#fff6dc", r0: 0.3, r1: 1.7, life: 0.2, opacity: 0.7 });
+        fx.scraps(e.x + e.dir * 0.4, e.y - 0.6, { n: 5, colors: DUST, speed: 4, up: 1, size: 0.1, life: 0.35 });
+        shake(0.16);
         break;
       case "dart":
         // dust kicked up where the quick step began

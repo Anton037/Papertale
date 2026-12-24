@@ -130,12 +130,12 @@ function facing(id, mode, dx, extra = {}) {
   return { G, e, h };
 }
 
-test("a wrestler pushed past the bales has lost, however much ink it had left", () => {
-  const { G, e } = facing("1-3", "lunge", -1.6, { str: [0.5], n: 0 });
+test("a wrestler pushed past the bales in its last bout has lost, however much ink it had left", () => {
+  const { G, e } = facing("1-3", "lunge", -1.6, { str: [0.5], n: 0, falls: 1 });
   e.x = ringOf(e).hi - 0.6;
   G.hero.x = e.x - 1.6;
   G.step(STEP, { ...idle, parry: true });
-  for (let t = 0; t < 0.8; t += STEP) G.step(STEP, idle);
+  for (let t = 0; t < 1; t += STEP) G.step(STEP, idle);
   assert.ok(e.dead);
   assert.ok(G.events.some((v) => v.type === "ringOut" && v.last));
 });

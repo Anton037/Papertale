@@ -17,17 +17,20 @@ const pickOf = (list) => list[Math.floor(Math.random() * list.length)];
 const within = (e, x) => Math.max(e.range.lo, Math.min(e.range.hi, x));
 
 const RING = 4.5; // the wrestler's ring reaches this far to either side of its post (or as far as its ground does)
-const SHOVE = 1.7; // how far a parry pushes it
+const OUTSIDE = 2; // room left beyond the bales, to land in
+const SHOVE = 1.35; // how far a parry pushes it
+/** How often a wrestler has to go over the rope before it has lost. */
+export const boutsOf = (e) => (e.fierce ? 3 : 2);
 const BEAT = 0.44; // the drummer's beat, when it counts
 const KNOCK = 0.3; // ...and when it only knocks the rhythm on the rim
 const CHAIN = 6.4; // how far the weight flies
 export const WHIRL = 3.3; // how far out it whirls
 
 /** Leap to somewhere on its ground without striking anything on the way. */
-function vault(G, e, x) {
+function vault(G, e, x, vy = 20, time = 0.55) {
   e.vaultCd = 3.2;
-  e.vx = (within(e, x) - e.x) / 0.55;
-  e.vy = 20;
+  e.vx = (within(e, x) - e.x) / time;
+  e.vy = vy;
   e.glint = null;
   set(e, "vault");
   G.emit("frogLeap", { x: e.x, y: e.y });
@@ -42,8 +45,8 @@ const vaulting = ({ e }) => {
 
 /** The ring round a wrestler's post. */
 export const ringOf = (e) => ({
-  lo: Math.max(e.range.lo + 0.4, e.home.x - RING),
-  hi: Math.min(e.range.hi - 0.4, e.home.x + RING),
+  lo: Math.max(e.range.lo + OUTSIDE, e.home.x - RING),
+  hi: Math.min(e.range.hi - OUTSIDE, e.home.x + RING),
 });
 
 const TUNES = ["g.g", "gg.g", "gv", "g.v"];
@@ -69,7 +72,7 @@ export const KITS = {
     lungeLen: 0.2,
     near: 1.9,
     begin({ G, e, near }) {
-      if (e.last !== "stamp" && Math.random() < 0.3) {
+      if (e.last !== "stamp" && Math.random() < (e.falls ? 0.38 : 0.3)) {
         e.last = "stamp";
         windUp(G, e, "stamp", "violet");
       } else if (near > 4.5) {
@@ -78,7 +81,7 @@ export const KITS = {
       } else return false;
       return true;
     },
-    /** Every parry pushes it, and past the rope it has lost (the great one of the later pages gets up once). */
+    /** Every parry pushes it, and past the rope it goes over; it climbs back in until it has lost all its bouts. */
     parried({ G, e }) {
       e.vx = (-e.face * SHOVE) / 0.2;
       e.hitOnce = true;
@@ -86,22 +89,42 @@ export const KITS = {
       return true;
     },
     modes: {
-      shoved({ G, e, hurtFoe }) {
+      vault: vaulting,
+      shoved({ G, e }) {
         const ring = ringOf(e);
         if (e.x < ring.lo || e.x > ring.hi) {
-          e.vx = 0;
+          // over the bales: it is in the air for a moment, and the bout is only counted once it is down
           e.falls = (e.falls || 0) + 1;
           e.glint = e.str = null;
-          const last = !e.fierce || e.falls > 1;
-          G.emit("ringOut", { x: e.x, y: e.y + 1, last });
-          hurtFoe(G, e, last ? e.hp : Math.max(1, e.hp - Math.ceil(e.maxHp * 0.5)), "ring");
-          if (!e.dead) set(e, "open");
+          e.vx = (e.x > ring.hi ? 1 : -1) * 3.4;
+          e.vy = 10;
+          e.face = -Math.sign(e.vx);
+          G.emit("ringOut", { x: e.x, y: e.y + 1, n: e.falls, of: boutsOf(e), last: e.falls >= boutsOf(e) });
+          set(e, "tumble");
           return;
         }
         if (e.mt > 0.2) {
           e.vx = 0;
           next(G, e);
         }
+      },
+      tumble({ G, e, hurtFoe }) {
+        if (e.mt < 0.12 || !e.landed) return;
+        e.vx = 0;
+        G.emit("ringDown", { x: e.x, y: e.y });
+        const of = boutsOf(e),
+          left = Math.ceil((e.maxHp * (of - e.falls)) / of);
+        set(e, "fallen");
+        if (left <= 0) hurtFoe(G, e, e.hp, "ring");
+        else e.hp = Math.min(e.hp, left);
+      },
+      // flat on its back in the sand; then it is up, slaps its thighs and jumps back into the ring, angrier
+      fallen({ G, e, h }) {
+        e.vx = 0;
+        if (e.mt < 1) return;
+        const ring = ringOf(e),
+          mid = (ring.lo + ring.hi) / 2;
+        vault(G, e, mid + Math.sign(mid - h.x || 1) * 1.5, 14, 0.54);
       },
       stamp({ G, e, slow, turn }) {
         slow();
