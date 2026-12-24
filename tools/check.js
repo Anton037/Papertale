@@ -1,4 +1,4 @@
-// Formatting and lint, followed by the one current test entry point.
+// Formatting and lint, followed by the one current test entry point (which gets any arguments: `npm run check -- --unit`).
 import { spawnSync } from "node:child_process";
 import path from "node:path";
 const run = (...args) => {
@@ -16,4 +16,4 @@ run(
 );
 run(path.resolve("node_modules/eslint/bin/eslint.js"), ".");
 run("build.js");
-run("tools/test.js");
+run("tools/test.js", ...process.argv.slice(2));

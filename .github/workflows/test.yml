@@ -1,16 +1,40 @@
+# The full check of Papertale, in groups that run side by side. Pages (pages.yml) uses the same groups before it publishes.
 name: Test
 on:
   pull_request:
   workflow_dispatch:
+  workflow_call:
 permissions:
   contents: read
 concurrency:
-  group: test-${{ github.ref }}
+  group: test-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: true
 jobs:
-  test:
+  rules:
+    name: Format, lint, rules, pages and Guardians
     runs-on: ubuntu-24.04
-    timeout-minutes: 20 # (about 9, but a slow runner has taken much longer)
+    timeout-minutes: 10 # (about 2)
+    outputs:
+      tree: ${{ steps.tree.outputs.tree }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run check -- --unit
+      - id: tree
+        run: echo "tree=$(git rev-parse 'HEAD^{tree}')" >> "$GITHUB_OUTPUT"
+
+  browser:
+    name: Browser ${{ matrix.part }}/4
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10 # (about 2)
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -20,4 +44,23 @@ jobs:
       - run: npm ci
       # Ubuntu 24.04 runners include Chrome runtime libraries; avoid redundant apt/font downloads.
       - run: npx playwright install --only-shell chromium
-      - run: npm run check
+      - run: npm run e2e -- --part=${{ matrix.part }}/4
+
+  # Every group passed: leave a note named after exactly these files (their git tree). A merge that ends up with the
+  # same files is published without checking them a second time.
+  passed:
+    name: Everything passed
+    if: github.event_name == 'pull_request'
+    needs: [rules, browser]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - run: echo "$TREE" > checked.txt
+        env:
+          TREE: ${{ needs.rules.outputs.tree }}
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: checked-${{ needs.rules.outputs.tree }}
+          path: checked.txt
+          retention-days: 7
+          overwrite: true # (a second try of the same run)

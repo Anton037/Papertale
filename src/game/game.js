@@ -542,8 +542,9 @@ export function createGame(def, { unlocks = {}, forms = null, practice = false, 
     for (const g of G.glimmers) {
       if (g.taken) continue;
       const dx = hx - g.x,
-        dy = hy - g.y,
-        d = Math.hypot(dx, dy);
+        dy = hy - g.y;
+      if (!g.drawn && (Math.abs(dx) >= MAGNET || Math.abs(dy) >= MAGNET)) continue; // (most are nowhere near)
+      const d = Math.hypot(dx, dy);
       if (!g.drawn && d < MAGNET && clearLine(g.x, g.y, hx, hy)) g.drawn = true;
       if (g.drawn && d > 0.01) {
         g.v = Math.min(18, (g.v || 2) + 40 * dt);

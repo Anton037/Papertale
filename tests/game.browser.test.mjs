@@ -3,7 +3,7 @@
 // a jump, the page finished into its results card, a Guardian fight starting, beaten creatures coming back whole
 // after a fall, the turn-your-device card, phone full screen and the install offer, the touch buttons, and the
 // offline install. Any page error or console error fails.
-import { test, before, after } from "node:test";
+import { test as every, before, after } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
@@ -15,6 +15,11 @@ const DIST = path.resolve("work/test-dist");
 const BASE = "/any-folder/";
 const VIEW = { width: 800, height: 450 };
 let server, url, browser;
+
+// GitHub shares these tests out over a few machines (tools/test.js --part=1/4): each takes every fourth test
+const [PART, PARTS] = (process.env.PT_PART || "1/1").split("/").map(Number);
+let nth = 0;
+const test = (name, fn) => nth++ % PARTS === PART - 1 && every(name, fn);
 
 before(async () => {
   assert.ok(fs.existsSync(path.join(DIST, "index.html")), "build first: node build.js --test");

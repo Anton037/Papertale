@@ -130,8 +130,10 @@ For a release, update `version` and `papertale.build` in `package.json`, run `np
 
 ## Deployment
 
-`.github/workflows/test.yml` runs `npm run check` on pull requests. `.github/workflows/pages.yml` runs the unit tests,
-builds and deploys `dist/` to GitHub Pages when `main` changes; Pages must use GitHub Actions as its source. After a
+`.github/workflows/test.yml` runs everything in `npm run check` on pull requests, in groups side by side, and leaves a note
+(an artifact named `checked-<git tree>`) when all of it passed. `.github/workflows/pages.yml` builds and deploys `dist/`
+to GitHub Pages when `main` changes. If there is such a note for exactly the files on `main`, it publishes them right
+away; otherwise it runs the same full check first. Pages must use GitHub Actions as its source. After a
 deployment, compare the published `build-info.json` with the version, build id and asset identity of the local
 build.
 
