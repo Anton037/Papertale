@@ -448,7 +448,8 @@ export function createScreens(sfx) {
             : `<div class="keys"><div><b>Move</b> ${k("KeyA", "A")} ${k("KeyD", "D")} / ← →</div><div><b>Jump</b> Space / ${k("KeyW", "W")} / ↑</div><div><b>Act</b> ${k("KeyJ", "J")} / ${k("KeyX", "X")} / left click</div><div><b>Parry</b> ${k("KeyK", "K")} / ${k("KeyC", "C")} / right click</div><div><b>Parry as the Crane</b> Jump again in the air</div><div><b>Slip</b> ${k("KeyL", "L")} / Shift / ${k("KeyZ", "Z")}</div><div><b>Refold</b> 1 2 3 / ${k("KeyQ", "Q")} ${k("KeyE", "E")}</div><div><b>Crouch, drop</b> ${k("KeyS", "S")} / ↓</div><div><b>Pause</b> Esc / ${k("KeyP", "P")}</div><div><b>Restart</b> hold ${k("KeyR", "R")}</div></div>`
         }
         <div class="btns"><button class="btn" data-v="over">Start over</button><button class="btn" data-v="code">Save code</button>${bugReport ? '<button class="btn" id="sReport">Copy bug report</button>' : ""}<button class="btn primary" data-v="back" data-esc>Done</button></div>
-        ${bugReport ? '<div class="bugmsg" role="status"></div>' : ""}</div>`);
+        ${bugReport ? '<div class="bugmsg" role="status"></div>' : ""}
+        <p class="credit">Music from <a href="https://play0ad.com/" target="_blank" rel="noopener">0 A.D.</a> by Wildfire Games, <a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noopener">CC BY-SA 3.0</a></p></div>`);
       // the report goes to the clipboard; where the browser won't allow that, it shows in a box to copy by hand
       el.querySelector("#sReport")?.addEventListener("click", async (e) => {
         const btn = e.currentTarget;

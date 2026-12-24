@@ -412,6 +412,8 @@ body.touch-play #hud:has(#bossBar:not(.hidden)) #toast { top: calc(8px + var(--s
 .nojs { position: fixed; inset: 0; display: grid; place-items: center; margin: 0; color: var(--paper); font-family: "IM Fell English", Georgia, serif; font-size: 22px; }
 .screen > .version { position: absolute; right: calc(14px + var(--safe-r)); bottom: calc(10px + var(--safe-b)); font-size: 14px; font-weight: 600; color: rgba(255, 248, 230, 0.85); text-shadow: 0 1px 3px rgba(0,0,0,.6); }
 .setver { float: right; margin: 9px 0 0 16px; font-family: Fredoka, system-ui, sans-serif; font-size: 13px; font-weight: 700; color: var(--ink-soft); }
+.settings .credit { margin: 12px 0 0; font-family: Fredoka, system-ui, sans-serif; font-size: 13px; color: var(--ink-soft); }
+.settings .credit a { color: inherit; }
 .bugmsg { font-size: 14px; font-weight: 600; color: var(--ink-soft); text-align: center; margin-top: 6px; }
 .bugmsg:empty { display: none; }
 /* the save code and bug report boxes can be selected, copied and pasted into (the page turns that off elsewhere) */

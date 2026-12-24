@@ -10,6 +10,18 @@ offline after the first load. Nothing is ever sent anywhere: progress stays on t
 
 [Play Papertale](https://anton037.github.io/Papertale/)
 
+## Version 13.1
+
+The sound, once more.
+
+- **No more hiss.** The wind, river and rain that ran behind every page are gone. The lands now have single sounds with
+  quiet between them: birds on the pond, a cricket and an owl at dusk, creaking ice on the ridge, drips in the caves. The
+  room's echo is darker, and the glide, the ink rain and the snow gusts lost their noise.
+- **Real music.** The computer-played songs are replaced by thirteen recordings from the soundtrack of 0 A.D.: guitar and
+  flute on the title, lute and mandolin on the pond, harp and strings on the ridge, hand drums for the Guardians and war
+  drums for their second half. Music goes on where it was after a fight instead of starting over, and parries still ring
+  in the chord that is sounding.
+
 ## Version 13.0
 
 13.0 makes Papertale **a hard game, won by reading and parrying**. **Ink wardens** bar the way on every page after the
@@ -267,9 +279,9 @@ The server prints its address. `npm run dev` watches the sources, assets and pac
 | `src/levels/` | The pages of both chapters, drawn with a small level kit                                                   |
 | `src/engine/` | The game's own WebGL2 engine: scene, shapes, materials, shaders and the renderer                          |
 | `src/render/` | The paper diorama: stage and lighting moods, the level, origami puppets, effects                  |
-| `src/audio/`  | The sound engine, live chamber-instrument music, sound effects and land ambience                           |
+| `src/audio/`  | The sound engine, recorded music, sound effects and the lands' air                                          |
 | `src/ui/`     | Screens (title, book, story, results, settings), the HUD, touch controls, full screen and the postcard     |
-| `public/`     | Fonts, the four sound banks (CC0 and MIT), app icons and notices                                                    |
+| `public/`     | Fonts, the four sound banks and the music, app icons and notices                                                    |
 | `tests/`      | Node unit tests and the browser test                                                                       |
 | `tools/`      | Build support, the reachability search, the Guardian bot and asset scripts                                 |
 

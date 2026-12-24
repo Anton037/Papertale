@@ -927,9 +927,20 @@ test("the game installs for offline play and opens without a network", async () 
       cached.some((p) => p.startsWith(BASE) && f.test(p)),
       `${f} is cached (${cached.join(", ")})`,
     );
+  // the music is not installed with the game, but a recording that has been played once is there offline too
+  assert.ok(!cached.some((p) => /audio\/music-/.test(p)), "the music is left out of the install");
+  const song = await game(page, async () => {
+    const url = performance.getEntriesByType("resource").find((r) => /audio\/music-/.test(r.name)).name;
+    await navigator.serviceWorker.ready;
+    await (await fetch(url)).arrayBuffer();
+    for (let i = 0; i < 100 && !(await caches.match(url)); i++) await new Promise((r) => setTimeout(r, 50));
+    return url;
+  });
   await context.setOffline(true);
   await page.reload();
   await page.locator(".title h1").waitFor({ timeout: 60000 });
+  const played = await game(page, async (url) => (await (await fetch(url)).arrayBuffer()).byteLength, song);
+  assert.ok(played > 1e6, "a recording heard before plays offline");
   assert.deepEqual(errors, []);
   await context.close();
 });

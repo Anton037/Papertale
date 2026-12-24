@@ -1,10 +1,10 @@
 // The sound engine: one AudioContext with music, effects and ambience buses, a soft room reverb, a bus
-// compressor and limiter, and four offline banks (foley, paper and nature, instruments, the land ambience). Effects are
+// compressor and limiter, and four offline banks (foley, paper and nature, instruments, the lands' air). Effects are
 // short recipes built from recordings, tuned instrument notes and a little shaped noise (air).
 import { FOLEY_CLIPS } from "./foley-bank.js";
 import { PAPER_CLIPS } from "./paper-bank.js";
 import { INSTRUMENT_CLIPS, PERCUSSION_CLIPS } from "./instrument-bank.js";
-import { AMBIENCE, ACCENTS } from "./ambience-bank.js";
+import { AIR_CLIPS } from "./ambience-bank.js";
 
 // the banks' content-hashed URLs from build.js (so the clip tables bundled here always match the files they slice)
 const AUDIO = typeof __PT_AUDIO__ === "object" ? __PT_AUDIO__ : {};
@@ -19,30 +19,58 @@ const midiHz = (m) => 440 * 2 ** ((m - 69) / 12);
 // the one-shots by name, whichever bank they are in: name -> [[bank, region], ...], every take of it. A sound
 // recorded in several takes (`crinkle_0`, `crinkle_1`, ...) plays as one name, `crinkle`.
 const TAKES = {};
-for (const [from, clips] of Object.entries({ foley: FOLEY_CLIPS, paper: PAPER_CLIPS }))
+for (const [from, clips] of Object.entries({ foley: FOLEY_CLIPS, paper: PAPER_CLIPS, ambience: AIR_CLIPS }))
   for (const [k, region] of Object.entries(clips)) (TAKES[k.replace(/_\d$/, "")] ||= []).push([from, region]); // (one digit: `stylus_tap_001` is a single recording)
-const LAND_AMBIENCE = { pond: "lanternPond", snow: "snowRidge" };
-// what is heard now and then in each land's air, near or far: the ambience bank's accents, and names from TAKES with
-// how loud they are (against an accent) and how fast they play
-const LAND_ACCENT = {
-  pond: ["bird", "bird", ["croak", 0.5, 0.95], ["leaves", 0.6, 0.8], ["drip", 0.5, 1]],
-  "pond-dusk": ["cricket", "cricket", ["croak", 0.6, 0.85], ["hoot", 0.6, 0.9], ["drip", 0.5, 0.9]],
-  snow: ["gust", "gust", ["ice", 0.4, 0.6], ["twig", 0.4, 0.8], ["foot_snow", 0.6, 0.7]],
+// The lands' air: single sounds near or far with quiet between them, never a running loop (wind, a river or rain on
+// repeat is only hiss on a phone). Names from TAKES, how loud they are and how fast they play.
+const LAND_AIR = {
+  pond: [
+    ["bird", 1, 0.9],
+    ["bird", 0.7, 0.8],
+    ["croak", 0.5, 0.95],
+    ["drip", 0.5, 1],
+  ],
+  "pond-dusk": [
+    ["cricket", 1, 1],
+    ["cricket", 0.7, 0.9],
+    ["croak", 0.6, 0.85],
+    ["hoot", 0.6, 0.9],
+  ],
+  snow: [
+    ["ice", 0.35, 0.6],
+    ["twig", 0.35, 0.8],
+    ["hoot", 0.3, 0.8],
+    ["caw", 0.2, 0.75],
+  ],
 };
 // the pages with company of their own
-const PAGE_ACCENT = {
-  "1-2": ["bird", ["leaves", 0.7, 0.8], ["drip", 0.6, 1.1], ["drip", 0.5, 0.8], ["croak", 0.35, 1.1]],
+const PAGE_AIR = {
+  "1-2": [
+    ["bird", 0.8, 0.85],
+    ["drip", 0.6, 1.1],
+    ["drip", 0.5, 0.8],
+    ["croak", 0.35, 1.1],
+  ],
   "1-3": [
     ["caw", 0.5, 0.8],
     ["caw", 0.35, 0.95],
-    ["leaves", 0.7, 0.7],
     ["twig", 0.5, 0.9],
     ["wings", 0.4, 0.9],
   ],
-  "1-5": [["croak", 0.7, 0.9], ["croak", 0.55, 0.75], ["croak", 0.45, 1.1], "bird", ["drip", 0.6, 1]],
-  "2-3": ["gust", ["ice", 0.5, 0.55], ["ice", 0.4, 0.8], ["shards", 0.25, 0.7]],
+  "1-5": [
+    ["croak", 0.7, 0.9],
+    ["croak", 0.55, 0.75],
+    ["croak", 0.45, 1.1],
+    ["bird", 0.7, 0.85],
+    ["drip", 0.6, 1],
+  ],
+  "2-3": [
+    ["ice", 0.45, 0.55],
+    ["ice", 0.35, 0.8],
+    ["shards", 0.25, 0.7],
+  ],
 };
-const CAVE_ACCENT = [
+const CAVE_AIR = [
   ["drip", 0.9, 1],
   ["drip", 0.7, 0.75],
   ["drip", 0.6, 1.3],
@@ -51,7 +79,7 @@ const CAVE_ACCENT = [
 // at most this many effect voices at once (a pile of hits, a long tear): past it, new effect voices are skipped
 const MAX_VOICES = 40;
 // music bus level for volumes.music = 1 (the songs sit a little under the effects' big moments)
-const MUSIC_BUS = 1.1;
+const MUSIC_BUS = 0.5;
 
 /** Fetch the banks as soon as the game loads, so they are ready to decode the moment the first gesture unlocks
  *  sound (the title's first tap and its sounds are not lost to a 2 MB download). */
@@ -81,48 +109,11 @@ function measureOnset(buf, region, rel = 0.01, max = 0.12, before = 0) {
   return 0;
 }
 
-/** The real extent of a loop region in the decoded ambience: from its first audible 2 ms to the start of the
- *  silence that follows it (the packing gap). The table's times drift by tens of ms against the decode. */
-function loopExtent(d, sr, region) {
-  const win = Math.round(0.002 * sr);
-  const rms = (i) => {
-    let x = 0;
-    for (let j = i; j < i + win; j++) x += d[j] * d[j];
-    return Math.sqrt(x / win);
-  };
-  const end = d.length - win;
-  let a = Math.max(0, Math.round((region.start - 0.03) * sr));
-  while (a < end && rms(a) < 0.002) a += win;
-  let b = a + Math.round(region.duration * 0.8 * sr),
-    quiet = 0;
-  while (b < end && quiet < 10) {
-    quiet = rms(b) < 0.001 ? quiet + 1 : 0;
-    b += win;
-  }
-  return [a, b - quiet * win];
-}
-/** Bakes an equal-power crossfade into a loop region in place, so it can loop from `a` to `b - fade` with no gap
- *  and no click: the head is faded in over a copy of the tail fading out. Returns the loop points in seconds. */
-function bakeLoop(buf, region, fade = 0.3) {
-  const sr = buf.sampleRate;
-  const [a, b] = loopExtent(buf.getChannelData(0), sr, region);
-  const n = Math.min(Math.round(fade * sr), Math.floor((b - a) / 3));
-  for (let ch = 0; ch < buf.numberOfChannels; ch++) {
-    const d = buf.getChannelData(ch);
-    for (let i = 0; i < n; i++) {
-      const k = (i / n) * (Math.PI / 2);
-      d[a + i] = d[a + i] * Math.sin(k) + d[b - n + i] * Math.cos(k);
-    }
-  }
-  return { start: a / sr, end: (b - n) / sr };
-}
-
 export class Audio {
   constructor() {
     this.ctx = null;
     this.buffers = {};
     this.volumes = { music: 0.7, sfx: 0.9 };
-    this.loops = new Map();
     this.held = new Map();
     this.voices = 0;
     this.scope = null; // set by the sfx while one recipe plays: { name, gain, pan, pitch, dry, tune }
@@ -253,7 +244,6 @@ export class Audio {
             if (!buf) return;
             this.prepare(k, buf);
             this.buffers[k] = buf;
-            if (k === "ambience" && this._landArgs) this.setLand(...this._landArgs);
           })
           .catch(() => null),
       ),
@@ -267,11 +257,7 @@ export class Audio {
     } else if (bank === "paper") {
       for (const z of Object.values(PAPER_CLIPS)) z.onset = measureOnset(buf, z, 0.03, 0.12, 0.05);
     } else if (bank === "ambience") {
-      // each loop gets its own measured, crossfaded seam; the one-shot accents just need their start found
-      buf.loops = new Map();
-      for (const land of Object.values(AMBIENCE))
-        for (const z of Object.values(land)) buf.loops.set(z, bakeLoop(buf, z));
-      for (const z of Object.values(ACCENTS)) z.onset = measureOnset(buf, z, 0.003);
+      for (const z of Object.values(AIR_CLIPS)) z.onset = measureOnset(buf, z);
     }
   }
   /** Two seconds of white noise, made once (paper is mostly shaped noise). */
@@ -289,13 +275,21 @@ export class Audio {
     return this.ctx ? this.ctx.currentTime : 0;
   }
 
+  /** The room: a tail that loses its brightness as it fades, the way paper and wood swallow it (an even white tail
+   *  hisses after every sound). */
   impulse(sec, decay) {
     const c = this.ctx;
     const len = Math.floor(c.sampleRate * sec);
     const buf = c.createBuffer(2, len, c.sampleRate);
     for (let ch = 0; ch < 2; ch++) {
       const d = buf.getChannelData(ch);
-      for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len) ** decay;
+      let low = 0;
+      for (let i = 0; i < len; i++) {
+        const left = 1 - i / len;
+        const hz = 500 + 4500 * left ** 4;
+        low += (Math.random() * 2 - 1 - low) * (1 - Math.exp((-2 * Math.PI * hz) / c.sampleRate));
+        d[i] = low * left ** decay;
+      }
     }
     return buf;
   }
@@ -627,39 +621,7 @@ export class Audio {
     h.src.stop(t + fade + 0.1);
   }
 
-  // ---------- the land's ambience ----------
-  loop(key, region, { gain = 0.3, rate = 1, fade = 1.5 } = {}) {
-    if (!this.ctx || !this.buffers.ambience || !region) return;
-    this.stopLoop(key, fade);
-    const c = this.ctx;
-    const src = c.createBufferSource();
-    src.buffer = this.buffers.ambience;
-    src.loop = true;
-    const pts = src.buffer.loops?.get(region) || {
-      start: region.start + 0.05,
-      end: region.start + region.duration - 0.05,
-    };
-    src.loopStart = pts.start;
-    src.loopEnd = pts.end;
-    src.playbackRate.value = rate;
-    const g = c.createGain();
-    g.gain.value = 0;
-    g.gain.setTargetAtTime(gain, c.currentTime, fade / 3);
-    src.connect(g).connect(this.ambPause);
-    src.start(c.currentTime, pts.start);
-    this.loops.set(key, { src, g });
-  }
-  loopGain(key, gain, t = 0.6) {
-    const l = this.loops.get(key);
-    if (l && this.ctx) l.g.gain.setTargetAtTime(gain, this.ctx.currentTime, t / 3);
-  }
-  stopLoop(key, fade = 1) {
-    const l = this.loops.get(key);
-    if (!l || !this.ctx) return;
-    l.g.gain.setTargetAtTime(0, this.ctx.currentTime, fade / 3);
-    l.src.stop(this.ctx.currentTime + fade + 0.2);
-    this.loops.delete(key);
-  }
+  // ---------- the land's air ----------
   /** How deep in a cave the hero is (0 to 1): its walls echo, it drips, and the land outside goes quiet. */
   setCave(k) {
     if (!this.ctx || Math.abs(k - (this.cave || 0)) < 0.02) return;
@@ -668,56 +630,34 @@ export class Audio {
     this.caveSend.gain.setTargetAtTime(0.32 * this.cave, t, 0.2);
     this.ambTone.frequency.setTargetAtTime(18000 * (700 / 18000) ** this.cave, t, 0.2);
   }
-  /** The land's air: layered loops of different lengths, a bird or a gust now and then, and its weather. At dusk
-   *  the pond's birds go quiet and a cricket sings instead. */
-  setLand(theme, { weather = 0, dusk = false, page = "" } = {}) {
+  /** The land's air: a bird, a drip or creaking ice now and then, with quiet between. At dusk the pond's birds are
+   *  silent and a cricket sings instead. */
+  setLand(theme, { dusk = false, page = "" } = {}) {
     if (!this.ctx) return;
-    this._landArgs = [theme, { weather, dusk, page }];
-    const go = () => {
-      const out = AMBIENCE[LAND_AMBIENCE[theme]];
-      if (!out) {
-        for (const k of ["base", "detail", "early", "weather"]) this.stopLoop("amb-" + k);
-        clearTimeout(this._accent);
-        return;
-      }
-      const key = theme + (dusk ? "-dusk" : "");
-      if (this.land !== key) {
-        const layers = { base: 0.26, detail: 0.12, early: dusk ? 0 : 0.08, weather };
-        for (const [k, gn] of Object.entries(layers)) {
-          if (out[k] && gn > 0) this.loop("amb-" + k, out[k], { gain: gn });
-          else this.stopLoop("amb-" + k);
-        }
-      } else if (out.weather) {
-        if (weather > 0 && !this.loops.has("amb-weather")) this.loop("amb-weather", out.weather, { gain: weather });
-        else this.loopGain("amb-weather", weather, 2);
-      }
-      this.land = key;
-      const outside = PAGE_ACCENT[page] || LAND_ACCENT[key] || LAND_ACCENT[theme];
-      clearTimeout(this._accent);
-      const next = () => {
-        this._accent = setTimeout(
-          () => {
-            if (this.ctx?.state === "running" && !this.paused) {
-              const deep = this.cave > 0.5,
-                accents = deep ? CAVE_ACCENT : outside;
-              const a = accents[Math.floor(Math.random() * accents.length)];
-              const [name, level, rate] = Array.isArray(a) ? a : [a, 1, 1];
-              const [bank, region] = ACCENTS[name] ? ["ambience", ACCENTS[name]] : this.take(name);
-              this.clip(bank, region, {
-                dest: deep ? this.sfxIn : this.ambPause, // (a drip is close by, and rings)
-                gain: (0.18 + Math.random() * 0.1) * level,
-                pan: -0.7 + Math.random() * 1.4,
-                rate: (0.9 + Math.random() * 0.2) * rate,
-              });
-            }
-            next();
-          },
-          (this.cave > 0.5 ? 2200 : 5000) + Math.random() * (this.cave > 0.5 ? 4000 : 9000),
-        );
-      };
-      next();
+    const outside = PAGE_AIR[page] || (dusk && LAND_AIR[theme + "-dusk"]) || LAND_AIR[theme];
+    clearTimeout(this._air);
+    if (!outside) return;
+    const next = () => {
+      const deep = this.cave > 0.5;
+      this._air = setTimeout(
+        () => {
+          if (this.ctx.state === "running" && !this.paused) {
+            const inside = this.cave > 0.5,
+              air = inside ? CAVE_AIR : outside;
+            const [name, level, rate] = air[Math.floor(Math.random() * air.length)];
+            const [bank, region] = this.take(name);
+            this.clip(bank, region, {
+              dest: inside ? this.sfxIn : this.ambPause, // (a drip is close by, and rings)
+              gain: (0.18 + Math.random() * 0.1) * level,
+              pan: -0.7 + Math.random() * 1.4,
+              rate: (0.93 + Math.random() * 0.14) * rate,
+            });
+          }
+          next();
+        },
+        deep ? 2200 + Math.random() * 4000 : 4500 + Math.random() * 9000,
+      );
     };
-    if (this.buffers.ambience) go();
-    else this.ready?.then(go);
+    next();
   }
 }

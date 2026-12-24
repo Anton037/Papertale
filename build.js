@@ -37,6 +37,11 @@ function meta() {
 }
 
 // Replaces every placeholder; fails if one is left (typo) so a broken contract never ships.
+const audioFiles = (m, which) =>
+  Object.keys(m.audio)
+    .filter(which)
+    .map((name) => JSON.stringify(m.audio[name]))
+    .join(",");
 function fill(text, m, name) {
   const out = text
     .replaceAll("__PT_VERSION_DASHED__", m.dashed)
@@ -46,9 +51,11 @@ function fill(text, m, name) {
     .replaceAll("__PT_STYLE_FILE__", m.styleFile)
     .replaceAll(
       "__PT_AUDIO_FILES__",
-      Object.values(m.audio)
-        .map((f) => JSON.stringify(f))
-        .join(","),
+      audioFiles(m, (name) => !name.startsWith("music-")),
+    )
+    .replaceAll(
+      "__PT_MUSIC_FILES__",
+      audioFiles(m, (name) => name.startsWith("music-")),
     )
     .replaceAll("__PT_ASSETS__", m.assets);
   const left = out.match(/__PT_[A-Z_]+__/);
