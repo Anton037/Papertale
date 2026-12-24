@@ -293,14 +293,15 @@ function skyLantern(i) {
 
 // what each creature was before the ink (more than one: they take turns)
 const WAS = {
-  blot: ["mouse", "finch", "moth", "tit"],
-  frog: ["frog"],
+  footman: ["mouse", "finch", "moth", "tit"],
+  shinobi: ["frog"],
   warden: ["finch", "tit", "bunting"],
   blade: ["finch", "tit"],
   lancer: ["bunting", "moth"],
+  master: ["finch", "bunting"],
   crow: ["crow"],
-  frostblot: ["bunny", "bunting"],
-  puff: ["bunting", "bunny"],
+  shield: ["bunny", "bunting"],
+  roller: ["bunting", "bunny"],
 };
 
 export function createFreed(root, { snow, inkIsBack }) {
@@ -328,7 +329,7 @@ export function createFreed(root, { snow, inkIsBack }) {
 
   /** A creature was beaten at (x, y), on ground at `floor`; Kit stands at hx. */
   function free(kind, x, y, floor, hx) {
-    if (kind === "spitter" || kind === "spitterV") {
+    if (kind === "archer" || kind === "archerV") {
       let b = blooms.find((q) => !q.on);
       if (!b) {
         b = bloom(snow);

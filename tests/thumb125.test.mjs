@@ -149,15 +149,15 @@ test("no spot asks for two answers at once", () => {
     const G = createGame(def);
     const foes = (...kinds) => G.foes.filter((e) => kinds.includes(e.kind));
     const say = (e, why) => bad.push(`${def.id}: ${e.kind} at ${Math.floor(e.x)} ${why}`);
-    const throws = foes("spitter", "spitterV", "puff");
+    const throws = foes("archer", "archerV", "roller");
     const wallBetween = (a, b) => {
       const y = Math.floor(Math.min(a.y, b.y) + 0.5);
       for (let x = Math.ceil(Math.min(a.x, b.x)); x < Math.max(a.x, b.x); x++) if (isSolid(G.L, x, y)) return true;
       return false;
     };
     // gold ink and crows want Parry, violet ink wants Slip: never both within reach
-    for (const a of foes("spitter", "crow"))
-      for (const b of foes("spitterV", "puff"))
+    for (const a of foes("archer", "crow"))
+      for (const b of foes("archerV", "roller"))
         if (Math.abs(a.x - b.x) < 12 && Math.abs(a.home.y - b.y) < 7 && !wallBetween(a, b))
           say(a, `with ${b.kind} at ${b.x}`);
     // one crow at a time over a pond

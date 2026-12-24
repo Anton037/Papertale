@@ -32,7 +32,7 @@ function windySteps() {
   p.at(54, 8, "K");
   // the first gusting snowfield
   p.ground(58, 64, 8).at(59, 8, "3");
-  p.ink(64, 68).ground(68, 76, 8).at(72, 8, "f").arc(64, 11, 67, 11, 2, 1);
+  p.ink(64, 68).ground(68, 76, 8).at(72, 8, "b").arc(64, 11, 67, 11, 2, 1);
   p.ink(76, 80).ground(80, 92, 8).arc(76, 11, 79, 11, 2, 1).at(86, 11, "g");
   p.ink(92, 96).ground(96, 104, 8).arc(92, 11, 95, 11, 2, 1);
   // down into the icicle cave
@@ -41,7 +41,7 @@ function windySteps() {
   p.block(110, 9, 134, 22, "R").at(116, 8, "i").at(121, 8, "i").at(126, 8, "i").at(131, 8, "i");
   p.at(106, 6, "K").at(111, 4, "4").at(122, 4, "f").arc(113, 5, 131, 5, 6, 0.5);
   // snow puffs roll snowballs along the flat
-  p.ground(136, 150, 4).at(143, 4, "T").at(140, 7, "g");
+  p.ground(136, 150, 4).at(143, 4, "M").at(140, 7, "g");
   // the second snowfield, gusting harder
   p.ground(150, 156, 4).at(152, 4, "K");
   p.ink(156, 160)
@@ -83,7 +83,7 @@ function frozenBrook() {
   p.ground(0, 20, 4).at(3, 4, "P").at(7, 4, "1").arc(12, 6, 17, 6, 3, 1);
   // an ice wall under a rock shelf: a short hop and a dash shatter it
   p.ground(20, 36, 4).block(18, 9, 34, 24, "R").block(24, 4, 26, 9, "X");
-  p.at(21, 4, "g").at(29, 5, "g").at(32, 4, "f");
+  p.at(21, 4, "g").at(29, 5, "g").at(32, 4, "b");
   // the frozen brook: slick ice, then a gap wide enough to want the dash
   p.ground(36, 44, 4).row(36, 44, 3, "I").ink(44, 52).ground(52, 66, 4).arc(44, 8, 51, 8, 3, 1.2);
   p.at(54, 4, "K").at(57, 4, "2");
@@ -143,7 +143,7 @@ function crumblingDrifts() {
   p.at(167, 12, "s");
   // down the far side over one last pool
   p.ink(170, 186).row(170, 175, 9, "S").row(178, 186, 7, "S").arc(171, 12, 185, 10, 4, 1);
-  p.ground(186, 212, 6).at(191, 6, "B").at(198, 9, "g").at(206, 6, "F");
+  p.ground(186, 212, 6).at(191, 6, "M").at(198, 9, "g").at(206, 6, "F");
   return {
     id: "2-4",
     chapter: 2,
@@ -163,7 +163,7 @@ function crumblingDrifts() {
 function steamCaves() {
   const p = page(204, 28);
   p.ground(0, 18, 4).block(0, 9, 38, 28, "R").at(3, 4, "P").at(7, 4, "1").arc(11, 6, 16, 6, 2, 0.5);
-  p.ground(18, 34, 4).at(22, 8, "i").at(28, 8, "i").at(31, 4, "f").arc(20, 5, 30, 5, 4, 0.5);
+  p.ground(18, 34, 4).at(22, 8, "i").at(28, 8, "i").at(31, 4, "b").arc(20, 5, 30, 5, 4, 0.5);
   // the first vent: steam carries the Crane up a shaft to the upper gallery
   p.ground(34, 38, 4).ink(38, 44, 3).draft(38, 44, 3, 20).block(44, 0, 46, 17, "R").ground(46, 80, 17);
   p.block(46, 22, 120, 28, "R").at(41, 14, "g").at(41, 19, "g");
@@ -178,7 +178,7 @@ function steamCaves() {
   p.ground(128, 134, 10).arc(109, 14, 126, 16, 5, 1.5).at(131, 10, "K");
   // the last cave: icicles, puffs, and a cracked floor down to the way out
   p.block(128, 15, 204, 28, "R").ground(134, 160, 10).at(138, 14, "i").at(146, 14, "i").at(154, 14, "i");
-  p.at(148, 10, "B").arc(136, 11, 158, 11, 6, 0.5);
+  p.at(148, 10, "M").arc(136, 11, 158, 11, 6, 0.5);
   p.clear(160, 4, 172, 10).block(160, 8, 172, 10, "C").ground(160, 172, 4).at(166, 4, "g").at(169, 4, "f");
   p.ground(172, 204, 4).block(176, 4, 178, 10, "X").at(183, 4, "s").at(198, 4, "F");
   p.arc(180, 6, 196, 6, 4, 1);
@@ -216,7 +216,7 @@ function summitNight() {
   p.ground(150, 160, 15).at(154, 15, "K");
   // the last bridges in the gusts, an ice gate under the crag, and the Guardian's path
   p.ink(160, 180).row(160, 166, 14, "S").row(169, 174, 14, "S").row(177, 180, 14, "S").arc(161, 17, 179, 17, 4, 1.5);
-  p.ground(180, 220, 15).block(190, 20, 200, 26, "R").block(194, 15, 196, 20, "X").at(186, 15, "f");
+  p.ground(180, 220, 15).block(190, 20, 200, 26, "R").block(194, 15, 196, 20, "X").at(186, 15, "M");
   p.arc(197, 16, 206, 17, 3, 1).at(214, 15, "F");
   return {
     id: "2-6",
@@ -245,7 +245,7 @@ function summitNight() {
 function icicleCliffs() {
   const p = page(206, 30);
   // a high start: the crane glides down the long drops
-  p.ground(0, 16, 20).at(3, 20, "P").at(8, 20, "1").at(13, 20, "f");
+  p.ground(0, 16, 20).at(3, 20, "P").at(8, 20, "1").at(13, 20, "b");
   p.ground(16, 26, 12).ink(26, 30).ground(30, 40, 12).arc(16, 18, 26, 15, 5, 1);
   p.at(39, 12, "s").at(38, 16, "g");
   // steam vents lift the crane past a frost wall

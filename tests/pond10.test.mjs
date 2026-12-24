@@ -1,4 +1,4 @@
-// 10.0: Lantern Pond grew to six pages with spring reeds, lantern gates, reed walls the Fox climbs and ink frogs;
+// 10.0: Lantern Pond grew to six pages with spring reeds, lantern gates, reed walls the Fox climbs and shinobi;
 // old saves carry over to the new page ids; a blow that starts a Guardian's second half no longer folds it over.
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -80,17 +80,17 @@ test("the Crane can't cling to reeds: only the Fox climbs them", () => {
   assert.equal(clung, false);
 });
 
-test("an ink frog leaps at the hero, but never into ink", () => {
+test("a shinobi leaps at the hero, but never into ink", () => {
   const G = pageOf((p) => p.at(20, 3, "j").ink(23, 30));
-  const frog = G.foes.find((e) => e.kind === "frog");
+  const shinobi = G.foes.find((e) => e.kind === "shinobi");
   G.hero.x = 15;
   let leapt = false;
-  run(G, 2, (G) => ((G.hero.x = 15), (leapt ||= frog.vy > 5), {}));
+  run(G, 2, (G) => ((G.hero.x = 15), (leapt ||= shinobi.vy > 5), {}));
   assert.ok(leapt, "it leapt");
-  assert.ok(frog.x < 20, "toward the hero");
-  // the hero across the ink: the frog stays on its bank
+  assert.ok(shinobi.x < 20, "toward the hero");
+  // the hero across the ink: the shinobi stays on its bank
   const H = pageOf((p) => p.at(21, 3, "j").ink(23, 30));
-  const f2 = H.foes.find((e) => e.kind === "frog");
+  const f2 = H.foes.find((e) => e.kind === "shinobi");
   run(H, 4, (G) => ((G.hero.x = 33), (G.hero.inv = 9), {}));
   assert.ok(!f2.dead && f2.x < 23, `on its bank at ${f2.x}`);
 });

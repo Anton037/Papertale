@@ -208,18 +208,18 @@ test("an ink creature beaten before the hero falls comes back whole and visible,
       root = P.app.views.foes.root,
       idle = () => ({ x: 0 });
     for (const m of G.marks) m.on = true;
-    const first = G.foes.find((f) => f.kind === "blot");
+    const first = G.foes.find((f) => f.kind === "footman");
     G.checkpoint = { x: first.x - 3, y: first.y };
     G.respawn();
     P.advance(0.5, idle);
-    const e = G.foes.find((f) => f.kind === "blot");
+    const e = G.foes.find((f) => f.kind === "footman");
     e.hp = 0;
     e.dead = true;
     e.deadT = G.t;
     P.advance(1, idle); // it sinks away as ink
     G.die();
     P.advance(1.5, idle); // the hero comes back at the page mark, and so do the creatures
-    const back = G.foes.find((f) => f.kind === "blot");
+    const back = G.foes.find((f) => f.kind === "footman");
     // (the puppet is drawn at the interpolated position between the last two steps)
     const v = root.children.find((c) => Math.abs(c.position.x - (back.rx ?? back.x)) < 0.01 && c.visible);
     return v && { alive: !back.dead, sx: Math.abs(v.scale.x), sy: v.scale.y };

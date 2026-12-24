@@ -1,10 +1,10 @@
-// 13.0: the game is won by parrying. Wardens bar the way on every page after the first, blots throw themselves at Kit,
-// and nothing about either may be out of reach of one thumb: every attack shows itself first, and one parry answers it.
+// 13.0: the game is won by parrying. Wardens bar the way on every page after the first,
+// and nothing about them may be out of reach of one thumb: every attack shows itself first, and one parry answers it.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createGame, STEP } from "../src/game/game.js";
 import { WARDEN } from "../src/game/warden.js";
-import { PACE, tryParry } from "../src/game/foes.js";
+import { tryParry } from "../src/game/foes.js";
 import { page } from "../src/levels/build.js";
 import { CHAPTER1 } from "../src/levels/ch1.js";
 import { CHAPTER2 } from "../src/levels/ch2.js";
@@ -111,30 +111,6 @@ test("the curtain opens for good when its warden falls, also after a fall", () =
   assert.ok(G.curtains[0].open, "still open");
   assert.ok(G.foes.find((f) => f.kind === "warden").dead, "and its warden still gone");
   assert.ok(e.dead);
-});
-
-test("a blot's lunge shows itself in time, one parry stops it, and no parry costs a heart", () => {
-  assert.ok(PACE.lunge.wind >= 0.4 && Math.min(...PACE.lunge.windFierce) >= 0.34, "time to see it");
-  for (const parry of [true, false]) {
-    const p = page(60, 16);
-    p.ground(0, 60, 3).at(4, 3, "P").at(20, 3, "b");
-    const G = createGame({ id: "t", name: "t", chapter: 1, forms: ["fox"], theme: "pond", map: p.rows() });
-    const e = G.foes[0],
-      h = G.hero;
-    h.x = 12;
-    let told = 0,
-      going = false;
-    for (let t = 0; t < 5 && !G.stats.hits && !G.stats.parries; t += STEP) {
-      if (e.lunge && !e.lunge.going) told += STEP;
-      const at = !!e.lunge?.going && Math.abs(e.x - h.x) < 2.6;
-      G.step(STEP, { ...idle, parry: parry && at && !going });
-      going = at;
-      G.events.length = 0;
-    }
-    assert.ok(told >= 0.35, `a flash of ${told.toFixed(2)} s first`);
-    assert.equal(G.stats.hits, parry ? 0 : 1);
-    if (parry) assert.ok(e.dead || e.stun > 0, "beaten or stunned");
-  }
 });
 
 test("five perfect parries in a row mend a torn heart, a missed beat starts the count again", () => {

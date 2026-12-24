@@ -140,7 +140,7 @@ test("the gold a hero is struck by is named on the hurt event (shots, crows, the
     [{ x: G.hero.x + 1, kind: "gold" }, "gold"],
     [{ x: G.hero.x + 1, kind: "crow" }, "gold"],
     [{ x: G.hero.x + 1, kind: "violet" }, "violet"],
-    [{ x: G.hero.x + 1, kind: "blot" }, null],
+    [{ x: G.hero.x + 1, kind: "footman" }, null],
   ]) {
     G.hero.inv = 0;
     G.hero.hp = 3;

@@ -84,7 +84,6 @@ const MIX = {
   unfold: -5.5,
   spit: -0.5,
   crowCaw: -5,
-  spot: -2,
   swoop: -6.5,
   lunge: -5,
   wardenWake: -2,
@@ -95,6 +94,8 @@ const MIX = {
   duelSpot: -4,
   duelHop: -1,
   guardDown: -5,
+  poise: -5,
+  masterDown: -3,
   guard: -3.5,
   guardBreak: -2,
   curtain: -4,
@@ -103,7 +104,7 @@ const MIX = {
   icicleShake: -5.5,
   shatter: -2,
   icicleGrow: -1,
-  puffThrow: -5,
+  rollerThrow: -5,
   splat: -6,
   hitFoe: -4,
   foeDown: -4.5,
@@ -138,9 +139,9 @@ const MIX = {
   shiver: -7.5,
   crumble: -7.5,
   regrow: -7,
-  frogCroak: -2,
-  frogLeap: -3.5,
-  frogLand: -2.5,
+  shinobiCrouch: -2,
+  shinobiLeap: 0,
+  shinobiLand: 2,
   build: -10,
   lamp: -6,
   freed: -6,
@@ -317,15 +318,18 @@ export function createSfx(A) {
       flurry("crunch", 3, 0.1, 0.18, { at: 0.1, rate: 1.1 });
     },
     regrow: () => rec("foot_snow", 0.2, { rate: 0.9 }),
-    // ink frogs: a croak as it squats, a wet leap, a plop when it lands
-    frogCroak: () => rec("croak", 0.3, { rate: 0.85 }),
-    frogLeap: () => {
-      rec("plop", 0.2, { rate: 1.3 });
-      rec("sheet", 0.12, { rate: 1.3 });
+    // shinobi: cloth drawn tight, a leap, two light feet
+    shinobiCrouch: () => {
+      rec("crinkle", 0.3, { rate: 0.8 });
+      rec("slide", 0.18, { rate: 1.5, at: 0.08 });
     },
-    frogLand: () => {
-      rec("plop", 0.24, { rate: 0.8 });
-      rec("splash", 0.1, { rate: 1.1 });
+    shinobiLeap: () => {
+      rec("flutter", 0.3, { rate: 1.2 });
+      rec("sheet", 0.16, { rate: 1.3 });
+    },
+    shinobiLand: () => {
+      rec("pat", 0.26, { rate: 1.1 });
+      rec("pat", 0.18, { rate: 1.3, at: 0.05 });
     },
     stompStart: () => {
       A.tone({ freq: 500, glide: 2.2, dur: 0.18, gain: 0.1, type: "triangle" });
@@ -493,17 +497,18 @@ export function createSfx(A) {
     },
     // the hare's charge is full: a bright little ping
     chargeFull: () => A.note("kalimba", 84, { dur: 0.3, gain: 0.08 }),
-    spit: ({ kind, big, shard }) => {
+    spit: ({ kind, big, shard, arrow }) => {
+      if (arrow) {
+        // the string lets go, and the arrow is off
+        A.foley("reed_release", { gain: 0.3, rate: r(1.3, 0.1) });
+        rec("cut", 0.3, { rate: kind === "gold" ? 1.4 : 1.1 });
+        if (kind === "gold") A.note("celesta", 91, { dur: 0.2, gain: 0.05 });
+        return;
+      }
       if (shard) rec("ice", 0.3, { rate: 1.3 });
       else rec("plop", big ? 0.5 : 0.42, { rate: big ? 0.8 : 1.1 });
       A.tone({ freq: big ? 300 : 420, glide: 0.45, dur: 0.14, gain: 0.05, type: "sine" });
       if (kind === "gold") A.note("celesta", 91, { dur: 0.2, gain: 0.05 });
-    },
-    // an ink creature notices the hero: a small wet gulp up the scale (frost creatures crunch instead)
-    spot: ({ kind }) => {
-      if (kind === "frostblot") rec("crunch", 0.3, { rate: 1.3 });
-      else rec("plop", 0.34, { rate: 1.35 });
-      A.tone({ freq: 260, glide: 1.9, dur: 0.11, gain: 0.05, type: "sine" });
     },
     crowCaw: () => rec("caw", 0.24, { vary: 0.2 }),
     swoop: () => {
@@ -561,7 +566,7 @@ export function createSfx(A) {
       rec("ice", 0.16, { rate: 0.75 });
       rec("drip", 0.12, { rate: 1.4, at: 0.16 });
     },
-    puffThrow: () => {
+    rollerThrow: () => {
       rec("sheet", 0.26, { rate: 0.85 });
       rec("foot_snow", 0.3, { rate: 1.15 });
     },
@@ -584,23 +589,23 @@ export function createSfx(A) {
           A.foley("ceramic_knock_000", { gain: 0.2, rate: r(1.5, 0.2) });
           A.note("celesta", m + 12, { dur: 0.25, gain: 0.07 });
           break;
-        case "puff":
+        case "roller":
           rec("foot_snow", 0.5, { rate: 0.85 });
           A.foley("felt_tap", { gain: 0.28, rate: r(0.7, 0.15) });
           A.note("marimba", m - 5, { dur: 0.25, gain: 0.09 });
           break;
-        case "frostblot":
+        case "shield":
           rec("crunch", 0.42, { rate: 0.95 });
           A.foley("clay_thump", { gain: 0.22, rate: r(0.85, 0.15) });
           A.note("marimba", m, { dur: 0.25, gain: 0.09 });
           break;
         default:
-          A.foley("clay_thump", { gain: 0.32, rate: r(kind === "spitter" || kind === "spitterV" ? 1.05 : 0.9, 0.2) });
+          A.foley("clay_thump", { gain: 0.32, rate: r(kind === "archer" || kind === "archerV" ? 1.05 : 0.9, 0.2) });
           rec("plop", 0.36, { rate: 0.9 });
           A.note("marimba", m, { dur: 0.25, gain: 0.1 });
       }
       // the blow's own crack on top, a different take each time so a flurry of hits never sounds stamped
-      A.foley("slap", { gain: kind === "icicle" ? 0.06 : 0.12, rate: r(kind === "puff" ? 0.8 : 1, 0.2) });
+      A.foley("slap", { gain: kind === "icicle" ? 0.06 : 0.12, rate: r(kind === "roller" ? 0.8 : 1, 0.2) });
       rec("crinkle", 0.24, { rate: 1.05 });
       if (how === "counter") {
         A.drum("taikoHand", { gain: 0.4 });
@@ -697,8 +702,8 @@ export function createSfx(A) {
         run.forEach((m, i) => A.note("harp", m, { when: A.now + 0.06 + i * 0.05, dur: 0.4, gain: 0.1 }));
         return;
       }
-      if (kind === "frostblot") rec("crunch", 0.36, { rate: 0.85 });
-      else if (kind === "puff") rec("foot_snow", 0.4, { rate: 0.75 });
+      if (kind === "shield") rec("crunch", 0.36, { rate: 0.85 });
+      else if (kind === "roller") rec("foot_snow", 0.4, { rate: 0.75 });
       else rec("splash", 0.3, { rate: 0.9 });
       flurry("crinkle", 3, 0.06, 0.24, { at: 0.03, rate: 1.1 });
       run.forEach((m, i) => A.note("kalimba", m, { when: A.now + 0.04 + i * 0.05, dur: 0.4, gain: 0.1 }));
@@ -890,6 +895,17 @@ export function createSfx(A) {
     guardDown: () => {
       rec("tear", 0.28, { rate: 1.1 });
       A.foley("wooden_resonator", { gain: 0.16, rate: r(0.9, 0.08) });
+    },
+    // a master's balance goes, one seal at a time, and each is a step higher
+    poise: ({ n = 1 }) => {
+      A.foley("ceramic_knock_000", { gain: 0.18, rate: 1 + n * 0.2 });
+      A.note("marimba", ladder(A, 67, n * 2), { dur: 0.3, gain: 0.14 });
+    },
+    masterDown: () => {
+      rec("tear", 0.36, { rate: 0.8 });
+      A.drum("taiko", { gain: 0.4 });
+      A.drum("gong", { gain: 0.12, rate: 1.3, when: A.now + 0.05 });
+      A.duck(3, 0.6);
     },
   };
 
