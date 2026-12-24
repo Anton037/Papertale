@@ -22,7 +22,7 @@ jobs:
     # nothing is published that was not checked in full first: a direct push or a merge whose pull-request check was
     # red or still running is checked here again (format, lint, the rules and the game played in a browser)
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 20 # (about 9, but a slow runner has taken much longer)
     permissions:
       contents: read
     steps:

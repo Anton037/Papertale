@@ -33,6 +33,12 @@ if (files.some((f) => isBrowser(path.basename(f))) && !args.includes("--no-build
   const code = await run(["build.js", "--test"], 30000);
   if (code) process.exit(code);
 }
-const timeoutMs = args.includes("--unit") ? 400000 : 600000;
-process.exitCode = await run(["--test", "--test-concurrency=1", ...files], timeoutMs);
+// The unit tests and the browser tests each get their own time limit (one limit for both ran out on a slow runner while
+// every test passed). The browser tests run one at a time, since they watch the clock; the others share the cores.
+const browser = files.filter((f) => isBrowser(path.basename(f))),
+  unit = files.filter((f) => !browser.includes(f));
+const codes = [];
+if (unit.length) codes.push(await run(["--test", "--test-concurrency=2", ...unit], 400000));
+if (browser.length) codes.push(await run(["--test", "--test-concurrency=1", ...browser], 600000));
+process.exitCode = codes.find(Boolean) || 0;
 console.log(`Test run: ${((performance.now() - start) / 1000).toFixed(1)} s`);
