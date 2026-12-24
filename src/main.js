@@ -666,6 +666,8 @@ async function boot() {
   }
   // a returning player is told once that the book was updated, so they know they are on the newest version
   const NEWS = {
+    "16.0":
+      "Papertale 16.0: hold Act standing still and let go for the draw cut. Temple bells, a ferry, an avalanche, hidden fox shrines with hearts for good, and Guardians with new tricks and one last stroke",
     15.1: "Papertale 15.1: enemies think for themselves. Hammer Attack and they lock blades with you: Parry to win it. And four elite fighters, each beaten in its own way",
     "15.0":
       "Papertale 15.0: the way of the paper samurai. A new look for every page, a sword for Kit, armour for the Guardians, and flute, koto and taiko in the music",
