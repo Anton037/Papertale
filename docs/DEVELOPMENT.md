@@ -59,7 +59,7 @@ The code is layered so the game can be played without a browser:
   ink pools with floating lanterns or ice, ledges, hills, clouds on threads, the sky orb and stars, props that fold up
   as you near them, the Heron's shallows and the Owl's pine perches. `origami.js` merges folded facets into one mesh
   per puppet part (vertex colours, pale cut edges); `hero.js` animates Kit from the game state (run
-  cycles, glide, crouch-charge, the fan, the slip, hurt and crumple, sitting down and dozing when left alone); `heroInk.js` what its tail paints (wings, legs, ears and mallet: one mesh of brush strokes, moved each frame); `foes.js` the ink creatures and shot
+  cycles, glide, crouch-charge, the fan, the slip, hurt and crumple, sitting down and dozing when left alone); `heroPose.js` its joints (one wanted pose a frame, eased into; tail and ears on springs); `heroInk.js` what its tail paints (wings, legs, ears and mallet: one mesh of brush strokes, moved each frame); `foes.js` the ink creatures and shot
   trails; `bosses.js` the two Guardians (their tells, creases, telegraphs and the ink draining back to paper);
   `fx.js` instanced paper scraps, rings, bursts, slash crescents and word pops; `life.js` the page's small life
   (fireflies or frost motes on the dusk pages, breath in the cold, paw prints in the snow, company for a resting hero);

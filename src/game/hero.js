@@ -3,7 +3,7 @@
 // parry, the slip into the page, and every attack.
 import { move, touching, overlap, isSolid, cellAt } from "./world.js";
 
-export const KIT = { w: 0.7, h: 1.1, run: 8.4, jump: 19, accel: 70 };
+export const KIT = { w: 0.7, h: 1.1, run: 8.4, jump: 19, accel: 70, stride: 2.9 }; // (stride: strides a second at a full run)
 export const C = {
   G: 52,
   fallMax: 27,
