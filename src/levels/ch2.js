@@ -57,6 +57,7 @@ function windySteps() {
   p.at(193, 11, "K").at(201, 11, "W").at(208, 11, "|").at(205, 15, "g").at(216, 11, "F");
   return {
     id: "2-1",
+    warden: "wrestler",
     chapter: 2,
     name: "Windy Steps",
     arts: ["wings", "moon"],
@@ -78,7 +79,7 @@ function windySteps() {
       3: { text: ["Gusts! Hold Down to dig in.", "Open wings get blown back."] },
       4: { text: ["Icicles fall when you pass under.", "Don't stop beneath them."] },
       5: { text: ["A cliff for the great leap."] },
-      6: { text: ["No blade stops an oni.", "Leap its club and it sticks fast."] },
+      6: { text: ["No blow stops an oni.", "Leap its club and it sticks fast."] },
     },
   };
 }
@@ -107,6 +108,7 @@ function frozenBrook() {
   p.at(174, 9, "v").arc(180, 10, 183, 10, 2, 0).at(200, 9, "F").arc(188, 11, 196, 12, 3, 1);
   return {
     id: "2-2",
+    warden: "chain",
     chapter: 2,
     name: "Frozen Brook",
     arts: ["wings", "moon"],
@@ -151,6 +153,7 @@ function crumblingDrifts() {
   p.ground(186, 212, 6).at(191, 6, "A").at(198, 9, "g").at(206, 6, "F");
   return {
     id: "2-4",
+    warden: "drummer",
     chapter: 2,
     name: "Crumbling Drifts",
     arts: ["wings", "moon"],
@@ -172,7 +175,13 @@ function steamCaves() {
   // the first vent: steam carries open wings up a shaft to the upper gallery
   p.ground(34, 38, 4).ink(38, 44, 3).draft(38, 44, 3, 20).block(44, 0, 46, 17, "R").ground(46, 80, 17);
   p.block(46, 22, 120, 28, "R").at(41, 14, "g").at(41, 19, "g");
-  p.at(48, 17, "K").at(51, 17, "2").at(62, 17, "W").at(75, 17, "|").at(70, 21, "i").arc(60, 18, 74, 18, 4, 0.5);
+  p.at(48, 17, "K")
+    .at(51, 17, "2")
+    .at(60, 17, "W")
+    .at(68, 17, "W")
+    .at(75, 17, "|")
+    .at(70, 21, "i")
+    .arc(60, 18, 74, 18, 4, 0.5);
   // ice walls across the gallery, and a crack to the lower cave with the lost page
   p.block(76, 17, 78, 22, "X").ground(80, 104, 17).at(84, 17, "f").clear(90, 10, 98, 17).block(90, 16, 98, 17, "C");
   p.ground(90, 98, 10).at(94, 10, "L").arc(91, 11, 97, 11, 3, 0.5).block(98, 10, 100, 17, "X");
@@ -189,6 +198,7 @@ function steamCaves() {
   p.arc(180, 6, 196, 6, 4, 1);
   return {
     id: "2-5",
+    warden: "twin",
     chapter: 2,
     name: "Steam Caves",
     arts: ["wings", "moon"],
@@ -196,7 +206,7 @@ function steamCaves() {
     map: p.rows(),
     signs: {
       1: { text: ["Steam vents rise from the ink.", "Glide into one to ride it up."] },
-      2: { text: ["Ice and cracked paper ahead:", "dash through one, pound the other."] },
+      2: { text: ["Twins strike by turns,", "and like to have you between them."] },
       3: { text: ["Steam all the way down.", "Glide from one column to the next."] },
     },
   };
@@ -217,7 +227,7 @@ function summitNight() {
   p.arc(82, 9, 92, 9, 3, 1).ground(94, 110, 5).at(98, 5, "K").at(104, 5, "s");
   // steam up a cliff, then the summit path in the wind
   p.ink(110, 116).draft(110, 116, 2, 20).ground(116, 150, 15).at(113, 12, "g").at(113, 17, "g");
-  p.at(117, 15, "K").at(121, 15, "3").at(136, 15, "W").at(148, 15, "|").arc(124, 17, 146, 17, 5, 1);
+  p.at(117, 15, "K").at(121, 15, "3").at(128, 15, "4").at(136, 15, "W").at(148, 15, "|").arc(124, 17, 146, 17, 5, 1);
   p.ground(150, 160, 15).at(154, 15, "K");
   // the last bridges in the gusts, an ice gate under the crag, and the Guardian's path
   p.ink(160, 180).row(160, 166, 14, "S").row(169, 174, 14, "S").row(177, 180, 14, "S").arc(161, 17, 179, 17, 4, 1.5);
@@ -225,6 +235,7 @@ function summitNight() {
   p.arc(197, 16, 206, 17, 3, 1).at(214, 15, "F");
   return {
     id: "2-6",
+    warden: "marshal",
     chapter: 2,
     name: "Summit Night",
     arts: ["wings", "moon"],
@@ -243,6 +254,7 @@ function summitNight() {
       1: { text: ["The summit, at night.", "Everything you know, all at once."] },
       2: { text: ["Ice on top of that wall.", "Leap up, then bring the mallet down."] },
       3: { text: ["The Owl's summit is close.", "Watch the wind."] },
+      4: { text: ["The marshal carries two weapons.", "Save some hearts for the second."] },
     },
   };
 }
@@ -277,6 +289,7 @@ function icicleCliffs() {
     .arc(178, 19, 188, 19, 4, 1);
   return {
     id: "2-3",
+    warden: "archer",
     chapter: 2,
     name: "Icicle Cliffs",
     arts: ["wings", "moon"],

@@ -37,7 +37,7 @@ export const PACE = {
 };
 export const foeChars = Object.keys(KINDS);
 
-export function makeFoe(e, i, { fierce = false } = {}) {
+export function makeFoe(e, i, { fierce = false, warden } = {}) {
   const kind = KINDS[e.ch];
   const base = {
     kind,
@@ -60,7 +60,7 @@ export function makeFoe(e, i, { fierce = false } = {}) {
   };
   switch (kind) {
     case "warden":
-      return { ...base, ...wardenStats(fierce) };
+      return { ...base, ...wardenStats(fierce, warden) };
     case "footman":
     case "shield":
     case "blade":
@@ -103,7 +103,9 @@ export function patrol(G, e) {
       if (!floorBelow(L, nx + 0.5, y + 0.01, 1)) return edge - dir * inset;
       if (!isSolid(L, nx, y - 1) && cellAt(L, nx, y - 1) !== "=") y--;
       if (G.marks.some((m) => Math.floor(m.x) === nx && Math.abs(m.y - y) < 1)) return nx + 0.5 - dir * QUIET;
-      if (G.signs.some((m) => Math.floor(m.x) === nx && Math.abs(m.y - y) < 1)) return nx + 0.5 - dir * READING;
+      // (a warden gives ground to nobody who has only stopped to read)
+      if (e.kind !== "warden" && G.signs.some((m) => Math.floor(m.x) === nx && Math.abs(m.y - y) < 1))
+        return nx + 0.5 - dir * READING;
     }
   };
   // a small stone has no room for landings: there the walker has all of it
@@ -162,11 +164,18 @@ export function hurtFoe(G, e, n, how) {
   if (e.dead || evades(G, e, how)) return;
   if (e.kind === "warden") {
     if (wardenReads(G, e, how)) return;
-    n = wardenTakes(e, n, how);
+    n = wardenTakes(e, n, how, G.hero.x);
+    if (!n) {
+      e.jar = G.t;
+      return;
+    }
   }
   if (isDuelist(e)) {
     n = duelTakes(G, e, n, how);
-    if (!n) return; // turned aside
+    if (!n) {
+      e.jar = G.t; // (turned aside, but felt)
+      return;
+    }
   }
   e.hp -= n;
   e.flash = G.t;
@@ -238,6 +247,8 @@ export function updateFoes(G, dt) {
     !!h.ground &&
     Math.abs(h.vx) < 1.5 &&
     [...G.marks, ...G.signs].some((m) => Math.abs(m.x - h.x) < 1.8 && Math.abs(m.y - h.y) < 1);
+  // (a duel with a warden goes on past its sign: nobody gets out of one by stopping to read)
+  const atMark = resting && G.marks.some((m) => Math.abs(m.x - h.x) < 1.8 && Math.abs(m.y - h.y) < 1);
   // coming down on a creature's head, bounces off it and squashes it
   const onHead = (e) => !h.stomp && h.vy < -0.5 && h.y > e.y + e.h * 0.45 && h.hurtT <= 0 && overlap(hb, e.box);
   const bounce = (e) => {
@@ -483,7 +494,7 @@ export function updateFoes(G, dt) {
         break;
       }
       case "warden":
-        updateWarden(G, e, dt, { hc, hb, resting, seen, hurtFoe });
+        updateWarden(G, e, dt, { hc, hb, resting: atMark || (resting && e.mode === "wait"), seen, hurtFoe });
         break;
       case "footman":
       case "shield":

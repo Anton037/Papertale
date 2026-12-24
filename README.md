@@ -10,6 +10,28 @@ offline after the first load. Nothing is ever sent anywhere: progress stays on t
 
 [Play Papertale](https://anton037.github.io/Papertale/)
 
+## Version 17.2
+
+**No two pages end with the same fight.** The wardens still wear the same armour and bar the way behind a curtain of
+ink, but each has learned something else. All of them can be answered with one thumb, a sign introduces each kind, and
+none falls to hammering Attack.
+
+- **The wrestler** has no weapon and no guard, and blades hardly matter to it. Every parry shoves it a step: past the
+  straw bales it has lost. On the later page it gets up once.
+- **The archer captain** keeps its distance, looses volleys to send back, rains arrows where Kit stands, and vaults
+  over whoever comes too close.
+- **The drummer** taps its tune on the rim first and then beats it: parry the high gold strokes, jump the low violet ones.
+- **The chain warden** whirls an iron weight low over the ground, or throws it. Parry the throw and Kit reels it in.
+- **The twins** strike by turns and like Kit between them. **The marshal** fights with the sword until half its ink is
+  gone, and then takes up the chain.
+
+**Everybody moves like a body.** Joints swing a little past their mark and settle. Weight goes back before a blow and
+forward with it. A hit runs through the chest, the head and the weapon; a blow turned aside jars the arm that stopped
+it. Feet lift and land, heavy ones raise dust, sashes and banners come along late, everybody blinks, and with nothing
+to do each class does something of its own: a footman stretches, an archer tries its string, an oni scratches its
+head. The beaten buckle, topple away from the blow, and only then sink into the page. Crows beat, brake and tumble like
+birds, and keep an eye on Kit.
+
 ## Version 17.1
 
 How Kit moves, looked at frame by frame.
