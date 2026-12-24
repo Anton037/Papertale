@@ -343,6 +343,7 @@ export function createGame(def, { unlocks = {}, forms = null, practice = false }
       h.airDodge = true;
       h.dashUsed = false;
       h.dive = null;
+      h.dash = null; // a dash across the reed ends there: held level, it would swallow the fling and set the reed off again
       h.landT = 0;
       s.t = G.t;
       G.emit("spring", { x: s.x, y: s.y });

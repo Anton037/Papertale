@@ -27,7 +27,11 @@ const AIR = {
 };
 const INK_BITS = ["#2b2140", "#3a2d57", "#160f26", "#5b4a86"];
 
-export function createPlay(app, def, { unlocks, forms, practice = false, backdrop = false, resume = null } = {}) {
+export function createPlay(
+  app,
+  def,
+  { unlocks, forms, practice = false, backdrop = false, resume = null, touch = false } = {},
+) {
   const { stage, views, fx, sfx, hud } = app;
   const G = createGame(def, { unlocks, forms, practice });
   const resumed = !!resume && G.resume(resume);
@@ -88,14 +92,16 @@ export function createPlay(app, def, { unlocks, forms, practice = false, backdro
     LOOK_MAX = 2.4,
     LOOK_FACE = 0.6;
   stage.view.x = stage.view.tx = G.hero.x + G.hero.face * LOOK_FACE;
-  stage.view.y = stage.view.ty = G.hero.y + 1.8;
-  const cam = { look: G.hero.face * LOOK_FACE, ty: G.hero.y + 1.8, zoom: 1 };
+  stage.view.y = stage.view.ty = G.hero.y + 1.8 - (touch ? 1.0 : 0); // (see touchLift: the controls aren't up yet)
+  const cam = { look: G.hero.face * LOOK_FACE, ty: stage.view.y, zoom: 1 };
   // the page opens already framed (inside its ends), not easing in from wherever the last page's camera was
   if (!backdrop) stage.snap();
 
   // On a touch screen the buttons, the stick and the HUD cover parts of the page. An ink creature only starts an attack where
   // the player can see it (see the foes), so nothing ever strikes from under a button or from off screen.
   const touchPlay = () => document.body.classList.contains("touch-play");
+  // with the touch controls up, the view rests this much lower, so the hero stands higher, clear of the buttons
+  const touchLift = () => (touchPlay() ? 1.0 : 0);
   const COVERS = "#tbtns .tb, #tforms .form-chip, #stickKnob, #hud .hud-left, #hud .hud-right";
   // The covers are measured once every 0.4 s of the frame clock, outside the game's step, so what the step sees
   // depends only on the frame it runs in, never on when the layout happened to be read.
@@ -609,7 +615,7 @@ export function createPlay(app, def, { unlocks, forms, practice = false, backdro
         // the camera is already there when the ink drains away
         fadeOut = 0.5;
         snapCam = true;
-        cam.ty = G.hero.y + 1.8;
+        cam.ty = G.hero.y + 1.8 - touchLift();
         cam.look = G.hero.face * LOOK_FACE;
         fx.ring(e.x, e.y + 0.5, { color: "#fff2d0", r1: 2, life: 0.4 });
         fx.scraps(e.x, e.y + 0.5, { n: 12, colors: FORM_COLORS[G.hero.form], speed: 3, up: 3, size: 0.13, life: 0.7 });
@@ -622,7 +628,7 @@ export function createPlay(app, def, { unlocks, forms, practice = false, backdro
         if (G.state === "play") {
           fadeOut = 0.25;
           snapCam = true;
-          cam.ty = G.hero.y + 1.8;
+          cam.ty = G.hero.y + 1.8 - touchLift();
           cam.look = G.hero.face * LOOK_FACE;
         }
         // the next few strides leave inky paw prints
@@ -900,7 +906,7 @@ export function createPlay(app, def, { unlocks, forms, practice = false, backdro
     // touch: the play line sits a little higher so the buttons along the bottom cover the ground, not the action,
     // and the frame may run past the page's end so the finish never hides under them
     const touch = touchPlay();
-    const lift = touch ? 1.0 : 0;
+    const lift = touchLift();
     v.bounds = { x0: 0, x1: G.L.w + (touch ? 8 : 0), y0: -1.4, y1: G.L.h + 5 };
     // look ahead the way the hero is moving (a standing turn only nudges the frame), eased in
     cam.look = damp(cam.look, clamp(h.vx * LOOK_VX, -LOOK_MAX, LOOK_MAX) + h.face * LOOK_FACE, 2.2, dt);
