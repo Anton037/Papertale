@@ -5,6 +5,9 @@ const HOME = new URL('index.html', SCOPE).href;
 const PREFIX = `papertale:${encodeURIComponent(SCOPE)}:`;
 const CACHE = PREFIX + 'v__PT_VERSION_DASHED__-__PT_BUILD__-__PT_ASSETS__';
 const FILES = ["index.html","__PT_GAME_FILE__","__PT_STYLE_FILE__","manifest.webmanifest",__PT_AUDIO_FILES__,"icon-192.png","icon-512.png","icon-maskable-512.png","apple-touch-icon.png","favicon-48.png","build-info.json","fonts/baskervville-latin-400-normal.woff2","fonts/im-fell-english-latin-400-normal.woff2","fonts/im-fell-english-latin-400-italic.woff2","fonts/fredoka-latin-500-normal.woff2","fonts/fredoka-latin-600-normal.woff2"];
+// The music is too big to install with the game: a recording is kept once it has been heard, so it plays offline too.
+const MUSIC = PREFIX + 'music';
+const MUSIC_FILES = [__PT_MUSIC_FILES__];
 const INFO = new URL('build-info.json', SCOPE).href;
 const INSTALLED = new URL('.papertale-installed', SCOPE).href;
 const pageUrl = (url) => url.split(/[?#]/, 1)[0];
@@ -53,7 +56,7 @@ self.addEventListener('activate', (e) => {
   e.waitUntil((async () => {
     const older = [];
     for (const key of await caches.keys()) {
-      if (key === CACHE) continue;
+      if (key === CACHE || key === MUSIC) continue;
       // This game was called Riftline, then Lanternfolk: snapshots under those names are never used any more.
       if (key.startsWith('riftline') || key.startsWith('lanternfolk')) {
         await caches.delete(key);
@@ -65,6 +68,9 @@ self.addEventListener('activate', (e) => {
       else await caches.delete(key);
     }
     await Promise.all(older.slice(0, -1).map(k => caches.delete(k)));
+    const music = await caches.open(MUSIC);
+    const now = new Set(MUSIC_FILES.map((f) => new URL(f, SCOPE).href));
+    for (const req of await music.keys()) if (!now.has(req.url)) await music.delete(req);
     await self.clients.claim();
   })());
 });
@@ -101,6 +107,18 @@ self.addEventListener('fetch', (e) => {
       if (res?.ok) return res;
       return await (await caches.open(CACHE)).match(INFO) || res || unavailable();
     })().catch(unavailable));
+    return;
+  }
+  if (/\/audio\/music-[^/]+-[0-9a-f]{16}\.mp3$/.test(url.pathname)) {
+    e.respondWith((async () => {
+      const c = await caches.open(MUSIC);
+      const hit = await c.match(req, { ignoreSearch: true });
+      if (hit) return hit;
+      const res = await fetch(req);
+      // (a full phone just doesn't keep it)
+      if (res.status === 200) e.waitUntil(c.put(req, res.clone()).catch(() => {}));
+      return res;
+    })().catch(() => new Response('', { status: 504 })));
     return;
   }
   e.respondWith((async () => {

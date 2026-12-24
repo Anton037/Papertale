@@ -64,9 +64,10 @@ The code is layered so the game can be played without a browser:
   `THROWS`). `fx.stir` sweeps light scraps along, `level.stir` rocks what floats on ink. Puppets face left by
   mirroring (`scale.x`), not by turning round, so their painted face stays towards the camera; the creature
   puppets are reused by index after a respawn, so every frame of a living creature sets its whole scale.
-- **`src/audio/`**: `audio.js` (buses, reverb, limiter, the four banks, one-shots, noise and tones, loops and each
-  land's ambience with accents), `music.js` (a look-ahead scheduler that plays `songs.js` live on the sampled
-  instruments in the form A B A' C, with a Guardian's second-phase layers) and `sfx.js` (a recipe per game event,
+- **`src/audio/`**: `audio.js` (buses, reverb, limiter, the four banks, one-shots, noise and tones, and each
+  land's air: single sounds with quiet between, never a running loop), `music.js` (plays the recordings `songs.js` names,
+  one decoded at a time, with crossfades, a second recording for a Guardian's second half, and the chord of each second
+  from `tracks.js` for the jingles) and `sfx.js` (a recipe per game event,
   layered from recorded paper and nature, instrument notes and a little synthesized air, plus footsteps). The `*-bank.js` modules are generated region tables.
 - **`src/ui/`**: `screens.js` (title, Old Moth's story cards, the book of chapters with feat seals, the book of
   feats, the Guardian rematch card, results, pause, settings),

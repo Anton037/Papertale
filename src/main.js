@@ -131,9 +131,10 @@ async function boot() {
       pan = 30;
       menuTy = null;
     }
-    audio.setLand(def.theme, { weather: def.theme === "snow" ? 0.05 : 0, dusk: !!def.dusk, page: def.id });
+    audio.setLand(def.theme, { dusk: !!def.dusk, page: def.id });
     // a Guardian's page: its puppet is folded now, not on the frame it first appears
     if (def.boss && !backdrop) views.boss.prepare(def.boss);
+    if (def.boss && !backdrop) music.ahead(BOSS_SONG[def.boss]);
     // the page builds itself out of the book, from Kit outward, as the page-turn sheet slides away
     if (!backdrop) unfoldFrom(play.G.hero.x, opened ? 0.22 : 0.05, play.G.L.w);
     return play;
@@ -195,7 +196,7 @@ async function boot() {
   app.onRespawn = (G) => {
     if (G.def.boss && !G.boss) {
       app.hud.boss(G);
-      // the Guardian's song (and its second-half layers) fades back to the land's until the next try begins
+      // the Guardian's song (or its second half's) fades back to the land's until the next try begins
       music.play(songOf(G.def));
     }
   };
@@ -647,6 +648,7 @@ async function boot() {
   }
   // a returning player is told once that the book was updated, so they know they are on the newest version
   const NEWS = {
+    13.1: "Papertale 13.1: new sound. The hiss behind the pages is gone, and the music is a recorded soundtrack now: guitar, flute, lute, harp and drums",
     "13.0":
       "Papertale 13.0: the pages fight back. Ink wardens bar the way until you break their guard, blots and frogs leap at you, and both Guardians have new attacks. Flash of gold: parry",
     12.7: "Papertale 12.7: the page answers Kit. Strike what grows by the path, creep up on the birds, fly low over the ink, or just sit still for a while",

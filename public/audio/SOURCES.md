@@ -1,10 +1,12 @@
 # Papertale audio
 
-Papertale ships four offline-cached sound banks. Everything in them is CC0 1.0 Universal
-(https://creativecommons.org/publicdomain/zero/1.0/), except the Earshot sounds in the paper bank, which are MIT
-(their notice is in `public/THIRD-PARTY-NOTICES.txt`); the music itself is composed live in `src/audio/music.js`
-from the instrument bank (score data in `src/audio/songs.js`), and most sound effects are layered in
-`src/audio/sfx.js` from these banks and synthesized noise.
+Papertale ships four offline-cached sound banks for its effects and the lands' air, and its music as recordings.
+
+- The **music** and five of the **bird calls** are from **0 A.D.** by Wildfire Games, under the Creative Commons
+  Attribution-ShareAlike 3.0 licence (https://creativecommons.org/licenses/by-sa/3.0/): see sections 4 and 5. The edited
+  files here (`music-*.mp3` and `ambience.mp3`) stay under that licence.
+- Everything else is CC0 1.0 Universal (https://creativecommons.org/publicdomain/zero/1.0/), except the Earshot sounds in
+  the paper bank, which are MIT (their notice is in `public/THIRD-PARTY-NOTICES.txt`).
 
 ## 1. Foley (`public/audio/foley.wav`)
 
@@ -38,32 +40,51 @@ files in `tools/audio-sources/recordings/`; it also writes `src/audio/paper-bank
 
 ## 3. Instruments and hand percussion (`public/audio/instruments.mp3`)
 
-A 44,100 Hz mono MP3 of pitch-verified multi-samples for the 16 score instruments (`harp`, `marimba`, `celesta`,
-`kalimba`, `ceramic`, `brass`, `bow`, `reed`, `bass`, `flute`, `oboe`, `bassoon`, `trumpet`, `tuba`, `violin`,
-`pizz`) and 14 percussion hits (`kick`, `tumba`, `conga`, `shaker`, `claves`, `tamb`, `anvil`, `taiko`,
-`taikoHand`, `gong`, `snare`, `bongo`, `swell`, `triangle`). Regions are in `src/audio/instrument-bank.js`;
-`node tools/pack-audio.mjs` repacks the file to exactly the regions the game uses.
+A 44,100 Hz mono MP3 of pitch-verified samples for the bells, harps and drums in the sound effects: 8 instruments
+(`harp`, `marimba`, `celesta`, `kalimba`, `brass`, `reed`, `flute`, `bassoon`) and 14 percussion hits (`kick`, `tumba`,
+`conga`, `shaker`, `claves`, `tamb`, `anvil`, `taiko`, `taikoHand`, `gong`, `snare`, `bongo`, `swell`, `triangle`).
+Regions are in `src/audio/instrument-bank.js`; `node tools/pack-audio.mjs` repacks the file to exactly the regions the
+game uses.
 
-Source: **VSCO-2-CE** (and the VSCO 1 percussion in the same CC0 repository): Concert Harp, Contrabass Pizzicato,
-Rosewood Marimba, Glockenspiel, Xylophone, Upright Piano, French Horn, Cello and Viola Sections, Clarinet, Flute,
-Oboe, Bassoon, Trumpet, Tuba, Solo Violin and Violin Pizzicato; Timpani, Tumba, Conga, Maraca, Claves, Tambourine,
+Source: **VSCO-2-CE** (and the VSCO 1 percussion in the same CC0 repository): Concert Harp, Rosewood Marimba,
+Glockenspiel, Xylophone, French Horn, Clarinet, Flute and Bassoon; Timpani, Tumba, Conga, Maraca, Claves, Tambourine,
 Brake Drum, large ethnic drum (mallet and hand), gong, snare, high bongo, suspended-cymbal roll and triangle.
 
-## 4. The lands (`public/audio/ambience.mp3`)
+## 4. The lands' air (`public/audio/ambience.mp3`)
 
-A 44,100 Hz mono MP3 with each land's ambience (a long base loop, a detail loop of another length so the mix only
-repeats after minutes, an optional early layer and the land's weather) and three short accents. Lantern Pond uses
-the park loops (wind, river and birds), Snow Ridge the ridge winds. Regions are in `src/audio/ambience-bank.js`;
-`node tools/pack-audio.mjs` repacks it.
+Single sounds with quiet between them; no land has a running background. Built with `python3 tools/build-ambience.py`
+from `tools/audio-sources/accents/`, which also writes `src/audio/ambience-bank.js`.
 
-Sources (OpenGameArt.org unless noted):
+- `bird_1` to `bird_5`: single calls cut from `day_temperate_11.ogg` and `day_temperate_14.ogg` of **0 A.D.**
+  (Copyright Wildfire Games, https://www.wildfiregames.com/, CC BY-SA 3.0).
+- `bird_0` (`birds-isaiah658_0.ogg`) and `cricket` (`cricketsounds090613.wav`): OpenGameArt.org, CC0.
 
-- **Lantern Pond** (the `lanternPond` region): `park_ambience_wind.wav`, `park_ambience_river.wav` and
-  `park_ambience_birds.wav` (Park Ambiences); `amb_rain_loop_1.wav` (Rain Loop 1) for the weather layer.
-- **Snow Ridge** (`snowRidge`): `wind3.wav` and `wind5.wav` (wind1 pack); `storm_arwen_2022.mp3` for the gusts.
-- **Accents**: `birds-isaiah658_0.ogg` (a songbird), `wind woosh loop.ogg` (a gust), `cricketsounds090613.wav`
-  (a cricket, at dusk on the pond, where the birds go quiet).
+The lands also borrow a frog, an owl, a crow, drips, ice and twigs from the paper bank now and then.
 
-The lands also borrow a frog, an owl, leaves, drips, ice and twigs from the paper bank now and then.
+## 5. Music (`public/audio/music-*.mp3`)
+
+Thirteen recordings from the soundtrack of **0 A.D.** (https://play0ad.com/), Copyright Wildfire Games
+(https://www.wildfiregames.com/), licensed under CC BY-SA 3.0 (https://creativecommons.org/licenses/by-sa/3.0/). Composed
+by Omri Lahav with Allan Brown, Sam Gossner, Boris Hansen, Jeff Willet, Mike Skalandunas and Shlomi Nogay; the
+players are named in 0 A.D.'s own credits. Changes made for Papertale: cut shorter with a fade, evened out a little and set to one loudness.
+
+| File (`music-...`) | Recording | Plays on |
+| --- | --- | --- |
+| `warhorse` | An Old Warhorse Goes to Pasture | the title |
+| `harvest` | Harvest Festival | Lantern Pond |
+| `fledgling` | The Fledgling Kingdom | Lantern Pond, in turns |
+| `frontier` | Northern Frontier | Crow Marsh, Frog Hollow |
+| `waters` | Water's Edge | the pond at dusk |
+| `midwinter` | Midwinter | Snow Ridge |
+| `solstice` | Solstice Festival | Snow Ridge, in turns |
+| `mirage` | Mirage | the Steam Caves |
+| `highland` | Highland Mist | the summit |
+| `twoseas` | Land between the two Seas | the Ink Heron |
+| `taiko1` | Taiko 1 | the Ink Heron's second half |
+| `karmic` | Karmic Confluence | the Frost Owl |
+| `taiko2` | Taiko 2 | the Frost Owl's second half |
+
+The untouched files are in Ubuntu's `0ad-data` package (in `public.zip`, `audio/music/`);
+`python3 -I tools/build-music.py <that folder>` builds the MP3s and `src/audio/tracks.js` (each recording's harmony).
 
 New recordings can be prepared with `python3 tools/prep-audio.py` (see `docs/ASSET_PIPELINE.md`).

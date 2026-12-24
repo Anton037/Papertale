@@ -1,6 +1,7 @@
 Papertale includes earcut (ISC), light and tone formulas adapted from three.js
 (MIT), Earshot sounds (MIT), third-party fonts (SIL
-Open Font License) and CC0 sound recordings.
+Open Font License), music and bird calls from 0 A.D. (CC BY-SA 3.0) and CC0
+sound recordings.
 
 ===============================================================================
 earcut (https://github.com/mapbox/earcut), bundled into game-v*.js.
@@ -96,8 +97,18 @@ Source: https://github.com/sgossner/VSCO-2-CE
 License: CC0 1.0 Universal (https://creativecommons.org/publicdomain/zero/1.0/).
 
 ===============================================================================
-Ambient field recordings (Park Ambiences wind, river and birds, Rain Loop 1,
-wind1 pack, Storm Arwen 2022 wind, songbird, wind woosh loop and crickets)
-sourced from OpenGameArt.org, edited and included in audio/ambience.mp3.
+A songbird and crickets sourced from OpenGameArt.org, edited and included in
+audio/ambience.mp3.
 Source: https://opengameart.org/
 License: CC0 1.0 Universal (https://creativecommons.org/publicdomain/zero/1.0/).
+
+===============================================================================
+Music (audio/music-*.mp3) and five bird calls (in audio/ambience.mp3) from
+0 A.D. (https://play0ad.com/).
+Copyright (C) Wildfire Games (http://www.wildfiregames.com/).
+Composed by Omri Lahav with Allan Brown, Sam Gossner, Boris Hansen,
+Jeff Willet, Mike Skalandunas and Shlomi Nogay.
+License: Creative Commons Attribution-ShareAlike 3.0
+(http://creativecommons.org/licenses/by-sa/3.0/).
+Changes: cut, evened out and set to one loudness. The edited files are shared
+under the same license. The name of each recording is in audio/SOURCES.md.

@@ -5,7 +5,6 @@ import assert from "node:assert/strict";
 import { ART_IDS, foxArt, pageArt, setKit, storyArt } from "../src/ui/art.js";
 import { PAPERS, newPapers, paperOf, paperState, treasure } from "../src/papers.js";
 import { STORY } from "../src/story.js";
-import { SONGS } from "../src/audio/songs.js";
 import { SIGHTS, SIGHT_NAMES } from "../src/render/landmarks.js";
 import { findCaves } from "../src/render/earth.js";
 import { loadSave, readCode, saveCode } from "../src/save.js";
@@ -82,18 +81,6 @@ test("the chosen paper is kept in the save and in a save code, and a broken one 
   assert.equal(loadSave(raw(7)).paper, "own");
   assert.equal(readCode(saveCode(loadSave(raw("river")))).paper, "river");
   assert.equal(paperOf(loadSave(raw("no such paper")), LEVELS).id, "own");
-});
-
-test("every bar of every song fits its meter", () => {
-  for (const [id, s] of Object.entries(SONGS))
-    for (const k of ["melodyA", "melodyB", "melodyC"])
-      (s[k] || []).forEach((bar, i) => {
-        for (const [at, deg, len] of bar) {
-          assert.ok(Number.isFinite(at) && Number.isFinite(deg) && len > 0, `${id} ${k} bar ${i + 1}`);
-          assert.ok(at + len <= s.beats + 1e-6, `${id} ${k} bar ${i + 1} runs over`);
-        }
-      });
-  for (const id of ["marsh", "dusk", "cave", "summit"]) assert.equal(SONGS[id].melodyA.length % 4, 0, id);
 });
 
 test("every page has its own sights, and the Steam Caves are caves", () => {
