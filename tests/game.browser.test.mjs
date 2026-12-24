@@ -1003,7 +1003,7 @@ test("the game installs for offline play and opens without a network", async () 
     const c = await caches.open(keys.find((k) => k.startsWith("papertale:")));
     return (await c.keys()).map((r) => new URL(r.url).pathname);
   });
-  for (const f of ["fonts/fredoka-latin-600-normal.woff2", "index.html"])
+  for (const f of ["fonts/zen-antique-latin-400-normal.woff2", "index.html"])
     assert.ok(cached.includes(BASE + f), `${f} is cached (${cached.join(", ")})`);
   // the sound banks carry their content hash, so a page always gets the banks it was built with
   for (const f of [

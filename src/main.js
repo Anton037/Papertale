@@ -60,10 +60,7 @@ async function boot() {
     return;
   }
   // signs are painted with the game's fonts: wait for them (but never for long)
-  await Promise.race([
-    Promise.all(["600 46px Fredoka", '46px "Zen Antique"'].map((f) => document.fonts.load(f))),
-    new Promise((r) => setTimeout(r, 1500)),
-  ]);
+  await Promise.race([document.fonts.load('46px "Zen Antique"'), new Promise((r) => setTimeout(r, 1500))]);
 
   const save = loadSave();
   openUpTo(
@@ -674,6 +671,7 @@ async function boot() {
   }
   // a returning player is told once that the book was updated, so they know they are on the newest version
   const NEWS = {
+    19.1: "Papertale 19.1: twelve new levels, each with an idea of its own, and duel grounds that shut behind you. The hills reach all the way up the tall pages now, the avalanche follows the slope, and the whole book is written in one hand",
     18.7: "Papertale 18.7: fights are really hard now. A parry buys you a blow or two and then they break free, the great stroke gets parried, and whoever is nearly beaten gets a second wind",
     18.6: "Papertale 18.6: the story is painted anew, glimmers are folded paper stars, and the buttons show their moves in brush strokes",
     18.5: "Papertale 18.5: somebody lived in the snow caves. Old paintings, stone foxes whose candles wake as you come by, hanging lanterns and hot springs. Floors tear, ice holds things from long ago, and the warden's seal keeps an eye on you",

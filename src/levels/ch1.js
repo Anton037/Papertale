@@ -66,19 +66,19 @@ function reedPath() {
       },
     ],
     [
-      46,
+      53,
       (p) => {
-        p.ground(0, 4, 3).ground(4, 8, 4).ground(8, 46, 5).at(10, 5, "K");
+        p.ground(0, 4, 3).ground(4, 8, 4).ground(8, 53, 5).at(10, 5, "K");
         p.sign(14, 5, ["A duel ground shuts behind you", "until the matter is settled."]);
-        p.ring(20, 42, 5, [
+        p.ring(27, 49, 5, [
           [["b", 15]],
           [
             ["b", 5],
             ["b", 17],
           ],
           [["B", 15]],
-        ]).arc(24, 8, 38, 8, 5, 1);
-        p.sign(18, 5, ["Hacking at a raised guard fails.", "Parry its strike, then hit back."]);
+        ]).arc(31, 8, 45, 8, 5, 1);
+        p.sign(21, 5, ["Hacking at a raised guard fails.", "Parry its strike, then hit back."]);
       },
     ],
     [
@@ -209,7 +209,7 @@ function crowMarsh() {
     [
       24,
       (p) => {
-        p.ground(0, 13, 4).sign(3, 4, ["Bamboo walls! Hold toward one to cling,", "then Jump to kick off it."]);
+        p.ground(0, 13, 4).sign(2, 4, ["Bamboo walls! Hold toward one to cling,", "then Jump to kick off it."]);
         p.block(7, 7, 8, 26, "Y").ground(12, 24, 15).block(11, 4, 12, 15, "Y").arc(9, 8, 9, 13, 3, 0);
         p.at(15, 15, "K").at(20, 15, "T");
       },

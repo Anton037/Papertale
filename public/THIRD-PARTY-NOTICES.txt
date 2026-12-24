@@ -80,9 +80,6 @@ from @fontsource/yuji-boku 5.3.2. License and copyright are in fonts/Yuji-Boku-O
 fonts/baskervville-latin-400-normal.woff2, from @fontsource/baskervville 5.3.0.
 License and copyright are in fonts/Baskervville-OFL.txt.
 
-fonts/fredoka-latin-*.woff2, from Fontsource (@fontsource/fredoka).
-License and copyright are in fonts/Fredoka-OFL.txt.
-
 ===============================================================================
 Selected impact and foley recordings by Kenney, edited and included in
 audio/foley.wav.

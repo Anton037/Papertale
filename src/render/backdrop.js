@@ -258,6 +258,12 @@ function bank(cut, from, s, color) {
   cut.add([...top, ...lip.slice(1, -1).reverse()], "#fffaf0", 0.16, 0);
 }
 
+/**
+ * How far a layer goes along with a camera `dy` above the page's usual ground. It lags behind a climb, but never by more
+ * than `give`: from the foot of a tall page to its top there are always hills in the picture.
+ */
+export const drift = (dy, follow, give) => dy - give * Math.tanh((dy * (1 - follow)) / give);
+
 export function createBackdrop({ root, stage, G, snow, r, anims, id, yref }) {
   const W = G.L.w,
     q = rng(G.L.w + 3), // (for looks only: r places things)
@@ -449,7 +455,7 @@ export function createBackdrop({ root, stage, G, snow, r, anims, id, yref }) {
     }
     g.position.z = L.z;
     root.add(g);
-    layers.push({ g, follow: [0.55, 0.74, 0.85, 0.94][li] });
+    layers.push({ g, follow: [0.55, 0.74, 0.85, 0.94][li], give: unit * 0.3 });
   });
 
   // ---------- the great mountain, always on the horizon ----------
@@ -513,7 +519,7 @@ export function createBackdrop({ root, stage, G, snow, r, anims, id, yref }) {
   // ---------- clouds on threads ----------
   const sky = new GFX.Group();
   root.add(sky);
-  layers.push({ g: sky, follow: 0.93 });
+  layers.push({ g: sky, follow: 0.93, give: HH * 0.4 });
   const n = Math.ceil((W + 60) / 17);
   for (let i = 0; i < n; i++) {
     const z = -20 - r() * 20,
@@ -658,7 +664,7 @@ export function createBackdrop({ root, stage, G, snow, r, anims, id, yref }) {
       v = stage.view;
     if (M && M !== lastMood) relight(M);
     const dy = v.y - yref;
-    for (const l of layers) l.g.position.y = dy * l.follow;
+    for (const l of layers) l.g.position.y = drift(dy, l.follow, l.give);
     // the sky's own things keep their place in the frame, sliding a little as Kit crosses the page
     const u = W > 1 ? v.x / W - 0.5 : 0;
     const oz = -70,

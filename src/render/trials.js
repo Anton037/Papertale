@@ -197,6 +197,54 @@ export function createTrials({ G, L, snow, still, root, anims, front }) {
       }
       still(c.mesh());
     }
+    floor(s, foot);
+    // its two walls, seen from the side: timber over the earth they are built on, a beam at every storey
+    walls(s.x0 - 3, 3, L.h);
+    walls(s.x1, 3, s.to + 1);
+  }
+  /** The tower's ground floor: boards laid from wall to wall, over what would be grass anywhere else. */
+  function floor(s, y) {
+    const c = new Snip(),
+      q = rng(23),
+      z = front + 0.2;
+    const top = card(rectPts(s.x0, y - 0.5, s.x1 - s.x0, 0.63), "#8a5a3c", { depth: front + 2.4, amp: 0, cast: false });
+    top.position.z = -2.2;
+    still(top);
+    for (let x = s.x0; x < s.x1; x += 2.5) {
+      c.flat(rectPts(x + 2.42, y - 0.5, 0.08, 0.5), "#4a2c25", z + 0.02);
+      c.strip(x + 0.3, y - 0.18, x + 1 + q(), y - 0.17, 0.03, "#6d4430", z + 0.02);
+      c.strip(x + 0.9, y - 0.34, x + 1.9 + q() * 0.3, y - 0.35, 0.03, "#6d4430", z + 0.02);
+      for (const e of [0.14, 2.28]) c.dot(x + e, y - 0.12, 0.045, "#d9a55c", z + 0.025, 0.045, 7);
+    }
+    c.flat(rectPts(s.x0, y - 0.62, s.x1 - s.x0, 0.14), "#38233d", z + 0.03);
+    still(c.mesh());
+  }
+  function walls(x, w, top) {
+    const q = rng(x + 9),
+      z = front + 0.2;
+    const solid = (cy) => cy >= 0 && cy < L.h && L.cells[cy * L.w + Math.floor(x + w / 2)] === "#";
+    let from = L.h;
+    for (let cy = top - 1; cy >= 0 && solid(cy); cy--) from = cy;
+    from = Math.max(from, Math.floor(G.tide.start.y));
+    // (storey by storey, so that only what is in view is drawn)
+    for (let y = from; y < top; y += 7) {
+      const c = new Snip(),
+        h = Math.min(7, top - y);
+      for (let k = 0; k < 4; k++) {
+        const a = x + (k * w) / 4;
+        c.flat(rectPts(a, y, w / 4, h), k % 2 ? "#5d3b3f" : "#66434a", z);
+        c.flat(rectPts(a, y, 0.05, h), "#38233d", z + 0.01);
+        for (let i = 0; i < 3; i++) {
+          const u = y + q() * (h - 1.2),
+            v = a + 0.2 + q() * 0.4;
+          c.strip(v, u, v + 0.03, u + 0.6 + q() * 0.6, 0.03, "#4b2f35", z + 0.01);
+        }
+      }
+      c.flat(rectPts(x - 0.06, y, w + 0.12, 0.42), "#38233d", z + 0.03);
+      c.flat(rectPts(x - 0.06, y + 0.36, w + 0.12, 0.07), "#8d6470", z + 0.035);
+      for (const e of [0.3, w - 0.3]) c.dot(x + e, y + 0.19, 0.09, "#c99a55", z + 0.04, 0.09, 8);
+      still(c.mesh());
+    }
   }
 
   // ---------- the ink in the tower: a dark body with a torn, lit crest that heaves as it climbs ----------

@@ -454,8 +454,9 @@ export function createWonders({ G, L, snow, still, root, anims }) {
     let y = sl.y,
       sunk = 0;
     const floorAt = (x) => {
-      let cy = Math.min(L.h - 1, 14);
-      while (cy > 0 && !"#XR".includes(cellAt(L, Math.floor(x), cy))) cy--;
+      // (it rolls over pools and snow bridges, and down with the slope)
+      let cy = Math.min(L.h - 1, Math.floor(sl.y) + 4);
+      while (cy > 0 && !"#RwS".includes(cellAt(L, Math.floor(x), cy))) cy--;
       return cy + 1;
     };
     anims.push((t, dt) => {
@@ -464,8 +465,9 @@ export function createWonders({ G, L, snow, still, root, anims }) {
       sunk = sl.over ? Math.min(1, sunk + dt * 0.7) : 0;
       for (const o of [...layers, ...balls.map((b) => b.g)]) o.visible = on;
       if (!on) return void (y = sl.y);
-      const up = Math.max(sl.y - 1, floorAt(sl.x - 0.5));
+      const up = floorAt(sl.x - 0.5);
       y += (up - y) * Math.min(1, dt * 5);
+      sl.foot = y;
       const wake = smooth(clamp(sl.t / 1.1, 0.02, 1)) * (1 - smooth(sunk) * 0.98);
       layers.forEach((g, i) => {
         g.position.set(

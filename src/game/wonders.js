@@ -149,7 +149,7 @@ function avalanche(G, dt) {
   s.x += (speed + (SLIDE.chase - speed) * behind) * dt;
   // (it takes whoever stands on the slope with it)
   for (const e of G.foes)
-    if (!e.dead && e.x > s.from && e.x < s.x && Math.abs(e.y - s.y) < 6) Object.assign(e, { dead: true, deadT: G.t });
+    if (!e.dead && e.x > s.from && e.x < s.x && e.y < s.y + 6) Object.assign(e, { dead: true, deadT: G.t });
   if (s.x >= s.to) {
     s.over = true;
     s.x = s.to;

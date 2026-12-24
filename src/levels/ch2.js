@@ -58,16 +58,16 @@ function windySteps() {
       },
     ],
     [
-      36,
+      38,
       (p) => {
-        p.ground(0, 36, 9).at(2, 9, "K").sign(6, 9, ["No blow stops an oni.", "Leap its club and it sticks fast."]);
-        p.ring(9, 34, 9, [
+        p.ground(0, 38, 9).at(2, 9, "K").sign(6, 9, ["No blow stops an oni.", "Leap its club and it sticks fast."]);
+        p.ring(11, 36, 9, [
           [["O", 16]],
           [
             ["T", 6],
             ["s", 20],
           ],
-        ]).arc(14, 12, 30, 12, 4, 1);
+        ]).arc(16, 12, 32, 12, 4, 1);
       },
     ],
     // the great stair: snowballs come down it, and the wind goes up it by turns

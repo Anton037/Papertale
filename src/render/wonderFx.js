@@ -247,7 +247,7 @@ export function createWonderFx({ G, fx, hud, level, shake, vibrate, kick, stage,
       stage.view.shake = Math.max(stage.view.shake, 1 + near * 3);
       slideT += dt * 26;
       for (; slideT > 1; slideT--)
-        fx.scraps(s.x + Math.random() * 1.6, s.y + Math.random() * 4.5 - 0.5, {
+        fx.scraps(s.x + Math.random() * 1.6, (s.foot ?? s.y) + Math.random() * 4.5 - 0.5, {
           n: 1,
           colors: SNOW,
           speed: 6,

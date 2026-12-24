@@ -308,6 +308,18 @@ export function duelTakes(G, e, n, how) {
   if (e.mode === "lock" || (attacking(e) && e.str[e.n].locked)) return 0;
   if (guard === "shade" && !sentBack) {
     if (e.mode === "vanish") return 0;
+    // (a mallet falling out of the sky only scatters it: it takes a stroke of the tail, made in time)
+    if (how === "stomp" && e.mode !== "open") {
+      vanish(G, e);
+      return 0;
+    }
+    // caught in its own blow, or in the breath after it, it takes one stroke and is smoke again: trading blows with
+    // it doesn't pay, sending its cut back does
+    if ((e.mode === "strike" || e.mode === "rest") && how !== "slip" && !(how === "draw" && h.draw)) {
+      if (e.hp > n) vanish(G, e);
+      e.shy = true; // (and out of it sooner than anything can strike it there)
+      return n;
+    }
     if (e.mode === "gather") {
       // struck as its eyes light up, it is caught; struck sooner, there is nothing there yet and it is quicker next time
       if (e.mt >= DUEL.form && !e.hasty) {
