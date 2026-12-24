@@ -22,7 +22,8 @@ import { clamp } from "./origami.js";
 import { unfolding, unfoldAt } from "./unfold.js";
 import { createBackdrop } from "./backdrop.js";
 import { createBatch, hinge } from "./batch.js";
-import { grainPost, lanternFrame, makeProp } from "./props.js";
+import { grainPost, into, lanternFrame, makeProp } from "./props.js";
+import { AI, SHU, SHU_D, SUMI, chochinPts, crest, floraOf, shide, torii } from "./motifs.js";
 import { Snip, fringe, shade } from "./snip.js";
 import { buryThings, caveTeeth, findCaves } from "./earth.js";
 
@@ -55,23 +56,11 @@ const THEMES = {
   },
 };
 export const Z = { back: -2.2, front: 1.1 }; // the card ground's depth
-// the bodies of the finish lantern and of a gate's lantern: foot, widest and top corners
-const FINISH_LAMP = [
-    [0.4, 2.0],
-    [1.0, 2.0],
-    [1.12, 2.5],
-    [0.7, 2.95],
-    [0.28, 2.5],
-  ],
-  GATE_LAMP = [
-    [0.08, 1.25],
-    [0.62, 1.25],
-    [0.72, 1.7],
-    [0.35, 2.12],
-    [-0.02, 1.7],
-  ];
+// the bodies of the finish lantern and of a gate's lantern: middle, foot, top, and half its width (see chochinPts)
+const FINISH_LAMP = [0.7, 1.75, 2.95, 0.5],
+  GATE_LAMP = [0.35, 1.22, 2.08, 0.36];
 const RIBBON_ON = new GFX.Color("#e0a93a"),
-  RIBBON_OFF = new GFX.Color("#b04a4a");
+  RIBBON_OFF = new GFX.Color(SHU);
 /** A per-frame easing factor tuned at 60 fps (x += (target - x) * f), made the same at any frame rate. */
 const ease = (f, dt) => 1 - Math.pow(1 - f, 60 * dt);
 // how freely each kind of prop sways when the hero brushes past or a blow lands near it (0: it stands firm)
@@ -474,7 +463,7 @@ function makeFloe(r) {
 const STRIP = 2; // the page stands up out of the book in strips this many cells wide (see unfold.js)
 
 export function createLevelView(stage, G, themeName = "pond", { unfold = false, scenery = false } = {}) {
-  const T = THEMES[themeName];
+  const T = { ...THEMES[themeName], flora: floraOf(G.def?.id) };
   const L = G.L;
   const root = new GFX.Group();
   stage.scene.add(root);
@@ -1390,12 +1379,13 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
       const posts = [x + 0.25, x1 - 0.25];
       for (const px of posts) {
         if (below < 9 && cellAt(L, Math.floor(px), y - below - 1) !== "w") {
-          const post = card(rectPts(px - 0.07, y - below, 0.14, below + 0.65), "#8b6a3e", { depth: 0.1 });
+          const post = card(rectPts(px - 0.07, y - below, 0.14, below + 0.65), SHU, { depth: 0.1 });
           post.position.z = -0.75;
           still(post);
-          grainPost(fine, px, 0.14, y - below, y + 0.6, "#8b6a3e", -0.648, q);
+          grainPost(fine, px, 0.14, y - below, y + 0.6, SHU, -0.648, q);
+          fine.flat(rectPts(px - 0.09, y - below, 0.18, 0.26), SUMI, -0.645);
           const o = px < (x + x1) / 2 ? 1 : -1;
-          if (x1 - x > 1.6) fine.strip(px, y + 0.12, px + o * 0.45, y + 0.62, 0.085, "#7a5c35", -0.644);
+          if (x1 - x > 1.6) fine.strip(px, y + 0.12, px + o * 0.45, y + 0.62, 0.085, SHU_D, -0.644);
           // a rope wound round it
           for (let k = 0; k < 3; k++)
             fine.strip(
@@ -1407,6 +1397,7 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
               k % 2 ? "#c9ab74" : "#e0c68f",
               -0.64,
             );
+          shide(into(fine), px, y + 0.1, 0.34, -0.635);
         } else {
           const th = new GFX.Mesh(threadGeo, threadMat);
           th.position.set(px, y + 1 + 7, -0.4);
@@ -1708,13 +1699,17 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
   const touchUI = matchMedia("(pointer: coarse)").matches;
   // each board's extent on the page (x, y at the post's foot; the board's size and depth), for the screenshot sweep
   const signBoards = [];
+  const ROOF = 0.26; // (how high the little roof stands over a board)
   for (const s of G.signs) {
     const g = new GFX.Group();
     const lines = (touchUI && s.touch) || s.text;
     const { tex, aspect } = textTexture(lines, { w: 640, font: "600 46px Fredoka, system-ui" });
     const h = 0.42 * lines.length + 0.3,
       w = h * aspect;
-    g.add(card(rectPts(-0.07, 0, 0.14, 2.0), "#7a5232", { depth: 0.08 }));
+    // a notice board as they stood at every crossroads: two posts, and a little roof over it
+    const px = Math.min(w / 2 - 0.2, 0.9);
+    for (const f of [-1, 1])
+      g.add(card(rectPts(f * px - 0.06, 0, 0.12, 2.0 + h), "#5d4030", { depth: 0.05 })).position.z = -0.06;
     const board = card(wobble(rectPts(-w / 2, 1.9, w, h), { seed: s.x, amp: 0.04 }), "#f6ecd6", {
       depth: 0.06,
       amp: 0,
@@ -1733,39 +1728,41 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
         i = 0.075;
       for (const [ax, ay, bx, by] of [
         [-X + i, y0 + i, X - i, y0 + i],
-        [-X + i, y0 + h - i, X - i - 0.1, y0 + h - i],
+        [-X + i, y0 + h - i, X - i, y0 + h - i],
         [-X + i, y0 + i, -X + i, y0 + h - i],
-        [X - i, y0 + i, X - i, y0 + h - i - 0.1],
+        [X - i, y0 + i, X - i, y0 + h - i],
       ])
         f.strip(ax, ay, bx, by, 0.02, line, 0.0625);
-      const c = 0.17;
-      f.flat(
-        [
-          [X - c, y0 + h],
-          [X, y0 + h - c],
-          [X - c * 0.95, y0 + h - c * 0.95],
-        ],
-        "#d8c49c",
-        0.066,
-        0.4,
-        0.4,
-      );
-      f.flat(
-        [
-          [X - c, y0 + h + 0.05],
-          [X + 0.05, y0 + h + 0.05],
-          [X + 0.05, y0 + h - c],
-        ],
-        "#b08a58",
-        0.065,
-      );
-      for (const nx of [-X + 0.17, X - 0.3]) {
-        f.dot(nx, y0 + h - 0.13, 0.036, "#8a5a30", 0.067, 0.036, 8);
-        f.dot(nx - 0.01, y0 + h - 0.12, 0.016, "#e2b878", 0.068, 0.016, 6);
+      for (const nx of [-X + 0.17, X - 0.17]) {
+        f.dot(nx, y0 + h - 0.13, 0.036, "#3a3038", 0.067, 0.036, 8);
+        f.dot(nx - 0.01, y0 + h - 0.12, 0.016, "#a89a90", 0.068, 0.016, 6);
       }
-      grainPost(f, 0, 0.14, 0, 1.85, "#7a5232", 0.082, q);
-      for (const o of [-1, 0, 1])
-        f.blade(o * 0.1, 0, 0.3 - Math.abs(o) * 0.06, o * 0.16, 0.04, snow ? "#c9d9de" : "#7fae58", 0.09);
+      for (const o of [-1, 1]) {
+        grainPost(f, o * px, 0.12, 0, 1.8, "#5d4030", 0.002, q);
+        for (const k of [-1, 0, 1])
+          f.blade(o * px + k * 0.1, 0, 0.3 - Math.abs(k) * 0.06, k * 0.16, 0.04, snow ? "#c9d9de" : "#7fae58", 0.01);
+      }
+      const R = X + 0.34;
+      g.add(
+        card(
+          [
+            [-R, y0 + h + 0.06],
+            [-R + 0.14, y0 + h - 0.03],
+            [R - 0.14, y0 + h - 0.03],
+            [R, y0 + h + 0.06],
+            [R - 0.3, y0 + h + ROOF],
+            [-R + 0.3, y0 + h + ROOF],
+          ],
+          snow ? T.cap : AI,
+          { depth: 0.2, amp: 0 },
+        ),
+      ).position.z = -0.07;
+      if (!snow) {
+        for (let u = -R + 0.32; u < R - 0.25; u += 0.17)
+          f.strip(u * 1.03, y0 + h + 0.01, u, y0 + h + ROOF, 0.045, "#4d6190", 0.133, 0.04);
+        f.strip(-R + 0.28, y0 + h + ROOF, R - 0.28, y0 + h + ROOF, 0.07, "#1f2b4d", 0.134);
+      }
+      f.strip(-R + 0.12, y0 + h - 0.02, R - 0.12, y0 + h - 0.02, 0.035, snow ? "#c9d6e8" : "#f3e4c6", 0.135);
       g.add(f.mesh());
     }
     const face = new GFX.Mesh(
@@ -1782,7 +1779,7 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
     }
     g.position.set(sx, s.y, Z.back + 1.05);
     root.add(hinge(g));
-    signBoards.push({ x: sx, y0: s.y + 1.9, y1: s.y + 1.9 + h, w, z: Z.back + 1.05 });
+    signBoards.push({ x: sx, y0: s.y + 1.9, y1: s.y + 1.9 + h + ROOF, w, z: Z.back + 1.05 });
     pops.push({ obj: g, x: sx, y: s.y, p: 0, v: 0, s: 1, flex: 0.12, sw: 0, swv: 0, kind: "sign" });
   }
 
@@ -1867,8 +1864,6 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
       grainPost(f, 0, 0.12, 0, 2.3, "#6a4a30", 0.082, q);
       f.dot(0, 2.44, 0.11, "#c98f35", 0.084, 0.11, 10);
       f.dot(-0.02, 2.46, 0.07, "#f3cf72", 0.086, 0.07, 9);
-      for (let i = 0; i < 3; i++)
-        f.strip(-0.09, 2.18 + i * 0.06, 0.09, 2.2 + i * 0.06, 0.045, i % 2 ? "#c9ab74" : "#ead29a", 0.085);
       f.lump(
         [
           [-0.26, 0],
@@ -1886,21 +1881,33 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
       );
       g.add(f.mesh());
     }
+    // an upright war banner, held out by a bar along its top, Kit's crest on it: red, and gold once it is reached
     const ribbon = new GFX.Group();
     const rib = card(
       [
         [0, 0],
-        [0.7, 0],
-        [0.7, -1.1],
-        [0.35, -0.85],
-        [0, -1.1],
+        [0.62, 0],
+        [0.62, -1.62],
+        [0, -1.62],
       ],
-      "#b04a4a",
+      SHU,
       { depth: 0.03, amp: 0.01 },
     );
-    rib.material = rib.material.map((m) => m.clone()); // each mark owns its ribbon's colour
+    rib.material = rib.material.map((m) => m.clone()); // each mark owns its banner's colour
     ribbon.add(rib);
-    ribbon.position.set(0.06, 2.35, 0.02);
+    {
+      const f = new Snip(),
+        add = into(f, 0.034);
+      f.strip(-0.06, 0.02, 0.7, 0.02, 0.06, "#5d4030", 0.036);
+      crest(add, 0.31, -0.5, 0.21, "#fff3da", 0, "#8a2c20");
+      for (const [y, k] of [
+        [-0.98, 0.09],
+        [-1.2, 0.05],
+      ])
+        add(rectPts(0, y, 0.62, k), "#fff3da");
+      ribbon.add(f.mesh());
+    }
+    ribbon.position.set(0.06, 2.3, 0.02);
     g.add(ribbon);
     const gl = glow("#ffe3a8", 2.4, 0);
     gl.position.set(0.35, 1.9, 0.3);
@@ -1923,40 +1930,38 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
   let finishObj = null;
   if (G.finish) {
     const g = new GFX.Group();
-    g.add(card(rectPts(-0.12, 0, 0.24, 3.2), "#5a3a26", { depth: 0.12 }));
-    g.add(card(rectPts(-0.12, 3.1, 1.0, 0.16), "#5a3a26", { depth: 0.12 }));
+    // a torii over the way out, the lantern hanging in the middle of it
+    const mid = FINISH_LAMP[0],
+      W = 2.7,
+      H = 4.05;
+    for (const o of [-1, 1])
+      g.add(
+        card(
+          [
+            [mid + (o * W) / 2 - 0.17 + o * 0.1, 0],
+            [mid + (o * W) / 2 + 0.17 + o * 0.1, 0],
+            [mid + (o * W) / 2 + 0.15, H * 0.9],
+            [mid + (o * W) / 2 - 0.15, H * 0.9],
+          ],
+          SHU,
+          { depth: 0.24, amp: 0 },
+        ),
+      ).position.z = -0.24;
+    g.add(card(rectPts(mid - W * 0.72, H * 0.9, W * 1.44, 0.3), SUMI, { depth: 0.3, amp: 0 })).position.z = -0.29;
     {
       const f = new Snip(),
-        q = rng(4);
-      grainPost(f, 0, 0.24, 0, 3.2, "#5a3a26", 0.122, q);
-      f.strip(0.06, 2.55, 0.5, 3.12, 0.1, "#74502f", 0.123);
-      f.strip(-0.1, 3.23, 0.86, 3.23, 0.04, "#8a6340", 0.124);
-      for (let i = 0; i < 4; i++)
-        f.strip(-0.15, 1.0 + i * 0.07, 0.15, 1.02 + i * 0.07, 0.055, i % 2 ? "#c9ab74" : "#ead29a", 0.126);
-      for (const o of [-1, 1])
-        f.lump(
-          [
-            [o * 0.22 - 0.2, 0],
-            [o * 0.22 + 0.2, 0],
-            [o * 0.22 + 0.13, 0.2],
-            [o * 0.22 - 0.1, 0.24],
-          ],
-          T.rock,
-          0.13,
-          0.09,
-          q,
-          o * 0.22,
-          0.12,
-        );
-      lanternFrame(f, FINISH_LAMP, "#6d452b", 0.206);
+        add = into(f);
+      torii(add, mid, 0, W, H, { z: 0.012, snow });
+      f.strip(mid, FINISH_LAMP[2], mid, H * 0.7, 0.04, SUMI, 0.03);
+      lanternFrame(f, FINISH_LAMP, 0.206);
       g.add(f.mesh());
     }
     const lampMat = paperMat("#ffe6a8", { emissive: "#ffb347", emissiveIntensity: 0.3 }).clone();
-    const lamp = card(FINISH_LAMP, "#ffe6a8", { depth: 0.3, mat: lampMat });
+    const lamp = card(chochinPts(...FINISH_LAMP), "#ffe6a8", { depth: 0.3, amp: 0, mat: lampMat });
     lamp.position.z = -0.1;
     g.add(lamp);
     const gl = glow("#ffc56b", 3.5, 0.25);
-    gl.position.set(0.7, 2.45, 0.4);
+    gl.position.set(0.7, 2.35, 0.4);
     g.add(gl);
     g.position.set(G.finish.x - 0.5, G.finish.y, Z.back + 1.0);
     root.add(hinge(g));
@@ -2016,13 +2021,13 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
   // ---------- lantern gates: a lantern on a post, and its gate of tall stakes that folds away once it is lit ----------
   const lamps = G.lanterns.map((l) => {
     const g = new GFX.Group();
-    g.add(card(rectPts(-0.07, 0, 0.14, 2.3), "#5a3a26", { depth: 0.1 }));
-    g.add(card(rectPts(-0.07, 2.2, 0.5, 0.1), "#5a3a26", { depth: 0.1 }));
+    g.add(card(rectPts(-0.07, 0, 0.14, 2.42), SHU, { depth: 0.1 }));
+    g.add(card(rectPts(-0.3, 2.2, 0.92, 0.12), SUMI, { depth: 0.1 }));
     const mat = paperMat("#e8d9b4", { emissive: "#ffb347", emissiveIntensity: 0.05 }).clone();
-    const lamp = card(GATE_LAMP, "#e8d9b4", { depth: 0.36, mat });
+    const lamp = card(chochinPts(...GATE_LAMP), "#e8d9b4", { depth: 0.36, amp: 0, mat });
     const f = new Snip();
-    grainPost(f, 0, 0.14, 0, 2.3, "#5a3a26", 0.102, rng(l.x));
-    lanternFrame(f, GATE_LAMP, "#6d452b", 0.246);
+    grainPost(f, 0, 0.14, 0, 2.2, SHU, 0.102, rng(l.x));
+    lanternFrame(f, GATE_LAMP, 0.246);
     g.add(f.mesh());
     lamp.position.z = -0.12;
     lamp.castShadow = false;
@@ -2051,14 +2056,19 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
             [
               [-0.15, 0],
               [0.15, 0],
-              [0.13, top - y0 - 0.35],
-              [0, top - y0],
-              [-0.13, top - y0 - 0.35],
+              [0.13, top - y0 - 0.22],
+              [-0.13, top - y0],
             ],
-            r() < 0.5 ? "#6b4a2e" : "#7d5836",
+            r() < 0.5 ? "#8a9a4e" : "#a0ab5c",
             { depth: 0.14, amp: 0.01 },
           ),
         );
+        const joints = new Snip();
+        for (let jy = 0.35 + (stakes.length % 4) * 0.11; jy < top - y0 - 0.3; jy += 0.62) {
+          joints.strip(-0.15, jy, 0.15, jy, 0.045, "#5f6d34", 0.143);
+          joints.strip(-0.145, jy + 0.04, 0.145, jy + 0.04, 0.025, "#cfd890", 0.144);
+        }
+        st.add(joints.mesh());
         // three rows of stakes through the page's depth, so the gate stands across the path, not behind it
         st.position.set(sx, y0, Z.back + 0.35 + (stakes.length % 3) * 1.25);
         gate.add(hinge(st));

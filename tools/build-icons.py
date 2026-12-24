@@ -1,4 +1,4 @@
-"""Draw Papertale's app icons: Kit, the folded-paper fox, carrying the lantern spark on a dusk-violet page.
+"""Draw Papertale's app icons: Kit, the folded-paper fox, a headband round the brow, carrying the lantern spark before a red sun.
 
     python3 tools/build-icons.py        (needs Pillow and NumPy: bash tools/setup-asset-tools.sh)
 
@@ -30,7 +30,15 @@ FOX = [
     ("#efe2c8", [(754, 540), (706, 478), (652, 610)]),  # ruff, right
     ("#2c1f2e", [(484, 784), (540, 784), (512, 826)]),  # nose
 ]
-EYES = [(440, 548), (584, 548)]  # round, friendly eyes with a glint
+# the headband, over the brow, with its red sun and the knot's two ends
+BAND = [
+    ("#d9ccb4", [(704, 452), (842, 392), (826, 452), (712, 486)]),  # ends
+    ("#efe4cc", [(704, 460), (850, 486), (812, 532), (708, 494)]),
+    ("#fbf3e2", [(322, 440), (512, 408), (512, 474), (314, 502)]),  # band, left
+    ("#e6d9bf", [(702, 440), (512, 408), (512, 474), (710, 502)]),  # band, right
+]
+SUN = (512, 441, 25)
+EYES = [(440, 552), (584, 552)]  # round, friendly eyes with a glint
 SPARK = (744, 744)  # the lantern spark, held at the fox's chin
 
 
@@ -39,13 +47,15 @@ def hexrgb(h):
 
 
 def background():
-    """A dusk page: violet to rose, with a warm pool of light behind the fox."""
+    """A dusk page: violet to rose, with a warm pool of light and a red sun behind the fox."""
     y, x = np.mgrid[0:S, 0:S].astype(np.float32) / S
     top, bottom = np.array(hexrgb("#3c2f5e"), np.float32), np.array(hexrgb("#b9768e"), np.float32)
     img = top * (1 - y[..., None]) + bottom * y[..., None]
     d = np.hypot(x - 0.5, y - 0.55)
     img += np.clip(1 - d / 0.5, 0, 1)[..., None] ** 2 * np.array([70, 48, 22], np.float32)
-    return Image.fromarray(np.clip(img, 0, 255).astype(np.uint8), "RGB")
+    page = Image.fromarray(np.clip(img, 0, 255).astype(np.uint8), "RGB")
+    ImageDraw.Draw(page).ellipse((152, 132, 872, 852), fill="#c8402f")
+    return page
 
 
 def draw_fox(img, scale=1.0):
@@ -61,6 +71,10 @@ def draw_fox(img, scale=1.0):
     d = ImageDraw.Draw(img)
     for col, pts in FOX:
         d.polygon([tf(p) for p in pts], fill=col)
+    for col, pts in BAND:
+        d.polygon([tf(p) for p in pts], fill=col)
+    (x, y), r = tf(SUN[:2]), SUN[2] * scale
+    d.ellipse((x - r, y - r, x + r, y + r), fill="#c8402f")
     for ex, ey in EYES:
         (x, y), r = tf((ex, ey)), 22 * scale
         d.ellipse((x - r, y - r * 0.9, x + r, y + r * 0.9), fill="#2c1f2e")

@@ -7,6 +7,7 @@ import { keptSave, saveCode, readCode } from "../save.js";
 import { foxArt, pageArt, storyArt } from "./art.js";
 import { PAPERS, paperOf, paperState, treasure } from "../papers.js";
 import { STORY } from "../story.js";
+import { KANJI, seal } from "../kanji.js";
 
 const root = () => document.getElementById("screens");
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
@@ -132,7 +133,7 @@ export function createScreens(sfx) {
   return {
     title() {
       const el = mount(
-        `<div class="title">${foxArt()}<h1>Papertale</h1><div class="sub">a folded-paper adventure</div><div class="press">Press any key or tap to open the book</div></div><div class="version">Version ${__PT_VERSION__}</div>`,
+        `<div class="title">${foxArt()}<div class="name"><h1>Papertale</h1>${seal(KANJI.title, "tall")}</div><div class="sub">the way of the paper samurai</div><div class="press">Press any key or tap to open the book</div></div><div class="version">Version ${__PT_VERSION__}</div>`,
         "",
       );
       return new Promise((resolve) => {
@@ -195,7 +196,7 @@ export function createScreens(sfx) {
                 meta = `best try: ${Math.round(save.lows[l.id] * 100)}% left`;
               if (ok && l === resume) meta = '<span class="cont">Continue from your page mark</span>';
               // its picture: under the ink while it is locked, pale until it is restored, then in full colour
-              return `<button class="btn lv${l === next ? " next" : ""}${l.boss ? " boss" : ""}${b ? " done" : ""}" data-v="${l.id}" ${ok ? "" : "disabled"}><span class="pic">${pageArt(l.id)}</span><span class="nm">${esc(l.id)} ${esc(l.name)}</span><span class="meta">${ok ? meta || (l === next ? "next" : "") : "locked"}</span></button>`;
+              return `<button class="btn lv${l === next ? " next" : ""}${l.boss ? " boss" : ""}${b ? " done" : ""}" data-v="${l.id}" ${ok ? "" : "disabled"}><span class="pic">${pageArt(l.id)}</span>${b ? seal(KANJI.done) : ok ? "" : seal(KANJI.shut)}<span class="nm">${esc(l.id)} ${esc(l.name)}</span><span class="meta">${ok ? meta || (l === next ? "next" : "") : "locked"}</span></button>`;
             })
             .join("");
           // the chapter's tally: glimmers kept, lost pages found, the Guardian freed
@@ -206,7 +207,7 @@ export function createScreens(sfx) {
           const tally = open
             ? `<div class="tally">${glimT ? `<span>✦ ${glim}/${glimT}</span>` : ""}<span>lost pages ${found}/${pages.length}</span></div>`
             : "";
-          return `<div class="chapter ${open ? "" : "locked"}"><div class="chead"><div class="num">Chapter ${ci + 1}</div><h2>${esc(ch.name)}</h2>${tally}</div><div class="pages">${rows}</div></div>`;
+          return `<div class="chapter ${open ? "" : "locked"}"><div class="chead"><div class="num">Chapter ${ci + 1}</div><h2>${esc(ch.name)}</h2>${seal(KANJI.chapters[ch.id])}${tally}</div><div class="pages">${rows}</div></div>`;
         })
         .join("");
       const ft = featTally(save, all),
@@ -261,7 +262,7 @@ export function createScreens(sfx) {
         ? '<button class="btn primary" data-v="retry">Practice again</button><button class="btn" data-v="book">The book</button>'
         : `${last ? "" : '<button class="btn primary" data-v="next">Next page</button>'}<button class="btn${last ? " primary" : ""}" data-v="retry">Play again</button><button class="btn" data-v="book">The book</button>${tale ? '<button class="btn" data-v="tale">Read the lost page</button>' : ""}${def.boss ? '<button class="btn" data-v="postcard">Save a postcard</button>' : ""}`;
       const el = mount(
-        `<div class="card results spread"><div class="pic">${pageArt(def.id)}</div><div class="txt"><div class="who">${esc(def.id)} · ${practice ? "practice, nothing saved" : "page restored"}</div><h2>${esc(def.name)}</h2>${def.boss ? `<div class="big-grade" data-grade="${esc(r.grade)}">${esc(r.grade)}</div>` : ""}<div class="stats">${rows.map(([k, v]) => `<div>${k}</div><div class="v">${v}</div>`).join("")}</div>${newFeats}${newPapers}<div class="btns">${btns}</div></div></div>`,
+        `<div class="card results spread"><div class="pic">${pageArt(def.id)}</div><div class="txt"><div class="who">${esc(def.id)} · ${practice ? "practice, nothing saved" : `page restored ${seal(KANJI.done)}`}</div><h2>${esc(def.name)}</h2>${def.boss ? `<div class="big-grade" data-grade="${esc(r.grade)}">${esc(r.grade)}</div>` : ""}<div class="stats">${rows.map(([k, v]) => `<div>${k}</div><div class="v">${v}</div>`).join("")}</div>${newFeats}${newPapers}<div class="btns">${btns}</div></div></div>`,
       );
       // the numbers count up one after another, with a soft tick, then the grade is stamped on
       const ticks = [...el.querySelectorAll(".tick")];
@@ -418,7 +419,7 @@ export function createScreens(sfx) {
     pause(info = []) {
       const lines = info.length ? `<div class="pinfo">${info.map((l) => `<div>${l}</div>`).join("")}</div>` : "";
       const el = mount(
-        `<div class="card pause-card" style="text-align:center"><h2>Paused</h2>${lines}<div class="btns stack"><button class="btn primary" data-v="resume" data-esc>Resume</button><button class="btn" data-v="restart">Restart this page</button><button class="btn" data-v="settings">Settings</button><button class="btn" data-v="book">Back to the book</button></div></div>`,
+        `<div class="card pause-card" style="text-align:center"><h2>${seal(KANJI.rest)}Paused</h2>${lines}<div class="btns stack"><button class="btn primary" data-v="resume" data-esc>Resume</button><button class="btn" data-v="restart">Restart this page</button><button class="btn" data-v="settings">Settings</button><button class="btn" data-v="book">Back to the book</button></div></div>`,
       );
       return choose(el, sfx);
     },
@@ -449,7 +450,7 @@ export function createScreens(sfx) {
         }
         <div class="btns"><button class="btn" data-v="over">Start over</button><button class="btn" data-v="code">Save code</button>${bugReport ? '<button class="btn" id="sReport">Copy bug report</button>' : ""}<button class="btn primary" data-v="back" data-esc>Done</button></div>
         ${bugReport ? '<div class="bugmsg" role="status"></div>' : ""}
-        <p class="credit">Music from <a href="https://play0ad.com/" target="_blank" rel="noopener">0 A.D.</a> by Wildfire Games, <a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noopener">CC BY-SA 3.0</a></p></div>`);
+        <p class="credit">Music from <a href="https://play0ad.com/" target="_blank" rel="noopener">0 A.D.</a> by Wildfire Games, <a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noopener">CC BY-SA 3.0</a>, and by <a href="https://opengameart.org/content/shinrin-yoku" target="_blank" rel="noopener">Varon Kein</a>, <a href="https://opengameart.org/content/kawarayu" target="_blank" rel="noopener">Yubatake</a> (<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>), <a href="https://opengameart.org/content/taiko-drums-seamless-loop" target="_blank" rel="noopener">jobro</a> (<a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener">CC BY 3.0</a>) and Kistol</p></div>`);
       // the report goes to the clipboard; where the browser won't allow that, it shows in a box to copy by hand
       el.querySelector("#sReport")?.addEventListener("click", async (e) => {
         const btn = e.currentTarget;

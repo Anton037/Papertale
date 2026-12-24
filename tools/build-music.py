@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
-"""Builds the game's music from 0 A.D.'s soundtrack: public/audio/music-*.mp3 and src/audio/tracks.js.
+"""Builds the game's music from other people's recordings: public/audio/music-*.mp3 and src/audio/tracks.js.
 
-  python3 -I tools/build-music.py <folder with 0 A.D.'s audio/music/*.ogg>
+  python3 -I tools/build-music.py <folder with the recordings>
 
-The recordings are not kept in this repository (they are 35 MB); they are in the `public.zip` of Ubuntu's `0ad-data`
-package (usr/share/games/0ad/mods/public/public.zip, audio/music/). Each track is cut at a quiet moment so it stays
+Tracks whose recording is not in the folder are left as they are. The recordings are not kept in this repository.
+From https://opengameart.org/content/...: shinrin-yoku (Varon Kein, CC BY 4.0), kawarayu (Yubatake, CC BY 4.0),
+hot-springs-town (Kistol, CC0), taiko-drums-seamless-loop (jobro, CC BY 3.0). The rest are 0 A.D.'s (Wildfire Games,
+CC BY-SA 3.0): the `public.zip` of Ubuntu's `0ad-data` package, audio/music/. Each track is cut at a quiet moment so it stays
 short enough to hold decoded on a phone, evened out a little for a phone's speaker, and brought to one loudness.
 tracks.js also gets the chord sounding in each second and the track's pentatonic scale, so parries and glimmers can
 ring in tune with the recording. Needs ffmpeg and numpy.
@@ -17,19 +19,19 @@ LUFS = -18
 LONGEST = 160  # seconds
 # game name: (recording, does it have a harmony to follow)
 TRACKS = {
-    "warhorse": ("An_old_Warhorse_goes_to_Pasture", True),
-    "harvest": ("Harvest_Festival", True),
-    "fledgling": ("The_Fledgling_Kingdom", True),
-    "frontier": ("Northern_Frontier", True),
-    "waters": ("Water's_Edge", True),
-    "midwinter": ("Midwinter", True),
-    "solstice": ("Solstice_Festival", True),
-    "mirage": ("Mirage", True),
-    "highland": ("Highland_Mist", True),
-    "twoseas": ("Land_between_the_two_Seas", True),
-    "karmic": ("Karmic_Confluence", True),
-    "taiko1": ("Taiko_1", False),
-    "taiko2": ("Taiko_2", False),
+    "shinrin": ("Shinrin-Yoku_0.ogg", True),
+    "kawarayu": ("Kawarayu.ogg", True),
+    "hotspring": ("hot_spring_town.mp3", True),
+    "festival": ("taiko-drums_0.ogg", False),
+    "fledgling": ("The_Fledgling_Kingdom.ogg", True),
+    "waters": ("Water's_Edge.ogg", True),
+    "midwinter": ("Midwinter.ogg", True),
+    "solstice": ("Solstice_Festival.ogg", True),
+    "mirage": ("Mirage.ogg", True),
+    "highland": ("Highland_Mist.ogg", True),
+    "karmic": ("Karmic_Confluence.ogg", True),
+    "taiko1": ("Taiko_1.ogg", False),
+    "taiko2": ("Taiko_2.ogg", False),
 }
 
 
@@ -88,9 +90,15 @@ def loudness(path, filters):
 
 
 def main(folder):
+    with open(os.path.join(REPO, "src/audio/tracks.js")) as f:
+        built = re.findall(r'(\w+): \{\s*penta: (\w+),\s*chords:\s*"(\w*)"', f.read())
+    old = {name: {"penta": json.loads(penta), "chords": chords} for name, penta, chords in built}
     table = {}
     for name, (recording, tonal) in TRACKS.items():
-        src = os.path.join(folder, recording + ".ogg")
+        src = os.path.join(folder, recording)
+        if not os.path.exists(src):
+            table[name] = old[name]
+            continue
         a, b, fade = span(pcm(src, 11025), 11025)
         cut = [f"atrim={a:.2f}:{b:.2f}", "asetpts=PTS-STARTPTS", f"afade=t=out:st={b - a - fade:.2f}:d={fade}"]
         even = [*cut, "acompressor=threshold=-24dB:ratio=1.8:attack=30:release=500:knee=6"]

@@ -221,7 +221,7 @@ function frogHollow() {
   return {
     id: "1-5",
     chapter: 1,
-    name: "Frog Hollow",
+    name: "Maple Hollow",
     forms: ["fox", "crane"],
     theme: "pond",
     map: p.rows(),

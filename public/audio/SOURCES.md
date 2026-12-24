@@ -2,9 +2,10 @@
 
 Papertale ships four offline-cached sound banks for its effects and the lands' air, and its music as recordings.
 
-- The **music** and five of the **bird calls** are from **0 A.D.** by Wildfire Games, under the Creative Commons
-  Attribution-ShareAlike 3.0 licence (https://creativecommons.org/licenses/by-sa/3.0/): see sections 4 and 5. The edited
-  files here (`music-*.mp3` and `ambience.mp3`) stay under that licence.
+- Nine of the **music** recordings and five of the **bird calls** are from **0 A.D.** by Wildfire Games, under the
+  Creative Commons Attribution-ShareAlike 3.0 licence (https://creativecommons.org/licenses/by-sa/3.0/): see sections 4
+  and 5. Their edited files here (those `music-*.mp3` and `ambience.mp3`) stay under that licence.
+- The other four **music** recordings are from OpenGameArt.org: see section 5 for who made them and their licences.
 - Everything else is CC0 1.0 Universal (https://creativecommons.org/publicdomain/zero/1.0/), except the Earshot sounds in
   the paper bank, which are MIT (their notice is in `public/THIRD-PARTY-NOTICES.txt`).
 
@@ -63,28 +64,33 @@ The lands also borrow a frog, an owl, a crow, drips, ice and twigs from the pape
 
 ## 5. Music (`public/audio/music-*.mp3`)
 
-Thirteen recordings from the soundtrack of **0 A.D.** (https://play0ad.com/), Copyright Wildfire Games
+Four recordings from OpenGameArt.org, since 15.0:
+
+| File (`music-...`) | Recording | Made by | Licence | Plays on |
+| --- | --- | --- | --- | --- |
+| `shinrin` | Shinrin-Yoku (https://opengameart.org/content/shinrin-yoku) | Varon Kein | CC BY 4.0 | the title |
+| `hotspring` | Hot Springs Town (https://opengameart.org/content/hot-springs-town) | Kistol | CC0 | Lantern Pond |
+| `kawarayu` | Kawarayu (https://opengameart.org/content/kawarayu) | Yubatake | CC BY 4.0 | Crow Marsh, Maple Hollow |
+| `festival` | Taiko drums (https://opengameart.org/content/taiko-drums-seamless-loop) | jobro | CC BY 3.0 | the Ink Heron |
+
+Nine recordings from the soundtrack of **0 A.D.** (https://play0ad.com/), Copyright Wildfire Games
 (https://www.wildfiregames.com/), licensed under CC BY-SA 3.0 (https://creativecommons.org/licenses/by-sa/3.0/). Composed
 by Omri Lahav with Allan Brown, Sam Gossner, Boris Hansen, Jeff Willet, Mike Skalandunas and Shlomi Nogay; the
-players are named in 0 A.D.'s own credits. Changes made for Papertale: cut shorter with a fade, evened out a little and set to one loudness.
+players are named in 0 A.D.'s own credits. Changes made for Papertale, to all thirteen: cut shorter with a fade, evened out a little and set to one loudness.
 
 | File (`music-...`) | Recording | Plays on |
 | --- | --- | --- |
-| `warhorse` | An Old Warhorse Goes to Pasture | the title |
-| `harvest` | Harvest Festival | Lantern Pond |
 | `fledgling` | The Fledgling Kingdom | Lantern Pond, in turns |
-| `frontier` | Northern Frontier | Crow Marsh, Frog Hollow |
 | `waters` | Water's Edge | the pond at dusk |
 | `midwinter` | Midwinter | Snow Ridge |
 | `solstice` | Solstice Festival | Snow Ridge, in turns |
 | `mirage` | Mirage | the Steam Caves |
 | `highland` | Highland Mist | the summit |
-| `twoseas` | Land between the two Seas | the Ink Heron |
 | `taiko1` | Taiko 1 | the Ink Heron's second half |
 | `karmic` | Karmic Confluence | the Frost Owl |
 | `taiko2` | Taiko 2 | the Frost Owl's second half |
 
-The untouched files are in Ubuntu's `0ad-data` package (in `public.zip`, `audio/music/`);
-`python3 -I tools/build-music.py <that folder>` builds the MP3s and `src/audio/tracks.js` (each recording's harmony).
+0 A.D.'s untouched files are in Ubuntu's `0ad-data` package (in `public.zip`, `audio/music/`);
+`python3 -I tools/build-music.py <folder with the recordings>` builds the MP3s and `src/audio/tracks.js` (each recording's harmony).
 
 New recordings can be prepared with `python3 tools/prep-audio.py` (see `docs/ASSET_PIPELINE.md`).

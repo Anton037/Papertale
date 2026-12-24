@@ -4,9 +4,11 @@
 import * as GFX from "../engine/index.js";
 import { part, creatureMat, damp, clamp } from "./origami.js";
 import { paperMat, glow, card } from "./paper.js";
+import { Snip } from "./snip.js";
 import { C } from "../game/hero.js";
 import { cellAt } from "../game/world.js";
 import { makeDizzy } from "./bosses.js";
+import { SHU, SHU_D, SUMI, KIN } from "./motifs.js";
 
 const TAU = Math.PI * 2;
 const PLAIN = {
@@ -109,6 +111,189 @@ function scarf(P, mat, parent, x, y, s = 1) {
   return flap;
 }
 
+/**
+ * The headband every fold wears: facets for the head (so they cost no draw of their own), from its back (x0, y0) to the
+ * brow (x1, y1), `w` wide, with a red blossom's dot over the eye. White, or red on a paper too pale to show it.
+ */
+function headband(P, x0, y0, x1, y1, w) {
+  const pale = new GFX.Color(P.l).lightness() > 0.8;
+  const c = pale ? SHU : "#fffaf0",
+    dark = pale ? SHU_D : "#e3d6c0";
+  const at = (t, v) => [x0 + (x1 - x0) * t, y0 + (y1 - y0) * t + v * w];
+  const dot = [];
+  for (let i = 0; i < 7; i++) {
+    const a = (i / 7) * TAU,
+      [cx, cy] = at(0.74, 0.5);
+    dot.push([cx + Math.cos(a) * w * 0.4, cy + Math.sin(a) * w * 0.4]);
+  }
+  return [
+    { p: [at(0, 0), at(1, 0), at(0.97, 1), at(0.03, 1)], c, d: 0.05 },
+    { p: [at(0, 0), at(1, 0), at(1, 0.28), at(0, 0.28)], c: dark, d: 0.05 },
+    { p: dot, c: pale ? "#fffaf0" : SHU, d: 0.05 },
+  ];
+}
+/** The band's knot at the back of the head, its two ends streaming behind. */
+function knot(P, mat, head, x, y, s = 1) {
+  const pale = new GFX.Color(P.l).lightness() > 0.8;
+  const c = pale ? SHU : "#fffaf0",
+    dark = pale ? SHU_D : "#dccfb8";
+  const k = (pts) => pts.map(([a, b]) => [a * s, b * s]);
+  const tails = part(
+    [
+      {
+        p: k([
+          [0.02, -0.02],
+          [-0.2, -0.1],
+          [-0.36, -0.08],
+          [-0.33, -0.16],
+          [-0.18, -0.17],
+          [0.01, -0.06],
+        ]),
+        c: dark,
+      },
+      {
+        p: k([
+          [0.02, 0.04],
+          [-0.22, 0.06],
+          [-0.42, 0],
+          [-0.4, 0.09],
+          [-0.21, 0.14],
+          [0.01, 0.08],
+        ]),
+        c,
+      },
+      {
+        p: k([
+          [-0.05, -0.05],
+          [0.04, -0.05],
+          [0.05, 0.08],
+          [-0.05, 0.08],
+        ]),
+        c,
+      },
+    ],
+    mat,
+    { px: x, py: y, pz: 0.02 },
+  );
+  head.add(tails);
+  return tails;
+}
+/** A sheathed sword at the hip: black lacquer, a gold guard and a wrapped hilt. Facets for the body. */
+const sheath = (x, y, s = 1, a = 0.16) => {
+  const c = Math.cos(a),
+    n = Math.sin(a);
+  const k = (pts) => pts.map(([u, v]) => [x + (u * c - v * n) * s, y + (u * n + v * c) * s]);
+  return [
+    {
+      p: k([
+        [0, -0.035],
+        [0, 0.035],
+        [-0.4, 0.05],
+        [-0.66, 0.1],
+        [-0.68, 0.05],
+        [-0.42, -0.02],
+      ]),
+      c: SUMI,
+      z: 0.09,
+    },
+    {
+      p: k([
+        [-0.16, -0.034],
+        [-0.11, -0.034],
+        [-0.12, 0.045],
+        [-0.17, 0.045],
+      ]),
+      c: SHU,
+      z: 0.09,
+    },
+    {
+      p: k([
+        [0.02, -0.03],
+        [0.24, -0.02],
+        [0.24, 0.035],
+        [0.02, 0.03],
+      ]),
+      c: "#3c4f86",
+      z: 0.09,
+    },
+    {
+      p: k([
+        [0.06, 0],
+        [0.09, 0.025],
+        [0.12, 0],
+        [0.09, -0.025],
+      ]),
+      c: "#f3e4c6",
+      z: 0.09,
+    },
+    {
+      p: k([
+        [0.14, 0],
+        [0.17, 0.025],
+        [0.2, 0],
+        [0.17, -0.025],
+      ]),
+      c: "#f3e4c6",
+      z: 0.09,
+    },
+    {
+      p: k([
+        [-0.02, -0.065],
+        [0.03, -0.065],
+        [0.03, 0.065],
+        [-0.02, 0.065],
+      ]),
+      c: KIN,
+      z: 0.09,
+    },
+  ];
+};
+/** The drawn sword: a long curved blade of white paper with a line of light down its edge, in the Fox's paw. */
+function buildBlade() {
+  const g = new GFX.Group();
+  const edge = [],
+    back = [],
+    ridge = [];
+  for (let i = 0; i <= 8; i++) {
+    const t = i / 8,
+      x = 0.12 + t * 0.92,
+      y = t * t * 0.13;
+    edge.push([x, y - 0.045 * (1 - t ** 6)]);
+    ridge.push([x, y - 0.008 * (1 - t ** 6)]);
+    back.unshift([x, y + 0.034 * (1 - t ** 8)]);
+  }
+  const steel = creatureMat({ rough: 0.35, emissive: "#8a8272" });
+  const m = part(
+    [
+      { p: [...edge, ...back], c: "#cdd6e2" },
+      { p: [...edge, ...[...ridge].reverse()], c: "#ffffff" },
+      {
+        p: [
+          [-0.16, -0.032],
+          [0.1, -0.032],
+          [0.1, 0.032],
+          [-0.16, 0.032],
+        ],
+        c: "#3c4f86",
+      },
+      {
+        p: [
+          [0.085, -0.08],
+          [0.125, -0.08],
+          [0.125, 0.08],
+          [0.085, 0.08],
+        ],
+        c: KIN,
+      },
+    ],
+    steel,
+    { depth: 0.02, cast: false },
+  );
+  g.add(m);
+  g.visible = false;
+  return g;
+}
+
 // ---------- Fox: a small upright fox with a big plume tail ----------
 function buildFox(mat) {
   const P = PAL.fox;
@@ -187,6 +372,7 @@ function buildFox(mat) {
         ],
         c: P.cream,
       },
+      ...sheath(0.12, 0.09),
     ],
     mat,
     { px: 0, py: 0.28 },
@@ -284,6 +470,7 @@ function buildFox(mat) {
         ],
         c: P.ink,
       },
+      ...headband(P, -0.25, 0.205, 0.27, 0.225, 0.075),
     ],
     mat,
     { px: 0.06, py: 0.44, pz: 0.01 },
@@ -334,7 +521,8 @@ function buildFox(mat) {
   shine.position.set(0.128, 0.19, 0.062);
   head.add(shine);
   const flap = scarf(P, mat, body, 0.06, 0.43, 1.25);
-  return { root, body, head, tail, legs, eye, ears: [earN, earF], spark: [0.18, 0.5], scarf: flap };
+  const tails = knot(P, mat, head, -0.25, 0.235);
+  return { root, body, head, tail, legs, eye, ears: [earN, earF], spark: [0.18, 0.5], scarf: flap, tails };
 }
 
 // ---------- Crane: a folded crane with a long neck and two big wings ----------
@@ -478,6 +666,10 @@ function buildCrane(mat) {
         ],
         c: P.crest,
       },
+      ...headband({ l: "#444444" }, -0.045, 0.045, 0.062, 0.045, 0.026).map((f) => ({
+        ...f,
+        c: f.c === SHU ? f.c : SHU,
+      })),
     ],
     mat,
     { px: 0.23, py: 0.47, pz: 0.01 },
@@ -521,7 +713,8 @@ function buildCrane(mat) {
     wingF = wing(true);
   body.add(wingN, wingF);
   const flap = scarf(P, mat, body, 0.15, 0.15, 0.9);
-  return { root, body, head, neck, tail, legs, eye, wings: [wingN, wingF], spark: [0.08, 0.6], scarf: flap };
+  const tails = knot({ l: "#ffffff" }, mat, head, -0.045, 0.058, 0.5);
+  return { root, body, head, neck, tail, legs, eye, wings: [wingN, wingF], spark: [0.08, 0.6], scarf: flap, tails };
 }
 
 // ---------- Hare: a sturdy hare with long ears and a big hind foot ----------
@@ -671,6 +864,7 @@ function buildHare(mat) {
         ],
         c: P.pink,
       },
+      ...headband({ l: "#ffffff" }, -0.165, 0.19, 0.2, 0.19, 0.065),
     ],
     mat,
     { px: 0.08, py: 0.42, pz: 0.01 },
@@ -730,6 +924,7 @@ function buildHare(mat) {
     head,
     tail,
     scarf: flap,
+    tails: knot({ l: "#ffffff" }, mat, head, -0.16, 0.215, 0.95),
     feet: [footN, footF],
     paws: [pawN, pawF],
     legs: [],
@@ -739,7 +934,7 @@ function buildHare(mat) {
   };
 }
 
-// ---------- the paper fan used to parry ----------
+// ---------- the war fan used to parry: gold and white paper on black ribs, a red sun across it ----------
 function buildFan() {
   const g = new GFX.Group();
   const ribs = [];
@@ -765,6 +960,26 @@ function buildFan() {
     );
     blade.position.z = i * 0.004;
     pivot.add(blade);
+    // each rib carries its own strip of the sun, and a black stick
+    const f = new Snip(),
+      off = Math.abs(i - (n - 1) / 2) * 0.146,
+      half = Math.sqrt(Math.max(0, 0.19 ** 2 - off ** 2));
+    f.strip(0, 0, 0, 0.72, 0.022, SUMI, 0.0135);
+    if (half)
+      f.flat(
+        [
+          [-w * 0.62 * (0.45 - half) * 1.5, 0.45 - half],
+          [w * 0.62 * (0.45 - half) * 1.5, 0.45 - half],
+          [w * 0.62 * (0.45 + half) * 1.5, 0.45 + half],
+          [-w * 0.62 * (0.45 + half) * 1.5, 0.45 + half],
+        ],
+        SHU,
+        0.014,
+      );
+    if (i === 0 || i === n - 1) f.strip(0, 0, 0, 0.74, 0.05, SUMI, 0.0145);
+    const strip = f.mesh();
+    strip.position.z = blade.position.z;
+    pivot.add(strip);
     g.add(pivot);
     ribs.push(pivot);
   }
@@ -799,6 +1014,8 @@ export function createHeroView(stage) {
   spark.add(sparkGlow);
   lean.add(spark);
   const fan = buildFan();
+  const blade = buildBlade();
+  lean.add(blade);
   // stars round the head while Kit reels from a parried blow
   const dizzy = makeDizzy(lean);
   dizzy.g.position.y = 1.15;
@@ -1279,6 +1496,19 @@ export function createHeroView(stage) {
       R.tail.rotation.z = Math.sin(t * 6) * 0.1;
     }
 
+    // the sword: drawn for the length of a strike, its tip riding the crescent the strike leaves (fx.js), and held out
+    // ahead in a dash
+    const cut = st.shown === "fox" && !dead && ((atk && atk.kind === "slash") || !!h.dash);
+    if (cut) {
+      const q = h.dash ? 1 : clamp(atk.t / 0.12, 0, 1),
+        e = 1 - (1 - q) * (1 - q);
+      blade.rotation.z = h.dash ? 0.04 : atk.n === 1 ? 1.9 - 2.8 * e : atk.n === 2 ? -1.6 + 3 * e : -0.05;
+      // (its edge leads the way it is going)
+      blade.scale.y = atk?.n === 2 && !h.dash ? -1 : 1;
+      blade.position.set(0.2, h.dash ? 0.44 : 0.52, 0.16);
+    }
+    blade.visible = cut;
+
     // curiosity: near a glimmer it hasn't taken (or the page's lost page, from a little further off) Kit tips its
     // head towards it, and the chest spark warms, a quiet hint that something is hidden close by
     let cur = 0,
@@ -1328,6 +1558,17 @@ export function createHeroView(stage) {
       const air = h.ground ? 0 : h.vy < 0 ? 0.5 : 0.25;
       const want = -0.12 - sp * 0.75 - air * 0.6 + Math.sin(t * (6 + sp * 10)) * (0.05 + sp * 0.12);
       R.scarf.rotation.z = damp(R.scarf.rotation.z, want, 10, dt);
+    }
+
+    // the headband's ends stream behind in the same wind
+    {
+      const sp = Math.min(1, Math.abs(h.vx || 0) / 7);
+      const want =
+        0.35 -
+        sp * 0.4 -
+        (h.ground ? 0 : clamp(h.vy * 0.05, -0.6, 0.5)) +
+        Math.sin(t * (5 + sp * 11)) * (0.06 + sp * 0.13);
+      R.tails.rotation.z = damp(R.tails.rotation.z, want, 11, dt);
     }
 
     // the fan: snaps open in the perfect window, then folds away. Charged by three perfect parries in a row, it

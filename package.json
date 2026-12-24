@@ -1,9 +1,9 @@
 {
   "name": "papertale",
-  "version": "14.0.0",
+  "version": "15.0.0",
   "private": true,
   "type": "module",
-  "description": "Papertale: a folded-paper platformer in a pop-up storybook. Refold between Fox, Crane and Hare, parry gold ink, slip past violet and free the inked Guardians (own WebGL2 engine, live chamber-instrument score).",
+  "description": "Papertale: a folded-paper samurai platformer in a pop-up storybook. Refold between Fox, Crane and Hare, parry gold ink, slip past violet and free the inked Guardians (own WebGL2 engine, recorded score).",
   "homepage": "https://anton037.github.io/Papertale/",
   "repository": {
     "type": "git",
@@ -45,7 +45,7 @@
     }
   },
   "papertale": {
-    "build": "r1400a1224a-r1"
+    "build": "r1500a1224a-r1"
   },
   "dependencies": {
     "earcut": "^3.3.0"

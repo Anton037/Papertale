@@ -1,9 +1,11 @@
 // The sights of the pop-up book: big cut-paper set pieces that stand on the backdrop's hills and give every page a
-// place of its own (a windmill over the Reed Path, a wrecked paper boat on the Ink Pond, an observatory on the summit).
+// place of its own (a castle over the Reed Path, a wrecked paper boat on the Ink Pond, a snowed-in keep on the summit).
 // Each is drawn into a `Cut` (see backdrop.js) standing at (x, y), about `s` times its natural size. Pieces that move
-// (sails, flags) are returned as { cut, x, y, move }, and windows and lamps go into the layer's lights, which come on
+// (carp streamers, banners) are returned as { cut, x, y, move }, and windows and lamps go into the layer's lights, which come on
 // as Kit passes below.
 import { ellipsePts, rectPts } from "./paper.js";
+import { lobes } from "./snip.js";
+import { AI, KIN, LEAVES, SHU, SHU_D, SNOW, SUMI, WASHI, chochinPts, crest, roof, torii } from "./motifs.js";
 
 const TAU = Math.PI * 2;
 /** Points in a sight's own units, placed on the page. */
@@ -22,18 +24,6 @@ const taper = (cx, y, w0, w1, h) => [
   [cx + w1, y + h],
   [cx - w1, y + h],
 ];
-/** A round-topped opening, for doors, windows and arches. */
-function archPts(cx, y, w, h, n = 8) {
-  const pts = [
-    [cx - w, y],
-    [cx + w, y],
-  ];
-  for (let i = 0; i <= n; i++) {
-    const a = (i / n) * Math.PI;
-    pts.push([cx + Math.cos(a) * w, y + h - w + Math.sin(a) * w]);
-  }
-  return pts;
-}
 /** A lamp on a string, or a lit window: a warm shape and its soft halo. */
 const lamp = (o, P, pts, halo = 1) => {
   const q = P(pts);
@@ -43,80 +33,161 @@ const lamp = (o, P, pts, halo = 1) => {
   o.lights.push({ pts: q, x: cx, y: cy, halo });
 };
 
-function cottage(o, P, x, y, s, wall, roof, r) {
+/** A round paper lantern hung at (cx, y0 to y1), lit when Kit comes by. */
+function hung(o, P, cx, y0, y1, w, halo, z = 0.05) {
+  lamp(o, P, chochinPts(cx, y0, y1, w), halo);
+  const add = (pts, c, dz) => o.cut.add(P(pts), c, dz, 0);
+  add(rectPts(cx - w * 0.6, y0 - w * 0.12, w * 1.2, w * 0.26), SUMI, z);
+  add(rectPts(cx - w * 0.6, y1 - w * 0.1, w * 1.2, w * 0.26), SUMI, z);
+}
+/** A farmhouse: plaster and dark timber under a deep roof, thatched or tiled. */
+function cottage(o, P, x, y, s, wall, top, r, snow = false) {
   const Q = (pts) => P(pts.map(([a, b]) => [x + a * s, y + b * s]));
   const add = (pts, c, z) => o.cut.add(Q(pts), c, z);
-  add(rectPts(0.45, 1.5, 0.28, 0.9), "#8a6a58", 0);
-  add(rectPts(-1, -0.6, 2, 1.8), wall, 0.02);
-  add(rectPts(-1, -0.6, 0.35, 1.8), "#c9ab84", 0.03);
-  add(
-    [
-      [-1.35, 1.05],
-      [1.35, 1.05],
-      [0.75, 2.2],
-      [-0.75, 2.2],
-    ],
-    roof,
-    0.05,
-  );
-  add(rectPts(-1.35, 0.98, 2.7, 0.14), "#6d4436", 0.06);
-  add(archPts(-0.35, -0.1, 0.2, 0.8), "#6d4a36", 0.06);
-  lamp(o, Q, rectPts(0.2, 0.3, 0.42, 0.42), 0.8);
-  if (r() < 0.5) lamp(o, Q, rectPts(-0.12, 1.45, 0.24, 0.3), 0.5);
+  const wood = "#5d4030";
+  add(rectPts(-1.05, -0.6, 2.1, 1.75), wall, 0.02);
+  add(rectPts(0.45, -0.6, 0.6, 1.75), "#d6c3a0", 0.022);
+  for (const a of [-1.05, -0.36, 0.34, 0.95]) add(rectPts(a, -0.6, 0.1, 1.75), wood, 0.03);
+  add(rectPts(-1.05, 0.72, 2.1, 0.09), wood, 0.031);
+  add(rectPts(-1.35, -0.2, 2.7, 0.12), "#8a6446", 0.04);
+  lamp(o, Q, rectPts(-0.24, -0.06, 0.56, 0.76), 0.8);
+  // (the paper door's lattice, over its light)
+  roof((pts, c, z) => o.cut.add(Q(pts), c, z, 0), 0, 1.05, 1.75, 1.25, { color: top, z: 0.05, snow, ribs: 3 });
+  if (r() < 0.5) hung(o, Q, -1.35, 0.3, 0.75, 0.17, 0.5, 0.07);
+}
+/** One storey of a keep: white walls, slatted windows, and its roof with a pointed gable. */
+function storey(o, P, y, w, h, z, { snow, color = AI, gable = true, r1 = 1.1 }) {
+  const add = (pts, c, dz) => o.cut.add(P(pts), c, dz, 0);
+  add(rectPts(-w, y, w * 2, h + 0.1), "#f6efe0", z);
+  add(rectPts(w * 0.36, y, w * 0.64, h + 0.1), "#d9d0c2", z + 0.002);
+  add(rectPts(-w, y, w * 2, h * 0.3), "#4d4148", z + 0.004);
+  const n = Math.max(2, Math.round(w * 1.3));
+  for (let i = 0; i < n; i++) {
+    const cx = -w + ((i + 0.5) / n) * w * 2;
+    lamp(o, P, rectPts(cx - 0.17, y + h * 0.42, 0.34, h * 0.36), 0.55);
+  }
+  roof(add, 0, y + h, w + r1, 0.95, { color, z: z + 0.006, snow, top: 0.62, ribs: 5 });
+  if (gable) {
+    add(tri(0, y + h + 0.12, w * 0.6, 0.86), snow ? SNOW : WASHI, z + 0.017);
+    add(tri(0, y + h + 0.12, w * 0.46, 0.64), "#54607f", z + 0.018);
+    add(ellipsePts(0, y + h + 0.32, 0.1, 0.1, 8), KIN, z + 0.019);
+  }
+}
+/** A castle keep on its curved stone base. */
+function keep(o, P, snow, tiers = 3) {
+  const add = (pts, c, z) => o.cut.add(P(pts), c, z);
+  const st = snow ? "#a4b0c6" : "#b9ab95",
+    dk = snow ? "#8593ae" : "#9a8b76";
+  const side = [
+    [4.1, -1.5],
+    [3.4, 0.1],
+    [2.95, 1.5],
+  ];
+  add([...side, ...side.map(([a, b]) => [-a, b]).reverse()], st, 0.005);
+  add([[1.4, -1.5], ...side, [1.1, 1.5]], dk, 0.008);
+  for (let row = 0; row < 3; row++)
+    for (let i = 0; i < 5; i++)
+      add(rectPts(-3 + i * 1.25 + (row % 2) * 0.5, -0.8 + row * 0.75, 0.75, 0.1), i > 2 ? "#7f7466" : dk, 0.01);
+  let y = 1.5,
+    w = 2.55;
+  for (let i = 0; i < tiers; i++) {
+    storey(o, P, y, w, 1.05, 0.02 + i * 0.03, { snow, gable: i < tiers - 1, r1: 0.85 - i * 0.08 });
+    y += 1.72;
+    w *= 0.72;
+  }
+  // the golden fish on the ridge
+  const e = w / 0.72 + 0.7,
+    ry = y - 1.72 + 1.05 + 0.92;
+  for (const f of [-1, 1])
+    add(
+      [
+        [f * e * 0.6, ry],
+        [f * e * 0.42, ry + 0.1],
+        [f * e * 0.5, ry + 0.4],
+        [f * e * 0.78, ry + 0.72],
+        [f * e * 0.68, ry + 0.3],
+      ],
+      KIN,
+      0.13,
+    );
 }
 
 const S = {
-  /** A windmill with slow paper sails, and a cottage or two by it. */
-  windmill(o, x, y, s, r) {
+  /** The castle over the reeds, with farmhouses at its foot. */
+  castle(o, x, y, s, r, snow) {
+    const P = put(x, y, s);
+    cottage(o, P, -5.1, 0, 0.85, "#efe3cb", "#8a6d4c", r, snow);
+    cottage(o, P, 5.2, -0.3, 0.7, "#e9dcc2", AI, r, snow);
+    keep(o, P, snow, 3);
+  },
+  /** Carp streamers on a tall pole, swimming in the wind, for the children of the house. */
+  koinobori(o, x, y, s, r, snow) {
     const P = put(x, y, s);
     const add = (pts, c, z) => o.cut.add(P(pts), c, z);
-    cottage(o, P, -3.4, 0.1, 0.8, "#efe0c0", "#b0644a", r);
-    cottage(o, P, 3.6, -0.2, 0.65, "#e6d4b4", "#8f6f8c", r);
-    add(taper(0, -0.8, 1.7, 1.05, 6.4), "#efe3c8", 0.02);
-    add(
-      [
-        [0.35, -0.8],
-        [1.7, -0.8],
-        [1.05, 5.6],
-        [0.5, 5.6],
-      ],
-      "#d9c49c",
-      0.03,
-    );
-    add(rectPts(-1.55, 1.9, 3.1, 0.2), "#a57b52", 0.04);
-    add(ellipsePts(0, 5.6, 1.35, 1.25, 16), "#a9543f", 0.05);
-    add(rectPts(-1.35, 5.35, 2.7, 0.3), "#7d3d30", 0.06);
-    add(archPts(0, -0.4, 0.42, 1.7), "#6d4a36", 0.06);
-    lamp(o, P, archPts(0, 3.2, 0.26, 0.8));
-    lamp(o, P, archPts(-0.7, 2.4, 0.18, 0.55), 0.6);
-    const sail = o.piece(x, y + 5.7 * s, 0.12);
-    for (let i = 0; i < 4; i++) {
-      const a = (i / 4) * TAU,
-        c = Math.cos(a) * s,
-        q = Math.sin(a) * s;
-      const T = (pts) => pts.map(([u, v]) => [u * c - v * q, u * q + v * c]);
-      sail.cut.add(T(rectPts(0, -0.07, 4.2, 0.14)), "#7a5638", 0);
-      sail.cut.add(T(rectPts(0.9, 0.05, 3.2, 0.85)), i % 2 ? "#fbf0d6" : "#f0dcb4", 0.02);
-      for (let k = 0; k < 4; k++) sail.cut.add(T(rectPts(1.4 + k * 0.75, 0.05, 0.06, 0.85)), "#a98158", 0.03);
-    }
-    sail.cut.add(ellipsePts(0, 0, 0.28 * s, 0.28 * s, 10), "#6d4a36", 0.05);
-    sail.move = (t, g) => (g.rotation.z = -t * 0.35);
+    cottage(o, P, -2.5, 0, 1, "#efe3cb", AI, r, snow);
+    add(rectPts(-0.08, -1, 0.16, 9), "#6d4a36", 0.02);
+    add(ellipsePts(0, 8.1, 0.24, 0.24, 10), KIN, 0.03);
+    [
+      [7.3, 1, SUMI, "#5a5168"],
+      [6, 0.86, SHU, "#e58a6a"],
+      [4.9, 0.68, "#3f6fa6", "#8fb6d8"],
+    ].forEach(([h, k, c, scale], i) => {
+      const f = o.piece(x + 0.12 * s, y + h * s, 0.06);
+      const K = (pts) => pts.map(([a, b]) => [a * k * s, b * k * s]);
+      f.cut.add(
+        K([
+          [0, 0.42],
+          [1.2, 0.5],
+          [2.7, 0.24],
+          [3.6, 0.58],
+          [3.35, 0],
+          [3.6, -0.5],
+          [2.7, -0.2],
+          [1.2, -0.46],
+          [0, -0.4],
+        ]),
+        c,
+        0,
+      );
+      f.cut.add(
+        K([
+          [0.9, -0.12],
+          [2.6, -0.06],
+          [2.7, -0.2],
+          [1.2, -0.46],
+          [0, -0.4],
+          [0, -0.2],
+        ]),
+        WASHI,
+        0.01,
+        0,
+      );
+      for (let a = 0; a < 3; a++)
+        f.cut.add(K(ellipsePts(1.05 + a * 0.55, 0.14 - a * 0.02, 0.2, 0.2 - a * 0.03, 9)), scale, 0.012, 0);
+      f.cut.add(K(ellipsePts(0.42, 0.12, 0.2, 0.2, 10)), WASHI, 0.014, 0);
+      f.cut.add(K(ellipsePts(0.42, 0.12, 0.1, 0.1, 8)), SUMI, 0.016, 0);
+      f.move = (t, g) => {
+        g.rotation.y = Math.sin(t * 1.9 + i) * 0.3;
+        g.rotation.z = -0.1 + Math.sin(t * 2.7 + i * 1.4) * 0.09;
+      };
+    });
   },
-  hamlet(o, x, y, s, r) {
+  hamlet(o, x, y, s, r, snow) {
     const P = put(x, y, s);
-    const walls = ["#efe0c0", "#e6d4b4", "#f3e8d0"],
-      roofs = ["#b0644a", "#8f6f8c", "#6f8f8a", "#c08a4a"];
+    const walls = ["#efe3cb", "#e6d8ba", "#f3ead6"],
+      tops = [AI, "#8a6d4c", "#54607f", "#7d5a42"];
     const n = 4;
     for (let i = 0; i < n; i++)
       cottage(
         o,
         P,
-        (i - 1.5) * 2.7 + r() * 0.6,
+        (i - 1.5) * 3 + r() * 0.6,
         -0.3 + r() * 0.5,
-        0.8 + r() * 0.5,
+        0.8 + r() * 0.4,
         walls[i % 3],
-        roofs[(i + (x | 0)) & 3],
+        tops[(i + (x | 0)) & 3],
         r,
+        snow,
       );
   },
   /** A paper boat as big as a house, run aground: folded from a page of print. */
@@ -164,8 +235,9 @@ const S = {
     );
     for (let i = 0; i < 4; i++) add(rectPts(0.7, 0.35 + i * 0.45, 2.6 + i * 0.25, 0.09), "#c3ab86", 0.06);
     add(tri(0, 2.7, 1.7, 1.9), "#fff7e2", 0.03);
-    lamp(o, P, ellipsePts(-3.9, 3.1, 0.24, 0.32, 8), 1.2);
-    lamp(o, P, ellipsePts(3.9, 3.1, 0.24, 0.32, 8), 1.2);
+    crest((pts, c, z) => o.cut.add(P(pts), c, z, 0), 1.15, 4.4, 0.72, SHU, 0.03);
+    hung(o, P, -4.1, 2.95, 3.75, 0.32, 1.2, 0.07);
+    hung(o, P, 4.1, 2.95, 3.75, 0.32, 1.2, 0.07);
     const flag = o.piece(x, y + 7.8 * s, 0.05);
     flag.cut.add(
       [
@@ -173,40 +245,48 @@ const S = {
         [1.5 * s, -0.4 * s],
         [0, -0.8 * s],
       ],
-      "#d9583f",
+      SHU,
       0,
     );
     flag.move = (t, g) => (g.rotation.y = Math.sin(t * 2.1) * 0.5);
   },
-  /** A long stone bridge with lamps along it. */
-  viaduct(o, x, y, s, r, snow) {
+  /** A long red bridge on many legs, bowed in the middle, with lamps along it. */
+  bridge(o, x, y, s, r, snow) {
     const P = put(x, y, s);
-    const add = (pts, c, z) => o.cut.add(P(pts), c, z);
-    const stone = snow ? "#b9c4d6" : "#d8c6a6",
-      dark = snow ? "#94a3bd" : "#b79f7c";
+    const add = (pts, c, z) => o.cut.add(P(pts), c, z, 0);
+    const deck = (u) => 3.1 + Math.cos((u / 10.4) * (Math.PI / 2)) * 1.5; // its height at u from the middle
     for (let i = -3; i <= 3; i++) {
-      add(rectPts(i * 3 - 0.45, -4, 0.9, 7.6), stone, 0.02);
-      add(rectPts(i * 3 + 0.1, -4, 0.35, 7.6), dark, 0.03);
-      if (i < 3) {
-        // the spandrel over each arch
-        const pts = [[i * 3 + 0.4, 3.6]];
-        for (let k = 0; k <= 8; k++) {
-          const a = Math.PI - (k / 8) * Math.PI;
-          pts.push([i * 3 + 1.5 + Math.cos(a) * 1.1, 2.1 + Math.sin(a) * 1.1]);
-        }
-        pts.push([i * 3 + 2.6, 3.6]);
-        add(pts, dark, 0.02);
-      }
+      const u = i * 3;
+      for (const d of [-0.42, 0.24]) add(rectPts(u + d, -4, 0.2, deck(u) + 4), d > 0 ? SHU_D : SHU, 0.01);
+      add(rectPts(u - 0.62, deck(u) - 1.5, 1.24, 0.16), SHU_D, 0.02);
     }
-    add(rectPts(-10.2, 3.4, 20.4, 0.55), stone, 0.04);
-    add(rectPts(-10.4, 3.9, 20.8, 0.2), snow ? "#f4f8fd" : "#efe0c0", 0.05);
-    for (let i = -3; i <= 3; i++) {
-      add(rectPts(i * 3 - 0.05, 4.1, 0.1, 1.1), "#6d5240", 0.03);
-      lamp(o, P, ellipsePts(i * 3, 5.35, 0.2, 0.26, 8), 0.9);
-      if (snow) add(tri(i * 3 + 1.2, 3.42, 0.14, -0.9), "#dff1fb", 0.06);
+    const band = (lo, hi, c, z) => {
+      const a = [],
+        b = [];
+      for (let i = 0; i <= 16; i++) {
+        const u = -10.4 + (i / 16) * 20.8;
+        a.push([u, deck(u) + lo]);
+        b.unshift([u, deck(u) + hi]);
+      }
+      add([...a, ...b], c, z);
+    };
+    band(-0.34, 0.08, SHU, 0.04);
+    band(-0.34, -0.2, SHU_D, 0.045);
+    band(0.08, 0.22, snow ? SNOW : "#e9d3a8", 0.05);
+    band(0.72, 0.84, SHU, 0.04);
+    band(0.44, 0.5, SHU_D, 0.035);
+    for (let i = -7; i <= 7; i++) {
+      const u = i * 1.45;
+      add(rectPts(u - 0.07, deck(u) + 0.1, 0.14, 0.86), i % 2 ? SHU_D : SHU, 0.055);
+      if (i % 2 === 0) {
+        add(ellipsePts(u, deck(u) + 1.06, 0.15, 0.2, 8), snow ? SNOW : KIN, 0.06);
+        continue;
+      }
+      add(rectPts(u - 0.04, deck(u) + 0.9, 0.08, 1.1), SUMI, 0.03);
+      hung(o, P, u, deck(u) + 1.45, deck(u) + 2.05, 0.22, 0.8, 0.07);
     }
   },
-  /** The Lanternfolk's houses on stilts, with lanterns strung between them. */
+  /** The Lanternfolk's tea houses on stilts, with lanterns strung between them. */
   stilts(o, x, y, s, r) {
     const P = put(x, y, s);
     const add = (pts, c, z) => o.cut.add(P(pts), c, z);
@@ -215,7 +295,7 @@ const S = {
       const h = 2.2 + ((i * 1.3) % 2);
       for (const dx of [-0.9, -0.2, 0.7]) add(rectPts(cx + dx, -2, 0.16, h + 2.2), "#7a5638", 0);
       add(rectPts(cx - 1.5, h, 3, 0.2), "#9a7348", 0.02);
-      cottage(o, P, cx, h + 0.8, 1, i === 1 ? "#f0e2c2" : "#e4d0ac", ["#b0644a", "#7f8f6a", "#c08a4a"][i], r);
+      cottage(o, P, cx, h + 0.8, 1, i === 1 ? "#f0e2c2" : "#e4d0ac", [AI, "#8a6d4c", "#54607f"][i], r);
       tops.push([cx, h + 2.6]);
     });
     for (let i = 0; i < 2; i++) {
@@ -225,11 +305,11 @@ const S = {
         const t = k / 5,
           lx = ax + (bx - ax) * t,
           ly = ay + (by - ay) * t - Math.sin(t * Math.PI) * 0.9;
-        lamp(o, P, ellipsePts(lx, ly, 0.16, 0.22, 8), 0.7);
+        hung(o, P, lx, ly - 0.24, ly + 0.24, 0.2, 0.7);
       }
     }
   },
-  /** The great lantern tree: a broad old crown hung with dozens of lanterns. */
+  /** The great lantern tree: an old cherry in full blossom, hung with dozens of lanterns. */
   lanternTree(o, x, y, s, r) {
     const P = put(x, y, s);
     const add = (pts, c, z) => o.cut.add(P(pts), c, z);
@@ -257,74 +337,41 @@ const S = {
       [-1.2, 6.6, 2.4, 1.3],
       [1.6, 6.5, 2.2, 1.2],
     ];
-    const leaf = ["#7d9a5c", "#6c8c50", "#749456", "#8fae68", "#9dba74"];
-    crown.forEach(([cx, cy, rx, ry], i) => add(ellipsePts(cx, cy, rx, ry, 20), leaf[i], i < 3 ? 0 : 0.04));
+    const leaf = LEAVES.cherry;
+    crown.forEach(([cx, cy, rx, ry], i) => {
+      const z = i < 3 ? 0 : 0.04;
+      add(lobes(cx, cy, rx, ry, 11, 0.12, r), leaf[i % 4], z);
+      add(lobes(cx - rx * 0.12, cy + ry * 0.2, rx * 0.66, ry * 0.6, 9, 0.16, r), "#f8cdd8", z + 0.004);
+      for (let k = 0; k < 9; k++) {
+        const a = r() * TAU,
+          d = Math.sqrt(r()) * 0.8;
+        add(ellipsePts(cx + Math.cos(a) * rx * d, cy + Math.sin(a) * ry * d, 0.13, 0.11, 6), "#fff1f3", z + 0.008);
+      }
+    });
     for (let i = 0; i < 11; i++) {
       const lx = -4.6 + i * 0.92,
         top = 6.1 - Math.abs(lx) * 0.12,
         len = 0.5 + r() * 1.4;
       add(rectPts(lx - 0.02, top - len, 0.04, len), "#5a4030", 0.05);
-      lamp(o, P, ellipsePts(lx, top - len - 0.2, 0.2, 0.27, 8), 1);
+      hung(o, P, lx, top - len - 0.52, top - len, 0.21, 1, 0.055);
     }
   },
-  /** An old gate the Lanternfolk built, broken on one side, with their lantern sign in the keystone. */
+  /** A great torii, its straw rope hung with folded paper, a lantern under it. */
   gate(o, x, y, s, r, snow) {
     const P = put(x, y, s);
-    const add = (pts, c, z) => o.cut.add(P(pts), c, z);
-    const st = snow ? "#aab7cc" : "#cbb894",
-      dk = snow ? "#8495b2" : "#a8926c";
-    add(rectPts(-3.4, -1, 1.5, 7.4), st, 0.02);
-    add(rectPts(-2.4, -1, 0.5, 7.4), dk, 0.03);
-    add(
-      [
-        [1.9, -1],
-        [3.4, -1],
-        [3.4, 4.4],
-        [2.9, 5.2],
-        [2.4, 4.7],
-        [1.9, 5.5],
-      ],
-      st,
-      0.02,
-    );
-    add(rectPts(2.9, -1, 0.5, 5.3), dk, 0.03);
-    // the lintel, snapped short of the far pillar
-    add(
-      [
-        [-4, 6.2],
-        [1.1, 6.2],
-        [0.7, 6.8],
-        [1.4, 7.2],
-        [-4, 7.2],
-      ],
-      st,
-      0.04,
-    );
-    add(
-      [
-        [-4.4, 7.2],
-        [1.0, 7.2],
-        [0.6, 7.7],
-        [-4.1, 7.7],
-      ],
-      snow ? "#f4f8fd" : "#a9543f",
-      0.05,
-    );
-    add(rectPts(1.6, -0.9, 1.9, 0.9), dk, 0.05);
-    for (let i = 0; i < 5; i++) add(rectPts(-3.3 + (i % 2) * 0.5, 0.3 + i * 1.2, 0.7, 0.1), dk, 0.05);
-    add(rectPts(-1.32, 4.9, 0.05, 1.3), "#5a4030", 0.04);
-    lamp(
-      o,
-      P,
-      [
-        [-1.75, 3.9],
-        [-0.85, 3.9],
-        [-0.7, 4.5],
-        [-1.3, 5.1],
-        [-1.9, 4.5],
-      ],
-      2,
-    );
+    const add = (pts, c, z) => o.cut.add(P(pts), c, z, 0);
+    torii(add, 0, 0, 5.6, 7.6, { z: 0.02, snow, deep: 1 });
+    add(rectPts(-0.03, 4.1, 0.06, 1), SUMI, 0.03);
+    hung(o, P, 0, 2.7, 4.1, 0.62, 2, 0.05);
+    // two stone lanterns by the way in
+    for (const f of [-1, 1]) {
+      const c = snow ? "#a4b0c6" : "#a99f90";
+      add(taper(f * 4.9, -0.8, 0.42, 0.26, 1.9), c, 0.02);
+      add(rectPts(f * 4.9 - 0.5, 1.1, 1, 0.2), c, 0.025);
+      add(rectPts(f * 4.9 - 0.34, 1.3, 0.68, 0.62), snow ? "#8593ae" : "#8b8173", 0.02);
+      lamp(o, P, rectPts(f * 4.9 - 0.18, 1.4, 0.36, 0.42), 0.8);
+      add(taper(f * 4.9, 1.9, 0.72, 0.16, 0.5), snow ? SNOW : c, 0.03);
+    }
   },
   /** Mushrooms as tall as houses, with glowing spots. */
   mushrooms(o, x, y, s, r) {
@@ -427,7 +474,7 @@ const S = {
     for (const a of [1.0, Math.PI - 1.0]) petal(a, 3, 0.8, "#fbe6e4", 0.06);
     lamp(o, P, ellipsePts(0, 1.1, 0.75, 0.6, 12), 2.6);
   },
-  /** The Frog King: a mossy statue on a plinth, with a lily for a crown. */
+  /** The Frog King: a mossy statue on a plinth, in the helmet of the old wars. */
   frogKing(o, x, y, s) {
     const P = put(x, y, s);
     const add = (pts, c, z) => o.cut.add(P(pts), c, z);
@@ -465,12 +512,47 @@ const S = {
       "#5c6048",
       0.05,
     );
-    for (const [px, h] of [
-      [-0.7, 0.8],
-      [0, 1.15],
-      [0.7, 0.8],
-    ])
-      add(tri(px, 5.7, 0.42, h), "#f1bfca", 0.05);
+    // his war helmet, with a neck guard, a gold rim and horns like a crescent moon
+    add(
+      [
+        [-2.3, 5.75],
+        [2.3, 5.75],
+        [1.7, 6.5],
+        [0.8, 7.2],
+        [-0.8, 7.2],
+        [-1.7, 6.5],
+      ],
+      AI,
+      0.07,
+    );
+    add(
+      [
+        [0.4, 5.75],
+        [2.3, 5.75],
+        [1.7, 6.5],
+        [0.8, 7.2],
+        [0.3, 7.2],
+      ],
+      "#25335a",
+      0.075,
+    );
+    for (const a of [-1.1, -0.4, 0.4, 1.1]) add(taper(a, 6, 0.05, 0.03, 1.1 - Math.abs(a) * 0.35), KIN, 0.08);
+    add(rectPts(-2.45, 5.62, 4.9, 0.24), KIN, 0.085);
+    for (const f of [-1, 1]) {
+      add(
+        [
+          [f * 0.2, 6.1],
+          [f * 0.5, 5.95],
+          [f * 1.75, 7.4],
+          [f * 1.9, 8.9],
+          [f * 1.3, 7.6],
+        ],
+        "#ecc56a",
+        0.09,
+      );
+      for (let k = 0; k < 3; k++)
+        add(rectPts(f > 0 ? 2.05 + k * 0.14 : -2.85 - k * 0.14, 5.3 - k * 0.42, 0.8, 0.34), k % 2 ? SHU_D : SHU, 0.065);
+    }
     add(ellipsePts(-1.5, 3.4, 0.7, 0.25, 10), "#7d9a5c", 0.06);
     add(ellipsePts(1.7, 2.6, 0.5, 0.2, 10), "#7d9a5c", 0.06);
     lamp(
@@ -486,61 +568,32 @@ const S = {
       1.8,
     );
   },
-  /** Tall poles with long banners streaming in the wind, up a flight of steps to a shrine. */
+  /** War banners on tall poles, streaming in the wind, up a flight of steps to a shrine's gate. */
   banners(o, x, y, s) {
     const P = put(x, y, s);
     const add = (pts, c, z) => o.cut.add(P(pts), c, z);
     for (let i = 0; i < 5; i++)
       add(rectPts(-2 + i * 0.35, -1 + i * 0.4, 4 - i * 0.7, 0.42), i % 2 ? "#aab7cc" : "#c3cede", 0.01 + i * 0.01);
-    add(rectPts(-0.75, 1, 0.22, 1.7), "#a9543f", 0.07);
-    add(rectPts(0.53, 1, 0.22, 1.7), "#a9543f", 0.07);
-    add(
-      [
-        [-1.3, 2.6],
-        [1.3, 2.6],
-        [1.6, 3],
-        [0, 3.35],
-        [-1.6, 3],
-      ],
-      "#7d3d30",
-      0.08,
-    );
-    add(
-      [
-        [-1.5, 2.98],
-        [1.5, 2.98],
-        [0, 3.5],
-      ],
-      "#f4f8fd",
-      0.09,
-    );
+    torii((pts, c, z) => o.cut.add(P(pts), c, z, 0), 0, 0.9, 2.3, 2.9, { z: 0.07, snow: true });
     lamp(o, P, ellipsePts(0, 1.7, 0.25, 0.34, 10), 1.4);
     [
-      [-4.2, 6.4, "#d9583f"],
-      [-2.7, 5, "#e0a93a"],
-      [3, 5.4, "#4f8f9c"],
-      [4.6, 7, "#d9583f"],
+      [-4.4, 6.8, SHU],
+      [-2.8, 5.4, AI],
+      [2.9, 5.8, AI],
+      [4.6, 7.4, SHU],
     ].forEach(([px, h, c], i) => {
       add(rectPts(px - 0.07, -1, 0.14, h + 1), "#6d5240", 0.02);
       const f = o.piece(x + px * s, y + h * s, 0.04);
-      for (let k = 0; k < 5; k++) {
-        const u0 = k * 0.62,
-          u1 = (k + 1) * 0.62,
-          w = 0.7 - k * 0.09;
-        f.cut.add(
-          [
-            [u0 * s, -w * s],
-            [u1 * s, (-w + 0.09) * s],
-            [u1 * s, 0],
-            [u0 * s, 0],
-          ],
-          k % 2 ? "#fbf0dc" : c,
-          0,
-        );
-      }
+      // a nobori: a long upright banner held out by a bar along its top, a crest over its stripes
+      const F = (pts) => pts.map(([a, b]) => [a * s, b * s]);
+      f.cut.add(F(rectPts(-0.1, -0.02, 1.3, 0.09)), "#6d5240", 0.01, 0);
+      f.cut.add(F(rectPts(0, -3.6, 1.1, 3.58)), WASHI, 0);
+      f.cut.add(F(rectPts(0, -3.6, 1.1, 1.05)), c, 0.004, 0);
+      f.cut.add(F(rectPts(0, -2.35, 1.1, 0.2)), c, 0.004, 0);
+      crest((pts, col, z) => f.cut.add(F(pts), col, z, 0), 0.55, -1.05, 0.42, c, 0.006);
       f.move = (t, g) => {
-        g.rotation.y = Math.sin(t * 2.3 + i) * 0.35;
-        g.rotation.z = -0.12 + Math.sin(t * 3.1 + i * 2) * 0.07;
+        g.rotation.y = Math.sin(t * 2.3 + i) * 0.4;
+        g.rotation.z = Math.sin(t * 3.1 + i * 2) * 0.03;
       };
     });
   },
@@ -710,173 +763,73 @@ const S = {
         "#6d5240",
         0.03,
       );
-      if (k % 3 === 1) lamp(o, P, ellipsePts(ax, ay + 0.72, 0.17, 0.24, 8), 0.8);
+      if (k % 3 === 1) hung(o, P, ax, ay + 0.45, ay + 0.98, 0.2, 0.8, 0.06);
     }
   },
-  /** A village the drifts have half swallowed: roofs, chimneys and the tip of a clock tower. */
+  /** A village the drifts have half swallowed: roofs, and a leaning watchtower with its fire bell. */
   buried(o, x, y, s, r) {
     const P = put(x, y, s);
     const add = (pts, c, z) => o.cut.add(P(pts), c, z);
-    // the clock tower, leaning
     const lean = (pts) => pts.map(([a, b]) => [a + b * 0.1, b]);
-    add(lean(rectPts(-0.95, -2, 1.9, 7.2)), "#cfc0a4", 0);
-    add(lean(rectPts(0.3, -2, 0.65, 7.2)), "#b09f80", 0.01);
-    add(
-      lean([
-        [-1.3, 5.2],
-        [1.3, 5.2],
-        [0, 7.8],
-      ]),
-      "#7d5a6c",
-      0.02,
-    );
-    add(
-      lean([
-        [-0.75, 6.25],
-        [0.75, 6.25],
-        [0, 7.95],
-      ]),
-      "#f4f8fd",
-      0.03,
-    );
-    lamp(o, P, lean(ellipsePts(0, 4.2, 0.62, 0.62, 16)), 1.4);
-    add(lean(rectPts(-0.04, 4.2, 0.08, 0.46)), "#4a382c", 0.09);
-    add(lean(rectPts(0, 4.16, 0.34, 0.08)), "#4a382c", 0.09);
+    const L = (pts, c, z) => o.cut.add(P(lean(pts)), c, z, 0);
+    for (const a of [-0.95, 0.75]) add(lean(rectPts(a, -2, 0.2, 6.4)), "#6d5240", 0.01);
+    for (let k = 0; k < 3; k++) {
+      L(
+        [
+          [-0.9, -0.4 + k * 1.5],
+          [-0.75, -0.4 + k * 1.5],
+          [0.9, 0.95 + k * 1.5],
+          [0.75, 0.95 + k * 1.5],
+        ],
+        "#7d6048",
+        0,
+      );
+      L(rectPts(-0.95, 0.95 + k * 1.5, 1.9, 0.14), "#5d4030", 0.012);
+    }
+    L(rectPts(-1.3, 4.1, 2.6, 0.2), "#8a6446", 0.02);
+    for (const a of [-1.2, 1.1]) L(rectPts(a, 4.2, 0.12, 1.5), "#5d4030", 0.02);
+    L(taper(0, 4.7, 0.34, 0.2, 0.62), "#a8803a", 0.03);
+    lamp(o, P, lean(chochinPts(0.72, 4.6, 5.2, 0.22)), 1.2);
+    roof((pts, c, z) => L(pts, c, z), 0, 5.6, 1.9, 1.4, { z: 0.04, snow: true, top: 0.2, ribs: 3 });
     [
-      [-4.6, 0.2, 1.25, "#a9543f"],
-      [3.7, -0.1, 1.4, "#6f8f8a"],
-      [-2.6, -0.5, 0.9, "#c08a4a"],
+      [-4.6, 0.2, 1.25, "#6b4a3a"],
+      [3.7, -0.1, 1.4, AI],
+      [-2.6, -0.5, 0.9, "#54607f"],
     ].forEach(([cx, cy, k, c]) => {
-      add(rectPts(cx + 0.4 * k, cy + 1, 0.34 * k, 1.5 * k), "#8a6a58", 0.03);
-      add(
-        [
-          [cx - 1.7 * k, cy - 0.4],
-          [cx + 1.7 * k, cy - 0.4],
-          [cx + 0.9 * k, cy + 1.5 * k],
-          [cx - 0.9 * k, cy + 1.5 * k],
-        ],
-        c,
-        0.04,
-      );
-      add(
-        [
-          [cx - 1.25 * k, cy + 0.75 * k],
-          [cx + 1.25 * k, cy + 0.75 * k],
-          [cx + 0.95 * k, cy + 1.65 * k],
-          [cx - 0.95 * k, cy + 1.65 * k],
-        ],
-        "#f4f8fd",
-        0.05,
-      );
-      lamp(o, P, rectPts(cx - 0.2 * k, cy + 0.05, 0.4 * k, 0.42 * k), 0.7);
+      add(rectPts(cx - 1.2 * k, cy - 1, 2.4 * k, 1.5), "#e6dcc8", 0.03);
+      roof((pts, col, z) => o.cut.add(P(pts), col, z, 0), cx, cy + 0.3, 2 * k, 1.5 * k, {
+        color: c,
+        z: 0.04,
+        snow: true,
+      });
+      lamp(o, P, rectPts(cx - 0.3 * k, cy - 0.32, 0.6 * k, 0.5 * k), 0.7);
     });
   },
-  /** The observatory: a dome with its great telescope trained on the moon. */
-  observatory(o, x, y, s) {
-    const P = put(x, y, s);
-    const add = (pts, c, z) => o.cut.add(P(pts), c, z);
-    add(taper(0, -1.5, 3, 2.6, 4.7), "#c3cede", 0.02);
-    add(
-      [
-        [0.9, -1.5],
-        [3, -1.5],
-        [2.6, 3.2],
-        [1.1, 3.2],
-      ],
-      "#a3b1c8",
-      0.03,
-    );
-    add(rectPts(-3, 3, 6, 0.4), "#dfe7f2", 0.04);
-    add(
-      [
-        [0.1, 5.2],
-        [3.7, 8.2],
-        [4.3, 7.4],
-        [0.9, 4.5],
-      ],
-      "#c79a4e",
-      0.03,
-    );
-    add(
-      [
-        [3.4, 8.2],
-        [4.1, 8.8],
-        [4.9, 7.8],
-        [4.2, 7.2],
-      ],
-      "#e6c27a",
-      0.04,
-    );
-    const dome = [];
-    for (let i = 0; i <= 16; i++) {
-      const a = (i / 16) * Math.PI;
-      dome.push([Math.cos(a) * 2.7, 3.4 + Math.sin(a) * 2.7]);
-    }
-    add(dome, "#6f86ad", 0.045);
-    add(
-      [
-        [1, 3.4],
-        [2.7, 3.4],
-        [2.5, 4.6],
-        [1.9, 5.3],
-        [1.2, 5.8],
-      ],
-      "#59709a",
-      0.05,
-    );
-    add(
-      [
-        [0.2, 3.4],
-        [0.8, 3.4],
-        [1.5, 5.6],
-        [0.6, 6.1],
-      ],
-      "#2f3d5e",
-      0.055,
-    );
-    for (const a of [-1.8, 0, 1.7]) lamp(o, P, archPts(a, 0.7, 0.32, 1.2), 1);
-    add(archPts(0, -1.5, 0.5, 1.7), "#6d4a36", 0.06);
+  /** The keep on the summit, snow on its roofs. */
+  snowKeep(o, x, y, s) {
+    keep(o, put(x, y, s), true, 4);
   },
   /** A temple of stacked roofs. */
   pagoda(o, x, y, s, r, snow) {
     const P = put(x, y, s);
-    const add = (pts, c, z) => o.cut.add(P(pts), c, z);
-    let yy = -0.8;
-    for (let i = 0; i < 4; i++) {
-      const w = 2.1 - i * 0.38;
-      add(rectPts(-w, yy, w * 2, 1.7), i % 2 ? "#e2d3b4" : "#d6c4a0", i * 0.02);
-      add(rectPts(w * 0.35, yy, w * 0.65, 1.7), "#bfa983", i * 0.02 + 0.005);
-      for (const f of [-0.5, 0.42]) lamp(o, P, rectPts(w * f - 0.17, yy + 0.55, 0.34, 0.6), 0.6);
-      const e = yy + 1.6;
-      add(
-        [
-          [-w - 1.1, e + 0.35],
-          [-w - 0.7, e],
-          [w + 0.7, e],
-          [w + 1.1, e + 0.35],
-          [w * 0.7, e + 0.85],
-          [-w * 0.7, e + 0.85],
-        ],
-        "#8f4f48",
-        i * 0.02 + 0.01,
-      );
-      if (snow)
-        add(
-          [
-            [-w - 1.05, e + 0.4],
-            [-w * 0.7, e + 0.62],
-            [w * 0.7, e + 0.62],
-            [w + 1.05, e + 0.4],
-            [w * 0.7, e + 0.95],
-            [-w * 0.7, e + 0.95],
-          ],
-          "#f4f8fd",
-          i * 0.02 + 0.015,
-        );
-      yy += 2.35;
+    const add = (pts, c, z) => o.cut.add(P(pts), c, z, 0);
+    add(rectPts(-2.7, -1.2, 5.4, 0.7), snow ? "#a4b0c6" : "#b9ab95", 0);
+    let yy = -0.6;
+    for (let i = 0; i < 5; i++) {
+      const w = 1.75 - i * 0.24,
+        z = 0.01 + i * 0.02;
+      add(rectPts(-w, yy, w * 2, 1.35), "#efe3cb", z);
+      add(rectPts(w * 0.35, yy, w * 0.65, 1.35), "#d2c2a4", z + 0.002);
+      for (const a of [-1, -0.34, 0.26, 0.92])
+        add(rectPts(w * a - (a > 0.9 ? 0.02 : 0), yy, 0.13, 1.35), SHU, z + 0.004);
+      add(rectPts(-w * 1.12, yy + 0.02, w * 2.24, 0.12), SHU_D, z + 0.005);
+      add(rectPts(-w * 1.12, yy + 0.36, w * 2.24, 0.07), SHU, z + 0.005);
+      lamp(o, P, rectPts(-w * 0.2, yy + 0.45, w * 0.42, 0.62), 0.7);
+      roof(add, 0, yy + 1.25, w + 1.15, 0.82, { color: snow ? "#54607f" : AI, z: z + 0.006, snow, top: 0.55 });
+      yy += 1.85;
     }
-    add(rectPts(-0.08, yy - 0.2, 0.16, 1.7), "#c79a4e", 0.09);
-    add(ellipsePts(0, yy + 0.5, 0.26, 0.26, 8), "#e6c27a", 0.1);
+    add(rectPts(-0.07, yy - 0.1, 0.14, 2.1), KIN, 0.13);
+    for (let k = 0; k < 4; k++) add(ellipsePts(0, yy + 0.35 + k * 0.32, 0.36 - k * 0.05, 0.09, 10), "#ecc56a", 0.135);
   },
   /** Cliffs with their own waterfall, for the green hollow. */
   waterfall(o, x, y, s) {
@@ -934,6 +887,8 @@ const S = {
     );
     for (const a of [-0.8, 0, 0.7]) add(rectPts(a, -0.6, 0.16, 7.6), "#ffffff", 0.03);
     add(ellipsePts(0, -0.9, 2.8, 0.7, 16), "#f4f8f6", 0.04);
+    // a small gate standing in the pool
+    torii((pts, c, z) => o.cut.add(P(pts), c, z, 0), -3.4, -0.9, 2, 2.6, { z: 0.06 });
   },
 };
 
@@ -941,11 +896,11 @@ const S = {
 // (layer 0 is the nearest hill, 2 the farthest a sight stands on)
 export const SIGHTS = {
   "1-1": [
-    ["windmill", 0.06, 1, 1.15],
-    ["hamlet", 0.3, 0, 0.8],
+    ["castle", 0.07, 1, 1.1],
+    ["koinobori", 0.29, 1, 1],
     ["gate", 0.5, 1, 1],
-    ["windmill", 0.72, 2, 1.7],
-    ["hamlet", 0.93, 1, 1],
+    ["castle", 0.72, 2, 1.7],
+    ["koinobori", 0.93, 1, 1],
   ],
   "1-2": [
     ["mushrooms", 0.07, 0, 0.75],
@@ -957,7 +912,7 @@ export const SIGHTS = {
   "1-3": [
     ["deadTrees", 0.05, 0, 0.75],
     ["gate", 0.26, 1, 1],
-    ["viaduct", 0.5, 2, 1.7],
+    ["bridge", 0.5, 2, 1.7],
     ["deadTrees", 0.7, 0, 0.8],
     ["stilts", 0.92, 1, 0.9],
   ],
@@ -965,7 +920,7 @@ export const SIGHTS = {
     ["boat", 0.08, 1, 1.05],
     ["lotus", 0.32, 1, 0.9],
     ["boat", 0.56, 0, 0.75],
-    ["viaduct", 0.76, 2, 1.7],
+    ["bridge", 0.76, 2, 1.7],
     ["lotus", 0.95, 0, 0.6],
   ],
   "1-5": [
@@ -978,7 +933,7 @@ export const SIGHTS = {
   "1-6": [
     ["stilts", 0.06, 0, 0.65],
     ["lanternTree", 0.28, 1, 1.05],
-    ["viaduct", 0.52, 2, 1.7],
+    ["bridge", 0.52, 2, 1.7],
     ["hamlet", 0.72, 0, 0.8],
     ["lanternTree", 0.94, 0, 0.8],
   ],
@@ -991,12 +946,12 @@ export const SIGHTS = {
     ["banners", 0.05, 0, 0.75],
     ["pagoda", 0.3, 2, 1.5],
     ["banners", 0.55, 1, 1.1],
-    ["viaduct", 0.78, 2, 1.7],
+    ["bridge", 0.78, 2, 1.7],
     ["banners", 0.96, 0, 0.75],
   ],
   "2-2": [
     ["icefall", 0.04, 1, 1.15],
-    ["viaduct", 0.32, 1, 0.9],
+    ["bridge", 0.32, 1, 0.9],
     ["hamlet", 0.6, 1, 1],
     ["icefall", 0.76, 2, 1.9],
     ["gate", 0.97, 1, 0.9],
@@ -1020,14 +975,14 @@ export const SIGHTS = {
     ["spires", 0.6, 0, 0.7],
   ],
   "2-6": [
-    ["observatory", 0.08, 1, 1.05],
+    ["snowKeep", 0.08, 1, 1.05],
     ["pagoda", 0.34, 1, 1],
     ["ropeBridge", 0.56, 2, 1.6],
-    ["observatory", 0.78, 0, 0.8],
+    ["snowKeep", 0.78, 0, 0.8],
     ["pagoda", 0.95, 2, 1.5],
   ],
   "2-B": [
-    ["observatory", 0.12, 2, 1.7],
+    ["snowKeep", 0.12, 2, 1.7],
     ["pagoda", 0.85, 1, 1.05],
   ],
 };

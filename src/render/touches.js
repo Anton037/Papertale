@@ -98,7 +98,7 @@ export function createTouches({ fx, sfx, level, snow, panAt }) {
         ...w.how,
         n: w.n,
         size: w.size,
-        colors: (snow && SNOWY[p.kind]) || w.colors,
+        colors: (snow && SNOWY[p.kind]) || p.obj.userData.leaves || w.colors,
         z: Math.max(0, p.obj.position.z + 0.4),
       });
     // a tree in fruit lets one go

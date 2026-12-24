@@ -19,11 +19,11 @@ const FORM_COLORS = {
 // What drifts through a page's air: how many a second, in what colours, how big and how fast they fall. The petals of
 // the pond and the snow of the ridge are the land's own; these pages have theirs.
 const AIR = {
-  pond: { rate: 2.2, colors: ["#ffd6e4", "#fff3c4", "#f6b7c9"], size: 0.09, fall: 0.6, flutter: 1.6 },
+  pond: { rate: 4, colors: ["#ffd6e4", "#fbe4ea", "#f6b7c9"], size: 0.09, fall: 0.6, flutter: 1.8 }, // cherry petals
   snow: { rate: 9, colors: ["#ffffff", "#eef4ff"], size: 0.07, fall: 1.2, flutter: 1.2 },
-  "1-2": { rate: 2.4, colors: ["#e6f7c0", "#c9e89a", "#fffbe0"], size: 0.07, fall: 0.35, flutter: 2 }, // seeds
+  "1-2": { rate: 2.4, colors: ["#c5e08e", "#9cc866", "#e6f2b8"], size: 0.1, fall: 0.45, flutter: 2 }, // bamboo leaves
   "1-3": { rate: 2.6, colors: ["#d8b878", "#b98a4e", "#8f6a42"], size: 0.12, fall: 0.9, flutter: 1.9 }, // dry leaves
-  "1-5": { rate: 3, colors: ["#ffcf5a", "#f2a93c", "#e8863a"], size: 0.12, fall: 0.7, flutter: 2 }, // golden leaves
+  "1-5": { rate: 3.6, colors: ["#e2572f", "#f2a93c", "#c8402f"], size: 0.12, fall: 0.7, flutter: 2 }, // maple leaves
   "2-3": { rate: 6, colors: ["#ffffff", "#cfeaff"], size: 0.05, fall: 0.7, flutter: 0.9 }, // bright, thin frost
   "2-4": { rate: 16, colors: ["#ffffff", "#f3e8d8"], size: 0.08, fall: 1.9, flutter: 1.4 }, // the storm coming in
 };

@@ -26,6 +26,9 @@ Python environment.
 `src/index.html`): a screenshot of the title screen over the first page, with the "press any key" line and the
 version hidden. Retake it when the look of the title changes.
 
+The red brush seals (`src/kanji.js`) use `public/fonts/yuji-boku-kanji.woff2`, a cut of Yuji Boku with only the signs
+the game shows. After adding a sign, run `tools/subset-kanji.py` again (a test compares the two).
+
 ## 3. Sound banks
 
 | Bank                           | What it holds                                                | Rebuilt by                     |
@@ -34,7 +37,7 @@ version hidden. Retake it when the look of the title changes.
 | `public/audio/paper.mp3`       | 96 takes of paper, feet, leaves, snow, ice, ink and wings    | `python3 tools/build-paper.py` |
 | `public/audio/instruments.mp3` | 8 sampled instruments and 14 percussion hits                 | `node tools/pack-audio.mjs`    |
 | `public/audio/ambience.mp3`    | birds and a cricket, the single sounds of the lands' air     | `python3 tools/build-ambience.py` |
-| `public/audio/music-*.mp3`     | 13 recordings from 0 A.D. (kept offline once heard)          | `python3 -I tools/build-music.py` |
+| `public/audio/music-*.mp3`     | 13 recordings, 9 from 0 A.D. (kept offline once heard)       | `python3 -I tools/build-music.py` |
 
 Each bank has a generated region table in `src/audio/` (`foley-bank.js`, `paper-bank.js`, `instrument-bank.js`, `ambience-bank.js`);
 never edit those by hand. The banks hold what `src/audio/sfx.js` and the lands' air play. Where

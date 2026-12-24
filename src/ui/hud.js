@@ -1,5 +1,7 @@
 // The HUD: paper hearts, the three folds, glimmers, the lost page, the boss's ribbon and creases, the parry
 // chain and the performance overlay.
+import { seal } from "../kanji.js";
+
 const $ = (id) => document.getElementById(id);
 
 export const FORM_ICON = {
@@ -104,11 +106,12 @@ export function createHud(app) {
     st.toastT = sec;
   }
   /** The page's name, inked in over the opening view for a moment ("Chapter 1 · Lantern Pond", "The Reed Path"). */
-  function pageTitle(chapter, name, kind = "") {
+  function pageTitle(chapter, name, kind = "", kanji = "") {
     const el = $("pageTitle");
     el.classList.toggle("guardian", kind === "guardian");
     el.querySelector(".pt-ch").textContent = chapter;
     el.querySelector(".pt-nm").textContent = name;
+    if (kanji) el.querySelector(".pt-nm").insertAdjacentHTML("afterbegin", seal(kanji, "pt-kj"));
     el.classList.remove("hidden", "show");
     void el.offsetWidth;
     el.classList.add("show");

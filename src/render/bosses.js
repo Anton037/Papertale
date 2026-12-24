@@ -5,6 +5,7 @@ import * as GFX from "../engine/index.js";
 import { part, creatureMat, damp, clamp } from "./origami.js";
 import { paperMat, glow, ellipsePts, card, disposeTree } from "./paper.js";
 import { GOLD, VIOLET } from "./foes.js";
+import { SUMI } from "./motifs.js";
 
 const TAU = Math.PI * 2;
 // tell colours, parsed once (set per frame without re-parsing a CSS string)
@@ -16,6 +17,32 @@ const C_GOLD = new GFX.Color(GOLD),
 export const FREED_LIFT = { heron: 3.2, owl: 3.6 };
 // lift-off: starts gently (no jump in speed) and eases out into a hover
 const liftOff = (u) => u * u * (3 - 2 * u);
+
+// the lacquer of the Guardians' old armour, dull with ink, and the pale cord it is laced with
+const LACQUER = "#8e2f2c",
+  LACQUER_D = "#5f1f24",
+  CORD = "#d8c9a8",
+  HORN = "#e9dcc0";
+/** Rows of laced armour plates between two edges, each a line of points [x, y] from top to bottom. */
+function plates(left, right, rows, z = 0) {
+  const at = (line, t) => {
+    const u = t * (line.length - 1),
+      i = Math.min(line.length - 2, Math.floor(u)),
+      k = u - i;
+    return [line[i][0] + (line[i + 1][0] - line[i][0]) * k, line[i][1] + (line[i + 1][1] - line[i][1]) * k];
+  };
+  const out = [];
+  for (let r = rows - 1; r >= 0; r--) {
+    const a = r / rows,
+      b = Math.min(1, (r + 1.12) / rows);
+    const [tl, tr, bl, br] = [at(left, a), at(right, a), at(left, b), at(right, b)];
+    out.push({ p: [tl, bl, br, tr], c: r % 2 ? LACQUER_D : LACQUER, z });
+    const m = (p, q, t) => [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t];
+    // the cord along the row's foot
+    out.push({ p: [m(tl, bl, 0.62), m(tl, bl, 0.76), m(tr, br, 0.76), m(tr, br, 0.62)], c: CORD, z });
+  }
+  return out;
+}
 
 // a rubber-band neck: N card segments laid along a curve from base to head
 function makeNeck(mat, n, width, colA, colB) {
@@ -246,6 +273,20 @@ function buildHeron() {
         ],
         c: C.l,
       },
+      // the breastplate it wore when it stood guard over the pond
+      ...plates(
+        [
+          [0.3, 1.72],
+          [0.12, 1.05],
+          [-0.12, 0.2],
+        ],
+        [
+          [1.18, 1.42],
+          [1.08, 0.95],
+          [0.62, 0.32],
+        ],
+        4,
+      ),
     ],
     mat,
     { py: 3.0, depth: 0.55 },
@@ -326,6 +367,68 @@ function buildHeron() {
           [-0.3, 0.36],
         ],
         c: C.wash,
+      },
+      // its helmet: the neck guard, the bowl with its ribs, the brim and the horns
+      ...plates(
+        [
+          [-0.4, 0.2],
+          [-0.78, -0.24],
+        ],
+        [
+          [-0.1, 0.2],
+          [-0.3, -0.28],
+        ],
+        3,
+      ),
+      {
+        p: [
+          [-0.46, 0.14],
+          [0.28, 0.15],
+          [0.22, 0.36],
+          [0.02, 0.5],
+          [-0.26, 0.48],
+          [-0.44, 0.32],
+        ],
+        c: LACQUER,
+      },
+      {
+        p: [
+          [-0.46, 0.14],
+          [-0.1, 0.14],
+          [-0.14, 0.5],
+          [-0.26, 0.48],
+          [-0.44, 0.32],
+        ],
+        c: LACQUER_D,
+      },
+      {
+        p: [
+          [-0.5, 0.12],
+          [0.42, 0.14],
+          [0.3, 0.23],
+          [-0.48, 0.21],
+        ],
+        c: SUMI,
+      },
+      {
+        p: [
+          [0.1, 0.22],
+          [0.22, 0.22],
+          [0.44, 0.52],
+          [0.4, 0.92],
+          [0.26, 0.56],
+        ],
+        c: HORN,
+      },
+      {
+        p: [
+          [0.1, 0.22],
+          [0.18, 0.24],
+          [0.06, 0.55],
+          [-0.14, 0.86],
+          [-0.02, 0.5],
+        ],
+        c: HORN,
       },
     ],
     mat,
@@ -551,6 +654,34 @@ function buildOwl() {
         ],
         c: C.m,
       },
+      // its breastplate, and the plates on its shoulders
+      ...plates(
+        [
+          [-0.62, 1.75],
+          [-0.66, 1.2],
+          [-0.42, 0.72],
+        ],
+        [
+          [0.62, 1.75],
+          [0.66, 1.2],
+          [0.42, 0.72],
+        ],
+        4,
+      ),
+      ...[-1, 1].flatMap((f) =>
+        plates(
+          [
+            [f * 0.66, 1.98],
+            [f * 0.74, 1.25],
+          ],
+          [
+            [f * 1.14, 1.86],
+            [f * 1.32, 1.18],
+          ],
+          3,
+          0.06,
+        ),
+      ),
     ],
     mat,
     { py: 0.15, depth: 0.9 },
@@ -597,6 +728,63 @@ function buildOwl() {
           [0.0, -0.35],
         ],
         c: C.beak,
+      },
+      // the helmet over its brow, a crescent moon standing on it
+      {
+        p: [
+          [-0.98, 0.4],
+          [0.98, 0.4],
+          [0.78, 0.74],
+          [0.3, 0.96],
+          [-0.3, 0.96],
+          [-0.78, 0.74],
+        ],
+        c: LACQUER,
+      },
+      {
+        p: [
+          [0.25, 0.4],
+          [0.98, 0.4],
+          [0.78, 0.74],
+          [0.3, 0.96],
+          [0.15, 0.96],
+        ],
+        c: LACQUER_D,
+      },
+      ...[-0.5, -0.18, 0.18, 0.5].map((x) => ({
+        p: [
+          [x - 0.025, 0.42],
+          [x + 0.025, 0.42],
+          [x * 0.7 + 0.02, 0.92 - Math.abs(x) * 0.12],
+          [x * 0.7 - 0.02, 0.92 - Math.abs(x) * 0.12],
+        ],
+        c: CORD,
+      })),
+      {
+        p: [
+          [-1.08, 0.36],
+          [0, 0.3],
+          [1.08, 0.36],
+          [1.0, 0.5],
+          [0, 0.45],
+          [-1.0, 0.5],
+        ],
+        c: SUMI,
+      },
+      {
+        p: [
+          [0, 0.42],
+          [0.34, 0.56],
+          [0.6, 0.92],
+          [0.62, 1.42],
+          [0.36, 0.98],
+          [0, 0.72],
+          [-0.36, 0.98],
+          [-0.62, 1.42],
+          [-0.6, 0.92],
+          [-0.34, 0.56],
+        ],
+        c: HORN,
       },
     ],
     mat,

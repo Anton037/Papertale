@@ -3,6 +3,8 @@
 // cast of folded figures. Nothing is loaded: a picture is a few kilobytes of polygons.
 import { buildSight } from "../render/landmarks.js";
 import { ellipsePts, rectPts, rng } from "../render/paper.js";
+import { KIN, LEAVES, SHU, SHU_D, SUMI, shadeHex } from "../render/motifs.js";
+import { lobes } from "../render/snip.js";
 
 const W = 200,
   H = 130;
@@ -26,6 +28,88 @@ const lit = (h, light, mist, haze) => {
 const f1 = (v) => +v.toFixed(1);
 const poly = (pts, fill, extra = "") =>
   `<path d="M${pts.map(([x, y]) => `${f1(x)} ${f1(H - y)}`).join("L")}Z" fill="${fill}"${extra}/>`;
+
+/** Kit's headband: white, or red on a paper too pale to show it. */
+const band = (p) => {
+  const [a, b, c] = rgb(p.l),
+    pale = 0.3 * a + 0.59 * b + 0.11 * c > 218,
+    c1 = pale ? SHU : "#fffaf0",
+    c2 = pale ? SHU_D : "#ddd0ba";
+  return [
+    [
+      [
+        [-1.6, 13],
+        [-6.4, 11.4],
+        [-8.4, 12],
+        [-7.6, 10.6],
+        [-6, 10.4],
+        [-1.6, 12.2],
+      ],
+      c2,
+    ],
+    [
+      [
+        [-1.6, 13.4],
+        [-5.4, 13.6],
+        [-8, 13],
+        [-7.4, 14.6],
+        [-5.2, 14.8],
+        [-1.6, 14],
+      ],
+      c1,
+    ],
+    [
+      [
+        [-1.8, 12.4],
+        [5.6, 12.8],
+        [4.6, 14],
+        [-1.8, 13.9],
+      ],
+      c1,
+    ],
+    [ellipsePts(3.6, 13.35, 0.55, 0.5, 8), pale ? "#fffaf0" : SHU],
+  ];
+};
+// a war helmet for the Guardians, its brow at (x, y), `k` times as big
+const helmet = (x, y, k, bowl, horn) => {
+  const at = (pts) => pts.map(([a, b]) => [x + a * k, y + b * k]);
+  return [
+    [
+      at([
+        [-3.4, 0],
+        [3, 0],
+        [2.6, 1.8],
+        [0.6, 2.9],
+        [-1.8, 2.8],
+        [-3.2, 1.6],
+      ]),
+      bowl,
+    ],
+    [
+      at([
+        [-3.8, -0.4],
+        [3.8, -0.4],
+        [3.2, 0.5],
+        [-3.6, 0.5],
+      ]),
+      SUMI,
+    ],
+    [
+      at([
+        [-0.5, 0.3],
+        [1.1, 0.3],
+        [2.9, 2.4],
+        [3, 5.2],
+        [1.6, 2.8],
+        [0.3, 1.5],
+        [-1, 2.8],
+        [-2.4, 5.2],
+        [-2.3, 2.4],
+      ]),
+      horn,
+    ],
+  ];
+};
 
 // ---------- the cast, facing right, standing on (0, 0), about 18 units tall ----------
 const eye = (x, y, r = 0.7) => [ellipsePts(x, y, r, r, 8), "#2b1b26"];
@@ -148,8 +232,39 @@ const CAST = {
         ],
         p.cream,
       ],
-      eye(3.5, 12.3),
+      // the headband, its knot streaming behind, and the sword at the hip
+      ...band(p),
+      eye(3.5, 11.9),
       eye(8.8, 10.1, 0.6),
+      [
+        [
+          [-9.4, 2.2],
+          [-9.6, 3.1],
+          [-4, 3.4],
+          [2, 4.4],
+          [2.2, 3.5],
+          [-3.6, 2.4],
+        ],
+        SUMI,
+      ],
+      [
+        [
+          [2.6, 3.6],
+          [2.4, 4.6],
+          [6, 5.2],
+          [6.2, 4.3],
+        ],
+        "#3c4f86",
+      ],
+      [
+        [
+          [2, 2.9],
+          [2.8, 3],
+          [2.5, 5.2],
+          [1.7, 5.1],
+        ],
+        KIN,
+      ],
     ];
   },
   moth: () => [
@@ -236,6 +351,27 @@ const CAST = {
       ],
       "#7d6a58",
     ],
+    // the wide straw hat of a travelling teacher
+    [
+      [
+        [-6.6, 14.2],
+        [6.6, 14.2],
+        [3, 16.6],
+        [0, 18.4],
+        [-3, 16.6],
+      ],
+      "#d9b878",
+    ],
+    [
+      [
+        [0.6, 14.2],
+        [6.6, 14.2],
+        [3, 16.6],
+        [0, 18.4],
+      ],
+      "#b99557",
+    ],
+    [rectPts(-4.4, 14.9, 8.8, 0.5), SHU],
   ],
   heron: ({ ink = false } = {}) => {
     const a = ink ? "#352a4e" : "#fbf6ea",
@@ -299,7 +435,8 @@ const CAST = {
         ],
         ink ? "#7a5cc0" : "#d9503f",
       ],
-      [ellipsePts(8.4, 34.2, 0.6, 0.6, 8), ink ? "#ffd25e" : "#2b1b26"],
+      ...helmet(7, 35.4, 0.82, ink ? "#8e2f2c" : "#e9dfcc", ink ? "#e9dcc0" : KIN),
+      [ellipsePts(8.4, 34, 0.6, 0.6, 8), ink ? "#ffd25e" : "#2b1b26"],
     ];
   },
   owl: ({ ink = false } = {}) => {
@@ -377,6 +514,7 @@ const CAST = {
         ],
         "#e9a13b",
       ],
+      ...helmet(0, 17.2, 1.35, ink ? "#8e2f2c" : "#e9dfcc", ink ? "#e9dcc0" : KIN),
     ];
   },
   crane: () => [
@@ -530,6 +668,16 @@ const CAST = {
         [-2.6, 9.4],
       ],
       "#c9763f",
+    ],
+    [rectPts(-3.6, 3.6, 7.2, 1.5), SHU],
+    [
+      [
+        [-1.4, 9],
+        [0.4, 5.1],
+        [1.3, 5.1],
+        [-0.3, 9],
+      ],
+      "#f7ecd6",
     ],
     [
       [
@@ -799,13 +947,13 @@ const CAST = {
 
 /** The hour a scene is set in: sky top, sky foot, light on the paper, the air, the sun or moon, stars. */
 const HOURS = {
-  day: { sky: ["#8cc4de", "#fdeccb"], light: "#ffffff", mist: "#f7e9cd", orb: "#fbe09a", stars: 0 },
-  gold: { sky: ["#eebd7a", "#fdeebc"], light: "#fff0cf", mist: "#fbe0a6", orb: "#ffe09a", stars: 0 },
-  mist: { sky: ["#cbbf9f", "#f6e4bd"], light: "#f1e2c6", mist: "#eddcb4", orb: "#fbeec4", stars: 0 },
+  day: { sky: ["#5d9cc4", "#fdeccb"], light: "#ffffff", mist: "#f7e9cd", orb: "#e8654a", stars: 0 },
+  gold: { sky: ["#eebd7a", "#fdeebc"], light: "#fff0cf", mist: "#fbe0a6", orb: "#ee6a3c", stars: 0 },
+  mist: { sky: ["#cbbf9f", "#f6e4bd"], light: "#f1e2c6", mist: "#eddcb4", orb: "#e2765a", stars: 0 },
   green: { sky: ["#74b6b2", "#e8f1ca"], light: "#f1f8ea", mist: "#deecce", orb: "#fff3b4", stars: 0 },
   dusk: { sky: ["#3f3468", "#ea9f88"], light: "#a08cc0", mist: "#c58a98", orb: "#ffc08c", stars: 0.5 },
-  snow: { sky: ["#a4c5e6", "#f8f0e6"], light: "#f4f7fc", mist: "#eef2f7", orb: "#fff6de", stars: 0 },
-  rose: { sky: ["#a2b6de", "#fcdccd"], light: "#fdeff0", mist: "#f8e0d8", orb: "#ffe2cc", stars: 0 },
+  snow: { sky: ["#a4c5e6", "#f8f0e6"], light: "#f4f7fc", mist: "#eef2f7", orb: "#e8705c", stars: 0 },
+  rose: { sky: ["#a2b6de", "#fcdccd"], light: "#fdeff0", mist: "#f8e0d8", orb: "#ee7f6c", stars: 0 },
   blue: { sky: ["#6ba4d6", "#dceff7"], light: "#ebf5fd", mist: "#dcedf5", orb: "#ffffff", stars: 0 },
   amber: { sky: ["#959bb4", "#f6dcb2"], light: "#efe8e2", mist: "#ecdcc4", orb: "#ffe4ac", stars: 0 },
   night: { sky: ["#141d3e", "#5a78a0"], light: "#7084b4", mist: "#6c82b0", orb: "#f1f5ff", stars: 1 },
@@ -902,8 +1050,94 @@ export function scene({
     }
   };
   if (hills) {
+    // the great mountain, bars of mist across it
+    const mx = orbAt[0] > 100 ? 52 : 150,
+      rock = ink(snow ? "#7f92bd" : "#7f8fb4", 0.4);
+    const up = [
+      [62, 40],
+      [36, 58],
+      [19, 77],
+      [10, 92],
+      [5.4, 101],
+    ];
+    out.push(poly([...up.map(([a, b]) => [mx + a, b]), ...up.map(([a, b]) => [mx - a, b]).reverse()], rock));
+    out.push(
+      poly(
+        [
+          [5.4, 101],
+          [10, 92],
+          [15, 83],
+          [11, 85],
+          [8, 79],
+          [4, 86],
+          [0, 78],
+          [-4, 86],
+          [-8, 80],
+          [-11, 85],
+          [-15, 83],
+          [-10, 92],
+          [-5.4, 101],
+        ].map(([a, b]) => [mx + a, b]),
+        ink("#fffaf2", 0.1),
+      ),
+    );
+    for (const [cx, cy, cw] of [
+      [mx - 22, 72, 44],
+      [mx + 6, 66, 52],
+      [200 - mx, 112, 46],
+      [216 - mx, 106, 40],
+    ])
+      out.push(
+        `<rect x="${f1(cx - cw / 2)}" y="${f1(H - cy)}" width="${cw}" height="4.6" rx="2.3" fill="${ink("#fffaf0", 0.25)}" opacity=".9"/>`,
+      );
     layer(ridge(52, 8, 0.045, seed), ink(cols[0], air[0]));
-    layer(ridge(38, 5, 0.05, seed * 2.3), ink(cols[1], air[1]));
+    const near = ridge(38, 5, 0.05, seed * 2.3);
+    const grove = snow
+      ? ["pine"]
+      : hour === "gold"
+        ? ["maple", "gold"]
+        : hour === "green"
+          ? ["leaf", "matsu"]
+          : ["cherry"];
+    for (let i = 0; i < 7; i++) {
+      const [x, y] = near[2 + Math.floor(((i + r() * 0.8) / 7) * (near.length - 4))],
+        k = 5 + r() * 3,
+        kind = grove[i % grove.length],
+        c = kind === "pine" ? "#6b8f84" : LEAVES[kind][i % 4];
+      if (kind === "pine")
+        for (let t = 0; t < 3; t++) {
+          const w = k * (0.85 - t * 0.2),
+            b = y + t * k * 0.55;
+          out.push(
+            poly(
+              [
+                [x - w, b],
+                [x + w, b],
+                [x, b + k],
+              ],
+              ink(c, 0.2),
+            ),
+          );
+          out.push(
+            poly(
+              [
+                [x - w * 0.5, b + k * 0.5],
+                [x + w * 0.5, b + k * 0.5],
+                [x, b + k],
+              ],
+              ink("#f4f8fd", 0.1),
+            ),
+          );
+        }
+      else {
+        out.push(poly(rectPts(x - 0.6, y - 3, 1.2, k), ink("#6d4a3a", 0.15)));
+        out.push(poly(lobes(x, y + k * 1.2, k, k * 0.8, 8, 0.14, r, 3), ink(shadeHex(c, 0.92), 0.12)));
+        out.push(
+          poly(lobes(x - k * 0.15, y + k * 1.4, k * 0.62, k * 0.46, 7, 0.16, r, 3), ink(shadeHex(c, 1.08), 0.08)),
+        );
+      }
+    }
+    layer(near, ink(cols[1], air[1]));
   }
   stand(sights);
   if (ground !== null) {
@@ -965,7 +1199,7 @@ const PAGES = {
   "1-1": {
     hour: "day",
     sights: [
-      ["windmill", 66, 42, 9.5],
+      ["castle", 66, 42, 9.5],
       ["hamlet", 150, 32, 5],
     ],
     cast: [["fox", 112, 15, 1.5]],
@@ -1043,7 +1277,7 @@ const PAGES = {
     land: "snow",
     seed: 9,
     sights: [
-      ["viaduct", 160, 46, 6],
+      ["bridge", 160, 46, 6],
       ["icefall", 70, 36, 9],
     ],
     cast: [["fox", 136, 14, 1.4, -1]],
@@ -1084,7 +1318,7 @@ const PAGES = {
     land: "snow",
     seed: 13,
     sights: [
-      ["observatory", 76, 36, 10.5],
+      ["snowKeep", 76, 36, 10.5],
       ["pagoda", 160, 38, 5],
     ],
     cast: [["fox", 122, 14, 1.3, -1]],
@@ -1123,7 +1357,7 @@ const PLAY = {
   hush: {
     hour: "dusk",
     seed: 5,
-    sights: [["windmill", 24, 40, 6]],
+    sights: [["castle", 24, 40, 6]],
     ground: "#4a3a58",
     cast: [
       ["hush", 104, 12, 2.4],
@@ -1244,7 +1478,7 @@ const PLAY = {
     hour: "rose",
     land: "snow",
     seed: 14,
-    sights: [["observatory", 160, 40, 6]],
+    sights: [["snowKeep", 160, 40, 6]],
     cast: [
       ["owl", 82, 46, 3],
       ["fox", 130, 13, 1.6, -1],
@@ -1284,7 +1518,7 @@ const PLAY = {
   wick3: {
     hour: "mist",
     seed: 3,
-    sights: [["viaduct", 100, 48, 6.6]],
+    sights: [["bridge", 100, 48, 6.6]],
     cast: [
       ["bird", 70, 88, 1.6, 1, { c: "#7d6a58" }],
       ["bird", 98, 100, 1.2, 1, { c: "#7d6a58" }],
@@ -1379,7 +1613,7 @@ const PLAY = {
     hour: "night",
     land: "snow",
     seed: 13,
-    sights: [["observatory", 156, 38, 7.4]],
+    sights: [["snowKeep", 156, 38, 7.4]],
     cast: [
       ["wick", 52, 13, 2.4, 1, { dark: true }],
       ["fox", 100, 13, 2.2, -1],
