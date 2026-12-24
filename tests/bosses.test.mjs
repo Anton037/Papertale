@@ -1,18 +1,25 @@
-// The Guardians stay hard but fair: a skilled bot that parries gold and slips violet (tools/bossbot.mjs) beats each
-// one without dying most of the time, and a bot that never parries or slips is beaten nearly every time. Bots are
-// random, so the bounds are wide; a big balance change shows up here.
+// The Guardians are meant to take a few tries: a skilled bot that parries gold and gets out of the way of violet
+// (tools/bossbot.mjs) wins about half its fights without dying, a sloppy one rarely, and one that never parries or slips
+// never. The fights are seeded, but the bounds are wide; a big balance change shows up here.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { fights } from "../tools/bossbot.mjs";
 
 for (const boss of ["heron", "owl"]) {
-  test(`${boss}: a skilled player wins without dying`, () => {
+  test(`${boss}: a skilled player wins some fights without dying, and has to fight for them`, () => {
     const r = fights(boss, 16, 0.9);
-    assert.ok(r.wins >= 8, `${r.wins}/16 wins`);
-    assert.ok(r.parries >= 3, `parries per fight ${r.parries.toFixed(1)}: the fight should be won by parrying`);
+    assert.ok(r.wins >= 5 && r.wins <= 13, `${r.wins}/16 wins`);
+    assert.ok(r.time >= 30 && r.time <= 90, `${r.time.toFixed(0)} s a fight`);
+    assert.ok(r.parries >= 8, `parries per fight ${r.parries.toFixed(1)}: the fight should be won by parrying`);
+  });
+  test(`${boss}: near perfect play is rewarded, sloppy play is not`, () => {
+    const best = fights(boss, 16, 0.97).wins,
+      sloppy = fights(boss, 16, 0.6).wins;
+    assert.ok(best >= 9, `${best}/16 wins at best`);
+    assert.ok(sloppy <= 5, `${sloppy}/16 wins when four in ten answers fail`);
   });
   test(`${boss}: a player who never parries or slips loses`, () => {
     const r = fights(boss, 16, 0.9, { passive: true });
-    assert.ok(r.wins <= 6, `${r.wins}/16 wins without parrying`);
+    assert.ok(r.wins <= 1, `${r.wins}/16 wins without parrying`);
   });
 }

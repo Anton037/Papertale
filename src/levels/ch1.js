@@ -18,7 +18,7 @@ function reedPath() {
   p.arc(30, 5, 33, 5, 2, 1);
   // the first spring reed, under a shelf of glimmers
   p.ground(34, 54, 3).at(37, 3, "3").at(42, 3, "*").ledge(40, 47, 7).arc(41, 9, 46, 9, 3, 0.5).at(51, 3, "b");
-  p.ground(54, 62, 5).at(59, 5, "b").at(56, 8, "g");
+  p.ground(54, 62, 5).at(56, 5, "5").at(59, 5, "b").at(56, 8, "g");
   p.ground(62, 68, 3).at(64, 3, "K").at(66, 3, "4");
   p.ink(68, 86);
   p.at(70, 2, "o").at(75, 2, "o").at(80, 2, "o").arc(70, 5, 82, 5, 4, 1.2);
@@ -51,6 +51,10 @@ function reedPath() {
       },
       3: { text: ["A spring reed!", "Land on it to fly high."] },
       4: { text: ["Lily pads sink", "while you stand on them."] },
+      5: {
+        text: ["Blots flash gold, then lunge.", "Parry just then: K or right click."],
+        touch: ["Blots flash gold, then lunge.", "Tap Parry just as they leap."],
+      },
     },
   };
 }
@@ -67,7 +71,7 @@ function glowwormBanks() {
   // the second gate's lantern waits up two ledges, and a blot walks round and round it: time the climb
   p.at(69, 4, "3").ground(72, 82, 6).ledge(73, 76, 8).ledge(76, 82, 11).at(80, 12, "l").at(78, 12, "b").at(74, 11, "g");
   p.block(82, 6, 83, 20, "H");
-  p.ground(82, 102, 6).at(85, 6, "K").at(92, 6, "b").at(97, 6, "s").ledge(94, 100, 8).arc(95, 9, 99, 9, 3, 0.5);
+  p.ground(82, 102, 6).at(85, 6, "K").at(88, 6, "4").at(95, 6, "W").at(101, 6, "|").arc(94, 9, 98, 9, 3, 0.5);
   p.ink(102, 114).at(104, 2, "o").at(109, 2, "o").arc(103, 7, 112, 7, 4, 1.2);
   // the third gate's lantern sits on a high shelf: a spring reed between two blots gets you up to it
   p.ground(114, 134, 4).at(118, 4, "b").at(122, 4, "*").at(126, 4, "b").ledge(126, 131, 9).at(129, 10, "l");
@@ -95,6 +99,7 @@ function glowwormBanks() {
       },
       2: { text: ["A lantern gate.", "Strike its lantern to open it."] },
       3: { text: ["Some lanterns sit up high:", "climb to them first."] },
+      4: { text: ["A warden bars the way.", "Parry its lunges to break its guard."] },
     },
   };
 }
@@ -122,7 +127,7 @@ function crowMarsh() {
   p.arc(152, 10, 152, 16, 3, 0);
   p.at(163, 4, "v");
   p.ink(170, 175).arc(170, 7, 174, 7, 2, 1);
-  p.ground(175, 212, 4).at(180, 4, "b").at(186, 8, "r").arc(195, 6, 200, 6, 3, 1);
+  p.ground(175, 212, 4).at(177, 4, "K").at(186, 4, "W").at(193, 4, "|").arc(195, 6, 200, 6, 3, 1);
   p.at(206, 4, "F");
   return {
     id: "1-3",
@@ -158,7 +163,7 @@ function inkPond() {
   p.ground(47, 52, 4).at(49, 4, "b").ground(54, 57, 4).arc(46, 7, 58, 7, 4, 1.5);
   p.ground(60, 76, 3).at(62, 3, "K").at(70, 3, "3").at(66, 3, "b");
   p.ink(76, 96).draft(78, 80, 2, 13).ledge(84, 90, 11).arc(84, 12, 89, 12, 3, 0.5);
-  p.ground(96, 120, 5).at(98, 5, "K").at(105, 5, "s").at(113, 9, "r").at(116, 5, "b").arc(100, 8, 104, 8, 3, 1);
+  p.ground(96, 120, 5).at(98, 5, "K").at(110, 5, "W").at(119, 5, "|").arc(100, 8, 104, 8, 3, 1);
   p.ground(120, 140, 3).ledge(124, 136, 7).at(127, 3, "b").at(131, 8, "s").arc(125, 9, 135, 9, 5, 1);
   p.ink(140, 160).at(143, 2, "o").draft(148, 150, 2, 15).at(149, 16, "L").at(156, 2, "o").arc(141, 6, 158, 6, 4, 2);
   p.ground(160, 176, 4).at(162, 4, "K").at(167, 4, "4").at(173, 7, "g");
@@ -202,7 +207,7 @@ function frogHollow() {
   p.ground(74, 80, 4).at(77, 4, "*").ground(80, 100, 10).at(86, 10, "j").at(94, 10, "s").arc(81, 13, 90, 13, 4, 1);
   // a glide down across the ink from the high bank, warm air for the lost page
   p.ink(100, 124).draft(110, 112, 2, 16).ledge(106, 109, 13).ledge(113, 116, 13).at(111, 17, "L").at(120, 12, "r");
-  p.ground(124, 140, 5).at(126, 5, "K").at(133, 5, "j").at(137, 5, "b").arc(118, 9, 123, 7, 3, 1);
+  p.ground(124, 140, 5).at(126, 5, "K").at(133, 5, "W").at(140, 5, "|").arc(118, 9, 123, 7, 3, 1);
   // a reed shaft up to the next stretch
   p.ground(140, 150, 5).block(146, 8, 147, 22, "Y").ground(150, 168, 15).block(150, 5, 151, 15, "Y");
   p.at(142, 5, "3").arc(148, 8, 148, 14, 3, 0);
@@ -252,7 +257,7 @@ function lanternNight() {
   // the last gate's lantern is up on a shelf: a spring reed, with a frog and a crow in the way
   p.ground(176, 196, 6).at(179, 6, "j").at(184, 6, "*").at(191, 13, "r").ledge(188, 194, 9).at(190, 10, "l");
   p.block(194, 6, 195, 24, "H");
-  p.ground(195, 226, 6).at(203, 6, "s").arc(206, 9, 212, 9, 3, 1).at(219, 6, "F");
+  p.ground(195, 226, 6).at(197, 6, "K").at(205, 6, "W").at(213, 6, "|").arc(206, 9, 212, 9, 3, 1).at(219, 6, "F");
   return {
     id: "1-6",
     chapter: 1,

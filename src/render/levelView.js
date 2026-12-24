@@ -2225,6 +2225,57 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
     });
   }
 
+  // ---------- the wardens' curtains: strips of wet ink hanging across the way, that run off once the warden falls ----------
+  for (const c of G.curtains) {
+    const g = new GFX.Group();
+    const H = 11;
+    const strips = [];
+    for (let i = 0; i < 5; i++) {
+      const w = 0.17 + r() * 0.08,
+        cols = snow ? ["#36507c", "#22355a", "#4f6c9e"] : ["#271d3e", "#160f26", "#3a2d57"];
+      const m = card(
+        [
+          [-w, H],
+          [w, H],
+          [w * 0.9, H * 0.5],
+          [w * 1.15, 0.12],
+          [0, -0.05],
+          [-w * 1.1, 0.16],
+          [-w * 0.85, H * 0.45],
+        ],
+        cols[i % 3],
+        { depth: 0.05 },
+      );
+      m.position.set(0.08 + i * 0.21, 0, -0.9 + (i % 3) * 0.7);
+      g.add(m);
+      strips.push(m);
+    }
+    // the warden's mark on it: a pale paper seal
+    const seal = card(ellipsePts(0, 0, 0.42, 0.42, 9), "#f2e6cc", { depth: 0.05 });
+    seal.position.set(0.5, 1.7, 0.75);
+    const eye = card(ellipsePts(0, 0, 0.2, 0.13, 8), snow ? "#36507c" : "#4a2f86", { depth: 0.03, amp: 0 });
+    eye.position.set(0, 0, 0.05);
+    seal.add(eye);
+    g.add(seal);
+    g.position.set(c.x, c.y, 0);
+    root.add(hinge(g));
+    let up = c.open ? 0 : 1;
+    anims.push((t, dt) => {
+      // (it hangs again when the page is begun afresh)
+      up = c.open ? Math.max(0, up - dt * 1.6) : 1;
+      g.visible = up > 0.01;
+      if (!g.visible) return;
+      const k = up * up * (3 - 2 * up);
+      strips.forEach((m, i) => {
+        m.scale.y = Math.max(0.01, k);
+        m.rotation.z = Math.sin(t * 1.3 + i * 1.7) * 0.006;
+        m.scale.x = 1 + Math.sin(t * 2.2 + i) * 0.08;
+      });
+      seal.scale.setScalar(Math.max(0.01, k));
+      seal.rotation.z = Math.sin(t * 1.1) * 0.05 + (1 - k) * 2;
+    });
+  }
+
   // ---------- the arena's phase-two platforms fold up out of the pond ----------
   const bossPlats = new Map();
   function syncBossPlats(dt) {

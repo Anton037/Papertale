@@ -295,6 +295,7 @@ function skyLantern(i) {
 const WAS = {
   blot: ["mouse", "finch", "moth", "tit"],
   frog: ["frog"],
+  warden: ["finch", "tit", "bunting"],
   crow: ["crow"],
   frostblot: ["bunny", "bunting"],
   puff: ["bunting", "bunny"],

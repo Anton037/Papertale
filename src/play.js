@@ -526,6 +526,65 @@ export function createPlay(
         // a spitter gathers its shot: a glint of its colour so the shot can be read before it flies
         fx.burst(e.x, e.y, { color: e.kind === "violet" ? "#b48cff" : "#ffd76a", size: 1.2, life: 0.3, opacity: 0.6 });
         break;
+      case "lunge":
+        // something throws itself at Kit: torn ink off its feet, and a streak of gold on the way
+        fx.scraps(e.x - e.dir * 0.4, e.y + 0.15, {
+          n: e.big ? 9 : 5,
+          colors: INK_BITS,
+          speed: e.big ? 5 : 3.5,
+          up: 1,
+          size: e.big ? 0.12 : 0.08,
+          life: 0.45,
+          grav: 9,
+          dir: e.dir > 0 ? Math.PI : 0,
+          spread: 0.9,
+        });
+        if (e.big) shake(0.12);
+        break;
+      case "wardenWake":
+        fx.word(e.x, e.y + 0.9, "Warden", "spot violet");
+        fx.ring(e.x, e.y - 0.6, { color: "#b277ff", r0: 0.5, r1: 3, life: 0.45, opacity: 0.6 });
+        shake(0.3);
+        break;
+      case "guard":
+        // a parry cracks its mask: bits of pale paper fly
+        fx.scraps(e.x, e.y - 0.6, { n: 6, colors: ["#f2e6cc", "#dccba6"], speed: 5, up: 2, size: 0.1, life: 0.7 });
+        if (e.n < e.of) fx.word(e.x, e.y + 1, `Guard ${e.n} of ${e.of}`, "gold");
+        break;
+      case "guardBreak":
+        fx.burst(e.x, e.y, { color: "#ffd76a", size: 5, life: 0.4 });
+        fx.ring(e.x, e.y, { color: "#f2b33d", r1: 3.4, life: 0.4, blend: "normal", outline: true });
+        fx.scraps(e.x, e.y + 0.4, {
+          n: 16,
+          colors: ["#f2e6cc", "#dccba6", "#ffd25e"],
+          speed: 7,
+          up: 3,
+          size: 0.15,
+          life: 0.9,
+        });
+        fx.word(e.x, e.y + 1.9, "Guard broken!", "big");
+        shake(0.6);
+        vibrate(50);
+        break;
+      case "curtain":
+        // the way is open: the ink runs off its curtain
+        for (let y = 0.5; y < 6; y += 0.9)
+          fx.scraps(e.x, e.y + y, { n: 4, colors: INK_BITS, speed: 2.5, up: 1, size: 0.13, life: 0.9, grav: 9 });
+        shake(0.35);
+        break;
+      case "mend":
+        // five perfect parries in a row fold a torn heart whole again
+        fx.word(e.x, e.y + 0.9, "Heart mended", "big");
+        fx.ring(e.x, e.y - 0.6, { color: "#ff9fb0", r1: 2, life: 0.45, blend: "normal", outline: true });
+        hud.hearts(G);
+        break;
+      case "bossRage":
+        fx.burst(e.x, e.y, { color: "#b277ff", size: 7, life: 0.6 });
+        fx.ring(e.x, e.y, { color: "#b277ff", r0: 0.8, r1: 7, life: 0.6 });
+        fx.word(e.x, e.y + 1.8, "It won't give in!", "violet");
+        shake(0.8);
+        vibrate(60);
+        break;
       case "crowCaw":
         fx.scraps(e.x, e.y + 0.4, {
           n: 2,
@@ -826,7 +885,11 @@ export function createPlay(
         {
           // the ink lets go of the paper creature it had: it shakes itself off and is away
           const f = G.foes.find((q) => q.dead && q.kind === e.kind && Math.abs(q.x - e.x) < 0.1);
-          const how = freed.free(e.kind, e.x, e.y, f && f.kind !== "crow" ? f.y : G.hero.y, G.hero.x);
+          const floor = f && f.kind !== "crow" ? f.y : G.hero.y;
+          const how = freed.free(e.kind, e.x, e.y, floor, G.hero.x);
+          // a warden was a whole flock
+          if (e.kind === "warden")
+            for (const dx of [-0.6, 0.6]) freed.free(e.kind, e.x + dx, e.y + 0.3, floor, G.hero.x);
           if (how) sfx.play("freed", { how, pan: panAt(e.x) });
         }
         break;

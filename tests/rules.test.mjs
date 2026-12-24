@@ -412,7 +412,7 @@ test("feats are earned once and kept; each page has three", () => {
   );
   assert.equal(earnFeats(save, page, { glimmers: 24, total: 24, page: true, hits: 0, deaths: 0 }).length, 0);
   const heron = CHAPTER1.levels.at(-1);
-  fresh = earnFeats(save, heron, { hits: 1, deaths: 0, best: 6, time: 49 });
+  fresh = earnFeats(save, heron, { hits: 1, deaths: 0, best: 8, time: 49 });
   assert.deepEqual(
     fresh.map((f) => f.id),
     ["unbroken", "swift"],

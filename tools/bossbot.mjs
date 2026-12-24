@@ -47,18 +47,31 @@ function brain(G, mem) {
     }
   }
   // the heron's jab
-  if (b.id === "heron" && b.mode === "jab" && b.mt > 0.68 * (b.phase === 2 ? 0.8 : 1) && !mem.jab) {
+  if (b.id === "heron" && b.mode === "jab" && b.jabWind && b.mt > b.jabWind && !mem.jab) {
     if (Math.hypot(b.head.x - hc.x, b.head.y - hc.y) < 2.6) {
       mem.jab = true;
       if (!miss()) parry = true;
     }
   }
-  if (b.mode !== "jab") mem.jab = false;
-  // the wave: jump the crest
-  if (b.sweep && b.sweep.wind >= 1 && b.sweep.k < 1) {
-    const front = b.x + b.face * (1 + 16 * b.sweep.k);
-    if (Math.abs(front - h.x) < 2.2 && h.ground) jump = true;
+  if (b.mode === "jab" && b.mt < b.jabWind) mem.jab = false;
+  // the charge and the rake: gold, met with the fan as they arrive
+  const charge = b.mode === "rush" && b.rushP ? b.head : b.mode === "rake" && b.glideP ? { x: b.x, y: b.y + 1 } : null;
+  if (charge && !mem.jab && Math.hypot(charge.x - hc.x, charge.y - hc.y) < 2.6) {
+    mem.jab = true;
+    if (!miss()) parry = true;
   }
+  if (!charge && b.mode !== "jab") mem.jab = false;
+  // the wave: jump the crest
+  if (b.sweep && b.sweep.k < 1) {
+    const dist = (h.x - b.x) * b.face - 1;
+    const wind = 0.75 * (b.rage ? 0.68 : b.phase === 2 ? 0.8 : 1);
+    const eta = wind + (dist / 16) * 0.75 - b.mt; // when the crest gets here
+    if (eta < 0.17 && eta > -0.1 && h.ground && !mem.leap) {
+      mem.leap = true;
+      if (!miss()) jump = true;
+    }
+    if (eta < -0.15) mem.leap = false;
+  } else mem.leap = false;
   // dives: slip through as it arrives
   if (b.mode === "dive" && b.id === "heron" && b.mt > 0.85 && Math.abs(b.x - h.x) < 3) dodge = true;
 
@@ -72,6 +85,11 @@ function brain(G, mem) {
         if (!bad(x) && (best === null || Math.abs(x - h.x) < Math.abs(best - h.x))) best = x;
       goal = best;
     }
+  }
+  // the hunting drops: out from under the next one
+  if (b.mode === "hunt" && b.hunt) {
+    const d = b.hunt.find((d) => !d.done && Math.abs(d.x - h.x) < 1.1);
+    if (d) goal = h.x + (d.x > h.x ? -2 : 2) * (h.x < G.def.arena.x0 + 2 ? -1 : 1);
   }
   // gale: crouch as the hare to hold ground
   if (b.id === "owl" && b.mode === "gale" && b.mt > 0.5 && G.forms.includes("hare") && h.form !== "hare")

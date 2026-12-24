@@ -53,6 +53,7 @@ export const C = {
   // every third perfect parry in a row charges the fan: the next Act throws a Counter-fold, a gold paper dart
   counterEvery: 3,
   counterLen: 4,
+  mendEvery: 5, // every fifth perfect parry in a row without a hit mends a heart
   counterSpeed: 23,
 };
 
@@ -229,7 +230,7 @@ export function hurtHero(G, n, from, { pit = false } = {}) {
   }
   // what struck: gold ink (a parry would have sent it back), violet ink (a slip or a jump), or anything else
   const k = from?.kind;
-  const ink = k === "crow" ? "gold" : k === "gold" || k === "violet" ? k : null;
+  const ink = k === "crow" || from?.gold ? "gold" : k === "gold" || k === "violet" ? k : null;
   G.emit("hurt", { x: h.x, y: h.y + h.h / 2, fromX: from?.x, fromY: from?.y, pit, ink, glide: h.gliding });
   if (h.hp <= 0) G.die();
   return true;

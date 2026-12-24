@@ -86,6 +86,13 @@ const MIX = {
   crowCaw: -5,
   spot: -2,
   swoop: -6.5,
+  lunge: -5,
+  wardenWake: -2,
+  guard: -3.5,
+  guardBreak: -2,
+  curtain: -4,
+  mend: -1,
+  bossRage: -3.5,
   icicleShake: -5.5,
   shatter: -2,
   icicleGrow: -1,
@@ -496,6 +503,46 @@ export function createSfx(A) {
       rec("wings", 0.36, { rate: 1.1 });
       rec("cut", 0.24, { rate: 0.8, at: 0.05 });
       A.note("celesta", 93, { dur: 0.2, gain: 0.1 });
+    },
+    // a creature throws itself at Kit: paper ripping through the air (the big ones with a thump off the ground)
+    lunge: ({ big }) => {
+      rec("cut", big ? 0.4 : 0.28, { rate: big ? 0.65 : 0.95 });
+      rec("sheet", 0.24, { rate: big ? 0.8 : 1.2 });
+      if (big) A.drum("tumba", { gain: 0.24, rate: 0.7 });
+    },
+    // a warden rises: a slow gong under crumpling paper
+    wardenWake: () => {
+      A.drum("gong", { gain: 0.2, rate: 0.8 });
+      rec("crumple", 0.4, { rate: 0.6 });
+      A.drum("taiko", { when: A.now + 0.25, gain: 0.3 });
+    },
+    // its mask cracks a little further with every parry, then gives
+    guard: ({ n = 1 }) => {
+      A.foley("ceramic_knock_000", { gain: 0.24, rate: r(0.9 + n * 0.15, 0.05) });
+      rec("crinkle", 0.24, { rate: 1.1 });
+    },
+    guardBreak: () => {
+      rec("shards", 0.36, { rate: 0.8 });
+      rec("tear", 0.4, { rate: 0.8 });
+      A.drum("taiko", { gain: 0.4 });
+      [67, 74, 79].forEach((m, i) => A.note("harp", m, { when: A.now + 0.06 + i * 0.06, dur: 0.7, gain: 0.12 }));
+      A.duck(4, 0.8);
+    },
+    // the ink curtain runs off the way
+    curtain: () => {
+      rec("splash", 0.3, { rate: 0.7, at: 0.1 });
+      flurry("plop", 4, 0.09, 0.2, { at: 0.12, rate: 0.9 });
+      [67, 71, 74, 79].forEach((m, i) => A.note("celesta", m, { when: A.now + 0.25 + i * 0.07, dur: 0.8, gain: 0.09 }));
+    },
+    // a torn heart is folded whole again
+    mend: () => {
+      rec("crinkle", 0.2, { rate: 1.2 });
+      [76, 81, 88].forEach((m, i) => A.note("kalimba", m, { when: A.now + 0.1 + i * 0.08, dur: 0.6, gain: 0.13 }));
+    },
+    bossRage: () => {
+      rec("tear", 0.45, { rate: 0.5 });
+      A.drum("gong", { gain: 0.25, rate: 0.7 });
+      A.drum("swell", { gain: 0.25 });
     },
     icicleShake: () => flurry("ice", 3, 0.1, 0.26, { rate: 1.6 }),
     shatter: () => {

@@ -140,6 +140,7 @@ export function check(def, { spots = false } = {}) {
   const dash = def.chapter >= 2;
   const G = createGame(flat, { unlocks: { dash } });
   G.foes = [];
+  for (const c of G.curtains) c.open = true; // (the wardens are taken as beaten)
   const forms = G.forms;
   const glimSeen = new Set();
   let pageSeen = false;
