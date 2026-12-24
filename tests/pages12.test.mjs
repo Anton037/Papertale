@@ -14,7 +14,7 @@ import { CHAPTER2 } from "../src/levels/ch2.js";
 
 const LEVELS = [...CHAPTER1.levels, ...CHAPTER2.levels];
 const mem = (init = {}) => ({ getItem: (k) => init[k] ?? null, setItem: (k, v) => (init[k] = v), removeItem() {} });
-const same = (svg) => svg.replace(/"a\d+(s|g)"|#a\d+/g, "");
+const same = (svg) => svg.replace(/"a\d+(s|g|w|m|l\d+)"|#a\d+/g, "");
 const sound = (svg) => svg.startsWith("<svg") && svg.endsWith("</svg>") && !/NaN|undefined/.test(svg);
 
 test("every page of the book and every story card has its picture", () => {

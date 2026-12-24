@@ -2,7 +2,7 @@
 // along (a swing, a thrust, a ring closed in one go, ink running down). u runs along the stroke: dry bristles where it
 // began, full and wet where it ends.
 import * as GFX from "../engine/index.js";
-import { keep } from "./paper.js";
+import { keep, rng, shapeOf } from "./paper.js";
 
 let pull = null;
 /** One pull of a brush: full and wet where it ends, split into dry bristles where it began. (One picture for all.) */
@@ -152,4 +152,23 @@ export function runsGeo(w, h, r) {
     };
   });
   return strokesGeo([{ rows: wash, u0: 0.05, u1: 0.9 }, ...runs]);
+}
+
+const dashes = new Map();
+/** A short level stroke `w` long and `h` high about (0, 0), its end run out into `n` hairs. */
+export function dash(w, h, n) {
+  const key = `${w}|${h}`;
+  if (dashes.has(key)) return dashes.get(key);
+  const q = rng(w * 31 + n),
+    pts = [
+      [-w / 2, -h * 0.1],
+      [-w / 2 + h * 0.4, -h * 0.5],
+      [0, -h * 0.42],
+    ];
+  for (let i = 0; i <= n * 2; i++)
+    pts.push([w / 2 - (i % 2 ? h * (0.5 + q() * 1.1) : q() * h * 0.4), h * (i / (n * 2) - 0.5)]);
+  pts.push([w * 0.1, h * 0.52], [-w / 2 + h * 0.5, h * 0.4]);
+  const g = keep(new GFX.ShapeGeometry(shapeOf(pts), 1));
+  dashes.set(key, g);
+  return g;
 }

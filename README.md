@@ -11,6 +11,18 @@ offline after the first load. Nothing is ever sent anywhere: progress stays on t
 
 [Play Papertale](https://anton037.github.io/Papertale/)
 
+## Version 18.6
+
+**The story, painted anew.** The pictures between the pages now look like the pages.
+
+- **Story pictures and the pictures in the book** are ink and wash: every figure has a contour line, hills fade into the
+  mist, the sun is one turn of the brush, and rooms have paper screens.
+- **The Lanternfolk** have lantern heads with faces, patterned cloaks and a brush in hand. You can see them inside their
+  own light now. The Heron, the Owl, Master Moth and the Hush are drawn from scratch.
+- **The touch buttons** show what they do in a few brush strokes, with the word underneath.
+- **Glimmers** are little stars folded from paper, and a fighter's health is a stroke of ink that gets shorter.
+- **Signs and buttons** use the book's own lettering.
+
 ## Version 18.5
 
 **What gives way, and who was in the caves.** The things you break or climb, and the caves of Snow Ridge, have caught up

@@ -87,7 +87,7 @@ The code is layered so the game can be played without a browser:
   `brush.js` (the brush strokes, the ink blot and the results' ring, as small SVG shapes),
   `hud.js` (hearts, glimmers, the boss bar with creases, parry chains, toasts, the performance overlay),
   `touch.js` (the floating pad and buttons), `device.js` (phones: full screen and the landscape lock on a tap, the
-  screen kept awake during a page, the browser's install offer for the book's Install button) and `postcard.js` (the
+  screen kept awake during a page, the browser's install offer for the book's Install button) `art.js` (the storybook's pictures, painted as SVG; its larger figures are in `figures.js`) and `postcard.js` (the
   shareable grade card).
 - **`src/play.js`** plays one page: the fixed-step loop (the hero and the camera are drawn between the last two
   steps, so motion is smooth at any refresh rate), the ink fade over a fall and respawn, the camera rules (look-ahead, falls, boss framing), weather
