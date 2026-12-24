@@ -1162,6 +1162,11 @@ export function createHeroView(stage) {
       if (hq > 0) {
         wa = -1.0;
         wx = 0.6;
+      } else if (h.parry?.wings) {
+        // the wing beat: up and hard down over the fan
+        const q = clamp(h.parry.t / 0.2, 0, 1);
+        wa = -1.1 + Math.sin(q * Math.PI) * 1.7;
+        wx = 0.9;
       } else if (h.gliding) {
         wa = -0.55 + Math.sin(t * 5) * 0.08;
         wx = 1.05;
@@ -1306,7 +1311,7 @@ export function createHeroView(stage) {
       let spread;
       if (p) {
         const open = clamp(p.t / 0.045, 0, 1);
-        const close = clamp((p.t - C.parryWin) / (C.parryLen - C.parryWin), 0, 1);
+        const close = clamp((p.t - p.win) / (C.parryLen - p.win), 0, 1);
         spread = open * (1 - close * 0.9);
       } else if (st.throwT > 0) spread = (st.throwT / 0.22) * 0.55;
       else if (charged) spread = 0.62 + Math.sin(t * 3) * 0.05;

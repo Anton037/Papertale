@@ -10,6 +10,16 @@ offline after the first load. Nothing is ever sent anywhere: progress stays on t
 
 [Play Papertale](https://anton037.github.io/Papertale/)
 
+## Version 12.5
+
+12.5 is about **one thumb being enough**. On a phone Jump, Act, Slip and Parry share the right thumb, and gliding holds
+Jump down, so a crow over a pond could hardly be parried. Now **the Crane parries with its wings**: tap Jump again in the
+air and a wing beat sends gold ink and crows back, with a little lift for a perfect one. Parry and Slip work in the glide
+too, because the wings stay spread while the thumb is away from Jump. **Crows play fair**: one at a time, never in the
+middle of a jump, and they really arrive when they swoop at a glider, always in the same beat. **Creatures stand in better
+places** on all twelve pages: nothing asks for a parry and a slip at once, nobody throws ink at the spot you land on after a
+gap, walkers leave the landing free, and page marks are quiet.
+
 ## Version 12.4
 
 12.4 is about a sharp picture and paper worth looking at. **Cut edges are smooth on every screen**: phones used to get at

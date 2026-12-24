@@ -98,6 +98,8 @@ export function createInput(target = window) {
       x,
       down: isHeld("down") || touch.down,
       jumpHeld: isHeld("jump"),
+      parryHeld: isHeld("parry"),
+      dodgeHeld: isHeld("dodge"),
       jump: pressed.has("jump"),
       act: pressed.has("act"),
       parry: pressed.has("parry"),

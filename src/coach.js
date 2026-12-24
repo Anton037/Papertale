@@ -10,6 +10,10 @@ const HINTS = {
     touch: "Violet ink can't be parried: jump it, or tap Slip as it comes.",
   },
 };
+const WINGS = {
+  keys: "Struck while gliding? Let go of Jump and tap it again: the wings beat gold ink and crows away.",
+  touch: "Struck while gliding? Lift your thumb and tap Jump again: the wings beat gold ink and crows away.",
+};
 const TRIES = 3; // struck (or fallen) this many times before the reminder
 const NEAR = 8; // falls this close together count as the same place
 
@@ -18,7 +22,8 @@ export function createCoach(signs, touch) {
   const said = new Set();
   const struck = { gold: 0, violet: 0 };
   let falls = [],
-    pitBefore = false;
+    pitBefore = false,
+    glides = 0;
   const say = (key, text) => {
     if (said.has(key)) return null;
     said.add(key);
@@ -29,6 +34,10 @@ export function createCoach(signs, touch) {
     // a fall into ink that takes the last heart says "hurt" and then "die": one fall, counted once
     const fall = (e.type === "hurt" && e.pit) || (e.type === "die" && !pitBefore);
     pitBefore = e.type === "hurt" && e.pit;
+    if (e.type === "hurt" && e.ink === "gold" && e.glide && ++glides >= 2) {
+      const tip = say("wings", WINGS[touch() ? "touch" : "keys"]);
+      if (tip) return tip;
+    }
     if (e.type === "parry") struck.gold = 0;
     else if (e.type === "slipPast" || e.type === "slip") struck.violet = 0;
     else if (e.type === "hurt" && e.ink && ++struck[e.ink] >= TRIES) {
