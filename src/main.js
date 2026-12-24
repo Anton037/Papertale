@@ -119,7 +119,7 @@ async function boot() {
   function open(def, { backdrop = false, practice = false, resume = null } = {}) {
     play?.dispose();
     const forms = def.forms;
-    play = createPlay(app, def, { unlocks: { dash: save.dash }, forms, practice, backdrop, resume });
+    play = createPlay(app, def, { unlocks: { dash: save.dash }, forms, practice, backdrop, resume, touch: touchUI });
     dress();
     lastCp = play.G.checkpoint;
     stage.setMood(def.id);
