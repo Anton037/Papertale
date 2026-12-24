@@ -1780,7 +1780,7 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
   for (const s of G.signs) {
     const g = new GFX.Group();
     const lines = (touchUI && s.touch) || s.text;
-    const { tex, aspect } = textTexture(lines, { w: 640, font: "600 46px Fredoka, system-ui" });
+    const { tex, aspect } = textTexture(lines, { w: 640, font: '46px "Zen Antique", serif' });
     const h = 0.42 * lines.length + 0.3,
       w = h * aspect;
     // a notice board as they stood at every crossroads: two posts, and a little roof over it
@@ -1861,19 +1861,46 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
   }
 
   // ---------- pickups, page marks, the finish lantern, lily pads ----------
-  const starPts = [];
-  for (let i = 0; i < 10; i++) {
-    const a = (i / 10) * Math.PI * 2 + Math.PI / 2,
-      rr = i % 2 ? 0.14 : 0.32;
-    starPts.push([Math.cos(a) * rr, Math.sin(a) * rr]);
-  }
-  const starGeo = new GFX.ExtrudeGeometry(shapeOf(starPts), {
-    depth: 0.08,
-    bevelThickness: 0.04,
-    bevelSize: 0.03,
+  // a glimmer is a little star folded from one strip of paper: ten faces on each side, raised in the middle, every
+  // other one turned out of the light
+  const starGeo = (() => {
+    const pos = [],
+      nor = [],
+      col = [],
+      light = new GFX.Color("#ffd970"),
+      dark = new GFX.Color("#e39a2c"),
+      at = (i) => {
+        const a = (i / 10) * Math.PI * 2 + Math.PI / 2,
+          l = i % 2 ? 0.165 : 0.36;
+        return [Math.cos(a) * l, Math.sin(a) * l, 0];
+      };
+    for (const side of [1, -1])
+      for (let i = 0; i < 10; i++) {
+        const [a, b] = side > 0 ? [at(i), at(i + 1)] : [at(i + 1), at(i)];
+        pos.push(0, 0, side * 0.12, ...a, ...b);
+        // (each face leans away from the raised middle)
+        const nx = side * (b[1] - a[1]) * 0.12,
+          ny = side * (a[0] - b[0]) * 0.12,
+          nz = side * Math.abs(a[0] * b[1] - a[1] * b[0]),
+          out = Math.sign(nx * (a[0] + b[0]) + ny * (a[1] + b[1])) || 1,
+          l = Math.hypot(nx, ny, nz);
+        for (let k = 0; k < 3; k++) nor.push((nx * out) / l, (ny * out) / l, nz / l);
+        for (let k = 0; k < 3; k++) (i % 2 ? dark : light).toArray(col, col.length);
+      }
+    const g = new GFX.Geometry();
+    g.setAttribute("position", new GFX.Attribute(pos, 3));
+    g.setAttribute("color", new GFX.Attribute(col, 3));
+    g.setAttribute("normal", new GFX.Attribute(nor, 3));
+    return planarUV(g);
+  })();
+  const starMat = new GFX.LitMaterial({
+    vertexColors: true,
+    map: grain(),
+    roughness: 0.6,
+    emissive: new GFX.Color("#ffb21f"),
+    emissiveIntensity: 0.42,
   });
-  starGeo.center();
-  const starMat = paperMat("#ffcf5a", { emissive: "#ffb21f", emissiveIntensity: 0.55, rough: 0.55 });
+  finishes.add(starMat);
   const glimmers = G.glimmers.map((gm, i) => {
     const g = new GFX.Group();
     const m = new GFX.Mesh(starGeo, starMat);

@@ -43,7 +43,7 @@ button { font: inherit; color: inherit; }
 /* a wooden tag on a red cord */
 #glimmers { position: relative; background: rgba(247,236,214,.94); border-radius: 4px; outline: 1px solid rgba(47,36,46,.28); outline-offset: -4px; padding: 4px 12px; font-weight: 600; font-size: 18px; box-shadow: 0 2px 0 var(--paper-d), 0 4px 8px rgba(0,0,0,.25); }
 #glimmers::before { content: ""; position: absolute; left: 50%; top: -14px; width: 2px; height: 15px; margin-left: -1px; background: var(--red); }
-#glimmers .star { color: #d8920a; margin-right: 6px; }
+#glimmers .star { width: 1.1em; height: 1.1em; margin-right: 6px; vertical-align: -.16em; }
 #glimmers .of { opacity: .5; font-size: 14px; }
 #glimmers.bump { animation: bump .25s; }
 #restartHold { position: absolute; left: 50%; top: calc(14px + var(--safe-t)); transform: translateX(-50%); padding: 6px 16px; border-radius: 14px; font-weight: 600; font-size: 15px; color: var(--ink); background: linear-gradient(90deg, rgba(255,214,110,.95) calc(var(--k, 0) * 100%), rgba(247,236,214,.92) 0); box-shadow: 0 2px 0 var(--paper-d), 0 4px 8px rgba(0,0,0,.25); }
@@ -51,7 +51,7 @@ button { font: inherit; color: inherit; }
 #glimmers.all .of { opacity: .75; }
 @keyframes bump { 50% { transform: scale(1.15); } }
 #pageIcon { position: relative; width: 30px; height: 36px; border-radius: 3px; background: rgba(247,236,214,.28); box-shadow: inset 0 0 0 2px rgba(247,236,214,.55); clip-path: polygon(0 0, 68% 0, 100% 24%, 100% 100%, 0 100%); transition: background .3s, transform .3s; }
-#pageIcon::before { content: "?"; position: absolute; inset: 6px 0 0; text-align: center; font: 600 17px Fredoka, sans-serif; color: rgba(247,236,214,.75); }
+#pageIcon::before { content: "?"; position: absolute; inset: 7px 0 0; text-align: center; font: 400 18px "Zen Antique", serif; color: rgba(247,236,214,.75); }
 #pageIcon::after { content: ""; position: absolute; right: 0; top: 0; width: 32%; height: 24%; background: rgba(247,236,214,.6); clip-path: polygon(0 0, 0 100%, 100% 100%); }
 #pageIcon.found { background: var(--paper) repeating-linear-gradient(transparent 0 7px, rgba(120,90,50,.35) 7px 8px) 5px 12px / 20px 20px no-repeat; box-shadow: inset 0 0 0 2px var(--gold); filter: drop-shadow(0 0 6px var(--gold)); transform: rotate(-4deg); }
 #pageIcon.found::before { content: ""; }
@@ -146,6 +146,15 @@ button { font: inherit; color: inherit; }
 /* the buttons' shared touch area: a press anywhere in it goes to the nearest button (see touch.js) */
 #tbtns { position: absolute; right: calc(6px + var(--safe-r)); bottom: calc(4px + var(--safe-b)); width: 206px; height: 200px; pointer-events: auto; touch-action: none; -webkit-tap-highlight-color: transparent; }
 .tb { position: absolute; pointer-events: auto; border: 0; border-radius: 50%; width: 64px; height: 64px; padding: 0; background: rgba(247,236,214,.4); box-shadow: 0 3px 0 rgba(120,90,60,.45), 0 5px 10px rgba(0,0,0,.18); font-weight: 600; font-size: 13px; color: var(--ink); text-shadow: 0 1px 0 rgba(255,248,232,.85); display: grid; place-items: center; touch-action: none; -webkit-tap-highlight-color: transparent; transition: transform .06s, background-color .06s; }
+/* what it does, in a few strokes of the brush, its name under it */
+.tb { grid-template-rows: auto auto; align-content: center; gap: 0; }
+.tb svg { width: 32px; height: 32px; fill: var(--ink); stroke: var(--ink); stroke-linecap: round; stroke-linejoin: round; pointer-events: none; filter: drop-shadow(0 1px 0 rgba(255,248,232,.75)); }
+.tb span { font: 400 12.5px/1 "Zen Antique", serif; letter-spacing: .02em; margin-top: -1px; }
+.tb.big svg { width: 48px; height: 48px; }
+.tb.big span { font-size: 16px; }
+#tAct svg { width: 38px; height: 38px; }
+#tAct span { font-size: 13.5px; }
+.tb.down svg { transform: scale(1.12) rotate(-6deg); }
 /* every press shows (there is no buzz on Firefox or an iPhone): the button dips and brightens, and a ring flicks out */
 /* each is drawn with one turn of the brush, like the stick */
 .tb::before { content: ""; position: absolute; inset: -5px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' fill='none' stroke='%232c1f2e' stroke-linecap='round' stroke-opacity='0.72'%3E%3Cpath d='M57 5.5A45 45 0 1 1 36 7' stroke-width='4.6'/%3E%3Cpath d='M66 9A43 43 0 0 1 88 70' stroke-width='2.8'/%3E%3Cpath d='M12 34A42 42 0 0 0 30 87' stroke-width='3.2'/%3E%3C/svg%3E") center / 100% 100% no-repeat; pointer-events: none; transform: rotate(var(--turn, 0deg)); }
@@ -198,7 +207,7 @@ body.touch-play #hud:has(#pageTitle:not(.hidden)) #toast, body.touch-play:has(#p
    (the save-code card has a row in its middle too, which scrolls with the rest) */
 .card:not(.savecode) > .btns, .card > .btns:last-child { position: sticky; bottom: -26px; margin: 18px -32px -26px; padding: 10px 32px 26px; background: var(--paper); background-image: radial-gradient(rgba(120,90,50,.06) 1px, transparent 1px); background-size: 6px 6px; transition: box-shadow .2s; z-index: 1; }
 .card.more:not(.savecode) > .btns, .card.more > .btns:last-child { box-shadow: 0 -12px 12px -10px rgba(60,40,30,.45); }
-.btn { pointer-events: auto; cursor: pointer; border: 0; border-radius: 5px; min-height: 44px; padding: 11px 22px; font-weight: 600; font-size: 17px; background: #fff8e8; box-shadow: 0 3px 0 var(--paper-d), 0 5px 10px rgba(0,0,0,.18); transition: transform .1s; }
+.btn { pointer-events: auto; cursor: pointer; border: 0; border-radius: 5px; min-height: 44px; padding: 11px 22px; font: 400 18px/1.2 "Zen Antique", serif; background: #fff8e8; box-shadow: 0 3px 0 var(--paper-d), 0 5px 10px rgba(0,0,0,.18); transition: transform .1s; }
 .btn:hover, .btn:focus-visible { transform: translateY(-2px) rotate(-1deg); outline: none; box-shadow: 0 0 0 3px var(--gold), 0 3px 0 var(--paper-d); }
 .btn.primary { background: var(--red); color: #fff3df; box-shadow: 0 3px 0 var(--red-d), 0 5px 10px rgba(0,0,0,.22); }
 .btn.primary:hover, .btn.primary:focus-visible { box-shadow: 0 0 0 3px var(--gold), 0 3px 0 var(--red-d); }
@@ -215,7 +224,7 @@ body.touch-play #hud:has(#pageTitle:not(.hidden)) #toast, body.touch-play:has(#p
 @keyframes nod { 0%, 100% { transform: rotate(0) scaleY(1); } 48% { transform: rotate(-1.5deg) scaleY(1.02); } 54% { transform: rotate(2deg) scaleY(.98); } }
 .title h1 { font-family: "Zen Antique", serif; font-weight: 400; font-size: clamp(48px, 9vw, 104px); margin: 0; letter-spacing: .02em; text-shadow: 0 1px 0 #e6d3ae, 0 2px 0 #d9c295, 0 3px 0 #c9ae7c, 0 5px 0 #2b2430, 0 12px 26px rgba(20,10,30,.6); }
 .title .sub { font-family: "Zen Antique", serif; font-size: clamp(18px, 2.6vw, 26px); text-shadow: 0 0 2px #2c1f2e, 0 2px 8px rgba(0,0,0,.9); }
-.title .press { margin-top: 34px; font-weight: 600; font-size: 20px; animation: breathe 2.2s infinite; text-shadow: 0 0 2px #2c1f2e, 0 2px 8px rgba(0,0,0,.9); }
+.title .press { font-family: "Zen Antique", serif; font-weight: 400; margin-top: 34px; font-weight: 600; font-size: 20px; animation: breathe 2.2s infinite; text-shadow: 0 0 2px #2c1f2e, 0 2px 8px rgba(0,0,0,.9); }
 @keyframes breathe { 50% { opacity: .6; } }
 
 /* the chapter book */
@@ -256,6 +265,7 @@ body.touch-play #hud:has(#pageTitle:not(.hidden)) #toast, body.touch-play:has(#p
 .pages .lv .pic { position: absolute; inset: 0; }
 .art { display: block; width: 100%; height: 100%; }
 /* (a page is a painting in grey ink until Kit has been through it, as it is when it is played) */
+.pages .lv { font-family: Fredoka, system-ui, sans-serif; font-weight: 600; } /* (small: the plain letters read best) */
 .pages .lv .art { filter: grayscale(.92) sepia(.16) brightness(1.04); transition: transform .3s; }
 .pages .lv.done .art { filter: none; }
 .pages .lv:disabled { opacity: 1; }
@@ -310,7 +320,7 @@ body.touch-play #hud:has(#pageTitle:not(.hidden)) #toast, body.touch-play:has(#p
 .seals i.on, .feat.on i, .rfeat.on i, .pfeat.earned i { background: linear-gradient(135deg, transparent 44%, #fff3df 44% 56%, transparent 56%), var(--red); border-color: var(--red); transform: rotate(-5deg); }
 .featbook { max-width: min(860px, 94vw); }
 .featbook h2 { text-align: center; }
-.ftally { font-family: Fredoka, sans-serif; font-size: 18px; color: var(--ink-soft); margin-left: 8px; }
+.ftally { font-family: "Zen Antique", serif; font-size: 18px; color: var(--ink-soft); margin-left: 8px; }
 .fcols { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 26px; }
 .fcol .num { font-family: "Zen Antique", serif; color: var(--ink-soft); margin-bottom: 4px; }
 .fpage { margin-bottom: 8px; }
@@ -414,13 +424,14 @@ body.touch-play #hud:has(#pageTitle:not(.hidden)) #toast, body.touch-play:has(#p
   .chapter:first-child { padding-right: 21px; }
   .chapter h2 { font-size: 21px; }
   .chapter .tally { font-size: 12px; margin: 0; }
+  #screens .screen > .version { font-size: 11px; right: calc(8px + var(--safe-r)); }
   .pages { gap: 6px; margin-top: 6px; }
   .pages .lv .tm { display: none; }
   .pages .lv { height: calc((100dvh - 168px) / 3); min-height: 62px; }
   .pages .lv .nm { font-size: 11.2px; padding: 2px 5px 0; letter-spacing: -.1px; }
   .pages .lv .meta { font-size: 10.5px; padding: 0 5px 2px; }
   .shelf > .btns { margin-top: 19px; gap: 7px; }
-  .shelf > .btns .btn { padding: 6px 13px; font-size: 14px; min-height: 40px; }
+  .shelf > .btns .btn { padding: 6px 11px; font-size: 13.5px; min-height: 40px; }
   .spread { width: min(760px, 94vw); }
   .spread .txt { padding: 16px 20px 14px 26px; }
   .story .txt { min-height: min(300px, 80vh); }

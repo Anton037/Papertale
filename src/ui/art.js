@@ -3,8 +3,9 @@
 // cast of folded figures. Nothing is loaded: a picture is a few kilobytes of polygons.
 import { buildSight } from "../render/landmarks.js";
 import { ellipsePts, rectPts, rng } from "../render/paper.js";
-import { KIN, LEAVES, SHU, SHU_D, SUMI, shadeHex } from "../render/motifs.js";
+import { LEAVES, SHU, SHU_D, SUMI, shadeHex } from "../render/motifs.js";
 import { lobes } from "../render/snip.js";
+import { FIGURES, brushLine, stroke } from "./figures.js";
 
 const W = 200,
   H = 130;
@@ -28,6 +29,21 @@ const lit = (h, light, mist, haze) => {
 const f1 = (v) => +v.toFixed(1);
 const poly = (pts, fill, extra = "") =>
   `<path d="M${pts.map(([x, y]) => `${f1(x)} ${f1(H - y)}`).join("L")}Z" fill="${fill}"${extra}/>`;
+
+/** An outline gone over by hand: every corner up to `d` off its place. */
+const rough = (pts, d, r) => pts.map(([x, y]) => [x + (r() - 0.5) * 2 * d, y + (r() - 0.5) * 2 * d]);
+/** A bar of mist about (x, y): one stroke of a dry brush, its ends run out into hairs. */
+const bar = (x, y, w, h, r) => {
+  const end = (f) =>
+    Array.from({ length: 7 }, (_, i) => [
+      x + f * (w / 2 - (i % 2 ? r() * 9 : 0) - Math.abs(i - 3) * 0.7),
+      y + f * (h / 2 - (h * i) / 6),
+    ]);
+  return [...end(1), ...end(-1)];
+};
+
+const area = (p) =>
+  p.reduce((a, [x, y], i) => a + (x * p[(i + 1) % p.length][1] - p[(i + 1) % p.length][0] * y) / 2, 0);
 
 /** Kit's headband: white, or red on a paper too pale to show it. */
 const band = (p) => {
@@ -70,65 +86,9 @@ const band = (p) => {
     [ellipsePts(3.6, 13.35, 0.55, 0.5, 8), pale ? "#fffaf0" : SHU],
   ];
 };
-// a war helmet for the Guardians, its brow at (x, y), `k` times as big
-const helmet = (x, y, k, bowl, horn) => {
-  const at = (pts) => pts.map(([a, b]) => [x + a * k, y + b * k]);
-  return [
-    [
-      at([
-        [-3.4, 0],
-        [3, 0],
-        [2.6, 1.8],
-        [0.6, 2.9],
-        [-1.8, 2.8],
-        [-3.2, 1.6],
-      ]),
-      bowl,
-    ],
-    [
-      at([
-        [-3.8, -0.4],
-        [3.8, -0.4],
-        [3.2, 0.5],
-        [-3.6, 0.5],
-      ]),
-      SUMI,
-    ],
-    [
-      at([
-        [-0.5, 0.3],
-        [1.1, 0.3],
-        [2.9, 2.4],
-        [3, 5.2],
-        [1.6, 2.8],
-        [0.3, 1.5],
-        [-1, 2.8],
-        [-2.4, 5.2],
-        [-2.3, 2.4],
-      ]),
-      horn,
-    ],
-  ];
-};
-
 // ---------- the cast, facing right, standing on (0, 0), about 18 units tall ----------
 const eye = (x, y, r = 0.7) => [ellipsePts(x, y, r, r, 8), "#2b1b26"];
 const FOX = { l: "#f39a4a", m: "#de7430", d: "#b65622", cream: "#fff1dc", ear: "#6b2f22" };
-/** One stroke of Kit's brush: from (x, y) towards angle `a`, `len` long, `w` wide, bending by `curl` (heroInk.js). */
-const stroke = (x, y, a, len, w, curl, c, blunt = false) => {
-  const up = [],
-    down = [];
-  for (let i = 0; i <= 8; i++) {
-    const t = i / 8,
-      b = a + curl * t * t,
-      s = ((blunt ? 1 : Math.min(1, 0.3 + t * 3.2) * (1 - t) ** 0.62) * w) / 2;
-    up.push([x - Math.sin(b) * s, y + Math.cos(b) * s]);
-    down.unshift([x + Math.sin(b) * s, y - Math.cos(b) * s]);
-    x += (Math.cos(b) * len) / 8;
-    y += (Math.sin(b) * len) / 8;
-  }
-  return [[...up, ...down], c];
-};
 /** A wing of them, fanned out from a0 to a1. */
 const feathers = (x, y, a0, a1, n, len, c) =>
   Array.from({ length: n }, (_, i) => {
@@ -138,7 +98,16 @@ const feathers = (x, y, a0, a1, n, len, c) =>
 // what Kit wears right now: the pictures show the same fox as the page does
 let wears = {};
 export const setKit = (look) => void (wears = look || {});
+/** Hairs drawn over the fox: x, y, angle, length, bend, and which of its papers. */
+/* prettier-ignore */
+const FUR = [
+  [-5.4, 3, 2.7, 5, -0.6, "d"], [-6.4, 4.6, 2.5, 5, -0.7, "l"], [-8.6, 4, 2.3, 4.6, -0.6, "d"], [-9.6, 5.6, 2, 3.6, -0.3, "d"],
+  [-12.6, 8.4, 1.3, 3, 0.2, "m"], [-11, 8.6, 1.35, 2.4, 0.2, "m"], [-3.4, 8, -2, 3.6, 0.3, "l"], [-2.2, 7, -1.8, 3.4, 0.2, "d"],
+  [1.6, 6.6, -1.4, 2, 0, "l"], [2.7, 6.2, -1.5, 2.2, 0, "l"], [2, 4, -1.4, 1.8, 0, "l"], [3, 3.4, -1.5, 1.6, 0, "l"],
+  [0.6, 10.2, 2.7, 2.2, 0.3, "m"], [0.4, 11, 2.9, 2.2, 0.3, "m"], [-0.4, 9.9, 2.6, 1.6, 0.3, "d"],
+];
 const CAST = {
+  ...FIGURES,
   fox: (c = {}) => {
     const p = { ...FOX, ...wears, ...c };
     return [
@@ -259,6 +228,8 @@ const CAST = {
         ],
         p.cream,
       ],
+      // the brush went over its fur last: tail, breast, back and cheek
+      ...FUR.map(([x, y, a, l, k, c]) => [...stroke(x, y, a, l, 0.55, k, p[c]), "ink"]),
       // the headband, its knot streaming behind, and the gourd of ink at the hip
       ...band(p),
       eye(3.5, 11.9),
@@ -282,256 +253,6 @@ const CAST = {
             stroke(8.4, 26, -0.62, 10, 1.6, 0, "#a9d4ff", true),
           ]
         : []),
-    ];
-  },
-  moth: () => [
-    [
-      [
-        [0, 8],
-        [-9, 17],
-        [-13, 14],
-        [-12, 8],
-        [-4, 5],
-      ],
-      "#cbb489",
-    ],
-    [
-      [
-        [0, 8],
-        [9, 17],
-        [13, 14],
-        [12, 8],
-        [4, 5],
-      ],
-      "#dcc79c",
-    ],
-    [
-      [
-        [-3, 6.5],
-        [-9, 5],
-        [-9, 0.5],
-        [-3.4, 2],
-      ],
-      "#b59d74",
-    ],
-    [
-      [
-        [3, 6.5],
-        [9, 5],
-        [9, 0.5],
-        [3.4, 2],
-      ],
-      "#c4ad82",
-    ],
-    [ellipsePts(-8.4, 12, 1.7, 1.9, 10), "#7d6a58"],
-    [ellipsePts(8.4, 12, 1.7, 1.9, 10), "#7d6a58"],
-    [
-      [
-        [-2, 1],
-        [2, 1],
-        [2.6, 8],
-        [1.6, 11],
-        [-1.6, 11],
-        [-2.6, 8],
-      ],
-      "#8a765f",
-    ],
-    [
-      [
-        [-2.4, 7.4],
-        [2.4, 7.4],
-        [3, 10],
-        [-3, 10],
-      ],
-      "#f3e8d2",
-    ],
-    [ellipsePts(0, 12.6, 2.7, 2.5, 12), "#a18c72"],
-    [ellipsePts(-1.2, 12.8, 1.15, 1.15, 10), "#fdf6e4"],
-    [ellipsePts(1.3, 12.8, 1.15, 1.15, 10), "#fdf6e4"],
-    eye(-1.1, 12.7, 0.5),
-    eye(1.4, 12.7, 0.5),
-    [
-      [
-        [-1, 14.8],
-        [-3.4, 19],
-        [-2.8, 19.2],
-        [-0.5, 15],
-      ],
-      "#7d6a58",
-    ],
-    [
-      [
-        [1, 14.8],
-        [3.4, 19],
-        [2.8, 19.2],
-        [0.5, 15],
-      ],
-      "#7d6a58",
-    ],
-    // the wide straw hat of a travelling teacher
-    [
-      [
-        [-6.6, 14.2],
-        [6.6, 14.2],
-        [3, 16.6],
-        [0, 18.4],
-        [-3, 16.6],
-      ],
-      "#d9b878",
-    ],
-    [
-      [
-        [0.6, 14.2],
-        [6.6, 14.2],
-        [3, 16.6],
-        [0, 18.4],
-      ],
-      "#b99557",
-    ],
-    [rectPts(-4.4, 14.9, 8.8, 0.5), SHU],
-  ],
-  heron: ({ ink = false } = {}) => {
-    const a = ink ? "#352a4e" : "#fbf6ea",
-      b = ink ? "#241b38" : "#dfd3bc",
-      c = ink ? "#4a3b6c" : "#ffffff";
-    return [
-      [rectPts(-1.4, 0, 0.7, 14), ink ? "#6a5a3a" : "#d9a24a"],
-      [rectPts(1.6, 0, 0.7, 14), ink ? "#6a5a3a" : "#d9a24a"],
-      [
-        [
-          [-13, 13],
-          [-4, 21],
-          [5, 21],
-          [6, 15],
-          [0, 12],
-        ],
-        a,
-      ],
-      [
-        [
-          [-13, 13],
-          [-3, 18],
-          [3, 14],
-          [0, 12],
-        ],
-        b,
-      ],
-      [
-        [
-          [2, 20],
-          [5.6, 20],
-          [4.6, 27],
-          [8.6, 33],
-          [6.4, 35],
-          [1.8, 28],
-        ],
-        c,
-      ],
-      [
-        [
-          [5.6, 32],
-          [9.8, 32.4],
-          [10.4, 35],
-          [6, 36.4],
-        ],
-        a,
-      ],
-      [
-        [
-          [10, 32.6],
-          [20, 31.2],
-          [10.4, 35],
-        ],
-        ink ? "#ffc94d" : "#e9a13b",
-      ],
-      [
-        [
-          [6.4, 36],
-          [-1, 38.6],
-          [6, 34.6],
-        ],
-        ink ? "#7a5cc0" : "#d9503f",
-      ],
-      ...helmet(7, 35.4, 0.82, ink ? "#8e2f2c" : "#e9dfcc", ink ? "#e9dcc0" : KIN),
-      [ellipsePts(8.4, 34, 0.6, 0.6, 8), ink ? "#ffd25e" : "#2b1b26"],
-    ];
-  },
-  owl: ({ ink = false } = {}) => {
-    const a = ink ? "#3a4c78" : "#f4f7fc",
-      b = ink ? "#2a385c" : "#cfdcec",
-      c = ink ? "#5a72a8" : "#ffffff";
-    return [
-      [
-        [
-          [-5, 14],
-          [-22, 22],
-          [-20, 13],
-          [-14, 9],
-          [-5, 7],
-        ],
-        b,
-      ],
-      [
-        [
-          [5, 14],
-          [22, 22],
-          [20, 13],
-          [14, 9],
-          [5, 7],
-        ],
-        a,
-      ],
-      [
-        [
-          [-6, 3],
-          [0, 0],
-          [6, 3],
-          [7, 12],
-          [4, 18],
-          [-4, 18],
-          [-7, 12],
-        ],
-        a,
-      ],
-      [
-        [
-          [-3.6, 4],
-          [3.6, 4],
-          [4, 10],
-          [0, 12.4],
-          [-4, 10],
-        ],
-        c,
-      ],
-      [
-        [
-          [-5, 16.4],
-          [-6.4, 22],
-          [-1.6, 18.4],
-        ],
-        b,
-      ],
-      [
-        [
-          [5, 16.4],
-          [6.4, 22],
-          [1.6, 18.4],
-        ],
-        b,
-      ],
-      [ellipsePts(-2.4, 14.6, 2.2, 2.2, 12), "#fff3cf"],
-      [ellipsePts(2.4, 14.6, 2.2, 2.2, 12), "#fff3cf"],
-      eye(-2.2, 14.6, 1),
-      eye(2.2, 14.6, 1),
-      [
-        [
-          [-0.9, 13],
-          [0.9, 13],
-          [0, 10.8],
-        ],
-        "#e9a13b",
-      ],
-      ...helmet(0, 17.2, 1.35, ink ? "#8e2f2c" : "#e9dfcc", ink ? "#e9dcc0" : KIN),
     ];
   },
   crane: () => [
@@ -657,111 +378,6 @@ const CAST = {
     ],
     eye(4, 12),
   ],
-  // one of the Lanternfolk: a cloak with a lit paper lantern for a head
-  wick: ({ coat = "#8a5a6c", dark = false } = {}) => [
-    [
-      [
-        [-4.6, 0],
-        [4.6, 0],
-        [2.4, 8.8],
-        [-2.4, 8.8],
-      ],
-      coat,
-    ],
-    [
-      [
-        [0.6, 0],
-        [4.6, 0],
-        [2.4, 8.8],
-        [0.9, 8.8],
-      ],
-      "#5d3c4c",
-    ],
-    [
-      [
-        [-3.6, 6.8],
-        [3.6, 6.8],
-        [2.6, 9.4],
-        [-2.6, 9.4],
-      ],
-      "#c9763f",
-    ],
-    [rectPts(-3.6, 3.6, 7.2, 1.5), SHU],
-    [
-      [
-        [-1.4, 9],
-        [0.4, 5.1],
-        [1.3, 5.1],
-        [-0.3, 9],
-      ],
-      "#f7ecd6",
-    ],
-    [
-      [
-        [-2.8, 9.2],
-        [2.8, 9.2],
-        [4.4, 13],
-        [2.6, 16.8],
-        [-2.6, 16.8],
-        [-4.4, 13],
-      ],
-      dark ? "#7d7488" : "#f6a94a",
-      dark ? "" : "lamp",
-    ],
-    [
-      [
-        [-1.6, 9.2],
-        [1.6, 9.2],
-        [2.5, 13],
-        [1.5, 16.8],
-        [-1.5, 16.8],
-        [-2.5, 13],
-      ],
-      dark ? "#8f8699" : "#ffd98a",
-      dark ? "" : "lamp",
-    ],
-    [rectPts(-3, 16.6, 6, 1), "#6d4a36"],
-    [rectPts(-0.35, 17.4, 0.7, 1.7), "#6d4a36"],
-    eye(-0.3, 12.6, 0.62),
-    eye(2, 12.6, 0.62),
-  ],
-  lantern: () => [
-    [
-      [
-        [-2.6, 0],
-        [2.6, 0],
-        [3.8, 4],
-        [2, 7.4],
-        [-2, 7.4],
-        [-3.8, 4],
-      ],
-      "#ffcf6b",
-      "lamp",
-    ],
-    [rectPts(-2.1, 7.2, 4.2, 0.9), "#6d4a36"],
-    [rectPts(-2.1, -0.7, 4.2, 0.8), "#6d4a36"],
-  ],
-  // the Hush: spilled ink with more in it than there should be
-  hush: ({ eyes = true } = {}) => {
-    const pts = [[-34, 0]];
-    for (let i = 0; i <= 26; i++) {
-      const u = i / 26;
-      pts.push([-34 + u * 68, 3 + Math.sin(u * Math.PI) * 15 + Math.sin(i * 2.1) * 3.4 + (i % 5 === 2 ? 5 : 0)]);
-    }
-    pts.push([34, 0]);
-    return [
-      [pts, "#2b2140"],
-      [pts.map(([x, y]) => [x * 0.8 + 2, y * 0.68]), "#1d1530"],
-      ...(eyes
-        ? [
-            [ellipsePts(-3.6, 9.6, 1.9, 2.5, 12), "#f3e8ff"],
-            [ellipsePts(3.8, 9.6, 1.9, 2.5, 12), "#f3e8ff"],
-            eye(-3.2, 9.2, 0.9),
-            eye(4.2, 9.2, 0.9),
-          ]
-        : []),
-    ];
-  },
   book: ({ dark = false } = {}) => [
     [
       [
@@ -1011,8 +627,24 @@ export function scene({
   if (h.orb) {
     const [ox, oy] = orbAt;
     out.push(
-      `<circle cx="${ox}" cy="${H - oy}" r="26" fill="${h.orb}" opacity=".16"/><circle cx="${ox}" cy="${H - oy}" r="19" fill="${h.orb}" opacity=".22"/><circle cx="${ox}" cy="${H - oy}" r="12" fill="${h.orb}"/>`,
+      `<circle cx="${ox}" cy="${H - oy}" r="25" fill="${h.orb}" opacity=".17"/><circle cx="${ox}" cy="${H - oy}" r="18" fill="${h.orb}" opacity=".2"/>`,
+      poly(rough(ellipsePts(ox, oy, 12, 12, 40), 0.28, r), h.orb),
     );
+    // (dry hairs of the brush where its turn ends)
+    for (let i = 0; i < 4; i++) {
+      const rr = 8.2 + i * 1.5,
+        a0 = 3.5 + r() * 0.3;
+      out.push(
+        poly(
+          brushLine(
+            Array.from({ length: 9 }, (_, k) => [ox + Math.cos(a0 + k * 0.13) * rr, oy + Math.sin(a0 + k * 0.13) * rr]),
+            0.55,
+          )[0],
+          h.sky[1],
+          ' opacity=".55"',
+        ),
+      );
+    }
   }
   const ridge = (base, amp, k, ph) => {
     const p = [[-4, -4]];
@@ -1021,22 +653,40 @@ export function scene({
     p.push([W + 4, -4]);
     return p;
   };
+  let layers = 0;
+  /** A stretch of land: a wash of colour that thins out downwards, under one long line of the brush. */
   const layer = (pts, fill) => {
-    // each sheet of paper: its shadow on the one behind, a pale cut edge, and its own colour
+    const id2 = `${id}l${layers++}`,
+      top = pts.slice(1, -1);
     out.push(
+      `<linearGradient id="${id2}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${shadeHex(fill, 0.9)}"/><stop offset=".22" stop-color="${fill}"/><stop offset="1" stop-color="${lit(fill, "#ffffff", h.mist, 0.5)}"/></linearGradient>`,
       poly(
-        pts.map(([x, y]) => [x + 0.8, y + 2.2]),
+        pts.map(([x, y]) => [x + 0.8, y + 1.8]),
         "#3a2a3c",
-        ' opacity=".16"',
+        ' opacity=".13"',
       ),
+      poly(pts, `url(#${id2})`),
     );
-    out.push(poly(pts, "#fffaf0", ' opacity=".85"'));
-    out.push(
-      poly(
-        pts.map(([x, y]) => [x, y - 0.8]),
-        fill,
-      ),
-    );
+    const line = shadeHex(fill, h.stars ? 0.5 : 0.62);
+    for (let i = 0; i < top.length - 6;) {
+      const n = Math.min(top.length - i, 8 + Math.floor(r() * 9));
+      out.push(poly(brushLine(top.slice(i, i + n), 0.9 + r() * 0.8, "", 0.15)[0], line, ' opacity=".75"'));
+      i += n - 1 - Math.floor(r() * 2);
+    }
+    // folds in it, drawn with a nearly dry brush
+    for (let i = 0; i < 9; i++) {
+      const k = 2 + Math.floor(r() * (top.length - 4)),
+        [x, y] = top[k],
+        d = 3 + r() * 9,
+        l = 5 + r() * 12;
+      out.push(
+        poly(
+          brushLine([[x, y - d], [x + l * 0.5, y - d - 0.7 + r()], [x + l, y - d - 1.4 + r() * 1.6]], 0.7, "", 0.1)[0], // prettier-ignore
+          line,
+          ' opacity=".28"',
+        ),
+      );
+    }
   };
   const cols = snow ? ["#a9bad6", "#c4d2e6", "#dfe8f3"] : ["#a9bcae", "#9ab892", "#8dae78"];
   const air = [0.55, 0.3, 0.1];
@@ -1066,6 +716,32 @@ export function scene({
       }
     }
   };
+  if (hour === "room") {
+    // an old house by lamplight: paper screens, a beam, the grain of a wall
+    for (const [x0, x1] of [
+      [58, 98],
+      [102, 142],
+    ]) {
+      out.push(poly(rectPts(x0, 34, x1 - x0, 82), "#8d6a5c", ' opacity=".55"'));
+      out.push(poly(rectPts(x0 + 2, 36, x1 - x0 - 4, 78), "#d9b48c", ' opacity=".34"'));
+      for (let i = 1; i < 4; i++) out.push(poly(rectPts(x0 + (i * (x1 - x0)) / 4 - 0.4, 34, 0.8, 82), "#4a3036", ' opacity=".7"')); // prettier-ignore
+      for (let i = 1; i < 6; i++) out.push(poly(rectPts(x0, 34 + i * 13.6, x1 - x0, 0.8), "#4a3036", ' opacity=".7"'));
+    }
+    for (const [x, y, w, hh] of [
+      [-4, 116, 208, 6],
+      [48, 20, 5, 98],
+      [147, 20, 5, 98],
+    ])
+      out.push(
+        poly(rough(rectPts(x, y, w, hh), 0.3, r), "#38242c"),
+        poly(rectPts(x, y, w, Math.min(1, hh)), "#6b4a45"),
+      );
+    for (let i = 0; i < 14; i++) {
+      const x = i % 2 ? 156 + r() * 34 : 2 + r() * 32,
+        y = 30 + r() * 80;
+      out.push(poly(brushLine([[x, y], [x + 5, y + 0.6], [x + 9 + r() * 6, y]], 0.7, "", 0.1)[0], "#2f1f28", ' opacity=".35"')); // prettier-ignore
+    }
+  }
   if (hills) {
     // the great mountain, bars of mist across it
     const mx = orbAt[0] > 100 ? 52 : 150,
@@ -1077,7 +753,20 @@ export function scene({
       [10, 92],
       [5.4, 101],
     ];
-    out.push(poly([...up.map(([a, b]) => [mx + a, b]), ...up.map(([a, b]) => [mx - a, b]).reverse()], rock));
+    const slope = [...up.map(([a, b]) => [mx + a, b]), ...up.map(([a, b]) => [mx - a, b]).reverse()];
+    out.push(
+      `<linearGradient id="${id}m" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${shadeHex(rock, 0.86)}"/><stop offset="1" stop-color="${h.mist}" stop-opacity=".25"/></linearGradient>`,
+      poly(slope, `url(#${id}m)`),
+    );
+    // (its two sides in one stroke each, and creases down them)
+    for (const f of [1, -1]) {
+      out.push(poly(brushLine(up.map(([a, b]) => [mx + a * f, b]), 1.3, "", 0.1)[0], shadeHex(rock, 0.62), ' opacity=".7"')); // prettier-ignore
+      for (let i = 0; i < 6; i++) {
+        const y0 = 82 - i * 5 - r() * 3,
+          x0 = mx + f * (100 - y0) * (0.25 + r() * 0.55);
+        out.push(poly(brushLine([[x0, y0], [x0 + f * 2.6, y0 - 5], [x0 + f * 6.5, y0 - 10 - r() * 3]], 0.9, "", 0.1)[0], shadeHex(rock, 0.7), ' opacity=".38"')); // prettier-ignore
+      }
+    }
     out.push(
       poly(
         [
@@ -1104,9 +793,13 @@ export function scene({
       [200 - mx, 112, 46],
       [216 - mx, 106, 40],
     ])
-      out.push(
-        `<rect x="${f1(cx - cw / 2)}" y="${f1(H - cy)}" width="${cw}" height="4.6" rx="2.3" fill="${ink("#fffaf0", 0.25)}" opacity=".9"/>`,
-      );
+      // a bar of mist in three passes of a dry brush
+      for (const [dy, k, hh, dx] of [
+        [0, 1, 4.4, 0],
+        [2.3, 0.62, 2, 5],
+        [-2.6, 0.7, 1.7, -6],
+      ])
+        out.push(poly(bar(cx + dx, cy - 2.3 + dy, cw * k, hh, r), ink("#fffaf0", 0.25), ' opacity=".82"'));
     layer(ridge(52, 8, 0.045, seed), ink(cols[0], air[0]));
     const near = ridge(38, 5, 0.05, seed * 2.3);
     const grove = snow
@@ -1191,24 +884,26 @@ export function scene({
   for (const [name, x, y, s = 1, face = 1, o] of cast) {
     const at = (pts) => pts.map(([a, b]) => [x + a * s * face, y + b * s]);
     const parts = CAST[name](o);
-    const day = !h.stars && hour !== "cave" && hour !== "room";
-    for (const [pts] of parts)
-      out.push(
-        poly(
-          at(pts).map(([a, b]) => [a + 0.7 * s, b - 0.5 * s]),
-          "#2b1b26",
-          ' opacity=".13"',
-        ),
-      );
+    const day = !h.stars && hour !== "cave" && hour !== "room",
+      soft = day ? h.light : lit("#ffffff", h.light, "#ffffff", 0.55);
+    // (a lamp's light lies behind who carries it, so that they are seen in it)
+    if (parts.some((p) => p[2] === "lamp"))
+      out.push(`<circle cx="${f1(x)}" cy="${f1(H - y - 13 * s)}" r="${f1(17 * s)}" fill="url(#${id}g)"/>`);
+    // the contour: one line of ink round the whole figure, heavier below and to the right, and its shadow
+    const all = parts.filter((p) => p[2] !== "ink").map(([pts]) => poly(at(pts), "").match(/ d="([^"]+)"/)[1]).join(""); // prettier-ignore
+    out.push(
+      `<path d="${all}" fill="#2b1b26" opacity=".15" transform="translate(${f1(1.3 * s)} ${f1(0.8 * s)})"/>`,
+      `<path d="${all}" fill="#2a1d2c" stroke="#2a1d2c" stroke-width="${f1(0.42 * s + 0.35)}" stroke-linejoin="round" transform="translate(${f1(0.14 * s)} ${f1(0.17 * s)})"/>`,
+    );
     for (const [pts, c, k] of parts) {
-      out.push(
-        poly(at(pts), k === "lamp" ? c : lit(c, day ? h.light : lit("#ffffff", h.light, "#ffffff", 0.55), h.mist, 0)),
-      );
-      if (k === "lamp") halo(x, y + 12 * s, 16 * s);
+      const d = at(pts);
+      out.push(poly(d, k === "lamp" ? c : lit(c, soft, h.mist, 0)));
+      // the colour is laid on wet: it pools towards the foot of every larger piece
+      if (!k && Math.abs(area(pts)) > 5) out.push(poly(d, `url(#${id}w)`));
     }
     if (name === "fox") halo(x + 2.4 * s * face, y + 4.6 * s, 6 * s);
   }
-  return `<svg class="art${dim ? " dim" : ""}" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><linearGradient id="${id}s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${h.sky[0]}"/><stop offset=".75" stop-color="${h.sky[1]}"/></linearGradient><radialGradient id="${id}g"><stop offset="0" stop-color="#ffcf7a" stop-opacity=".75"/><stop offset="1" stop-color="#ffb85a" stop-opacity="0"/></radialGradient></defs><rect width="${W}" height="${H}" fill="url(#${id}s)"/>${out.join("")}${glows.join("")}</svg>`;
+  return `<svg class="art${dim ? " dim" : ""}" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><linearGradient id="${id}s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${h.sky[0]}"/><stop offset=".75" stop-color="${h.sky[1]}"/></linearGradient><radialGradient id="${id}g"><stop offset="0" stop-color="#ffcf7a" stop-opacity=".75"/><stop offset="1" stop-color="#ffb85a" stop-opacity="0"/></radialGradient><linearGradient id="${id}w" x1=".2" y1="0" x2=".5" y2="1"><stop offset="0" stop-color="#fff6e0" stop-opacity=".26"/><stop offset=".45" stop-color="#fff6e0" stop-opacity="0"/><stop offset="1" stop-color="#2a1433" stop-opacity=".24"/></linearGradient></defs><rect width="${W}" height="${H}" fill="url(#${id}s)"/>${out.join("")}${glows.join("")}</svg>`;
 }
 
 // ---------- the picture of every page ----------
@@ -1435,7 +1130,7 @@ const PLAY = {
     seed: 7,
     ground: "#3a2c58",
     cast: [
-      ["heron", 78, 8, 3, 1, { ink: true }],
+      ["heron", 78, 8, 2.8, 1, { ink: true }],
       ["fox", 168, 12, 1.6, -1],
     ],
     orbAt: [84, 86],
@@ -1454,7 +1149,7 @@ const PLAY = {
     hour: "gold",
     seed: 3,
     cast: [
-      ["heron", 52, 8, 3],
+      ["heron", 52, 8, 2.75],
       ["fox", 138, 14, 2.4, -1],
     ],
     orbAt: [120, 98],

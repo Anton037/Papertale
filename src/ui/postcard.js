@@ -57,10 +57,10 @@ export async function makePostcard(stage, def, r) {
   g.fillStyle = "#5a4650";
   g.fillText("Papertale · a page restored", 50, 740);
   g.textAlign = "right";
-  g.font = "600 44px Fredoka, sans-serif";
+  g.font = '48px "Zen Antique", serif';
   g.fillStyle = "#c8402f";
   g.fillText(r.grade, W - 48, 680);
-  g.font = "500 28px Fredoka, sans-serif";
+  g.font = '27px "Zen Antique", serif';
   g.fillStyle = "#2c1f2e";
   g.fillText(`${fmtTime(r.time)} · ${r.parries} parries · best chain ×${r.best} · ${r.hits} hits`, W - 48, 735);
   // the seal pressed on its corner

@@ -61,7 +61,7 @@ async function boot() {
   }
   // signs are painted with the game's fonts: wait for them (but never for long)
   await Promise.race([
-    Promise.all(["600 46px Fredoka", '64px "Zen Antique"'].map((f) => document.fonts.load(f))),
+    Promise.all(["600 46px Fredoka", '46px "Zen Antique"'].map((f) => document.fonts.load(f))),
     new Promise((r) => setTimeout(r, 1500)),
   ]);
 
@@ -674,6 +674,7 @@ async function boot() {
   }
   // a returning player is told once that the book was updated, so they know they are on the newest version
   const NEWS = {
+    18.6: "Papertale 18.6: the story is painted anew, glimmers are folded paper stars, and the buttons show their moves in brush strokes",
     18.5: "Papertale 18.5: somebody lived in the snow caves. Old paintings, stone foxes whose candles wake as you come by, hanging lanterns and hot springs. Floors tear, ice holds things from long ago, and the warden's seal keeps an eye on you",
     18.4: "Papertale 18.4: the Guardians have come into their feathers. Every quill opens and ruffles on its own, ink drips from them and thins with each wound, and every enemy blow is a stroke of the brush",
     18.3: "Papertale 18.3: the pages are in full colour again, except round the ones who drain it. Beat a fighter and the colour bursts back from where it fell",

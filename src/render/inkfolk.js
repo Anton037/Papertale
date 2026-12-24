@@ -4,7 +4,7 @@
 import * as GFX from "../engine/index.js";
 import { part, creatureMat, damp, clamp } from "./origami.js";
 import { paperMat, glow, ellipsePts, keep, shapeOf } from "./paper.js";
-import { strokeMat, swingGeo, thrustGeo } from "./brushwork.js";
+import { dash, strokeMat, swingGeo, thrustGeo } from "./brushwork.js";
 import { SUMI } from "./motifs.js";
 import { DUEL } from "../game/duelist.js";
 import { WHIRL } from "../game/kits.js";
@@ -1321,14 +1321,11 @@ export function buildFighter(kind, frost, style = null) {
   const streak = brushed((THRUST ||= keep(thrustGeo(3, 0.13))), 0.3, 0.52);
   torso.add(trail, streak);
 
-  // how much ink it has left
+  // how much ink it has left: one stroke of it over a broader dark one
   const bar = new GFX.Group();
   const bw = warden ? 1.6 : ELITE.has(kind) ? 1.2 : 0.9;
-  const back = new GFX.Mesh(new GFX.PlaneGeometry(bw + 0.1, 0.16), new GFX.UnlitMaterial({ color: "#1a1222" }));
-  const fill = new GFX.Mesh(
-    new GFX.PlaneGeometry(bw, 0.08),
-    new GFX.UnlitMaterial({ color: frost ? "#9fd3ee" : "#b48cff" }),
-  );
+  const back = new GFX.Mesh(dash(bw + 0.24, 0.23, 7), new GFX.UnlitMaterial({ color: "#1a1222" }));
+  const fill = new GFX.Mesh(dash(bw, 0.105, 4), new GFX.UnlitMaterial({ color: frost ? "#9fd3ee" : "#b48cff" }));
   fill.position.z = 0.01;
   bar.add(back, fill);
   bar.position.set(0, warden ? 2.95 : kind === "oni" ? 2.9 : ELITE.has(kind) ? 2.4 : 2.1, 0.6);
