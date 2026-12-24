@@ -129,16 +129,16 @@ const MIX = {
   build: -10,
   lamp: -6,
   freed: -6,
-  snip: -7,
-  down: -9,
+  snip: -5,
+  down: -4,
   leaves: -7.5,
   chink: -7,
   knock: -6.5,
-  ring: -5,
-  birdsong: -8,
-  birdsOff: -8,
+  ring: -1,
+  birdsong: -5,
+  birdsOff: -3,
   shakeDry: -6,
-  shed: -8,
+  shed: -5,
   chain: -2,
 };
 // close and dry (no room reverb): the hero's own movement and the menu
@@ -602,7 +602,7 @@ export function createSfx(A) {
     },
     // a cave mushroom (soft) or a crystal (bright): the next note of the music's chord
     ring: ({ n = 0, glass = false }) => {
-      A.note(glass ? "celesta" : "kalimba", ladder(A, glass ? 84 : 67, n), { dur: 0.9, gain: glass ? 0.09 : 0.14 });
+      A.note(glass ? "celesta" : "kalimba", ladder(A, glass ? 84 : 67, n), { dur: 0.9, gain: glass ? 0.13 : 0.14 });
     },
     // a small bird: a few quick notes out of the chord
     birdsong: () => {
