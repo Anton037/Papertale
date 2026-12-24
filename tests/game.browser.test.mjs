@@ -782,6 +782,11 @@ test("on a phone the Guardian fight keeps the hero clear of the thumbs, and cont
     const P = window.__papertale,
       G = P.play.G,
       stage = P.app.stage;
+    // the Guardian holds still for this: when it charges, the camera moves in with it and the parked glimmer slides
+    // out from under the button
+    G.boss.update = () => {};
+    G.shots = [];
+    P.advance(1);
     const b = document.getElementById("tJump").getBoundingClientRect();
     // find the page point under the button's middle by stepping across the view
     const hw = stage.halfW();
