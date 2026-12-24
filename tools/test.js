@@ -3,18 +3,19 @@ import fs from "node:fs";
 import path from "node:path";
 import { runNode } from "./process.js";
 import { missingChromiumHint } from "./browser.js";
-// --part=2/4 plays the second quarter of the browser tests (GitHub plays the quarters side by side)
+// --part=2/4 plays the second quarter of the browser tests, or of the pages the unit tests search and sweep (GitHub plays
+// the parts side by side; the quick unit tests run in every part)
 const part = process.argv.find((a) => a.startsWith("--part="))?.slice(7);
 const args = process.argv.slice(2).filter((a) => !a.startsWith("--part="));
 const allowed = new Set(["--unit", "--browser", "--no-build"]);
 if (args.some((a) => !allowed.has(a)) || (args.includes("--unit") && args.includes("--browser"))) {
-  console.error("Use --unit, --browser (with --part=1/4 for a share of them) or --no-build.");
+  console.error("Use --unit, --browser (either with --part=1/4 for a share of them) or --no-build.");
   process.exit(2);
 }
 if (part !== undefined) {
   const [k, n] = /^\d+\/\d+$/.test(part) ? part.split("/").map(Number) : [];
-  if (!(k >= 1 && k <= n) || !args.includes("--browser")) {
-    console.error("Use --part=1/4 (up to 4/4) together with --browser.");
+  if (!(k >= 1 && k <= n) || !(args.includes("--unit") || args.includes("--browser"))) {
+    console.error("Use --part=1/4 (up to 4/4) together with --unit or --browser.");
     process.exit(2);
   }
   process.env.PT_PART = part;

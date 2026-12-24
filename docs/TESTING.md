@@ -12,11 +12,12 @@
 | `npm run bossbot`   | Not a test: a skilled bot fights a Guardian (`-- owl 20 0.9`: boss, fights, skill) | none              |
 
 `tools/test.js` is the one entry point; pass `--unit`, `--browser` or `--no-build` (reuse the last test build).
-It stops the whole process tree on timeout. `--browser --part=2/4` plays the second quarter of the browser tests, and
+It stops the whole process tree on timeout. `--browser --part=2/4` plays the second quarter of the browser tests (it
+works with `--unit` too), and
 `npm run check -- --unit` leaves the browser tests out.
 
-On GitHub the groups run side by side (`.github/workflows/test.yml`): formatting, lint and the unit tests on one machine,
-the browser tests shared out over four. The unit tests roll the same dice on every run (`tools/dice.js` seeds
+On GitHub the groups run side by side (`.github/workflows/test.yml`): formatting, lint and the unit tests on
+three machines that share out the page search and the bug sweep, the browser tests shared out over four. The unit tests roll the same dice on every run (`tools/dice.js` seeds
 `Math.random`); `PT_SEED=7 npm run test:unit` tries others.
 
 ## Unit tests

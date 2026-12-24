@@ -10,16 +10,15 @@ import path from "node:path";
 import { chromium } from "playwright";
 import { serve } from "../tools/serve.js";
 import { launchOptions } from "../tools/browser.js";
+import { mine } from "./part.mjs";
 
 const DIST = path.resolve("work/test-dist");
 const BASE = "/any-folder/";
 const VIEW = { width: 800, height: 450 };
 let server, url, browser;
 
-// GitHub shares these tests out over a few machines (tools/test.js --part=1/4): each takes every fourth test
-const [PART, PARTS] = (process.env.PT_PART || "1/1").split("/").map(Number);
 let nth = 0;
-const test = (name, fn) => nth++ % PARTS === PART - 1 && every(name, fn);
+const test = (name, fn) => mine(name, nth++) && every(name, fn);
 
 before(async () => {
   assert.ok(fs.existsSync(path.join(DIST, "index.html")), "build first: node build.js --test");

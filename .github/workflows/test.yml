@@ -11,9 +11,13 @@ concurrency:
   cancel-in-progress: true
 jobs:
   rules:
-    name: Format, lint, rules, pages and Guardians
+    name: Rules and pages ${{ matrix.part }}/3
     runs-on: ubuntu-24.04
     timeout-minutes: 10 # (about 2)
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3]
     outputs:
       tree: ${{ steps.tree.outputs.tree }}
     steps:
@@ -23,7 +27,7 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: npm run check -- --unit
+      - run: npm run check -- --unit --part=${{ matrix.part }}/3
       - id: tree
         run: echo "tree=$(git rev-parse 'HEAD^{tree}')" >> "$GITHUB_OUTPUT"
 
