@@ -521,6 +521,9 @@ test("every page keeps to its budget of draw calls, as it builds itself and all 
       }
       out.opening = page.pieces.filter((c) => c.set === "opening").length;
       out.nodes = page.nodes.length;
+      const hung = P.play.level.scroll;
+      out.arena = !!G.def.arena;
+      out.scroll = !!hung && !G.signs.some((s) => Math.abs(s.x - hung.x) < 4 && Math.abs(s.y - hung.y) < 5);
       return out;
     });
     assert.ok(r.most <= 75, `page ${id}: ${r.most} draw calls`);
@@ -528,6 +531,7 @@ test("every page keeps to its budget of draw calls, as it builds itself and all 
     assert.deepEqual(r.empty, [], `page ${id}: nothing of the page drawn`);
     assert.equal(r.opening, 0, `page ${id}: the opening's strips are still there`);
     assert.ok(r.nodes > 10, `page ${id}: ${r.nodes} moving pieces in the batch`);
+    assert.equal(r.scroll, !r.arena, `page ${id}: a painted scroll hangs in the open, clear of the signs`);
   }
   assert.deepEqual(errors, []);
   await context.close();
@@ -611,6 +615,49 @@ test("the page answers Kit: struck things, birds, ink underneath, company at res
   assert.ok(r.idle > 6, "Kit rested");
   assert.ok(r.near < 0.2, `a butterfly settles on Kit's head (${r.near} away)`);
   assert.ok(r.gone, "and leaves when Kit gets up");
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+test("a page takes its colour as Kit goes and its scroll comes alive", async () => {
+  const context = await browser.newContext({ viewport: VIEW });
+  const { page, errors } = await open(context, "?lv=1-1&skip&unlock=all");
+  await page.waitForFunction(() => window.__papertale?.mode === "play", null, { timeout: 60000 });
+  const r = await game(page, () => {
+    window.__hold = true;
+    const P = window.__papertale,
+      { G, level } = P.play,
+      S = P.app.stage,
+      out = {};
+    P.unfold(0);
+    P.advance(0.5);
+    // the paper far ahead is grey and the paper behind Kit is not
+    const strong = () => {
+      S.render();
+      const gl = S.renderer.gl,
+        w = gl.drawingBufferWidth,
+        h = gl.drawingBufferHeight,
+        px = new Uint8Array(4 * h);
+      const of = (x) => {
+        gl.readPixels(Math.floor(w * x), 0, 1, h, gl.RGBA, gl.UNSIGNED_BYTE, px);
+        let sum = 0;
+        for (let i = 0; i < px.length; i += 4)
+          sum += Math.max(px[i], px[i + 1], px[i + 2]) - Math.min(px[i], px[i + 1], px[i + 2]);
+        return sum / h;
+      };
+      return [of(0.05), of(0.97)];
+    };
+    out.colour = strong();
+    G.foes.length = 0;
+    G.hero.x = level.scroll.x - 1;
+    G.hero.y = level.scroll.y;
+    out.before = level.scroll.awake;
+    P.advance(0.4);
+    out.after = level.scroll.awake;
+    return out;
+  });
+  assert.ok(r.colour[0] > r.colour[1] * 1.6, `the colour behind Kit ${r.colour[0]}, ahead ${r.colour[1]}`);
+  assert.deepEqual([r.before, r.after], [false, true], "the painted animal wakes as Kit comes by");
   assert.deepEqual(errors, []);
   await context.close();
 });

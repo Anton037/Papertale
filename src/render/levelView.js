@@ -21,13 +21,14 @@ import { cellAt } from "../game/world.js";
 import { clamp } from "./origami.js";
 import { unfolding, unfoldAt } from "./unfold.js";
 import { createBackdrop } from "./backdrop.js";
-import { createBatch, hinge } from "./batch.js";
+import { createBatch, hinge, vivid } from "./batch.js";
 import { grainPost, into, lanternFrame, makeProp } from "./props.js";
 import { WARE_WIDE, layWares } from "./wares.js";
 import { AI, SHU, SHU_D, SUMI, chochinPts, crest, floraOf, shide, torii } from "./motifs.js";
 import { Snip, fringe, shade } from "./snip.js";
 import { buryThings, caveTeeth, findCaves } from "./earth.js";
 import { createWonders } from "./wonders.js";
+import { createScroll, scrollSpot } from "./scrolls.js";
 
 const THEMES = {
   pond: {
@@ -1629,18 +1630,19 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
   // the finish lantern and the page marks must always read: no tree, pine or bush stands in front of or behind them,
   // and no roadside lantern stands near the finish to be mistaken for it
   // (nor in front of a bell or a shrine)
-  const keys = [G.finish, ...G.marks, ...G.bells, ...G.shrines].filter(Boolean);
+  const underLedge = (x, y) => {
+    for (let cx = Math.floor(x - 1.8); cx <= x + 1.8; cx++)
+      for (let cy = Math.max(1, y); cy < y + 5; cy++) if (cellAt(L, cx, cy) === "=") return true;
+    return false;
+  };
+  const hung = A || scenery ? null : scrollSpot(G, tops, (x, y) => !caves.has(Math.floor(x), y) && !underLedge(x, y));
+  const keys = [G.finish, ...G.marks, ...G.bells, ...G.shrines, hung].filter(Boolean);
   const nearKey = (x, y, d) => keys.some((e) => Math.abs(e.x - x) < d && Math.abs(e.y - y) < 3);
   // a gate must read as a gate: no canopy or bush grows through its stakes, and none pokes through a ledge's planks
   const nearGate = (x, y, d) =>
     G.lanterns.some((l) =>
       l.cells.some((k) => Math.abs((k % L.w) + 0.5 - x) < d && Math.abs(Math.floor(k / L.w) - y) < 3),
     );
-  const underLedge = (x, y) => {
-    for (let cx = Math.floor(x - 1.8); cx <= x + 1.8; cx++)
-      for (let cy = Math.max(1, y); cy < y + 5; cy++) if (cellAt(L, cx, cy) === "=") return true;
-    return false;
-  };
   // what people left along the path (wares.js) gets its places first, and what grows leaves them room
   const looks = rng(L.w * 7 + 3);
   const wares = A
@@ -1758,6 +1760,7 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
       was = k;
     });
   }
+  const scroll = hung && createScroll({ G, at: hung, z: Z.back + 0.35, still, root, anims });
   // ---------- signs ----------
   const touchUI = matchMedia("(pointer: coarse)").matches;
   // each board's extent on the page (x, y at the post's foot; the board's size and depth), for the screenshot sweep
@@ -1841,7 +1844,7 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
       if (Math.abs(m.y - s.y) < 2 && Math.abs(m.x - sx) < clear) sx = m.x + Math.sign(sx - m.x || 1) * clear;
     }
     g.position.set(sx, s.y, Z.back + 1.05);
-    root.add(hinge(g));
+    root.add(hinge(vivid(g)));
     signBoards.push({ x: sx, y0: s.y + 1.9, y1: s.y + 1.9 + h + ROOF, w, z: Z.back + 1.05 });
     pops.push({ obj: g, x: sx, y: s.y, p: 0, v: 0, s: 1, flex: 0.12, sw: 0, swv: 0, kind: "sign" });
   }
@@ -1869,7 +1872,7 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
     g.add(gl);
     g.position.set(gm.x, gm.y, 0);
     if (scenery) return g; // (no treasure to pick up behind the title and the book)
-    root.add(hinge(g));
+    root.add(hinge(vivid(g)));
     anims.push((t) => {
       if (gm.taken) {
         g.visible = false;
@@ -1909,7 +1912,7 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
     g.add(l2);
     g.add(glow("#fff1c0", 2.2, 0.6));
     g.position.set(G.page.x, G.page.y, 0);
-    root.add(hinge(g));
+    root.add(hinge(vivid(g)));
     anims.push((t) => {
       g.visible = !G.page.taken;
       g.rotation.y = Math.sin(t * 1.5) * 0.6;
@@ -1976,7 +1979,7 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
     gl.position.set(0.35, 1.9, 0.3);
     g.add(gl);
     g.position.set(mk.x, mk.y, Z.back + 0.7);
-    root.add(hinge(g));
+    root.add(hinge(vivid(g)));
     let on = false;
     const pop = { obj: g, x: mk.x, y: mk.y, p: 0, v: 0, s: 1, flex: 0, sw: 0, swv: 0, kind: "mark" };
     anims.push((t, dt) => {
@@ -2027,7 +2030,7 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
     gl.position.set(0.7, 2.35, 0.4);
     g.add(gl);
     g.position.set(G.finish.x - 0.5, G.finish.y, Z.back + 1.0);
-    root.add(hinge(g));
+    root.add(hinge(vivid(g)));
     finishObj = { g, lampMat, gl, lit: 0 };
     anims.push((t, dt) => {
       const target = G.state === "done" ? 1 : 0;
@@ -2099,7 +2102,7 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
     gl.position.set(0.35, 1.68, 0.35);
     g.add(gl);
     g.position.set(l.x - 0.3, l.y, Z.back + 1.4);
-    still(g);
+    still(vivid(g));
     // its gate
     let gate = null;
     if (l.cells.length) {
@@ -2197,7 +2200,7 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
     );
     pad.position.z = -0.45;
     coil.add(pad);
-    g.add(hinge(coil));
+    g.add(hinge(vivid(coil)));
     g.add(card(rectPts(-0.3, 0, 0.6, 0.16), "#6b4a2e", { depth: 0.5, amp: 0.02 })).position.z = -0.25;
     g.position.set(s.x, s.y, Z.front - 0.6);
     still(g);
@@ -2649,6 +2652,7 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
     onSnowFall: null,
     onLamp: null,
     onKnock: null,
+    scroll,
     caves,
     roadside,
     cracks,

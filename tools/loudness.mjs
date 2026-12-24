@@ -80,7 +80,9 @@ const LIST = [
     .concat(
       " shinobiCrouch shinobiLeap shinobiLand stompStart stomp crack fan parry counterReady counter counterLost settle",
     )
-    .concat(" slip slipPast hurt die respawn pit glimmer allGlimmers lostPage mark finish unfold heartbeat glide")
+    .concat(
+      " slip slipPast hurt die respawn pit glimmer allGlimmers lostPage mark finish unfold brush scrollWake heartbeat glide",
+    )
     .concat(" chargeFull spot crowCaw swoop icicleShake shatter icicleGrow rollerThrow splat foldOver bossStart")
     .concat(" bossFight bossPhase bossDown rain feathers gustSlow gustFast owlScreech page build restore lamp")
     .split(" ")

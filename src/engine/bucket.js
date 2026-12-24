@@ -10,18 +10,19 @@ import { DOUBLE } from "./materials.js";
 export const PLACE = 16,
   LOOK = 24;
 /** What a corner is, in the spare byte of its normal: these bits, and the sheet it is cut from times SHEET. */
-export const FLAG = { lit: 1, double: 2, fog: 4, shaded: 8, SHEET: 16 };
+export const FLAG = { lit: 1, double: 2, fog: 4, shaded: 8, SHEET: 16, painted: 64 };
 /** Pieces that need the same state of the graphics card, in the order they lie in a bucket. */
 export const GROUP = { front: 0, double: 1, gloss: 2, clear: 3, air: 4 };
 
 /** The big sheet a material is cut from (0: plain white), or -1 if it has a picture of its own. */
 export const sheetOf = (m) => (m.isAir || !m.map ? 0 : m.map.sheet || -1);
-export const flagsOf = (m, shaded) =>
+export const flagsOf = (m, shaded, painted) =>
   (m.isLit ? FLAG.lit : 0) |
   (m.side === DOUBLE ? FLAG.double : 0) |
   (m.fog ? FLAG.fog : 0) |
   (shaded && m.isLit ? FLAG.shaded : 0) |
-  (FLAG.SHEET * Math.max(0, sheetOf(m)));
+  (FLAG.SHEET * Math.max(0, sheetOf(m))) |
+  (painted || m.painted ? FLAG.painted : 0);
 /** Smooth enough for a highlight that has to be worked out at every pixel. */
 export const isGlossy = (m) => !!m.isLit && m.roughness < 0.6;
 export const groupOf = (m) =>
@@ -91,9 +92,10 @@ let went = new Uint32Array(4096),
  *   shaded  does it take shadows
  *   local   a matrix to move it by first, with its normal matrix `nm`
  *   pick    (x-index a, b, c) => the bucket for that triangle, instead of `bucket`
+ *   painted part of the picture of the page: the wash takes its colour (see WASH in shaders.js)
  *   from    a list that gets the geometry's corner each poured corner was
  */
-export function pour(bucket, geo, start, count, mat, slot, { shaded, baked, local, nm, pick, from } = {}) {
+export function pour(bucket, geo, start, count, mat, slot, { shaded, baked, local, nm, pick, from, painted } = {}) {
   const { position, normal, uv, color } = geo.attributes;
   const pa = position.array,
     na = normal?.array,
@@ -107,7 +109,7 @@ export function pour(bucket, geo, start, count, mat, slot, { shaded, baked, loca
     pours = 0;
   }
   const flat = mat.flatShading,
-    flags = flagsOf(mat, shaded),
+    flags = flagsOf(mat, shaded, painted),
     rough = mat.isLit ? Math.round(mat.roughness * 255) : 255;
   // (a paper's slight metal sheen only darkens it)
   const dim = mat.isLit ? 1 - mat.metalness : 1;
