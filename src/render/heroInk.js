@@ -369,7 +369,7 @@ export function createHeroInk(parent) {
     tail(h, dt, t, p, C, dead);
 
     mesh.visible = used > 0;
-    if (!used) return void (last = 0);
+    if (!used) return; // (what was laid last is cleared away the next time any is)
     // strokes laid last frame and not in this one fold up to nothing
     for (let i = used * N * 9; i < last * N * 9; i++) pos[i] = 0;
     last = used;
