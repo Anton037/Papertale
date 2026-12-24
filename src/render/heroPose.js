@@ -43,6 +43,7 @@ export function createHeroPose() {
     hadWings: false,
     draw: 0,
     blow: 0, // coming out of a strike
+    shed: 0, // the last ink flicked off the tail
   };
 
   const legs = (hf, kf, hh, kh, w = 1, spread = 0.12) => {
@@ -93,40 +94,62 @@ export function createHeroPose() {
     P.tl = 0.4 * up - 0.6 * down;
   }
 
-  function strike(h, st, t, moving) {
+  /** The body behind each stroke: the tail does the work, and Kit throws its weight after it. */
+  function strike(h, moving) {
     const a = h.atk,
       hit = span(a.t, 0.015, 0.1),
       e = 1 - (1 - hit) * (1 - hit),
       out = smooth(a.dur * 0.55, a.dur, a.t);
-    const w = 1 - out * 0.7;
-    if (a.n === 3) {
-      // the whole turn is made drawn up small, and ends planted low with the blade held out
-      const plant = smooth(0.17, 0.24, a.t);
-      legs(mix(0.9, 0.75, plant), mix(-1.2, -0.25, plant), mix(-0.6, -0.95, plant), mix(-0.9, 0.1, plant), w);
-      P.b = mix(P.b, mix(0, -0.2, plant), w);
-      P.y -= 0.075 * plant * w;
-      P.x = 0.12 * plant * w;
-      P.hd = mix(P.hd, mix(0, 0.22, plant), w);
-      P.tl = mix(P.tl, mix(0.5, -0.5, plant), w);
-      return;
+    const w = 1 - out * 0.75,
+      lunge = Math.sin(Math.min(1, a.t / 0.2) * Math.PI);
+    /** body, head, drop, forward, tail; then the legs (left to the run when it is one) */
+    const hold = (b, hd, y, x, tl, hf, kf, hh, kh, spread) => {
+      P.b = mix(P.b, b, w);
+      P.hd = mix(P.hd, hd, w);
+      P.y -= y * w;
+      P.x = x * w;
+      P.tl = mix(P.tl, tl, w);
+      if (!moving) legs(hf, kf, hh, kh, w, spread);
+    };
+    switch (a.move) {
+      case "ring":
+      case "wheel": {
+        // the whole turn is made drawn up small, the tail straight out; it ends planted low
+        const plant = h.ground ? smooth(0.17, 0.24, a.t) : 0;
+        moving = false;
+        hold(-0.2 * plant, 0.22 * plant, 0.075 * plant, 0.12 * plant, mix(0.6, -0.5, plant), mix(0.9, 0.75, plant), mix(-1.2, -0.25, plant), mix(-0.6, -0.95, plant), mix(-0.9, 0.1, plant)); // prettier-ignore
+        break;
+      }
+      case "over":
+        // front paws planted, the hindquarters kicked up under a tail that comes right over the back
+        hold(mix(0.16, -0.36, e), mix(-0.1, 0.32, e), 0.03 * e, 0.12 * lunge, mix(0.35, -1.25, e), 0.1 + 0.4 * e, -0.05, mix(0.2, -0.75, e), -0.35 * e); // prettier-ignore
+        break;
+      case "under":
+        // down on the elbows, and up out of it as the tail comes through
+        hold(mix(-0.2, 0.26, e), mix(0.2, -0.12, e), mix(0.09, 0.02, e), 0.14 * lunge, mix(0.95, -0.35, e), mix(0.9, 0.35, e), mix(-0.9, -0.15, e), mix(0.5, -0.6, e), mix(-0.9, 0, e)); // prettier-ignore
+        break;
+      case "line":
+      case "answer":
+        // everything in one line behind it, nose to tail
+        hold(-0.13, 0.14, 0.05 * e, 0.3 * lunge + 0.05, mix(-1.35, -0.8, e), 1.15 * e, -0.05, -1.1 * e, 0.1);
+        break;
+      case "low":
+        // flat to the page on spread paws
+        hold(mix(0, 0.1, e), -0.05, 0.12, 0.08 * lunge, mix(1.1, 0.7, e), 1.05, -0.5, -0.95, -0.35, 0.3);
+        break;
+      case "rise":
+        // up on the hind legs after the stroke
+        hold(mix(-0.25, 0.72, e), mix(0.2, -0.3, e), mix(0.08, -0.05, e), 0.1 * lunge, mix(0.9, -0.3, e), mix(0.6, 1.2, e), mix(-0.8, -1.1, e), mix(0.3, -0.5, e), mix(-0.8, 0.1, e)); // prettier-ignore
+        break;
+      case "blot": {
+        // reared up while the tip fills, then down on the front paws with all of it
+        const up = smooth(0, 0.08, a.t),
+          down = smooth(0.09, 0.14, a.t);
+        moving = false;
+        hold(mix(0.62 * up, -0.42, down), mix(-0.2 * up, 0.36, down), mix(-0.07 * up, 0.08, down), 0.16 * down, mix(-0.9 * up, -1.35, down), mix(1.2 * up, 0.45, down), mix(-1.1 * up, -0.15, down), mix(-0.55 * up, -0.8, down), mix(0.1, -0.2, down)); // prettier-ignore
+        break;
+      }
     }
-    // reared back, then over the front paws and into it (the second blow comes up from below instead)
-    const low = a.n === 2 ? 1 - e : e;
-    P.b = mix(P.b, mix(0.3, -0.24, low), w);
-    P.x = Math.sin(Math.min(1, a.t / 0.2) * Math.PI) * 0.19 + 0.03 * w;
-    P.y -= 0.05 * low * w;
-    P.hd = mix(P.hd, mix(-0.12, 0.2, low), w); // the eyes stay on whoever is being struck
-    P.tl = mix(P.tl, a.n === 2 ? mix(-0.5, 0.5, e) : mix(0.45, -0.55, e), w);
-    const lead = mix(1.75, 0.65, low);
-    P.hip[2] = mix(P.hip[2], lead, w);
-    P.knee[2] = mix(P.knee[2], -0.15, w);
-    if (moving) return; // (struck on the run, the other three keep running)
-    P.hip[0] = mix(P.hip[0], h.ground ? 0.5 * e : 0.9, w);
-    P.knee[0] = mix(P.knee[0], h.ground ? -0.3 : -1.1, w);
-    P.hip[1] = mix(P.hip[1], -0.85 * e, w);
-    P.hip[3] = mix(P.hip[3], -0.6 * e, w);
-    P.knee[1] = mix(P.knee[1], h.ground ? 0.05 : -0.7, w);
-    P.knee[3] = mix(P.knee[3], h.ground ? 0.05 : -0.7, w);
   }
 
   function update(R, G, dt, t, st, ink, { dead, hurt, doze, breathe }) {
@@ -183,27 +206,28 @@ export function createHeroPose() {
     }
 
     if (atk?.kind === "slash") {
-      strike(h, st, t, moving);
+      strike(h, moving);
       rate = 75;
       s.blow = 0.1;
     } else if (atk) {
-      // the counter thrown, the blade turned home after a draw cut
+      // the ring or the violet ink thrown off the tail; or the last of the great stroke flicked from it
       const e = span(atk.t, 0, 0.12);
-      P.b = mix(0.22, -0.18, e);
-      P.hip[2] = mix(1.7, 0.6, e);
+      P.b = mix(0.2, -0.26, e);
+      P.hd = 0.18 * e;
       P.x = Math.sin(e * Math.PI) * 0.12;
+      P.tl = atk.kind === "sheathe" ? mix(0.6, -0.7, span(atk.t, 0.08, 0.16)) : mix(0.4, -1.2, e);
+      if (!moving) legs(0.4, -0.1, -0.6 * e, 0);
       rate = 60;
     } else if ((s.blow = Math.max(0, s.blow - dt)) > 0) rate = Math.max(rate, 30);
 
-    // the fan held out and a braced stance behind it; ink that strikes it shoves Kit back on its heels
+    // the tail flung up to paint the ring, a braced stance behind it; ink that strikes it shoves Kit back on its heels
     if (h.parry && !h.parry.wings) {
       const k = 1 - span(h.parry.t, h.parry.win, C.parryLen);
-      if (h.ground && !moving) legs(0.45, -0.1, -0.7, 0.1, k);
-      P.hip[2] = mix(P.hip[2], 1.55, k);
-      P.knee[2] = mix(P.knee[2], -0.2, k);
-      P.b = mix(P.b, 0.14, k);
-      P.y -= 0.03 * k;
-      P.hd = mix(P.hd, -0.1, k);
+      if (h.ground && !moving) legs(0.55, -0.15, -0.7, 0.1, k);
+      P.b = mix(P.b, 0.1, k);
+      P.y -= 0.045 * k;
+      P.hd = mix(P.hd, -0.06, k);
+      P.tl = mix(P.tl, -1.15, k);
       rate = 60;
     }
     const shove = st.parryFlash > 0.4 && !h.gliding ? (st.parryFlash - 0.4) / 0.6 : 0;
@@ -221,7 +245,7 @@ export function createHeroPose() {
       P.tl = 0.55;
       rate = 90;
     }
-    // the draw cut: down on its haunches, the paw on the hilt, the tail up; then one long lunge through
+    // the great stroke: down on its haunches, the tail up under a swelling drop; then one long lunge through
     s.draw = mix(s.draw, h.hold > C.drawFrom - 0.08 || G.duel ? 1 : 0, 1 - Math.exp(-(h.hold > 0 ? 16 : 24) * dt));
     if (s.draw > 0.02 && !h.draw) {
       const q = s.draw,
@@ -230,7 +254,7 @@ export function createHeroPose() {
       P.y -= (0.1 - Math.sin(t * 34) * 0.004 * set) * q;
       P.b = mix(P.b, -0.34, q);
       P.hd += 0.3 * q;
-      P.tl = mix(P.tl, -0.3 + Math.sin(t * 16) * 0.08 * set, q);
+      P.tl = mix(P.tl, -0.75 + Math.sin(t * 34) * 0.03 * set, q);
     }
     if (h.draw) {
       legs(1.3, 0, -1.35, 0.1);
@@ -248,7 +272,7 @@ export function createHeroPose() {
       P.tl = 0.35 + k * 2;
       rate = 20;
     }
-    // the plunge: folded up tight behind the blade
+    // the plunge: folded up tight inside the point of ink
     if (h.dive) {
       legs(-0.8, -0.5, -1.3, -0.2);
       P.b = 0;
@@ -361,7 +385,9 @@ export function createHeroPose() {
       s.flick = 1.4 + Math.random() * 3.5;
       if (h.ground && !moving && !dead) s.earV[Math.random() < 0.5 ? 0 : 1] -= 7;
     }
-    R.tail.rotation.z = s.tail - (s.paint > 0 ? 1.5 * Math.sin((1 - s.paint / 0.26) * Math.PI) : 0);
+    s.shed = Math.max(0, s.shed - dt);
+    const whisk = s.shed > 0 && !atk ? Math.sin((1 - s.shed / 0.24) * TAU) * 0.55 : 0;
+    R.tail.rotation.z = s.tail + whisk - (s.paint > 0 ? 1.5 * Math.sin((1 - s.paint / 0.26) * Math.PI) : 0);
     R.tip.rotation.z = clamp(s.tip, -0.6, 0.6);
     R.ears[0].rotation.z = s.ear[0];
     R.ears[1].rotation.z = s.ear[1];
@@ -375,6 +401,10 @@ export function createHeroPose() {
       s.land = 0.26;
       s.earV[0] -= 6 * s.landV;
       s.earV[1] -= 5 * s.landV;
+    },
+    /** One short whisk of the tail, to be rid of the ink. */
+    flick() {
+      s.shed = 0.24;
     },
     get landing() {
       return s.landV;

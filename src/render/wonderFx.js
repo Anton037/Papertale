@@ -1,4 +1,4 @@
-// The effects of what's new since 16.0: the draw cut and the soaked blade, the bells, the ferry, the avalanche, the
+// The effects of what's new since 16.0: the great stroke and the violet brush, the bells, the ferry, the avalanche, the
 // fox shrines, and the Guardians' last stroke, shadow, tide and whiteout. play.js hands every event here once.
 
 const STRAW = ["#e6cb86", "#c9a456", "#b98f45"];
@@ -38,7 +38,7 @@ export function createWonderFx({ G, fx, hud, level, shake, vibrate, kick, stage,
         vibrate(12);
         break;
       case "drawCut":
-        fx.slash("dash", e.x + e.face * 0.6, e.y, e.face, { color: "#fff0bd", scale: 2.6, life: 0.2, ink: true });
+        fx.slash("dash", e.x + e.face * 0.6, e.y, e.face, { color: "#cfe2ff", scale: 2.6, life: 0.3, ink: true });
         level.strike(Math.min(e.x, e.x + e.face * 6), Math.max(e.x, e.x + e.face * 6), e.y);
         fx.stir(e.x + e.face * 3, e.y, 4, e.face * 9, 1.5, 0.8);
         kick(e.face * 0.35, 0);
@@ -79,8 +79,8 @@ export function createWonderFx({ G, fx, hud, level, shake, vibrate, kick, stage,
       case "soak":
         fx.ring(e.x, e.y, { color: "#a35cff", r0: 1.6, r1: 0.3, life: 0.35, blend: "normal" });
         fx.scraps(e.x, e.y, { n: 8, colors: VIOLETS, speed: 3, up: 1, size: 0.09, life: 0.6 });
-        fx.word(e.x, e.y + 1.3, "Blade soaked", "");
-        tell("soak", `The violet ink stays on your blade. ${touch() ? "Act" : "Act (J or click)"} throws it back.`);
+        fx.word(e.x, e.y + 1.3, "Violet brush", "");
+        tell("soak", `The violet ink stays on your tail. ${touch() ? "Act" : "Act (J or click)"} throws it back.`);
         break;
       case "inkWave":
         fx.burst(e.x + e.face * 0.7, e.y, { color: "#8a4df0", size: 2.4, life: 0.25, blend: "normal", opacity: 0.6 });

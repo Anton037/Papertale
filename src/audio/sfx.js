@@ -50,8 +50,7 @@ const MIX = {
   bigJump: -4.5,
   land: -4,
   slash: -5,
-  drawSword: -5,
-  sheathe: -6,
+  inkOff: -6,
   windbell: -8,
   drum: -3,
   knockBamboo: -7,
@@ -262,23 +261,27 @@ export function createSfx(A) {
       rec("crinkle", 0.36, { rate: 0.8 });
       rec("flutter", 0.24, { rate: 0.8, at: 0.05 });
     },
-    // a paper blade: a cut through the air on a snip of its edge; the third swing of the chain rips
-    slash: ({ n = 1 }) => {
-      rec("cut", 0.34 + n * 0.05, { rate: 1.05 + n * 0.08 });
-      rec("scissors", 0.2 + n * 0.03, { rate: 1.05 });
-      rec("blade", 0.07 + n * 0.025, { rate: 1.1 + n * 0.06 });
-      A.noise({ dur: 0.1, freq: (4600 + n * 500) * r(0.9, 0.2), sweep: 0.35, q: 1.4, gain: 0.07 });
-      if (n === 3) {
-        rec("tear", 0.24, { rate: 1.7 });
-        A.note("celesta", 88, { dur: 0.3, gain: 0.08 });
-      }
+    // a stroke of the ink tail: it whips through the air and drags wet over the paper, each kind in its own way
+    slash: ({ n = 1, move = "over", heavy = false }) => {
+      const up = move === "under" || move === "rise",
+        long = move === "line" || move === "answer",
+        k = long ? 1.25 : up ? 1.12 : move === "blot" ? 0.7 : 1;
+      rec("cut", 0.26 + n * 0.04, { rate: k * 1.02 });
+      rec("slide", 0.22 + (long || move === "low" ? 0.12 : 0), { rate: 1.5 * k, at: 0.015 });
+      A.noise({ dur: 0.11, freq: 3000 * k * r(0.9, 0.2), sweep: up ? 2.2 : 0.35, q: 1.2, gain: 0.07 });
+      if (move === "blot") {
+        rec("plop", 0.5, { rate: 0.7, at: 0.1 });
+        rec("pat", 0.4, { rate: 0.7, at: 0.1 });
+        A.drum("taiko", { gain: 0.2, rate: 1.1, when: A.now + 0.1 });
+      } else rec("plop", heavy ? 0.24 : 0.13, { rate: 1.3 + n * 0.12, at: 0.06 });
+      if (move === "ring" || move === "wheel") rec("flutter", 0.2, { rate: 1.5 });
+      if (heavy) A.note("celesta", move === "answer" ? 91 : 88, { dur: 0.3, gain: 0.08 });
     },
-    // the sword comes out for the first blow after a while, and goes home once it is quiet again
-    drawSword: () => rec("draw", 0.17, { rate: 1.1 }),
-    sheathe: () => {
-      rec("draw", 0.05, { rate: 1.5 });
-      rec("sheathe", 0.16, { rate: 0.85, at: 0.13 });
-      A.foley("felt_tap", { gain: 0.1, rate: 0.8, when: A.now + 0.14 });
+    // done for now: a whisk, and the last drops are off the tail
+    inkOff: () => {
+      rec("cut", 0.12, { rate: 1.5 });
+      rec("drip", 0.12, { rate: 1.2, at: 0.07 });
+      rec("drip", 0.07, { rate: 1.5, at: 0.13 });
     },
     // a wind bell answers whoever runs past it
     windbell: ({ n = 0 }) => {
@@ -299,7 +302,7 @@ export function createSfx(A) {
     dash: () => {
       rec("cut", 0.42, { rate: 1.2 });
       rec("flutter", 0.3, { rate: 1.6 });
-      rec("blade", 0.16, { rate: 0.95 });
+      rec("slide", 0.3, { rate: 1.7 });
       A.note("harp", 79, { dur: 0.25, gain: 0.1 });
     },
     dive: () => {
@@ -395,11 +398,11 @@ export function createSfx(A) {
       A.foley("spindle_strike", { gain: 0.12, rate: 0.7 });
       flurry("crinkle", 3, 0.11, 0.16, { at: 0.25, rate: 1.1 });
     },
-    // the fan flicks open: a quick ripple of folds on a pencil tick
+    // the ring painted in one go: a quick wet sweep that comes back to where it began
     fan: () => {
-      rec("leaf", 0.3, { rate: 1.9 });
-      flurry("crinkle", 3, 0.022, 0.24, { rate: 1.6 });
-      A.foley("stylus_tap_001", { gain: 0.14, rate: r(1.6, 0.2) });
+      rec("slide", 0.34, { rate: 1.9 });
+      rec("cut", 0.16, { rate: 1.6 });
+      rec("plop", 0.1, { rate: 1.6, at: 0.05 });
     },
     parry: ({ chain = 1 }) => {
       const k = Math.min(9, chain - 1);
@@ -407,25 +410,26 @@ export function createSfx(A) {
       A.note("celesta", m, { dur: 0.8, gain: 0.22 });
       A.note("harp", m - 12, { dur: 0.6, gain: 0.14 });
       A.foley("brass_plate", { gain: 0.3, rate: r(1.1, 0.1) });
-      rec("clash", 0.2, { rate: 1.12 }); // steel on the fan's iron ribs
-      rec("sheet", 0.3, { rate: 1.4 }); // the fan's own snap under the ring
+      rec("clash", 0.1, { rate: 1.12 }); // their steel, on wet ink
+      rec("plop", 0.3, { rate: 1.2 });
+      rec("sheet", 0.24, { rate: 1.4 });
       A.drum("triangle", { gain: 0.14 });
       A.duck(3, 0.6);
     },
-    // the fan charges: a rising shimmer as its folds draw tight
+    // three in a row, and the ring stays: a rising shimmer
     counterReady: () => {
       [79, 84, 88, 91].forEach((m, i) => A.note("celesta", m, { when: A.now + 0.12 + i * 0.05, dur: 0.7, gain: 0.1 }));
       flurry("crinkle", 4, 0.05, 0.14, { at: 0.05, rate: 1.4 });
     },
-    // the fan snaps shut and the dart flies: a crisp fold, paper cutting the air, a bright bell
+    // the ring thrown: a wet flick, a whirl of air, a bright bell
     counter: () => {
-      rec("crinkle", 0.4, { rate: 1.4 });
+      rec("plop", 0.4, { rate: 1.2 });
       rec("cut", 0.4, { rate: 0.9, at: 0.03 });
       rec("flutter", 0.24, { rate: 1.8, at: 0.05 });
       A.note("celesta", 91, { dur: 0.6, gain: 0.16 });
       A.note("harp", 79, { dur: 0.5, gain: 0.12 });
     },
-    // the charge runs out (or a hit shakes it loose): the folds go slack on two soft falling notes
+    // it dries before it is thrown (or a hit shakes it loose): two soft falling notes
     counterLost: () => {
       rec("slide", 0.16, { rate: 0.8 });
       A.note("harp", 76, { dur: 0.3, gain: 0.1 });
@@ -962,21 +966,21 @@ export function createSfx(A) {
       A.drum("gong", { gain: 0.12, rate: 1.3, when: A.now + 0.05 });
       A.duck(3, 0.6);
     },
-    // --- 16.0: the draw cut, the bells and what else is new along the way ---
-    // the thumb pushes the guard: a hair of steel shows, and once it is ready, one small clear note
+    // --- 16.0: the great stroke, the bells and what else is new along the way ---
+    // the tail goes up and a drop swells on it; once it is full, one small clear note
     drawStance: () => {
-      rec("draw", 0.1, { rate: 0.8 });
-      A.foley("ceramic_knock_000", { gain: 0.08, rate: r(2.1, 0.1) });
+      rec("slide", 0.12, { rate: 0.9 });
+      rec("drip", 0.12, { rate: 0.7, at: 0.09 });
     },
     drawReady: () => {
       A.note("celesta", ladder(A, 91, 0), { dur: 0.35, gain: 0.09 });
       A.drum("triangle", { gain: 0.05, rate: 1.4 });
     },
-    // out, through, and nothing for a moment
+    // one line across the page, and nothing for a moment
     drawCut: () => {
       rec("cut", 0.5, { rate: 0.85 });
-      rec("draw", 0.2, { rate: 1.5 });
-      rec("blade", 0.22, { rate: 0.85 });
+      rec("slide", 0.4, { rate: 1.3 });
+      rec("splash", 0.2, { rate: 1.2, at: 0.05 });
       A.noise({ dur: 0.22, freq: 6200, sweep: 0.25, q: 1.6, gain: 0.1 });
       A.foley("brass_plate", { gain: 0.12, rate: r(1.7, 0.08) });
       A.duck(4, 0.5);

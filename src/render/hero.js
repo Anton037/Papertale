@@ -1,10 +1,9 @@
 // The hero as a folded paper puppet: a Fox built from origami facets on hinged parts, every pose animated from the game
-// state (run cycles, jumps, attacks, glide, the gathered leap, the fan, the slip flat into the page, hurt). What its
+// state (run cycles, jumps, attacks, glide, the gathered leap, the ring, the slip flat into the page, hurt). What its
 // tail paints on it in the middle of a move, wings and all, is heroInk.js.
 import * as GFX from "../engine/index.js";
 import { part, creatureMat, damp, clamp } from "./origami.js";
-import { paperMat, glow, card } from "./paper.js";
-import { Snip } from "./snip.js";
+import { paperMat, glow } from "./paper.js";
 import { C } from "../game/hero.js";
 import { cellAt } from "../game/world.js";
 import { makeDizzy } from "./bosses.js";
@@ -14,7 +13,19 @@ import { SHU, SHU_D, SUMI, KIN } from "./motifs.js";
 
 const TAU = Math.PI * 2;
 // where on the puppet its ink starts: the shoulder, between the ears, the hind leg
-const INK_AT = { sx: -0.02, sy: 0.64, ex: -0.02, ey: 1.0, lx: -0.14, ly: 0.34 };
+const INK_AT = {
+  sx: -0.02,
+  sy: 0.64,
+  ex: -0.02,
+  ey: 1.0,
+  lx: -0.14,
+  ly: 0.34,
+  tx: -0.6,
+  ty: 0.7,
+  ta: 2.2,
+  side: 1,
+  caught: 0,
+};
 const PLAIN = {
   l: "#f39a4a",
   m: "#de7430",
@@ -164,122 +175,21 @@ function knot(P, mat, head, x, y, s = 1) {
   head.add(tails);
   return tails;
 }
-/** A sheathed sword at the hip: black lacquer, a gold guard and a wrapped hilt. Facets for the body. */
-const sheath = (x, y, s = 1, a = 0.16) => {
-  const c = Math.cos(a),
-    n = Math.sin(a);
-  const k = (pts) => pts.map(([u, v]) => [x + (u * c - v * n) * s, y + (u * n + v * c) * s]);
+/** A gourd of ink at the hip, corked, on a red cord: what the tail is dipped in. Facets for the body. */
+const gourd = (x, y) => {
+  const round = (cy, r, c) => ({
+    p: Array.from({ length: 9 }, (_, i) => [x + Math.cos((i / 9) * TAU) * r, y + cy + Math.sin((i / 9) * TAU) * r]),
+    c,
+    z: 0.09,
+  });
   return [
-    {
-      p: k([
-        [0, -0.035],
-        [0, 0.035],
-        [-0.4, 0.05],
-        [-0.66, 0.1],
-        [-0.68, 0.05],
-        [-0.42, -0.02],
-      ]),
-      c: SUMI,
-      z: 0.09,
-    },
-    {
-      p: k([
-        [-0.16, -0.034],
-        [-0.11, -0.034],
-        [-0.12, 0.045],
-        [-0.17, 0.045],
-      ]),
-      c: SHU,
-      z: 0.09,
-    },
-    {
-      p: k([
-        [0.02, -0.03],
-        [0.24, -0.02],
-        [0.24, 0.035],
-        [0.02, 0.03],
-      ]),
-      c: "#3c4f86",
-      z: 0.09,
-    },
-    {
-      p: k([
-        [0.06, 0],
-        [0.09, 0.025],
-        [0.12, 0],
-        [0.09, -0.025],
-      ]),
-      c: "#f3e4c6",
-      z: 0.09,
-    },
-    {
-      p: k([
-        [0.14, 0],
-        [0.17, 0.025],
-        [0.2, 0],
-        [0.17, -0.025],
-      ]),
-      c: "#f3e4c6",
-      z: 0.09,
-    },
-    {
-      p: k([
-        [-0.02, -0.065],
-        [0.03, -0.065],
-        [0.03, 0.065],
-        [-0.02, 0.065],
-      ]),
-      c: KIN,
-      z: 0.09,
-    },
+    round(-0.12, 0.085, SUMI),
+    round(-0.015, 0.055, SUMI),
+    { p: [[x - 0.06, y - 0.12], [x - 0.03, y - 0.17], [x - 0.02, y - 0.09]], c: "#5a6aa0", z: 0.094 }, // prettier-ignore
+    { p: [[x - 0.055, y - 0.062], [x + 0.055, y - 0.052], [x + 0.055, y - 0.075], [x - 0.055, y - 0.085]], c: SHU, z: 0.095 }, // prettier-ignore
+    { p: [[x - 0.022, y + 0.03], [x + 0.022, y + 0.03], [x + 0.018, y + 0.075], [x - 0.018, y + 0.075]], c: KIN, z: 0.094 }, // prettier-ignore
   ];
 };
-/** The drawn sword: a long curved blade of white paper with a line of light down its edge, in the Fox's paw. */
-function buildBlade() {
-  const g = new GFX.Group();
-  const edge = [],
-    back = [],
-    ridge = [];
-  for (let i = 0; i <= 8; i++) {
-    const t = i / 8,
-      x = 0.12 + t * 0.92,
-      y = t * t * 0.13;
-    edge.push([x, y - 0.045 * (1 - t ** 6)]);
-    ridge.push([x, y - 0.008 * (1 - t ** 6)]);
-    back.unshift([x, y + 0.034 * (1 - t ** 8)]);
-  }
-  const steel = creatureMat({ rough: 0.35, emissive: "#8a8272" });
-  const m = part(
-    [
-      { p: [...edge, ...back], c: "#cdd6e2" },
-      { p: [...edge, ...[...ridge].reverse()], c: "#ffffff" },
-      {
-        p: [
-          [-0.16, -0.032],
-          [0.1, -0.032],
-          [0.1, 0.032],
-          [-0.16, 0.032],
-        ],
-        c: "#3c4f86",
-      },
-      {
-        p: [
-          [0.085, -0.08],
-          [0.125, -0.08],
-          [0.125, 0.08],
-          [0.085, 0.08],
-        ],
-        c: KIN,
-      },
-    ],
-    steel,
-    { depth: 0.02, cast: false },
-  );
-  g.add(m);
-  g.visible = false;
-  return g;
-}
-
 // ---------- Fox: a small upright fox with a big plume tail ----------
 function buildFox(mat) {
   const P = PAL;
@@ -377,7 +287,7 @@ function buildFox(mat) {
         ],
         c: P.cream,
       },
-      ...sheath(0.12, 0.09),
+      ...gourd(0.02, 0.1),
     ],
     mat,
     { px: 0, py: 0.28 },
@@ -564,62 +474,6 @@ function buildFox(mat) {
   return { root, body, head, tail, tip, brush, legs, eye, ears: [earN, earF], spark: [0.18, 0.5], scarf: flap, tails };
 }
 
-// ---------- the war fan used to parry: gold and white paper on black ribs, a red sun across it ----------
-function buildFan() {
-  const g = new GFX.Group();
-  const ribs = [];
-  const n = 9;
-  for (let i = 0; i < n; i++) {
-    const pivot = new GFX.Group();
-    const w = 0.13;
-    const blade = card(
-      [
-        [0, 0],
-        [-w * 0.25, 0.08],
-        [-w, 0.72],
-        [w, 0.72],
-        [w * 0.25, 0.08],
-      ],
-      i % 2 ? "#fff3d8" : "#f6c96a",
-      {
-        depth: 0.012,
-        amp: 0,
-        cast: false,
-        mat: paperMat(i % 2 ? "#fff3d8" : "#f6c96a", { emissive: "#ffcf6a", emissiveIntensity: 0.12 }),
-      },
-    );
-    blade.position.z = i * 0.004;
-    pivot.add(blade);
-    // each rib carries its own strip of the sun, and a black stick
-    const f = new Snip(),
-      off = Math.abs(i - (n - 1) / 2) * 0.146,
-      half = Math.sqrt(Math.max(0, 0.19 ** 2 - off ** 2));
-    f.strip(0, 0, 0, 0.72, 0.022, SUMI, 0.0135);
-    if (half)
-      f.flat(
-        [
-          [-w * 0.62 * (0.45 - half) * 1.5, 0.45 - half],
-          [w * 0.62 * (0.45 - half) * 1.5, 0.45 - half],
-          [w * 0.62 * (0.45 + half) * 1.5, 0.45 + half],
-          [-w * 0.62 * (0.45 + half) * 1.5, 0.45 + half],
-        ],
-        SHU,
-        0.014,
-      );
-    if (i === 0 || i === n - 1) f.strip(0, 0, 0, 0.74, 0.05, SUMI, 0.0145);
-    const strip = f.mesh();
-    strip.position.z = blade.position.z;
-    pivot.add(strip);
-    g.add(pivot);
-    ribs.push(pivot);
-  }
-  const flash = glow("#ffd76a", 2.2, 0);
-  flash.position.set(0, 0.4, 0.1);
-  g.add(flash);
-  g.visible = false;
-  return { g, ribs, flash };
-}
-
 /**
  * The hero view. update() reads the game's hero every frame; events() reacts to the frame's game events
  * (parry, hurt) for one-shot flourishes.
@@ -640,20 +494,20 @@ export function createHeroView(stage) {
   sparkGlow.material.reach = 11; // (small to look at, but it is the lantern Kit carries)
   spark.add(sparkGlow);
   lean.add(spark);
-  const fan = buildFan();
-  const blade = buildBlade();
-  lean.add(blade);
   const ink = createHeroInk(lean);
   const pose = createHeroPose();
-  const hilt = glow("#ffd76a", 1.1, 0);
-  hilt.position.set(0.16, 0.4, 0.22);
-  hilt.visible = false;
-  lean.add(hilt);
+  // light on the wet tip of the tail: gold once the great stroke is ready, violet while foe ink is on it
+  const gleam = glow("#ffd76a", 1.1, 0);
+  gleam.visible = false;
+  lean.add(gleam);
+  // ...and where the ring catches a blow
+  const flash = glow("#ffd76a", 2.2, 0);
+  flash.visible = false;
+  root.add(flash);
   // stars round the head while Kit reels from a parried blow
   const dizzy = makeDizzy(lean);
   dizzy.g.position.y = 1.15;
   dizzy.g.scale.setScalar(0.55);
-  root.add(fan.g);
 
   // a soft contact shadow on the floor under the puppet
   const blob = new GFX.Mesh(
@@ -744,12 +598,9 @@ export function createHeroView(stage) {
     idle: 0,
     tilt: 0,
     cling: 0,
-    armed: 0, // the sword is out, and...
-    sheathe: 0, // ...on its way home
     sq: 1,
     flash: 0,
     parryFlash: 0,
-    throwT: 0,
     fold: 0,
     crumple: 0,
     sit: 0,
@@ -762,7 +613,7 @@ export function createHeroView(stage) {
     popIn: 0, // unfolding back onto the page after an ink pit or a respawn
     popLen: 0.2,
     parryOn: false,
-    parrySide: 1, // the fan opens towards the ink it meets
+    parrySide: 1, // the ring opens towards the ink it meets
     snow: false,
     teeter: 0, // standing still with the toes over a drop: Kit wobbles at the edge
     cheer: 0, // the finish lantern lit: a happy hop and a spin
@@ -890,10 +741,11 @@ export function createHeroView(stage) {
     if (reel > 0) lean.rotation.z += 0.5 * reel + Math.sin(t * 22) * 0.09;
     dizzy.g.visible = reel > 0;
     if (reel > 0) dizzy.update(t * 2);
-    // a spin (the third combo hit) turns about the middle of the body, so the head never swings through the floor
+    // a spin (the ring, the wheel in the air) turns about the middle of the body, so the head never swings through the floor
     st.spinRest = damp(st.spinRest, 0, 18, dt);
     let spin = st.spinRest;
-    if (h.atk && h.atk.kind === "slash" && h.atk.n === 3) spin += -Math.min(1, h.atk.t / 0.22) * TAU;
+    const round = h.atk?.move === "ring" || h.atk?.move === "wheel";
+    if (round) spin += -Math.min(1, h.atk.t / 0.22) * TAU;
     if (Math.abs(spin) > 1e-4) {
       const c = (h.h || 0.9) * 0.5 * lean.scale.y;
       lean.rotation.z += spin;
@@ -958,79 +810,9 @@ export function createHeroView(stage) {
     // ---- the pose ----
     const atk = h.atk;
     pose.update(R, G, dt, t, st, ink, { dead, hurt: hq, doze, breathe });
-    const arts = G.arts?.length > 0;
-    R.brush.visible = arts;
-    if (arts) {
-      st.brush = damp(st.brush ?? 1, 0.25 + 0.75 * (h.wingInk ?? 1), 14, dt);
-      R.brush.scale.setScalar(st.brush);
-    }
-
-    // the sword: drawn for the length of a strike, its tip riding the crescent the strike leaves (fx.js), and held out
-    // ahead in a dash
-    const cut =
-      !dead &&
-      ((atk && (atk.kind === "slash" || atk.kind === "sheathe" || atk.kind === "throw")) ||
-        !!h.dash ||
-        !!h.draw ||
-        !!h.dive);
-    // between strikes it stays in the paw, trailing low, until it goes home into the scabbard
-    if (cut) st.armed = 1;
-    else if (dead || h.dodge || h.gliding || h.cling || h.stomp || h.hold > C.drawFrom) st.armed = 0;
-    if (st.sheathe > 0 && !cut) {
-      st.sheathe = Math.max(0, st.sheathe - dt);
-      if (st.sheathe <= 0) st.armed = 0;
-    } else st.sheathe = 0;
-    if (cut) {
-      const through = h.dash || h.draw || h.dive,
-        q = through ? 1 : clamp(atk.t / 0.1, 0, 1),
-        e = 1 - (1 - q) * (1 - q),
-        // the weight of the blade carries it on a little, slower and slower
-        on = through ? 0 : 1 - Math.exp(-Math.max(0, atk.t - 0.1) * 14);
-      blade.rotation.z = through
-        ? 0.04
-        : atk.kind === "sheathe" // (held out a moment, then turned over and home)
-          ? 0.04 + clamp((atk.t - 0.08) / 0.16, 0, 1) * 2.9
-          : atk.kind === "throw"
-            ? 1.9 - 2.4 * e
-            : atk.n === 1
-              ? 1.9 - 2.8 * e - 0.5 * on
-              : atk.n === 2
-                ? -1.6 + 3 * e + 0.45 * on
-                : -0.05 - 0.3 * on;
-      // (its edge leads the way it is going)
-      blade.scale.set(1, atk?.n === 2 && !through ? -1 : 1, 1);
-      const reach = through ? 0 : Math.sin(e * Math.PI) * 0.1;
-      blade.position.set(0.2 + reach + R.body.position.x * 0.6, through ? 0.44 : 0.52 - 0.08 * on, 0.16);
-    } else if (st.armed) {
-      const home = st.sheathe > 0 ? 1 - st.sheathe / 0.16 : 0;
-      const k = 1 - Math.exp(-dt * 18);
-      const want = h.ground ? -0.62 + Math.sin(t * 2.6) * 0.03 : -0.3;
-      blade.scale.set(1 - home * 0.94, 1, 1);
-      if (home > 0) {
-        // turned over the wrist and slid back along the hip
-        blade.rotation.z = Math.PI - 0.16 + (1 - home) * 0.5;
-        blade.position.set(0.12, 0.4, 0.16);
-      } else {
-        blade.rotation.z += (want - blade.rotation.z) * k;
-        blade.position.x += (0.24 - blade.position.x) * k;
-        blade.position.y += (0.36 + R.body.position.y - 0.28 - blade.position.y) * k;
-      }
-    }
-    blade.visible = cut || !!st.armed;
-    // light on the hilt: gold once the draw cut is ready, violet while the blade is wet with ink
-    {
-      const set = h.hold >= C.drawReady && !dead,
-        wet = h.soak > 0 && !dead;
-      hilt.visible = set || wet;
-      if (hilt.visible) {
-        hilt.material.color.set(set ? "#ffd76a" : "#a35cff");
-        // (it gutters before it dries)
-        hilt.material.opacity =
-          (wet && !set && h.soak < 1.2 ? 0.35 + 0.35 * (Math.sin(t * 22) > 0) : 0.8) - 0.1 * Math.sin(t * 9);
-        hilt.scale.setScalar((set ? 1.1 : 1.35) + Math.sin(t * 12) * 0.12);
-      }
-    }
-
+    // the wet tip: full and heavy between blows, thinner as the wings use its ink up; a blow draws it out into the lash
+    st.brush = damp(st.brush ?? 1, atk || h.draw ? 0.7 : 0.35 + 0.85 * (h.wingInk ?? 1), 14, dt);
+    R.brush.scale.setScalar(st.brush);
     // curiosity: near a glimmer it hasn't taken (or the page's lost page, from a little further off) Kit tips its
     // head towards it, and the chest spark warms, a quiet hint that something is hidden close by
     let cur = 0,
@@ -1092,46 +874,17 @@ export function createHeroView(stage) {
       R.tails.rotation.z = damp(R.tails.rotation.z, want, 11, dt);
     }
 
-    // the fan: snaps open in the perfect window, then folds away. Charged by three perfect parries in a row, it
-    // hangs half open over the hero's shoulder, glowing (flickering as the charge runs out), until the Counter-fold
-    // snaps it shut and throws.
+    // the ring opens towards the nearest ink coming at the hero, when there is one
     const p = h.parry?.wings ? null : h.parry; // (on the wing it is the wings that beat it back)
     const charged = h.counter > 0 && !dead;
-    // as the fan opens it turns towards the nearest ink coming at the hero, when there is one
     if (p && !st.parryOn) st.parrySide = threatSide(G, h);
     st.parryOn = !!p;
-    st.throwT = Math.max(0, st.throwT - dt);
-    if (p || st.parryFlash > 0 || charged || st.throwT > 0) {
-      fan.g.visible = true;
-      let spread;
-      if (p) {
-        const open = clamp(p.t / 0.045, 0, 1);
-        const close = clamp((p.t - p.win) / (C.parryLen - p.win), 0, 1);
-        spread = open * (1 - close * 0.9);
-      } else if (st.throwT > 0) spread = (st.throwT / 0.22) * 0.55;
-      else if (charged) spread = 0.62 + Math.sin(t * 3) * 0.05;
-      else spread = 0;
-      const n = fan.ribs.length;
-      fan.ribs.forEach((r, i) => (r.rotation.z = (i / (n - 1) - 0.5) * 2.6 * spread - 0.25));
-      // the fan hangs in the hero's own group, which follows the hero
-      if (charged && !p) {
-        // over the shoulder, behind the puppet
-        fan.g.position.set(-h.face * 0.28, h.h * 0.78 + Math.sin(t * 2.4) * 0.04, -0.14);
-        fan.g.scale.set(h.face * 1.05, 1.05, 1);
-        fan.g.rotation.z = h.face * 0.35;
-      } else {
-        const side = p || st.parryFlash > 0 ? st.parrySide : h.face;
-        fan.g.position.set(side * 0.42, 0.5, 0.3);
-        fan.g.scale.set(side * 0.95, 0.95, 1);
-        fan.g.rotation.z = -side * 0.5;
-      }
-      st.parryFlash = Math.max(0, st.parryFlash - dt * 3);
-      const ember = charged ? (h.counter < 1 ? 0.3 + 0.3 * (Math.sin(t * 24) > 0) : 0.38 + Math.sin(t * 6) * 0.12) : 0;
-      fan.flash.material.opacity = Math.max(st.parryFlash, ember);
-      fan.flash.scale.setScalar(st.parryFlash > ember ? 1.5 + (1 - st.parryFlash) * 2.5 : 1.6);
-      if (!p) fan.g.visible = charged || st.throwT > 0 || (st.parryFlash > 0 && !h.gliding);
-    } else fan.g.visible = false;
-    // the chest spark burns gold while the fan is charged
+    st.parryFlash = Math.max(0, st.parryFlash - dt * 3);
+    flash.visible = st.parryFlash > 0;
+    flash.position.set(st.parrySide * 0.5, 0.66, 0.3);
+    flash.material.opacity = st.parryFlash;
+    flash.scale.setScalar(1.5 + (1 - st.parryFlash) * 2.5);
+    // the chest spark burns gold while a ring hangs ready
     sparkMat.color.set(charged ? "#fff0a8" : "#ffe28a");
     sparkGlow.scale.setScalar(charged ? 0.95 + Math.sin(t * 6) * 0.12 : 0.55 + st.curious * 0.22);
 
@@ -1140,7 +893,7 @@ export function createHeroView(stage) {
     if ((h.dodge || h.dash || h.draw || (h.dive && h.dive.t < 0.3)) && ghostT <= 0) {
       ghostT = h.draw ? 0.025 : h.dive && !h.dodge && !h.dash ? 0.06 : 0.04;
       // the slip's pale blue would vanish on snow; the plunge leaves a streak of ink
-      const col = h.dash || h.draw ? "#ffd98a" : h.dodge ? (st.snow ? "#7fa3d6" : "#dcecff") : "#3a5cb0";
+      const col = h.dash || h.draw ? "#5f86d8" : h.dodge ? (st.snow ? "#7fa3d6" : "#dcecff") : "#3a5cb0";
       ghost(root.position.x, root.position.y, -0.08, col);
     }
     for (const g of ghosts) {
@@ -1165,6 +918,35 @@ export function createHeroView(stage) {
         y = 0.44 + Math.cos(n - b) * 0.3;
       INK_AT.ex = R.body.position.x + x * Math.cos(b) - y * Math.sin(b);
       INK_AT.ey = R.body.position.y + x * Math.sin(b) + y * Math.cos(b);
+    }
+    {
+      // the tip of the tail, down its hinges
+      let x = -0.12,
+        y = 0.07,
+        a = 0;
+      for (const o of [R.brush, R.tip, R.tail, R.body]) {
+        const r = o.rotation.z,
+          c = Math.cos(r),
+          n = Math.sin(r);
+        [x, y] = [o.position.x + x * c - y * n, o.position.y + x * n + y * c];
+        a += r;
+      }
+      INK_AT.tx = x;
+      INK_AT.ty = y;
+      INK_AT.ta = a + 2.2;
+      INK_AT.side = st.parrySide * h.face;
+      INK_AT.caught = h.gliding ? 0 : st.parryFlash;
+      const set = h.hold >= C.drawReady && !dead,
+        wet = h.soak > 0 && !dead;
+      gleam.visible = set || wet;
+      if (gleam.visible) {
+        gleam.position.set(x, y + 0.06, 0.2);
+        gleam.material.color.set(set ? "#ffd76a" : "#a35cff");
+        // (it gutters before it dries)
+        gleam.material.opacity =
+          (wet && !set && h.soak < 1.2 ? 0.35 + 0.35 * (Math.sin(t * 22) > 0) : 0.8) - 0.1 * Math.sin(t * 9);
+        gleam.scale.setScalar((set ? 1.1 : 1.35) + Math.sin(t * 12) * 0.12);
+      }
     }
     ink.update(h, dt, t, INK_AT, C, stage.mood?.light, dead);
 
@@ -1208,7 +990,6 @@ export function createHeroView(stage) {
       st.parryFlash = 1;
       if (h) st.parrySide = Math.sign(e.x - h.x) || h.face;
     } else if (e.type === "land") pose.land(e.v);
-    else if (e.type === "counter") st.throwT = 0.22;
     else if (e.type === "jump" || e.type === "bigJump") st.takeoff = 0.1;
     else if (e.type === "stomp") st.stompLand = 0.18;
     else if (e.type === "finish") st.cheer = 0.7;
@@ -1241,10 +1022,11 @@ export function createHeroView(stage) {
     return PAL;
   }
 
-  /** The sword goes home (play.js knows when, and lets it click). */
-  const sheathe = () => {
-    if (st.armed) st.sheathe = 0.16;
+  /** Done for now: the tail flicks the last ink off. Returns where the drops fly from. */
+  const flick = () => {
+    pose.flick();
+    return { x: root.position.x + INK_AT.tx * st.face, y: root.position.y + INK_AT.ty };
   };
-  const view = { root, sheathe, update, onEvent, ink, setLook, crown, onShake: null };
+  const view = { root, flick, update, onEvent, ink, setLook, crown, onShake: null };
   return view;
 }

@@ -29,6 +29,7 @@ export const DUEL = {
   stomped: 0.75,
   cutOpen: 0.6, // how long a draw cut leaves a foe open: time to strike, not time to gather another
   braced: 3.5, // whoever a stomp or a draw cut has opened doesn't fall for either again for this long
+  feet: 3, // a shield swept from its feet watches them for this long
   block: 1.1, // a second blow into the guard within this time is parried
   riposte: 0.3, // the pause before the answer's flash (it ends just after Kit's stagger does)
   lock: 0.55, // how long locked blades hold before the foe's blow comes through
@@ -267,6 +268,16 @@ export function duelTakes(G, e, n, how) {
     e.read.flanked++;
     e.turnT = Math.max(0.06, 0.34 - e.read.flanked * 0.07);
     return n;
+  }
+  if (guard === "block" && how === "slash" && !attacking(e)) {
+    // a shield covers all of it but the feet, and a full brush coming down on it knocks it aside: each works once
+    if (h.atk?.move === "blot") return opener(G, e, n, "draw");
+    if (h.atk?.move === "low" && G.t >= (e.feetTill ?? -9)) {
+      e.feetTill = G.t + DUEL.feet;
+      e.vx = (e.x > h.x ? 1 : -1) * 3;
+      open(G, e, 0.3, true);
+      return n;
+    }
   }
   const committed = e.mode === "flash" || e.mode === "strike";
   if (guard === "hop" && !attacking(e) && e.hopCd <= 0) {
