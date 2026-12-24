@@ -10,6 +10,22 @@ offline after the first load. Nothing is ever sent anywhere: progress stays on t
 
 [Play Papertale](https://anton037.github.io/Papertale/)
 
+## Version 17.1
+
+How Kit moves, looked at frame by frame.
+
+- **Running.** Legs with knees: a trot that opens into a gallop, the back rocking over it and the head held level, with
+  paws that keep pace with the ground. Kit leans into a start, back out of a stop, and slides on braced paws when it
+  turns round.
+- **In the air.** Hind legs push off last, paws tuck at the top and reach for the ground. A long drop is caught with bent
+  legs, a dipping chest and then the head; a step down hardly shows.
+- **The sword.** Each blow has its own wind-up and carries on past the cut. The third ends planted low. The blade stays
+  in the paw between strikes and slides home into the scabbard as it clicks.
+- **Parry, dash, reeds, wings.** Kit braces behind the fan and is shoved back by what it stops, stretches into a dash,
+  climbs a reed wall belly to the reeds, and rides up and down on the beat of its wings.
+- **Tail and ears** hang on springs of their own: the tail streams up in a fall and lashes with a blow, its tip follows
+  late, and an ear twitches now and then.
+
 ## Version 17.0
 
 **Kit is always the fox now, and paints itself.** The Crane and the Hare are gone as folds, and so are the fold

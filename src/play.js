@@ -1,5 +1,6 @@
 // One page being played: the game, its diorama, the camera, and the feedback every game event gets (effects,
 // sound, shake, vibration and the HUD).
+import { KIT } from "./game/hero.js";
 import { FREED_LIFT } from "./render/bosses.js";
 import { createGame, STEP } from "./game/game.js";
 import { createLevelView } from "./render/levelView.js";
@@ -1404,7 +1405,7 @@ export function createPlay(
     }
     // footsteps from the run cycle
     if (h.ground && Math.abs(h.vx) > 1 && G.state === "play") {
-      const k = Math.floor(h.runPhase * 2);
+      const k = Math.floor(h.runPhase * KIT.stride - 0.55); /* the front paws come down */
       if (k !== stepPhase) {
         stepPhase = k;
         const wet = inShallows(h.x, h.y);
@@ -1423,8 +1424,10 @@ export function createPlay(
       }
     }
     // the sword goes home once there is nothing left to cut
-    if (drawn > 0 && !h.atk && (drawn -= dt) <= 0 && G.state === "play" && !backdrop)
-      sfx.play("sheathe", { pan: panAt(h.x) });
+    if (drawn > 0 && !h.atk && (drawn -= dt) <= 0) {
+      views.hero.sheathe();
+      if (G.state === "play" && !backdrop) sfx.play("sheathe", { pan: panAt(h.x) });
+    }
     // a hero left alone settles down, then dozes (the picture reads idleT); a soft "z" floats up while it sleeps
     const still =
       G.state === "play" &&
