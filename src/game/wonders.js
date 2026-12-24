@@ -7,7 +7,7 @@ export const RING = 8; // how long a bell's bridges hold
 const FERRY = 4.2; // cells a second
 const FERRY_W = 3.4;
 const BOW = 0.8; // stand still this long by a shrine
-export const SLIDE = { start: 13, speed: 7.1, chase: 10.5, near: 7, warn: 1.1 }; // the avalanche (see avalanche())
+export const SLIDE = { start: 8, speed: 7.1, chase: 15, near: 5.5, far: 11.5, warn: 0.5 }; // the avalanche (see avalanche())
 
 export function makeWonders(G, L) {
   const at = (ch) => L.ents.filter((e) => e.ch === ch);
@@ -122,8 +122,9 @@ export function moveFerries(G, dt) {
 }
 
 /**
- * The avalanche: past its mark the slope lets go behind the hero. It is a little slower than a run and catches up with
- * whoever leaves it far behind, so it is always at Kit's heels; whoever it catches is carried back to where it began.
+ * The avalanche: past its mark the slope lets go behind the hero. Close up it is a little slower than a run, and the
+ * further it is left behind the faster it comes, so it settles some six cells behind a runner, in plain sight; whoever it
+ * catches is carried back to where it began.
  */
 function avalanche(G, dt) {
   const s = G.slide,
@@ -139,9 +140,8 @@ function avalanche(G, dt) {
   s.t += dt;
   if (s.t < SLIDE.warn) return;
   const gap = h.x - s.x;
-  s.x +=
-    (gap > SLIDE.near ? SLIDE.speed + (SLIDE.chase - SLIDE.speed) * Math.min(1, (gap - SLIDE.near) / 5) : SLIDE.speed) *
-    dt;
+  const behind = Math.min(1, Math.max(0, (gap - SLIDE.near) / (SLIDE.far - SLIDE.near)));
+  s.x += (SLIDE.speed + (SLIDE.chase - SLIDE.speed) * behind) * dt;
   if (s.x >= s.to) {
     s.over = true;
     s.x = s.to;

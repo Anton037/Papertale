@@ -7,7 +7,7 @@ const $ = (id) => document.getElementById(id);
 
 export const FORM_ICON = {
   fox: `<svg viewBox="4 4 32 32"><path d="M8 8 L15 16 L25 16 L32 8 L31 22 L20 33 L9 22 Z" fill="#de7430"/><path d="M15 16 L20 33 L9 22 Z" fill="#f39a4a"/><path d="M20 26 L24 30 L20 33 L16 30Z" fill="#fff1dc"/><path d="M8.3 14.5 L31.7 14.5 L31.3 18 L8.7 18Z" fill="#fff3df"/><circle cx="20" cy="16.2" r="1.5" fill="#c8402f"/><circle cx="15.5" cy="21.5" r="1.8" fill="#2b1b16"/><circle cx="24.5" cy="21" r="1.8" fill="#2b1b16"/></svg>`,
-  crane: `<svg viewBox="0 0 40 40"><path d="M4 24 L20 20 L36 24 L22 28Z" fill="#64b3ae"/><path d="M20 20 L30 6 L26 21Z" fill="#8fd0c9"/><path d="M20 20 L10 7 L16 21Z" fill="#3f8a8a"/><path d="M22 28 L33 14 L35 13 L30 20Z" fill="#fbf6ea"/><path d="M35 13 L38 15 L34 15Z" fill="#f2bd52"/></svg>`,
+  crane: `<svg viewBox="3 3 36 36"><path d="M8 38 L10 21 L16 10 L26 9 L30 16 L22 20 L19 38 Z" fill="#8fd0c9"/><path d="M8 38 L10 21 L16 10 L16 22 L13 38 Z" fill="#3f8a8a"/><path d="M16 10 L26 9 L30 16 L22 20 L16 17 Z" fill="#fbf6ea"/><path d="M15.5 10.5 L20 4.5 L26.5 9 Z" fill="#c8402f"/><path d="M27.5 10.5 L39 17.5 L29 17 Z" fill="#f2bd52"/><circle cx="23.5" cy="13" r="1.7" fill="#2b1b16"/></svg>`,
   hare: `<svg viewBox="0 0 40 40"><path d="M14 4 L18 18 L13 18 Z" fill="#bba5d3"/><path d="M23 3 L27 18 L22 18Z" fill="#d9c8ea"/><path d="M24 6 L26 17 L23 17Z" fill="#f3b3c4"/><path d="M10 20 L30 18 L32 28 L20 35 L9 28Z" fill="#d9c8ea"/><path d="M20 35 L9 28 L10 20 L20 26Z" fill="#bba5d3"/><circle cx="15" cy="25" r="1.8" fill="#2b2238"/><circle cx="25" cy="24" r="1.8" fill="#2b2238"/><path d="M19 29 L21 29 L20 30.5Z" fill="#f3b3c4"/></svg>`,
 };
 const HEART = `<svg class="heart" viewBox="0 0 32 30"><path d="M16 28 L3 14 L4 6 L10 2 L16 7 L22 2 L28 6 L29 14 Z" fill="#e0574a"/><path d="M16 28 L16 7 L22 2 L28 6 L29 14 Z" fill="#c2403a"/><path d="M5 7 L10 3 L12 6 L7 10Z" fill="#ff9c8c"/></svg>`;
@@ -99,8 +99,10 @@ export function createHud(app) {
       st.chainT = 2.5;
     } else if (n === 0) el.classList.add("hidden");
   }
-  function toast(text, sec = 2.6) {
+  /** `low`: over the ground, where the Guardian's ribbon is (the ribbon makes way), for a tip about what stands above. */
+  function toast(text, sec = 2.6, { low = false } = {}) {
     const el = $("toast");
+    el.classList.toggle("low", low);
     el.textContent = text;
     el.classList.remove("hidden");
     el.style.animation = "none";

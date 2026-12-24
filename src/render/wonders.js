@@ -208,7 +208,7 @@ export function createWonders({ G, L, snow, still, root, anims }) {
     // asleep: what is left of the paint, dry and pale
     {
       const s = new Snip(),
-        c = snow ? "#8fa3c4" : "#d8a08c";
+        c = snow ? "#5f7fb8" : "#c4674f";
       for (const [z, k] of [
         [-0.7, 0],
         [0.5, 1],
@@ -216,8 +216,13 @@ export function createWonders({ G, L, snow, still, root, anims }) {
         for (let i = 0; i < n * 2.4; i++) {
           const a = x + q() * (n - 0.5),
             sy = top - 0.07 - k * 0.1 - q() * 0.08;
-          s.strip(a, sy, Math.min(x + n, a + 0.25 + q() * 0.5), sy + 0.02, 0.035 + q() * 0.03, c, z, 0.012);
+          s.strip(a, sy, Math.min(x + n, a + 0.25 + q() * 0.5), sy + 0.02, 0.05 + q() * 0.04, c, z, 0.012);
         }
+      // its outline, in dashes: here is somewhere to stand, once the paint wakes
+      for (let i = 0; i < n; i++) {
+        s.strip(x + i + 0.12, top - 0.02, x + i + 0.72, top - 0.02, 0.07, c, 0.52, 0.012);
+        s.strip(x + i + 0.12, top - 0.36, x + i + 0.72, top - 0.36, 0.05, c, 0.52, 0.012);
+      }
       still(s.mesh());
     }
     // awake: one fat stroke of vermilion with gold in it, its bristles trailing at the end

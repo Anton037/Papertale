@@ -1207,7 +1207,9 @@ export function createPlay(
       v.bounds = { x0: A.x0 - 3, x1: A.x1 + 3, y0: touchPlay() ? -6 : -1.4, y1: G.L.h + 8 };
       return;
     }
-    cam.zoom = damp(cam.zoom, 1, 3, dt);
+    // with the avalanche behind, the frame draws back and looks over Kit's shoulder, so the snow is always in it
+    const chased = !!G.slide && G.slide.x !== null && !G.slide.over;
+    cam.zoom = damp(cam.zoom, chased ? 0.92 : 1, 3, dt);
     v.zoom = cam.zoom;
     // touch: the play line sits a little higher so the buttons along the bottom cover the ground, not the action,
     // and the frame may run past the page's end so the finish never hides under them
@@ -1215,7 +1217,8 @@ export function createPlay(
     const lift = touchLift();
     v.bounds = { x0: 0, x1: G.L.w + (touch ? 8 : 0), y0: -1.4, y1: G.L.h + 5 };
     // look ahead the way the hero is moving (a standing turn only nudges the frame), eased in
-    cam.look = damp(cam.look, clamp(h.vx * LOOK_VX, -LOOK_MAX, LOOK_MAX) + h.face * LOOK_FACE, 2.2, dt);
+    const look = chased ? -1 : clamp(h.vx * LOOK_VX, -LOOK_MAX, LOOK_MAX) + h.face * LOOK_FACE;
+    cam.look = damp(cam.look, look, 2.2, dt);
     v.tx = h.x + cam.look;
     // vertical: settle on the ground, follow quickly when falling far or climbing out of frame
     if (h.ground) cam.ty = h.y + 1.8 - lift;

@@ -285,6 +285,14 @@ async function boot() {
     }
   }
 
+  /** The story as far as this save has seen it, from the first card. */
+  function toldSoFar() {
+    const parts = ["prologue", "ch1", "crane", "heronIntro", "heronFreed", "ch2", "hare", "owlIntro", "owlFreed"];
+    const freed = { heronFreed: "1-B", owlFreed: "2-B" };
+    return parts
+      .filter((k) => k === "prologue" || (freed[k] ? save.best[freed[k]] : save.seen[k]))
+      .flatMap((k) => STORY[k]);
+  }
   async function menu() {
     if (mode !== "menu") {
       busy = true;
@@ -296,7 +304,7 @@ async function boot() {
       const v = await screens.book(CHAPTERS, save, device);
       if (v === "settings") await settings();
       else if (v === "install") await device.install();
-      else if (v === "story") await screens.story(STORY.prologue);
+      else if (v === "story") await screens.story(toldSoFar(), { again: true });
       else if (v === "papers") {
         for (;;) {
           const p = await screens.papers(save, LEVELS);
@@ -666,6 +674,7 @@ async function boot() {
   }
   // a returning player is told once that the book was updated, so they know they are on the newest version
   const NEWS = {
+    16.1: "Papertale 16.1: fighters see a second stomp or draw cut coming, and the avalanche is right at your heels",
     "16.0":
       "Papertale 16.0: hold Act standing still and let go for the draw cut. Temple bells, a ferry, an avalanche, hidden fox shrines with hearts for good, and Guardians with new tricks and one last stroke",
     15.2: "Papertale 15.2: the samurai look in every corner. Brush stroke slashes, real sword sounds, banners and crests on the fighters, and new things to find and strike along every path",
