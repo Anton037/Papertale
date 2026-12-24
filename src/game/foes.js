@@ -12,9 +12,21 @@ const KINDS = {
   f: "frostblot",
   j: "frog",
 };
+/**
+ * How fast the creatures are. Kit crosses a phone's view in about a second and a half, so a thrower has to get a shot
+ * off in that time (and one more at arm's length), or walking up and striking is always better than the parry.
+ */
+export const PACE = {
+  spit: { first: 0.12, wind: 0.42, close: 0.32, cd: 1, gold: 11, violet: 9, twice: 0.36 },
+  puff: { first: 0.12, wind: 0.42, cd: 1.35, speed: 7.5 },
+  close: 3.6, // this near, a thrower doesn't wait: it answers at once
+  crow: { aim: 0.58, speed: 16, cd: 0.9 },
+  frog: { crouch: 0.3, cd: 0.7 },
+  chase: 1.65, // a blot that has seen Kit comes at Kit this much faster than it strolls
+};
 export const foeChars = Object.keys(KINDS);
 
-export function makeFoe(e, i) {
+export function makeFoe(e, i, { fierce = false } = {}) {
   const kind = KINDS[e.ch];
   const base = {
     kind,
@@ -42,14 +54,14 @@ export function makeFoe(e, i) {
       return { ...base, speed: 2.6, hp: 3, w: 1.0, h: 0.85 };
     case "spitter":
     case "spitterV":
-      return { ...base, w: 0.9, h: 1.3, hp: 2, violet: kind === "spitterV" };
+      return { ...base, w: 0.9, h: 1.3, hp: 4, cd: PACE.spit.first, violet: kind === "spitterV", fierce };
     case "crow":
       return { ...base, y: e.y + 0.4, w: 0.9, h: 0.7, hp: 1, mode: "hover", home: { x: e.x, y: e.y + 0.4 } };
     case "icicle": {
       return { ...base, w: 0.5, h: 1.2, hp: 1, mode: "hang", y: e.y - 0.2, home: { x: e.x, y: e.y - 0.2 } };
     }
     case "puff":
-      return { ...base, w: 1.1, h: 1.0, hp: 2 };
+      return { ...base, w: 1.1, h: 1.0, hp: 4, cd: PACE.puff.first };
     case "frog":
       return { ...base, w: 0.95, h: 0.75, hp: 2, cd: 0.6 + (i % 3) * 0.3, ground: true };
   }
@@ -58,6 +70,7 @@ export function makeFoe(e, i) {
 
 const INSET = 2.2; // walkers turn this far short of a drop, so a jump over a gap has somewhere to land
 const QUIET = 3; // ...and this far short of a page mark
+const READING = 2.2; // ...and of a sign, where somebody may stand and read
 
 /** Where a walker walks to and fro: its stretch of ground, less the landing at each open end and any page mark. */
 export function patrol(G, e) {
@@ -72,6 +85,7 @@ export function patrol(G, e) {
       if (!floorBelow(L, nx + 0.5, y + 0.01, 1)) return edge - dir * inset;
       if (!isSolid(L, nx, y - 1) && cellAt(L, nx, y - 1) !== "=") y--;
       if (G.marks.some((m) => Math.floor(m.x) === nx && Math.abs(m.y - y) < 1)) return nx + 0.5 - dir * QUIET;
+      if (G.signs.some((m) => Math.floor(m.x) === nx && Math.abs(m.y - y) < 1)) return nx + 0.5 - dir * READING;
     }
   };
   // a small stone has no room for landings: there the walker has all of it
@@ -139,6 +153,11 @@ export function updateFoes(G, dt) {
   const seen = (e) => !G.canSee || (G.canSee(e.x, e.y + 0.15) && G.canSee(e.x, e.y + e.h));
   // (an icicle's point is what threatens: its root may well be above the frame, where the cave's ceiling is)
   const seenTip = (e) => !G.canSee || G.canSee(e.x, e.y + 0.15);
+  // standing still at a page mark, or reading a sign, is a rest: nothing starts on the hero there
+  const resting =
+    !!h.ground &&
+    Math.abs(h.vx) < 1.5 &&
+    [...G.marks, ...G.signs].some((m) => Math.abs(m.x - h.x) < 1.8 && Math.abs(m.y - h.y) < 1);
   // coming down on a creature's head, in any fold, bounces off it and squashes it
   const onHead = (e) => !h.stomp && h.vy < -0.5 && h.y > e.y + e.h * 0.45 && h.hurtT <= 0 && overlap(hb, e.box);
   const bounce = (e) => {
@@ -179,15 +198,24 @@ export function updateFoes(G, dt) {
         if (e.stagger > 0) {
           e.stagger -= dt;
           e.vx *= Math.pow(0.004, dt);
-        } else if (Math.abs(e.vx) > e.speed + 0.1) e.vx *= Math.pow(0.02, dt);
+        } else if (Math.abs(e.vx) > e.speed * PACE.chase + 0.1) e.vx *= Math.pow(0.02, dt);
         else {
+          // once it has seen the hero it comes at the hero, as far as its stretch of ground goes
+          const chasing = e.spotted && Math.abs(dy) < 2.5;
+          e.turnT = Math.max(0, (e.turnT || 0) - dt);
+          if (chasing && Math.abs(dx) > 0.8 && Math.sign(dx) !== e.face && e.turnT <= 0) {
+            e.face = Math.sign(dx);
+            e.turnT = 0.45; // (a jump over it gets past: it needs a moment to come about)
+          }
           const ahead = e.x + e.face * (e.w / 2 + 0.1);
           const wall = isSolid(L, Math.floor(ahead), Math.floor(e.y + 0.3));
           const edge = !floorBelow(L, ahead, e.y + 0.01, 1);
-          if (wall || edge) e.face *= -1;
-          else if (e.range && e.x < e.range.lo) e.face = 1;
-          else if (e.range && e.x > e.range.hi) e.face = -1;
-          e.vx = e.face * e.speed;
+          const out = e.range && (e.x < e.range.lo ? -1 : e.x > e.range.hi ? 1 : 0);
+          // at the end of its ground it stands and glares while the hero is out there, and strolls back otherwise
+          const held = chasing && (wall || edge || (out && out === e.face)) && Math.sign(dx) === e.face;
+          if (!held && (wall || edge)) e.face *= -1;
+          else if (!held && out) e.face = -out;
+          e.vx = held ? 0 : e.face * e.speed * (chasing ? PACE.chase : 1);
         }
         e.vy -= C.G * dt;
         e.ground = !!move(L, e, dt, { platforms: G.platforms }).ground;
@@ -197,15 +225,21 @@ export function updateFoes(G, dt) {
       case "spitterV": {
         e.face = dx < 0 ? -1 : 1;
         const near = Math.abs(dx) < 12 && Math.abs(dy) < 7;
+        const P = PACE.spit;
+        const arm = Math.abs(dx) < PACE.close && Math.abs(dy) < 2.5;
+        if (!near) e.cd = P.first;
         if (e.wind > 0) {
           e.wind += dt;
-          if (e.wind > 0.62) {
+          if (e.wind > e.windFor) {
             e.wind = 0;
-            e.cd = 2.3 + Math.random() * 0.5;
+            // the later pages' gold spitters spit twice: whoever sends the first shot back never sees the second
+            const twice = e.fierce && !e.violet && !e.second;
+            e.second = twice;
+            e.cd = twice ? 0 : P.cd + Math.random() * 0.3;
             const sx = e.x + e.face * 0.45,
               sy = e.y + 0.95;
             const d = Math.hypot(hc.x - sx, hc.y - sy) || 1;
-            const sp = e.violet ? 6.5 : 7.5;
+            const sp = e.violet ? P.violet : P.gold;
             shoot(G, {
               x: sx,
               y: sy,
@@ -218,8 +252,11 @@ export function updateFoes(G, dt) {
           }
         } else if (near) {
           e.cd -= dt;
-          if (e.cd <= 0 && seen(e)) {
+          // at arm's length it hurries, but never right on top of its last shot
+          if (arm && !e.second) e.cd = Math.min(e.cd, P.cd - 0.55);
+          if (e.cd <= 0 && !resting && seen(e)) {
             e.wind = 0.001;
+            e.windFor = e.second ? P.twice : arm ? P.close : P.wind;
             G.emit("windup", { x: e.x, y: e.y + 1, kind: e.violet ? "violet" : "gold" });
           }
         }
@@ -231,7 +268,7 @@ export function updateFoes(G, dt) {
           e.y = e.home.y + Math.sin(e.t * 2.6) * 0.3;
           e.face = dx < 0 ? -1 : 1;
           e.cd -= dt;
-          if (Math.abs(dx) < 8.5 && Math.abs(dy) < 6 && e.cd <= 0 && !taken && seen(e)) {
+          if (Math.abs(dx) < 8.5 && Math.abs(dy) < 6 && e.cd <= 0 && !taken && !resting && seen(e)) {
             taken = true;
             e.mode = "aim";
             e.mt = 0;
@@ -240,17 +277,17 @@ export function updateFoes(G, dt) {
         } else if (e.mode === "aim") {
           e.mt += dt;
           e.aim = { x: hc.x, y: hc.y };
-          if (e.mt > 0.75 && !seen(e)) {
+          if (e.mt > PACE.crow.aim && !seen(e)) {
             // the player lost sight of it while it took aim: it circles back up rather than strike unseen
             e.mode = "return";
             e.mt = 0;
-          } else if (e.mt > 0.75 && (!jumping || e.mt > 0.75 + CROW_WAIT)) {
+          } else if (e.mt > PACE.crow.aim && (!jumping || e.mt > PACE.crow.aim + CROW_WAIT)) {
             // a glide is slow and straight, so it aims at where the Crane will be: it really arrives, and always in the
             // same beat, which is what makes it something to parry
-            if (h.gliding) e.aim.x += h.vx * Math.min(0.5, Math.hypot(e.aim.x - e.x, e.aim.y - e.y) / 14);
+            if (h.gliding) e.aim.x += h.vx * Math.min(0.5, Math.hypot(e.aim.x - e.x, e.aim.y - e.y) / PACE.crow.speed);
             const d = Math.hypot(e.aim.x - e.x, e.aim.y - e.y) || 1;
-            e.vx = ((e.aim.x - e.x) / d) * 14;
-            e.vy = ((e.aim.y - e.y) / d) * 14;
+            e.vx = ((e.aim.x - e.x) / d) * PACE.crow.speed;
+            e.vy = ((e.aim.y - e.y) / d) * PACE.crow.speed;
             e.face = e.vx < 0 ? -1 : 1;
             e.mode = "swoop";
             e.mt = 0;
@@ -284,7 +321,7 @@ export function updateFoes(G, dt) {
           const d = Math.hypot(e.home.x - e.x, e.home.y - e.y);
           if (d < 0.2) {
             e.mode = "hover";
-            e.cd = 1.4;
+            e.cd = PACE.crow.cd;
           } else {
             const step = Math.min(d, 6 * dt);
             const nx = e.x + ((e.home.x - e.x) / d) * step,
@@ -344,7 +381,7 @@ export function updateFoes(G, dt) {
           const near = Math.abs(dx) < 8 && Math.abs(dy) < 4;
           if (e.crouch > 0) {
             e.crouch += dt;
-            if (e.crouch > 0.38) {
+            if (e.crouch > PACE.frog.crouch) {
               e.crouch = 0;
               const reach = Math.min(3.2, Math.max(1.2, Math.abs(dx)));
               let land = reach;
@@ -352,15 +389,15 @@ export function updateFoes(G, dt) {
               if (land > 0.9 && !isSolid(L, Math.floor(e.x + e.face * 0.8), Math.floor(e.y + 0.5))) {
                 e.vy = 12.5;
                 e.vx = e.face * land * 2.2;
-                e.cd = 1.15 + Math.random() * 0.4;
+                e.cd = PACE.frog.cd + Math.random() * 0.3;
                 e.ground = false;
                 G.emit("frogLeap", { x: e.x, y: e.y });
-              } else e.cd = 0.8;
+              } else e.cd = 0.6;
             }
           } else if (e.stagger > 0) e.stagger -= dt;
           else if (near) {
             e.cd -= dt;
-            if (e.cd <= 0 && seen(e)) {
+            if (e.cd <= 0 && !resting && seen(e)) {
               e.crouch = 0.001;
               G.emit("frogCroak", { x: e.x, y: e.y });
             }
@@ -378,15 +415,16 @@ export function updateFoes(G, dt) {
       case "puff": {
         e.face = dx < 0 ? -1 : 1;
         const near = Math.abs(dx) < 13 && Math.abs(dy) < 5;
+        if (!near) e.cd = PACE.puff.first;
         if (e.wind > 0) {
           e.wind += dt;
-          if (e.wind > 0.55) {
+          if (e.wind > PACE.puff.wind) {
             e.wind = 0;
-            e.cd = 2.6 + Math.random() * 0.6;
+            e.cd = PACE.puff.cd + Math.random() * 0.4;
             shoot(G, {
               x: e.x + e.face * 0.7,
               y: e.y + 0.35,
-              vx: e.face * 5.2,
+              vx: e.face * PACE.puff.speed,
               vy: 0,
               r: 0.35,
               kind: "violet",
@@ -398,7 +436,7 @@ export function updateFoes(G, dt) {
           }
         } else if (near) {
           e.cd -= dt;
-          if (e.cd <= 0 && seen(e)) e.wind = 0.001;
+          if (e.cd <= 0 && !resting && seen(e)) e.wind = 0.001;
         }
         e.vy -= C.G * dt;
         e.vx *= Math.pow(0.01, dt);
@@ -484,7 +522,7 @@ export function updateShots(G, dt) {
           s.y < e.box.y1 + 0.2 &&
           e.kind !== "icicle"
         ) {
-          hurtFoe(G, e, s.counter ? 8 : 3, s.counter ? "counter" : "reflect");
+          hurtFoe(G, e, s.counter ? 8 : 5, s.counter ? "counter" : "reflect");
           s.life = 0;
         }
       if (G.boss && G.boss.takeShot && G.boss.takeShot(s)) s.life = 0;
