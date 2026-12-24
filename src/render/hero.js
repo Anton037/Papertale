@@ -9,6 +9,7 @@ import { C } from "../game/hero.js";
 import { cellAt } from "../game/world.js";
 import { makeDizzy } from "./bosses.js";
 import { createHeroInk } from "./heroInk.js";
+import { createHeroPose } from "./heroPose.js";
 import { SHU, SHU_D, SUMI, KIN } from "./motifs.js";
 
 const TAU = Math.PI * 2;
@@ -284,31 +285,50 @@ function buildFox(mat) {
   const P = PAL;
   const root = new GFX.Group();
   const legs = [];
-  const leg = (x, z, far) =>
-    part(
+  // (each in two pieces, so a paw folds up under Kit as it swings and gives as it lands)
+  const leg = (x, z, far) => {
+    const hip = part(
       [
         {
           p: [
-            [-0.06, 0.02],
-            [0.06, 0.02],
-            [0.05, -0.24],
-            [-0.05, -0.24],
+            [-0.065, 0.02],
+            [0.065, 0.02],
+            [0.045, -0.17],
+            [-0.045, -0.17],
           ],
           c: far ? P.d : P.m,
-        },
-        {
-          p: [
-            [-0.055, -0.2],
-            [0.07, -0.2],
-            [0.08, -0.3],
-            [-0.06, -0.3],
-          ],
-          c: P.ink,
         },
       ],
       mat,
       { px: x, py: 0.3, pz: z },
     );
+    hip.knee = part(
+      [
+        {
+          p: [
+            [-0.045, 0.025],
+            [0.045, 0.025],
+            [0.045, -0.1],
+            [-0.045, -0.1],
+          ],
+          c: far ? P.d : P.m,
+        },
+        {
+          p: [
+            [-0.052, -0.06],
+            [0.06, -0.06],
+            [0.085, -0.155],
+            [-0.055, -0.155],
+          ],
+          c: P.ink,
+        },
+      ],
+      mat,
+      { py: -0.145, pz: -0.002 },
+    );
+    hip.add(hip.knee);
+    return hip;
+  };
   for (const [x, z, far] of [
     [0.12, -0.09, 1],
     [-0.12, -0.09, 1],
@@ -381,27 +401,35 @@ function buildFox(mat) {
         ],
         c: P.d,
       },
-      {
-        p: [
-          [-0.36, 0.02],
-          [-0.62, 0.38],
-          [-0.44, 0.3],
-        ],
-        c: P.cream,
-      },
-      {
-        p: [
-          [-0.44, 0.3],
-          [-0.62, 0.38],
-          [-0.4, 0.48],
-        ],
-        c: P.creamD,
-      },
     ],
     mat,
     { px: -0.2, py: 0.12, pz: -0.05 },
   );
   body.add(tail);
+  // its pale tip hangs on a hinge of its own and follows late, the way a real brush of a tail does
+  const tip = part(
+    [
+      {
+        p: [
+          [0.05, -0.2],
+          [-0.22, 0.16],
+          [-0.04, 0.09],
+        ],
+        c: P.cream,
+      },
+      {
+        p: [
+          [-0.04, 0.09],
+          [-0.22, 0.16],
+          [0, 0.26],
+        ],
+        c: P.creamD,
+      },
+    ],
+    mat,
+    { px: -0.4, py: 0.22, pz: 0.003 },
+  );
+  tail.add(tip);
   // the tail is Kit's brush: its tip is wet with ink once there is something to paint, and pales as the ink is used up
   const brush = part(
     [
@@ -425,9 +453,9 @@ function buildFox(mat) {
       },
     ],
     mat,
-    { px: -0.36, py: 0.32, pz: 0.012 },
+    { px: 0.04, py: 0.1, pz: 0.009 },
   );
-  tail.add(brush);
+  tip.add(brush);
   const head = part(
     [
       {
@@ -533,7 +561,7 @@ function buildFox(mat) {
   head.add(shine);
   const flap = scarf(P, mat, body, 0.06, 0.43, 1.25);
   const tails = knot(P, mat, head, -0.25, 0.235);
-  return { root, body, head, tail, brush, legs, eye, ears: [earN, earF], spark: [0.18, 0.5], scarf: flap, tails };
+  return { root, body, head, tail, tip, brush, legs, eye, ears: [earN, earF], spark: [0.18, 0.5], scarf: flap, tails };
 }
 
 // ---------- the war fan used to parry: gold and white paper on black ribs, a red sun across it ----------
@@ -616,6 +644,7 @@ export function createHeroView(stage) {
   const blade = buildBlade();
   lean.add(blade);
   const ink = createHeroInk(lean);
+  const pose = createHeroPose();
   const hilt = glow("#ffd76a", 1.1, 0);
   hilt.position.set(0.16, 0.4, 0.22);
   hilt.visible = false;
@@ -714,23 +743,20 @@ export function createHeroView(stage) {
     blink: 2,
     idle: 0,
     tilt: 0,
+    cling: 0,
+    armed: 0, // the sword is out, and...
+    sheathe: 0, // ...on its way home
     sq: 1,
     flash: 0,
     parryFlash: 0,
     throwT: 0,
     fold: 0,
     crumple: 0,
-    earFlop: 0,
-    earV: 0,
-    tailV: 0,
-    tail: 0,
     sit: 0,
     sx: 1, // eased width, like st.sq for height
     takeoff: 0, // a short stretch as the feet leave the ground
     stompLand: 0, // the mallet lands harder than a jump
     spinRest: 0, // what is left of a spin, eased back to upright
-    paint: 0, // the tail comes up over the back to paint
-    hadWings: false,
     hurtInv: 0, // blinking is for damage only, not the parry's brief safety
     hurtDir: 0, // +1: the blow came from in front
     popIn: 0, // unfolding back onto the page after an ink pit or a respawn
@@ -781,7 +807,7 @@ export function createHeroView(stage) {
     st.takeoff = Math.max(0, st.takeoff - dt);
     if (h.landT > 0) {
       const q = h.landT / 0.18;
-      const hard = st.stompLand > 0 ? 1.5 : 1;
+      const hard = st.stompLand > 0 ? 1.5 : 0.45 + 0.75 * pose.landing; // (a step down hardly shows, a long drop does)
       sy = 1 - q * 0.22 * hard;
       sx = 1 + q * 0.16 * hard;
     } else if (!h.ground) {
@@ -798,6 +824,10 @@ export function createHeroView(stage) {
       const q = st.takeoff / 0.1;
       sy *= 1 + 0.25 * q;
       sx *= 1 - 0.15 * q;
+    }
+    if (h.dash && h.dash.t < 0.1) {
+      sx *= 1.2;
+      sy *= 0.86;
     }
     // hurt: knocked squat for a moment
     const hq = h.hurtT > 0 && !dead ? h.hurtT / 0.35 : 0;
@@ -824,6 +854,7 @@ export function createHeroView(stage) {
     st.tilt = damp(st.tilt, tilt, 18, dt);
     st.fold = damp(st.fold, flat, flat ? 40 : 18, dt);
     lean.rotation.z = st.tilt;
+    lean.position.set(0, 0, 0);
     // the toes over a drop with nothing under them: Kit teeters, rocking forward and back (never on a lily pad,
     // whose floor isn't in the grid)
     let edge = 0;
@@ -841,8 +872,17 @@ export function createHeroView(stage) {
       lean.position.y += Math.sin(Math.min(1, u * 1.4) * Math.PI) * 0.45;
       flip.rotation.y += u < 0.75 ? (u / 0.75) * TAU : 0;
     }
+    // on a reed wall: belly to the reeds and climbing, all four paws in them
+    st.cling = damp(st.cling || 0, h.cling ? 1 : 0, h.cling ? 26 : 30, dt);
+    if (st.cling > 0.01) {
+      lean.rotation.z += st.cling * (1.22 - st.tilt);
+      lean.position.x += st.cling * 0.36;
+      lean.position.y += st.cling * 0.34;
+    }
     lean.rotation.x = -st.fold * 1.42; // fold flat back into the page
-    lean.position.y = st.fold * 0.05;
+    lean.position.y += st.fold * 0.05;
+    // the body rides on the beat of the wings: down as they rise, up as they come down
+    if (ink.open > 0.5 && !h.ground) lean.position.y -= ink.st.flap * 0.09 * ink.open;
     // recoil away from the blow
     if (hq > 0) lean.rotation.z += 0.45 * hq * st.hurtDir;
     // its own blow turned aside: thrown back on the heels, then swaying upright again
@@ -854,11 +894,10 @@ export function createHeroView(stage) {
     st.spinRest = damp(st.spinRest, 0, 18, dt);
     let spin = st.spinRest;
     if (h.atk && h.atk.kind === "slash" && h.atk.n === 3) spin += -Math.min(1, h.atk.t / 0.22) * TAU;
-    lean.position.x = 0;
     if (Math.abs(spin) > 1e-4) {
       const c = (h.h || 0.9) * 0.5 * lean.scale.y;
       lean.rotation.z += spin;
-      lean.position.x = c * Math.sin(spin);
+      lean.position.x += c * Math.sin(spin);
       lean.position.y += c * (1 - Math.cos(spin));
     }
 
@@ -914,131 +953,16 @@ export function createHeroView(stage) {
     st.blink -= dt;
     if (st.blink < 0) st.blink = 2 + Math.random() * 3;
     R.eye.scale.y = (st.blink < 0.12 || doze > 0.5 ? 0.15 : 1 - st.sit * 0.25) * 1.25;
-    const moving = h.ground && Math.abs(h.vx) > 0.6;
-    const ph = h.runPhase * TAU * 0.85;
     const breathe = Math.sin(t * (2.6 - doze * 1.3)) * (0.012 + doze * 0.01);
 
     // ---- the pose ----
     const atk = h.atk;
-    {
-      const legs = R.legs;
-      if (moving) {
-        // eased a little so the first stride does not pop out of the standing pose
-        const a = Math.sin(ph) * 0.9;
-        legs[0].rotation.z = damp(legs[0].rotation.z, a, 30, dt);
-        legs[1].rotation.z = damp(legs[1].rotation.z, -a, 30, dt);
-        legs[2].rotation.z = damp(legs[2].rotation.z, -a, 30, dt);
-        legs[3].rotation.z = damp(legs[3].rotation.z, a, 30, dt);
-        R.body.position.y = damp(R.body.position.y, 0.28 + Math.abs(Math.sin(ph)) * 0.05, 30, dt);
-        R.body.rotation.z = damp(R.body.rotation.z, -0.08, 20, dt);
-      } else if (!h.ground) {
-        // rising legs tuck forward, falling legs reach down; blended through the apex rather than snapped
-        const w = (clamp(h.vy / 6, -1, 1) + 1) / 2;
-        legs[0].rotation.z = legs[2].rotation.z = damp(legs[0].rotation.z, 0.3 + 0.6 * w, 18, dt);
-        legs[1].rotation.z = legs[3].rotation.z = damp(legs[1].rotation.z, -0.2 - 0.5 * w, 18, dt);
-        R.body.position.y = damp(R.body.position.y, 0.28, 20, dt);
-        R.body.rotation.z = damp(R.body.rotation.z, 0, 18, dt);
-      } else {
-        // standing; sitting, the hind legs fold forward under a raised chest
-        legs.forEach((l, i) => (l.rotation.z = damp(l.rotation.z, i % 2 ? st.sit * 1.35 : 0, 14, dt)));
-        R.body.position.y = 0.28 - st.sit * 0.08 + breathe;
-        R.body.rotation.z = damp(R.body.rotation.z, st.sit * 0.32, 10, dt);
-      }
-      // tail: springy, trails the motion
-      const want = moving
-        ? -0.25 + Math.sin(ph * 0.5) * 0.15
-        : !h.ground
-          ? h.vy > 0
-            ? -0.5
-            : 0.35
-          : Math.sin(t * 1.7) * 0.12 * (1 - st.sit) + st.sit * 0.95; // curled round the paws when sitting
-      st.tailV += (want - st.tail) * 140 * dt - st.tailV * 12 * dt;
-      st.tail += st.tailV * dt;
-      R.tail.rotation.z = st.tail;
-      R.head.rotation.z = moving ? 0.04 : Math.sin(t * 0.9) * 0.04 * (1 - doze) - st.sit * 0.22 - doze * 0.25;
-      // slashes: the fox lunges and the head and front legs lead the swipe
-      if (atk && atk.kind === "slash") {
-        const q = clamp(atk.t / 0.12, 0, 1);
-        const sw = atk.n === 2 ? -1 : 1;
-        R.body.rotation.z = (-0.3 + q * 0.55) * sw;
-        legs[2].rotation.z = legs[0].rotation.z = -1.4 * (1 - q) + 0.4;
-        R.tail.rotation.z = 0.6 * sw;
-        R.body.position.x = Math.sin(q * Math.PI) * 0.16;
-      } else R.body.position.x = damp(R.body.position.x, 0, 20, dt);
-      if (h.dash) {
-        R.body.rotation.z = -0.2;
-        for (const l of legs) l.rotation.z = 1.1;
-        R.tail.rotation.z = -0.9;
-      }
-      // the draw cut: down on its haunches, the hand on the hilt, the tail up; then one long lunge through
-      st.draw = damp(st.draw || 0, h.hold > C.drawFrom - 0.08 || G.duel ? 1 : 0, h.hold > 0 ? 16 : 24, dt);
-      if (st.draw > 0.02 && !h.draw) {
-        const q = st.draw,
-          set = h.hold >= C.drawReady ? 1 : 0;
-        R.body.position.y -= 0.09 * q;
-        R.body.rotation.z += (-0.34 - R.body.rotation.z) * q;
-        legs[0].rotation.z += (0.75 - legs[0].rotation.z) * q;
-        legs[2].rotation.z += (0.6 - legs[2].rotation.z) * q;
-        legs[1].rotation.z += (-0.7 - legs[1].rotation.z) * q;
-        legs[3].rotation.z += (-0.55 - legs[3].rotation.z) * q;
-        R.head.rotation.z += 0.3 * q;
-        R.tail.rotation.z += (0.75 + Math.sin(t * 16) * 0.08 * set - R.tail.rotation.z) * q;
-      }
-      if (h.draw) {
-        R.body.rotation.z = -0.32;
-        for (const l of legs) l.rotation.z = 1.25;
-        R.tail.rotation.z = -1.05;
-      }
-      // on ink wings: stretched out long, paws ahead and hind legs trailing, the tail a rudder
-      if (h.gliding && !atk) {
-        const k = Math.sin(t * 3.1 - 0.6) * 0.07;
-        legs[0].rotation.z = damp(legs[0].rotation.z, 1.15 + k, 16, dt);
-        legs[2].rotation.z = damp(legs[2].rotation.z, 0.95 + k, 16, dt);
-        legs[1].rotation.z = damp(legs[1].rotation.z, -1.25 - k, 16, dt);
-        legs[3].rotation.z = damp(legs[3].rotation.z, -1.05 - k, 16, dt);
-        R.head.rotation.z = 0.16 + k * 0.6;
-      }
-      // the plunge: folded up tight behind the blade
-      if (h.dive) {
-        legs[0].rotation.z = legs[2].rotation.z = -0.9;
-        legs[1].rotation.z = legs[3].rotation.z = -1.35;
-        R.tail.rotation.z = 0.25 + Math.sin(t * 30) * 0.06;
-      }
-      // the leap being gathered: low over the ink legs, ears flat, the chest nearly on the page
-      if (h.ground && h.charge > 0.04) {
-        const q = clamp(h.charge / C.leapFull, 0, 1),
-          w = Math.min(1, q * 3);
-        R.body.position.y += (0.24 + (q >= 1 ? Math.sin(t * 38) * 0.006 : 0) - R.body.position.y) * w;
-        R.body.rotation.z += (-0.2 - R.body.rotation.z) * w;
-        legs[0].rotation.z += (0.7 - legs[0].rotation.z) * w;
-        legs[2].rotation.z += (0.55 - legs[2].rotation.z) * w;
-        R.head.rotation.z += 0.26 * w;
-        R.tail.rotation.z += (0.55 - R.tail.rotation.z) * w;
-      }
-      // the pound: both paws on the mallet, the hind legs drawn up
-      if (h.stomp || ink.mallet > 0.5) {
-        const drop = h.stomp ? 1 : 0;
-        R.body.rotation.z = damp(R.body.rotation.z, drop ? -0.1 : -0.38, 30, dt);
-        legs[0].rotation.z = legs[2].rotation.z = drop ? 0.9 : 1.15;
-        if (drop) legs[1].rotation.z = legs[3].rotation.z = 1.1;
-        R.tail.rotation.z = drop ? -0.9 : 0.35;
-      }
-      // the wings are painted: the tail whips up over the back, touches the shoulder and swings home
-      if (ink.open > 0 && !st.hadWings) st.paint = 0.26;
-      st.hadWings = ink.open > 0;
-      st.paint = Math.max(0, st.paint - dt);
-      if (st.paint > 0) R.tail.rotation.z += -1.5 * Math.sin((1 - st.paint / 0.26) * Math.PI);
-      const arts = G.arts?.length > 0;
-      R.brush.visible = arts;
-      if (arts) {
-        st.brush = damp(st.brush ?? 1, 0.25 + 0.75 * (h.wingInk ?? 1), 14, dt);
-        R.brush.scale.setScalar(st.brush);
-      }
-      if (hq > 0) R.tail.rotation.z = Math.max(R.tail.rotation.z, 0.7 * hq);
-      // an ink creature close by: the ears prick up and turn forward, wary
-      const earW = hq > 0 ? -0.6 : moving ? -0.18 : !h.ground ? -0.3 : (st.wary || 0) * 0.3;
-      R.ears[0].rotation.z = damp(R.ears[0].rotation.z, earW, 12, dt);
-      R.ears[1].rotation.z = R.ears[0].rotation.z * 0.8;
+    pose.update(R, G, dt, t, st, ink, { dead, hurt: hq, doze, breathe });
+    const arts = G.arts?.length > 0;
+    R.brush.visible = arts;
+    if (arts) {
+      st.brush = damp(st.brush ?? 1, 0.25 + 0.75 * (h.wingInk ?? 1), 14, dt);
+      R.brush.scale.setScalar(st.brush);
     }
 
     // the sword: drawn for the length of a strike, its tip riding the crescent the strike leaves (fx.js), and held out
@@ -1049,10 +973,19 @@ export function createHeroView(stage) {
         !!h.dash ||
         !!h.draw ||
         !!h.dive);
+    // between strikes it stays in the paw, trailing low, until it goes home into the scabbard
+    if (cut) st.armed = 1;
+    else if (dead || h.dodge || h.gliding || h.cling || h.stomp || h.hold > C.drawFrom) st.armed = 0;
+    if (st.sheathe > 0 && !cut) {
+      st.sheathe = Math.max(0, st.sheathe - dt);
+      if (st.sheathe <= 0) st.armed = 0;
+    } else st.sheathe = 0;
     if (cut) {
       const through = h.dash || h.draw || h.dive,
-        q = through ? 1 : clamp(atk.t / 0.12, 0, 1),
-        e = 1 - (1 - q) * (1 - q);
+        q = through ? 1 : clamp(atk.t / 0.1, 0, 1),
+        e = 1 - (1 - q) * (1 - q),
+        // the weight of the blade carries it on a little, slower and slower
+        on = through ? 0 : 1 - Math.exp(-Math.max(0, atk.t - 0.1) * 14);
       blade.rotation.z = through
         ? 0.04
         : atk.kind === "sheathe" // (held out a moment, then turned over and home)
@@ -1060,15 +993,30 @@ export function createHeroView(stage) {
           : atk.kind === "throw"
             ? 1.9 - 2.4 * e
             : atk.n === 1
-              ? 1.9 - 2.8 * e
+              ? 1.9 - 2.8 * e - 0.5 * on
               : atk.n === 2
-                ? -1.6 + 3 * e
-                : -0.05;
+                ? -1.6 + 3 * e + 0.45 * on
+                : -0.05 - 0.3 * on;
       // (its edge leads the way it is going)
-      blade.scale.y = atk?.n === 2 && !through ? -1 : 1;
-      blade.position.set(0.2, through ? 0.44 : 0.52, 0.16);
+      blade.scale.set(1, atk?.n === 2 && !through ? -1 : 1, 1);
+      const reach = through ? 0 : Math.sin(e * Math.PI) * 0.1;
+      blade.position.set(0.2 + reach + R.body.position.x * 0.6, through ? 0.44 : 0.52 - 0.08 * on, 0.16);
+    } else if (st.armed) {
+      const home = st.sheathe > 0 ? 1 - st.sheathe / 0.16 : 0;
+      const k = 1 - Math.exp(-dt * 18);
+      const want = h.ground ? -0.62 + Math.sin(t * 2.6) * 0.03 : -0.3;
+      blade.scale.set(1 - home * 0.94, 1, 1);
+      if (home > 0) {
+        // turned over the wrist and slid back along the hip
+        blade.rotation.z = Math.PI - 0.16 + (1 - home) * 0.5;
+        blade.position.set(0.12, 0.4, 0.16);
+      } else {
+        blade.rotation.z += (want - blade.rotation.z) * k;
+        blade.position.x += (0.24 - blade.position.x) * k;
+        blade.position.y += (0.36 + R.body.position.y - 0.28 - blade.position.y) * k;
+      }
     }
-    blade.visible = cut;
+    blade.visible = cut || !!st.armed;
     // light on the hilt: gold once the draw cut is ready, violet while the blade is wet with ink
     {
       const set = h.hold >= C.drawReady && !dead,
@@ -1259,7 +1207,8 @@ export function createHeroView(stage) {
     } else if (e.type === "parry") {
       st.parryFlash = 1;
       if (h) st.parrySide = Math.sign(e.x - h.x) || h.face;
-    } else if (e.type === "counter") st.throwT = 0.22;
+    } else if (e.type === "land") pose.land(e.v);
+    else if (e.type === "counter") st.throwT = 0.22;
     else if (e.type === "jump" || e.type === "bigJump") st.takeoff = 0.1;
     else if (e.type === "stomp") st.stompLand = 0.18;
     else if (e.type === "finish") st.cheer = 0.7;
@@ -1292,6 +1241,10 @@ export function createHeroView(stage) {
     return PAL;
   }
 
-  const view = { root, update, onEvent, ink, setLook, crown, onShake: null };
+  /** The sword goes home (play.js knows when, and lets it click). */
+  const sheathe = () => {
+    if (st.armed) st.sheathe = 0.16;
+  };
+  const view = { root, sheathe, update, onEvent, ink, setLook, crown, onShake: null };
   return view;
 }
