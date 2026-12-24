@@ -11,6 +11,13 @@ offline after the first load. Nothing is ever sent anywhere: progress stays on t
 
 [Play Papertale](https://anton037.github.io/Papertale/)
 
+## Version 18.3
+
+**The grey has a reason now.** The pages are in full colour again, except where the Hush holds the ground: round every
+fighter the paper is a stain of grey ink. Each blow dries the stain up a little, and when the last of those who stand
+there is beaten, the colour bursts back from the spot where it fell. If Kit falls, they stand there again, and so does
+their ink. Finish the page, and every stain left on it is gone. The Guardians' fights stay as they were.
+
 ## Version 18.2
 
 **Enemies on their toes.** Fighters no longer stand and trade blows.
@@ -396,8 +403,8 @@ page 1-4 now). Snow Ridge got the same treatment in 10.1.
   Lantern Night and the Heron's Pond) and Snow Ridge (Windy Steps, Frozen Brook, Icicle Cliffs, Crumbling Drifts, the
   Steam Caves, Summit Night and the Owl's Summit), each with its own fighters, music, ambience and light. Every page but
   the Guardians' hides glimmers and one lost page, and four of them a **fox shrine**: every second one is a heart for good.
-- **Painted pages.** A page is grey ink on paper until Kit walks into it and the colour soaks back in. A scroll hangs on
-  every page but the Guardians': walk past, and the animal painted on it comes alive and leads the way to the lost page.
+- **Painted pages.** Round every fighter the page is drained to grey ink, and the colour bursts back when it is beaten. A
+  scroll hangs on every page but the Guardians': walk past, and the animal painted on it comes alive and leads the way to the lost page.
 - **Lost pages and papers.** The lost pages are a diary to read from the book. Glimmers kept (the best of every page
   added up) open papers Kit can be folded from; one more asks for all twelve lost pages. They only change the look.
 - **Grades.** Pages keep your best time, glimmers and lost page. A Guardian fight is graded Perfect Fold, Crisp Edge,

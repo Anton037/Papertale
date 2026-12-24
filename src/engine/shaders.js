@@ -25,8 +25,9 @@ layout(std140) uniform Frame {
   vec4 uUp;
   vec4 uLamp;        // the lamp map: its middle on the page, and 1 / its width and height
   vec4 uLampK;       // how strong lamps are, how deep the clouds' shade, how far they have drifted
-  vec4 uWash;        // the ink wash, in pixels: the middle of the coloured disc, its radius; w: how grey it is outside
-  vec4 uWashInk;     // the wash's own tint; w: how soft the edge is, in pixels
+  vec4 uWash;        // the ink wash: how soft its edges are (in pixels), how many spills there are; w: how grey they are
+  vec4 uWashInk;     // the wash's own tint
+  vec4 uSpill[6];    // every spill, in pixels: its middle and radius, and then the same for the hole in it
 };`;
 
 const HEAD = `#version 300 es
@@ -49,22 +50,37 @@ uniform highp sampler2D uLamps;
 mediump vec3 lamps(highp vec3 at) { return (texture(uLamps, at.xy).rgb * 4.0 - 1.0) * at.z; }`;
 
 /**
- * The ink wash. A page the Hush has been over is only a painting in grey ink; inside a disc (as good as a straight line
- * where it is wide enough) the colour has soaked back into the paper, with the darker rim wet paint leaves.
+ * The ink wash. Where the Hush has spilled over the page, only a painting in grey ink is left. Up to three spills are in
+ * the picture at once, each a round stain with the dark rim wet ink leaves, and with a hole in it where the colour has
+ * come back: growing from inside, until nothing of the stain is left.
  */
 const WASH = `
+highp float edge(highp vec2 at, highp float r, highp float s) {
+  highp float d = (length(at) - r) / s;
+  if (abs(d) > 2.0) return d;
+  // (the edge runs in long soft tongues, as far as the paper was thirsty)
+  return d + 0.42 * sin(at.y / s * 1.9 + at.x / s * 0.8) + 0.2 * sin(at.y / s * 4.7 - at.x / s * 2.9)
+    + 0.1 * sin(at.x / s * 6.1 + at.y / s * 7.3);
+}
 mediump vec3 wash(mediump vec3 c) {
   if (uWash.w <= 0.0) return c;
-  highp vec2 at = gl_FragCoord.xy - uWash.xy;
-  highp float s = uWashInk.w;
-  // (the edge runs in long soft tongues, as far as the paper was thirsty)
-  highp float d = (length(at) - uWash.z) / s + 0.42 * sin(gl_FragCoord.y / s * 1.9 + uWash.z * 0.002)
-    + 0.2 * sin(gl_FragCoord.y / s * 4.7 + 1.3) + 0.1 * sin(at.x / s * 3.1 + gl_FragCoord.y / s * 7.3);
-  mediump float k = smoothstep(0.0, 1.0, d);
+  highp float s = uWash.x;
+  mediump float k = 0.0, rim = 0.0;
+  for (int i = 0; i < int(uWash.y); i++) {
+    highp vec4 o = uSpill[i * 2], h = uSpill[i * 2 + 1];
+    highp float d = -edge(gl_FragCoord.xy - o.xy, o.z, s);
+    mediump float in1 = 1.0;
+    if (h.z > 0.0) {
+      highp float e = edge(gl_FragCoord.xy - h.xy, h.z, s);
+      in1 = smoothstep(0.0, 1.0, e);
+      d = min(d, e);
+    }
+    k = max(k, smoothstep(0.0, 1.0, d) * in1);
+    rim = max(rim, 1.0 - abs(d - 0.25) * 3.5);
+  }
   mediump float l = dot(c, vec3(0.3, 0.59, 0.11));
   mediump vec3 grey = uWashInk.rgb * (l * (0.8 + 0.28 * l) + 0.02);
-  c *= 1.0 - 0.16 * uWash.w * max(0.0, 1.0 - abs(d + 0.05) * 5.0);
-  return mix(c, grey, k * uWash.w);
+  return mix(c, grey, k * uWash.w) * (1.0 - 0.2 * uWash.w * max(rim, 0.0));
 }`;
 
 /** Sun and sky on paper of roughness r: light that takes the paper's colour, and the sheen, which doesn't. */

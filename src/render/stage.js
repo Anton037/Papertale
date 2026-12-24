@@ -465,18 +465,24 @@ export function createStage(canvas) {
     pOut = { x: 0, y: 0 };
 
   // the ink wash (render/wash.js), in cells of the page; the engine wants it in pixels of the frame it draws
-  const wash = { x: 0, y: 0, r: 0, soft: 1, k: 0, tint: scene.wash.tint };
+  const wash = { k: 0, soft: 1, spills: [], tint: scene.wash.tint };
   function layWash() {
     const s = scene.wash,
       cell = (H * ratio * view.zoom) / VIEW_H;
     s.k = wash.k;
+    s.n = 0;
     if (!wash.k) return;
-    // (from a point in the picture: a disc's middle may be thousands of cells away)
-    const p = pv.set(view.x, view.y, 0).project(camera);
-    s.x = (p.x * 0.5 + 0.5) * W * ratio + (wash.x - view.x) * cell;
-    s.y = (p.y * 0.5 + 0.5) * H * ratio + (wash.y - view.y) * cell;
-    s.r = wash.r * cell;
+    const p = pv.set(view.x, view.y, 0).project(camera),
+      ox = (p.x * 0.5 + 0.5) * W * ratio - view.x * cell,
+      oy = (p.y * 0.5 + 0.5) * H * ratio - view.y * cell;
     s.soft = wash.soft * cell;
+    for (const o of wash.spills) {
+      // (only what reaches into the picture)
+      if (s.n === 3 || !o.r || Math.abs(o.x - view.x) - o.r > (W * ratio) / cell / 2 + 3) continue;
+      s.spills.set([ox + o.x * cell, oy + o.y * cell, o.r * cell, 0], s.n * 8);
+      s.spills.set([ox + o.hx * cell, oy + o.hy * cell, o.hr * cell, 0], s.n * 8 + 4);
+      s.n++;
+    }
   }
 
   return {

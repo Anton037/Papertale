@@ -619,7 +619,7 @@ test("the page answers Kit: struck things, birds, ink underneath, company at res
   await context.close();
 });
 
-test("a page takes its colour as Kit goes and its scroll comes alive", async () => {
+test("the page is grey ink round a fighter and in colour once it is beaten, and a scroll comes alive", async () => {
   const context = await browser.newContext({ viewport: VIEW });
   const { page, errors } = await open(context, "?lv=1-1&skip&unlock=all");
   await page.waitForFunction(() => window.__papertale?.mode === "play", null, { timeout: 60000 });
@@ -630,25 +630,30 @@ test("a page takes its colour as Kit goes and its scroll comes alive", async () 
       S = P.app.stage,
       out = {};
     P.unfold(0);
-    P.advance(0.5);
-    // the paper far ahead is grey and the paper behind Kit is not
+    // how strong the colours are down the middle of the picture
     const strong = () => {
       S.render();
       const gl = S.renderer.gl,
         w = gl.drawingBufferWidth,
         h = gl.drawingBufferHeight,
         px = new Uint8Array(4 * h);
-      const of = (x) => {
-        gl.readPixels(Math.floor(w * x), 0, 1, h, gl.RGBA, gl.UNSIGNED_BYTE, px);
-        let sum = 0;
-        for (let i = 0; i < px.length; i += 4)
-          sum += Math.max(px[i], px[i + 1], px[i + 2]) - Math.min(px[i], px[i + 1], px[i + 2]);
-        return sum / h;
-      };
-      return [of(0.05), of(0.97)];
+      gl.readPixels(Math.floor(w / 2), 0, 1, h, gl.RGBA, gl.UNSIGNED_BYTE, px);
+      let sum = 0;
+      for (let i = 0; i < px.length; i += 4)
+        sum += Math.max(px[i], px[i + 1], px[i + 2]) - Math.min(px[i], px[i + 1], px[i + 2]);
+      return sum / h;
     };
-    out.colour = strong();
+    const foe = G.foes.find((e) => e.kind === "footman");
+    G.hero.x = foe.x - 3;
+    G.hero.y = foe.y;
+    P.advance(0.4);
+    S.view.x = foe.x - 1;
+    out.grey = strong();
     G.foes.length = 0;
+    Object.assign(foe, { dead: true, deadT: G.t });
+    P.advance(3);
+    S.view.x = foe.x - 1;
+    out.colour = strong();
     G.hero.x = level.scroll.x - 1;
     G.hero.y = level.scroll.y;
     out.before = level.scroll.awake;
@@ -656,7 +661,7 @@ test("a page takes its colour as Kit goes and its scroll comes alive", async () 
     out.after = level.scroll.awake;
     return out;
   });
-  assert.ok(r.colour[0] > r.colour[1] * 1.6, `the colour behind Kit ${r.colour[0]}, ahead ${r.colour[1]}`);
+  assert.ok(r.colour > r.grey * 1.3, `in the stain ${r.grey}, and once it is gone ${r.colour}`);
   assert.deepEqual([r.before, r.after], [false, true], "the painted animal wakes as Kit comes by");
   assert.deepEqual(errors, []);
   await context.close();

@@ -50,7 +50,7 @@ The code is layered so the game can be played without a browser:
   hold a steady frame rate on phones. `batch.js`
   pours a page's paper into its bucket: in `levelView.js`, add a piece that never changes with `still()`, and mark
   one that moves or hides with `hinge()` (with the two ends of its way if it travels, or it is left out of view there); a piece that is neither costs draw calls of its own (the browser test keeps a
-  budget). `wash.js` is the grey ink over a page and the colour that follows Kit (`stage.wash`, taken out by `WASH` in the
+  budget). `wash.js` is the grey ink round a page's fighters and over a Guardian's page (`stage.wash.spills`, three in view at most, taken out by `WASH` in the
   engine's shaders): poured page pieces take part, and `vivid()` from `batch.js` lets one keep its colour, for whatever
   must be read from afar. `scrolls.js` hangs the painted scroll on each page and leads its animal to the lost page.
   `motifs.js` holds the samurai look the others share: the palette, tiled roofs, torii, paper lanterns, the crest,
