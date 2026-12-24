@@ -794,6 +794,19 @@ export function createPlay(
         fx.ring(e.x, e.y, { color: e.kind === "gold" ? "#ffd76a" : "#b277ff", r0: 0.3, r1: 1.4, life: 0.24 });
         shake(0.14);
         break;
+      case "dart":
+        // dust kicked up where the quick step began
+        fx.scraps(e.x - e.dir * 0.3, e.y + 0.08, {
+          n: 4,
+          colors: DUST,
+          speed: 3,
+          up: 0.7,
+          size: 0.09,
+          life: 0.35,
+          dir: e.dir > 0 ? Math.PI : 0,
+          spread: 0.7,
+        });
+        break;
       case "chainCast":
         fx.scraps(e.x + e.dir * 0.8, e.y, {
           n: 4,

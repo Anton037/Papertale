@@ -10,6 +10,20 @@ offline after the first load. Nothing is ever sent anywhere: progress stays on t
 
 [Play Papertale](https://anton037.github.io/Papertale/)
 
+## Version 18.2
+
+**Enemies on their toes.** Fighters no longer stand and trade blows.
+
+- **Tempers.** Neighbours of one class differ. The bold crowd Kit, the wary slip out of a blow and come back into the
+  gap it leaves, and the sly pretend and strike from behind.
+- **Footwork.** Footmen, samurai and spearmen take quick steps in and out, sidestep a blow they see coming and hop over
+  a low one. Whoever has just dodged can't do it again for about two seconds.
+- **More ways to strike.** A leap that comes down with the blade, a dash right past Kit with a cut from behind, a thrust
+  while stepping back, a ram with the shield, an oni that jumps in with its club, and stars from a shinobi's crouch.
+- **A feint never flashes.** The blade goes up and nothing follows, except for whoever parried it. Every real blow still
+  shows its colour first.
+- Archers and snowballers change their place after a shot, and on the later pages a second snowball may follow the first.
+
 ## Version 18.1
 
 **Kit fights with its tail.** No more sword, no more fan. The tail is dipped in the gourd of ink at Kit's hip, lashes out
@@ -400,21 +414,21 @@ page 1-4 now). Snow Ridge got the same treatment in 10.1.
 
 ## Controls
 
-| Action       | Touch                 | Keyboard and mouse        |
-| ------------ | --------------------- | ------------------------- |
-| Move         | The left pad          | `A` `D` / arrows          |
-| Jump, glide  | The big button (hold) | `Space` / `W` / up (hold) |
-| Crouch, drop | Pull the pad down     | `S` / down                |
-| Act (strike) | Act                   | `J` / `X` / left click    |
-| Great stroke | Hold Act, let go      | Hold the same, let go     |
-| Low sweep    | Pull down, Act        | Hold Down, Act            |
-| Parry        | Parry                 | `K` / `C` / right click   |
-| Slip         | Slip                  | `L` / `Shift` / `Z`       |
-| Wing parry   | Tap Jump in a glide   | The same                  |
-| Plunge, pound | Pull down, Act in the air | Down and Act in the air |
-| Great leap   | Pull down, then Jump  | Hold Down, then Jump      |
-| Pause        | The pause button      | `Esc` / `P`               |
-| Restart page | Pause, then Restart   | Hold `R`                  |
+| Action        | Touch                     | Keyboard and mouse        |
+| ------------- | ------------------------- | ------------------------- |
+| Move          | The left pad              | `A` `D` / arrows          |
+| Jump, glide   | The big button (hold)     | `Space` / `W` / up (hold) |
+| Crouch, drop  | Pull the pad down         | `S` / down                |
+| Act (strike)  | Act                       | `J` / `X` / left click    |
+| Great stroke  | Hold Act, let go          | Hold the same, let go     |
+| Low sweep     | Pull down, Act            | Hold Down, Act            |
+| Parry         | Parry                     | `K` / `C` / right click   |
+| Slip          | Slip                      | `L` / `Shift` / `Z`       |
+| Wing parry    | Tap Jump in a glide       | The same                  |
+| Plunge, pound | Pull down, Act in the air | Down and Act in the air   |
+| Great leap    | Pull down, then Jump      | Hold Down, then Jump      |
+| Pause         | The pause button          | `Esc` / `P`               |
+| Restart page  | Pause, then Restart       | Hold `R`                  |
 
 Every press counts: a jump, strike, parry or slip pressed a moment early (in the middle of a slip, a dash, a slash or
 a hit's freeze) is kept and comes out as soon as it can. A jump that clips a ceiling's corner slides round it.
@@ -452,17 +466,17 @@ The server prints its address. `npm run dev` watches the sources, assets and pac
 
 ## Project structure
 
-| Path          | Contents                                                                                                   |
-| ------------- | ---------------------------------------------------------------------------------------------------------- |
+| Path          | Contents                                                                                                      |
+| ------------- | ------------------------------------------------------------------------------------------------------------- |
 | `src/game/`   | The game as pure logic (runs in Node too): the hero and its ink arts, the world, ink creatures, the Guardians |
-| `src/levels/` | The pages of both chapters, drawn with a small level kit                                                   |
-| `src/engine/` | The game's own WebGL2 engine: scene, shapes, materials, shaders and the renderer                          |
-| `src/render/` | The paper diorama: stage and lighting moods, the level, origami puppets, effects                  |
-| `src/audio/`  | The sound engine, recorded music, sound effects and the lands' air                                          |
-| `src/ui/`     | Screens (title, book, story, results, settings), the HUD, touch controls, full screen and the postcard     |
-| `public/`     | Fonts, the four sound banks and the music, app icons and notices                                                    |
-| `tests/`      | Node unit tests and the browser test                                                                       |
-| `tools/`      | Build support, the reachability search, the Guardian bot and asset scripts                                 |
+| `src/levels/` | The pages of both chapters, drawn with a small level kit                                                      |
+| `src/engine/` | The game's own WebGL2 engine: scene, shapes, materials, shaders and the renderer                              |
+| `src/render/` | The paper diorama: stage and lighting moods, the level, origami puppets, effects                              |
+| `src/audio/`  | The sound engine, recorded music, sound effects and the lands' air                                            |
+| `src/ui/`     | Screens (title, book, story, results, settings), the HUD, touch controls, full screen and the postcard        |
+| `public/`     | Fonts, the four sound banks and the music, app icons and notices                                              |
+| `tests/`      | Node unit tests and the browser test                                                                          |
+| `tools/`      | Build support, the reachability search, the Guardian bot and asset scripts                                    |
 
 `src/main.js` runs the title, the book, the story and the pages; `src/play.js` plays one page and turns its events
 into effects, sound and vibration. `build.js` bundles the game into `dist/`, and `src/sw.js` installs it for offline

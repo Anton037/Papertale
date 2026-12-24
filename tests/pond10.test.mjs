@@ -76,7 +76,16 @@ test("a shinobi leaps at the hero, but never into ink", () => {
   const shinobi = G.foes.find((e) => e.kind === "shinobi");
   G.hero.x = 15;
   let leapt = false;
-  run(G, 2, (G) => ((G.hero.x = 15), (leapt ||= shinobi.vy > 5), {}));
+  run(
+    G,
+    4,
+    (G) => (
+      (G.hero.x = 15), // (it may throw a star first)
+      (G.hero.hp = 5),
+      (leapt ||= shinobi.vy > 5),
+      {}
+    ),
+  );
   assert.ok(leapt, "it leapt");
   assert.ok(shinobi.x < 20, "toward the hero");
   // the hero across the ink: the shinobi stays on its bank

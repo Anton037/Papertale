@@ -89,6 +89,7 @@ const MIX = {
   swoop: -6.5,
   lunge: -5,
   wardenWake: -2,
+  dart: -6,
   ringOut: -4,
   teeter: -4,
   drumKnock: -3,
@@ -603,6 +604,11 @@ export function createSfx(A) {
       A.drum("gong", { gain: 0.2, rate: 0.8 });
       rec("crumple", 0.4, { rate: 0.6 });
       A.drum("taiko", { when: A.now + 0.25, gain: 0.3 });
+    },
+    // a quick step: one foot scuffs, the cloth snaps after it
+    dart: () => {
+      rec("foot_grass", 0.3, { rate: 1.25 });
+      rec("sheet", 0.16, { rate: 1.5 });
     },
     // a wrestler goes over the bales: a body on packed sand, and the drum that ends a bout
     ringOut: () => {
