@@ -949,6 +949,39 @@ test("on a phone every tap on a button counts, near misses too, and a held butto
   await context.close();
 });
 
+test("on the smallest phones a Guardian's results show every button without scrolling", async () => {
+  for (const viewport of [
+    { width: 740, height: 360 },
+    { width: 667, height: 375 },
+  ]) {
+    const context = await browser.newContext({ viewport, isMobile: true, hasTouch: true });
+    const { page, errors } = await open(context, "?lv=1-B&skip&unlock=all");
+    await page.waitForFunction(() => window.__papertale?.mode === "play", null, { timeout: 60000 });
+    await game(page, () => {
+      const G = window.__papertale.play.G;
+      Object.assign(G, { state: "won", stateT: 0 });
+      Object.assign(G.stats, { time: 60, best: 12 }); // (all three feats at once: the fullest card)
+    });
+    await page.waitForFunction(() => window.__papertale.mode === "result");
+    // past the freeing scene, and the story card after it
+    await turnPages(page, async () => {
+      await game(page, () => window.__papertale.advance(1));
+      return (await page.locator('#screens button[data-v="postcard"]').count()) > 0;
+    });
+    await page.waitForTimeout(700);
+    const cut = await game(page, () => {
+      const card = document.querySelector("#screens .results .txt"),
+        end = card.getBoundingClientRect().bottom;
+      const low = [...card.querySelectorAll("button")].filter((b) => b.getBoundingClientRect().bottom > end);
+      return { buttons: low.map((b) => b.innerText), over: card.scrollHeight - card.clientHeight };
+    });
+    assert.deepEqual(cut.buttons, [], `${viewport.width} x ${viewport.height}`);
+    assert.ok(cut.over <= 1, `${viewport.width} x ${viewport.height}: ${cut.over} px to scroll`);
+    assert.deepEqual(errors, []);
+    await context.close();
+  }
+});
+
 test("the game installs for offline play and opens without a network", async () => {
   const context = await browser.newContext({ viewport: VIEW });
   const { page, errors } = await open(context, "?offline");

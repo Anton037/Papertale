@@ -5,7 +5,7 @@
 // falling forever, an error thrown. Each failure comes with its page, seed and time, so it replays exactly.
 // Usage: node tools/sweep.mjs [level-id ...] [--runs N] [--sec S] [--seed N]
 import { createGame, STEP } from "../src/game/game.js";
-import { isSolid } from "../src/game/world.js";
+import { cellAt, isSolid } from "../src/game/world.js";
 import { LEVELS } from "./reach.mjs";
 import { pathToFileURL } from "node:url";
 
@@ -124,6 +124,8 @@ export function spots(G, n, r) {
     for (let cy = L.h - 3; cy >= 0; cy--)
       if (
         isSolid(L, cx, cy) &&
+        // (the game never puts Kit back on a snow bridge: it may be gone)
+        cellAt(L, cx, cy) !== "S" &&
         !isSolid(L, cx, cy + 1) &&
         !isSolid(L, cx, cy + 2) &&
         !isSolid(L, cx - 1, cy + 1) &&
