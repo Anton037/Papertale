@@ -23,6 +23,9 @@ export const KANJI = {
   done: "済", // done, on a page restored
   shut: "封", // sealed
   rest: "休", // a rest
+  cut: "斬", // cut down, a strong fighter beaten
+  fine: "見事", // splendid, a run of parries
+  won: "勝負", // the match is decided, a Guardian freed
 };
 /** A red seal with a word in it, as an artist presses under a print. */
 export const seal = (word, cls = "") => `<span class="seal ${cls}" aria-hidden="true" lang="ja">${word}</span>`;

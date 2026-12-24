@@ -23,6 +23,7 @@ import { unfolding, unfoldAt } from "./unfold.js";
 import { createBackdrop } from "./backdrop.js";
 import { createBatch, hinge } from "./batch.js";
 import { grainPost, into, lanternFrame, makeProp } from "./props.js";
+import { WARE_WIDE, layWares } from "./wares.js";
 import { AI, SHU, SHU_D, SUMI, chochinPts, crest, floraOf, shide, torii } from "./motifs.js";
 import { Snip, fringe, shade } from "./snip.js";
 import { buryThings, caveTeeth, findCaves } from "./earth.js";
@@ -67,6 +68,18 @@ const ease = (f, dt) => 1 - Math.pow(1 - f, 60 * dt);
 const FLEX = { tuft: 1, flowers: 0.9, reeds: 0.7, cattails: 0.6, bush: 0.3, lantern: 0.25, tree: 0.08, pine: 0.08 };
 // how far a roadside lantern keeps from the middle of each
 const ROOM = { tree: 2.4, pine: 2, bush: 1.5, rock: 1.2, crystal: 0.8, reeds: 0.7, cattails: 0.7, shroom: 0.8 };
+// how much of the way each thing already standing there takes from what people left (wares.js)
+const WARE_ROOM = {
+  tree: 0.3,
+  pine: 0.6,
+  bush: 0.8,
+  rock: 0.4,
+  crystal: 0.4,
+  reeds: 0.2,
+  cattails: 0.2,
+  flowers: 0.15,
+  lantern: 0.7,
+};
 // what answers a blow of Kit's, and how high up it can be hit (see strike)
 const TALL = {
   tuft: 0.7,
@@ -80,11 +93,21 @@ const TALL = {
   lantern: 2.5,
   tree: 3,
   pine: 3,
+  jizo: 1.1,
+  umbrella: 2,
+  barrels: 1.2,
+  drum: 1.5,
+  windbell: 1.9,
+  bamboo: 1,
+  blades: 1.2,
+  rack: 1.9,
+  cairn: 0.9,
+  snowman: 1.3,
   sign: 2.8,
   mark: 2.4,
 };
 // what answers Kit just running by
-const RINGS = new Set(["shroom", "crystal", "mark"]);
+const RINGS = new Set(["shroom", "crystal", "mark", "windbell"]);
 // small props cast no shadow (it would be a smudge under them anyway): fewer draws in the shadow pass
 const NO_SHADOW = new Set(["flowers", "tuft", "reeds", "cattails"]);
 
@@ -1616,9 +1639,33 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
       for (let cy = Math.max(1, y); cy < y + 5; cy++) if (cellAt(L, cx, cy) === "=") return true;
     return false;
   };
+  // what people left along the path (wares.js) gets its places first, and what grows leaves them room
+  const looks = rng(L.w * 7 + 3);
+  const wares = A
+    ? []
+    : layWares(
+        G.def.id,
+        tops,
+        (x, y, w) =>
+          !caves.has(Math.floor(x), y) &&
+          !blocked(x, y) &&
+          !nearSign(x, y, 2.4 + w) &&
+          !nearKey(x, y, 1.8 + w) &&
+          !nearGate(x, y, 1.5 + w) &&
+          !underLedge(x, y),
+        looks,
+      );
+  function putWare([kind, x, y]) {
+    const p = placeProp(kind, x, y, Z.back + 0.55, 1);
+    return { arm: p.userData.tip, x, y };
+  }
   const roadside = [];
   function placeProp(kind, x, y, z, s) {
-    const p = hinge(makeProp(kind, T, r, s, x * 7.31 + y));
+    const made = makeProp(kind, T, r, s, x * 7.31 + y);
+    if (WARE_ROOM[kind] !== undefined && z < Z.front - 0.5)
+      for (const [w, wx, wy] of wares)
+        if (wy === y && Math.abs(wx - x) < (WARE_WIDE[w] ?? 0.6) + WARE_ROOM[kind]) return made;
+    const p = hinge(made);
     if (NO_SHADOW.has(kind) || s < 0.8) p.traverse((o) => (o.castShadow = false));
     p.position.set(x, y, z);
     root.add(p);
@@ -1694,6 +1741,20 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
       )
         placeProp("lantern", lx, t.y, Z.back + 0.5, 1);
     }
+  }
+  // a bamboo pipe fills slowly, tips, and knocks as it falls back on its stone
+  for (const { arm, x, y } of wares.map(putWare)) {
+    if (!arm) continue;
+    const ph = looks() * 7;
+    let was = 0;
+    anims.push((t) => {
+      const k = ((t + ph) % 7.5) / 7.5;
+      if (k < 0.86) arm.rotation.z = -0.32 + 0.14 * k;
+      else if (k < 0.91) arm.rotation.z = -0.2 + ((k - 0.86) / 0.05) * 0.62;
+      else arm.rotation.z = 0.42 - Math.min(1, (k - 0.91) / 0.02) * 0.74;
+      if (was < 0.93 && k >= 0.93 && k - was < 0.1) view.onKnock?.(x, y);
+      was = k;
+    });
   }
   // ---------- signs ----------
   const touchUI = matchMedia("(pointer: coarse)").matches;
@@ -2581,6 +2642,7 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
     onBrush: null,
     onSnowFall: null,
     onLamp: null,
+    onKnock: null,
     caves,
     roadside,
     cracks,

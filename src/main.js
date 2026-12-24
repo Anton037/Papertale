@@ -650,6 +650,7 @@ async function boot() {
   }
   // a returning player is told once that the book was updated, so they know they are on the newest version
   const NEWS = {
+    15.2: "Papertale 15.2: the samurai look in every corner. Brush stroke slashes, real sword sounds, banners and crests on the fighters, and new things to find and strike along every path",
     15.1: "Papertale 15.1: enemies think for themselves. Hammer Attack and they lock blades with you: Parry to win it. And four elite fighters, each beaten in its own way",
     "15.0":
       "Papertale 15.0: the way of the paper samurai. A new look for every page, a sword for Kit, armour for the Guardians, and flute, koto and taiko in the music",

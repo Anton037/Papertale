@@ -50,7 +50,8 @@ The code is layered so the game can be played without a browser:
   the trees, stones, flowers and lanterns along the path from a few cards each, with the fine work on them (leaves,
   creases, bark, frames) gathered by `snip.js`: a `Snip` turns any number of small flat or folded pieces into one mesh of
   one shared paper that throws no shadow, so detail costs corners but no draw calls. Give looks a random of their own, so
-  that where things stand doesn't change with them. `paper.js`
+  that where things stand doesn't change with them. `wares.js` holds what people left along the path and where it may stand
+  (`ALONG` lists the kinds for each page; a new page needs a line there), and `skyfolk.js` what crosses the sky now and then. `paper.js`
   holds the paper materials and helpers (`card`, `sheet`, cut-paper outlines, glow sprites, sign text);
   `levelView.js` builds a page: card ground extruded from the grid with grass or snow folded over its edges, marbled
   ink pools with floating lanterns or ice, ledges, hills, clouds on threads, the sky orb and stars, props that fold up

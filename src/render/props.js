@@ -2,6 +2,7 @@
 // cards (which throw the shadows and show their pale cut edges) with snipped and folded paper glued on (snip.js):
 // leaves, creases, bark, frames. `r` places things, so how often it is asked must not change with the looks; the fine
 // work has a random of its own, `q`.
+import { drawWare, isWare } from "./wares.js";
 import * as GFX from "../engine/index.js";
 import { card, ellipsePts, glow, paperMat, rectPts, rng, sheet } from "./paper.js";
 import { Snip, fringe, lobes, shade } from "./snip.js";
@@ -594,6 +595,7 @@ export function makeProp(kind, T, r, s = 1, seed = 1) {
       break;
     }
   }
+  if (isWare(kind)) drawWare(kind, fine, g, q, snowy, Snip);
   if (!fine.empty) add(fine.mesh());
   return g;
 }

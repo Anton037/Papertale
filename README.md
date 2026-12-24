@@ -10,6 +10,17 @@ offline after the first load. Nothing is ever sent anywhere: progress stays on t
 
 [Play Papertale](https://anton037.github.io/Papertale/)
 
+## Version 15.2
+
+15.2 takes **the samurai look into every corner**. **Along every path** stand things people left there: stone figures in red
+bibs, tea benches under umbrellas, a taiko drum, wind bells, a bamboo pipe that tips and knocks, old swords in the grass,
+snowmen with headbands. Most of them answer a blow. **Over the hills** cranes, geese or crows fly by, a fighting kite stands on its
+string on windy pages, and paper lanterns rise at night. **Fights** are drawn with a brush: slashes are strokes of ink,
+blades throw sparks, the beaten leave blots, and red stamps mark a strong foe cut down, a run of parries or a Guardian
+freed. **The inkfolk** wear crests, straw capes, shoulder wings and standards that say what they are from afar. **The
+sounds** of steel are real swords now. The buttons, the stick and the Guardian's ribbon are brush strokes too, and feats are
+pressed as red stamps.
+
 ## Version 15.1
 
 15.1 gives **every fighter a mind of its own**. Nobody dies before drawing any more: a fighter that is rushed has its blade

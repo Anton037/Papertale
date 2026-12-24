@@ -25,9 +25,9 @@ Built with `python3 tools/build-foley.py` from `tools/audio-sources/` (the scrip
 
 ## 2. Paper and nature (`public/audio/paper.mp3`)
 
-96 mono 44,100 Hz takes of 41 sounds: creases, crumples, tears, pages, sheets in the air, scissors and pencil; feet on
+107 mono 44,100 Hz takes of 43 sounds: creases, crumples, tears, pages, sheets in the air, scissors and pencil; feet on
 paper, grass, snow, rock, card and in shallow water; leaves, twigs, splashes, ink's plops, ice, wings, gusts, a crow, an
-owl and a frog. Built with `python3 tools/build-paper.py` (which lists the cut each take is) from the untouched source
+owl and a frog; swords drawn, swung, clashing and put away. Built with `python3 tools/build-paper.py` (which lists the cut each take is) from the untouched source
 files in `tools/audio-sources/recordings/`; it also writes `src/audio/paper-bank.js`.
 
 - **Earshot** by Leon Lin (https://github.com/Leonxlnx/earshot, MIT), from the npm package
@@ -38,6 +38,10 @@ files in `tools/audio-sources/recordings/`; it also writes `src/audio/paper-bank
 - **Minetest Game** sounds, from Ubuntu's `minetest-data` package; only the ones its credits list as CC0 1.0: snow steps
   (Ryding, freesound.org 94337), sand steps (worthahep88, 319224), gravel (lolamadeus, 179341), wood knocks (Sheyvan,
   476113) and snapping stalks (blukotek, 251660).
+- **20 Sword Sound Effects (Attacks and Clashes)** by StarNinjas (CC0 1.0,
+  https://opengameart.org/content/20-sword-sound-effects-attacks-and-clashes): blades meeting and swung.
+- **RPG Sound Pack** by artisticdude (CC0 1.0, https://opengameart.org/content/rpg-sound-pack): a sword drawn and put
+  away, and the ring of the wind bell.
 
 ## 3. Instruments and hand percussion (`public/audio/instruments.mp3`)
 

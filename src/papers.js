@@ -19,18 +19,28 @@ const shadeOf = (h) =>
 
 export const PAPERS = [
   { id: "own", name: "Kit's own", need: 0, look: null },
-  { id: "moss", name: "Moss", need: 40, look: paper("#d6ea8c", "#adcf5c", "#7fa642", "#f6f3d8", "#f0b04a") },
-  { id: "blossom", name: "Blossom", need: 85, look: paper("#f7b9c6", "#e88fa4", "#c2667f", "#fff5f2", "#ffd25e") },
-  { id: "river", name: "River", need: 130, look: paper("#8ccbe8", "#559fcf", "#3474a6", "#f4fbff", "#ffb36b") },
+  { id: "moss", name: "Moss garden", need: 40, look: paper("#d6ea8c", "#adcf5c", "#7fa642", "#f6f3d8", "#f0b04a") },
+  {
+    id: "blossom",
+    name: "Cherry blossom",
+    need: 85,
+    look: paper("#f7b9c6", "#e88fa4", "#c2667f", "#fff5f2", "#ffd25e"),
+  },
+  { id: "river", name: "Great wave", need: 130, look: paper("#8ccbe8", "#559fcf", "#3474a6", "#f4fbff", "#ffb36b") },
   { id: "plum", name: "Plum dusk", need: 180, look: paper("#b48ad6", "#8a5fb4", "#62418a", "#fbeefb", "#ffcf6b") },
   { id: "frost", name: "First frost", need: 235, look: paper("#eef5fc", "#c9dcef", "#94b2d2", "#ffffff", "#7fc8ef") },
   {
     id: "ember",
-    name: "Night and ember",
+    name: "Ronin at night",
     need: 285,
     look: paper("#54496e", "#3c3354", "#2a233d", "#ffb45e", "#ff8f4a", "#fff0cf", "#ff8f4a"),
   },
-  { id: "gold", name: "Gold leaf", need: "all", look: paper("#ffe07a", "#eab832", "#bd861a", "#fffbe4", "#e2574a") },
+  {
+    id: "gold",
+    name: "Golden screen",
+    need: "all",
+    look: paper("#ffe07a", "#eab832", "#bd861a", "#fffbe4", "#e2574a"),
+  },
   {
     id: "story",
     name: "Lost pages",
