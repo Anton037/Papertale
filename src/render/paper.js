@@ -301,10 +301,7 @@ export function glow(color, size = 1, opacity = 0.8) {
 }
 
 // ---------- text on a paper sign ----------
-export function textTexture(
-  lines,
-  { w = 512, font = "600 44px Fredoka, system-ui", color = "#3a2414", bg = null } = {},
-) {
+export function textTexture(lines, { w = 512, font = '44px "Zen Antique", serif', color = "#3a2414", bg = null } = {}) {
   const c = document.createElement("canvas");
   const px = parseInt(font.match(/(\d+)px/)[1], 10);
   const lh = px * 1.25;

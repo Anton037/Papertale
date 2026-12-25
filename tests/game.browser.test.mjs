@@ -974,9 +974,11 @@ test("on the smallest phones a Guardian's results show every button without scro
       return (await page.locator('#screens button[data-v="postcard"]').count()) > 0;
     });
     await page.waitForTimeout(700);
+    // (another phone's letters may run a little wider, and the feats then take two lines: the card has room for that too)
     const cut = await game(page, () => {
-      const card = document.querySelector("#screens .results .txt"),
-        end = card.getBoundingClientRect().bottom;
+      const card = document.querySelector("#screens .results .txt");
+      card.querySelector(".feats-row").style.padding = "0 50px";
+      const end = card.getBoundingClientRect().bottom;
       const low = [...card.querySelectorAll("button")].filter((b) => b.getBoundingClientRect().bottom > end);
       return { buttons: low.map((b) => b.innerText), over: card.scrollHeight - card.clientHeight };
     });
@@ -1003,7 +1005,7 @@ test("the game installs for offline play and opens without a network", async () 
     const c = await caches.open(keys.find((k) => k.startsWith("papertale:")));
     return (await c.keys()).map((r) => new URL(r.url).pathname);
   });
-  for (const f of ["fonts/fredoka-latin-600-normal.woff2", "index.html"])
+  for (const f of ["fonts/zen-antique-latin-400-normal.woff2", "index.html"])
     assert.ok(cached.includes(BASE + f), `${f} is cached (${cached.join(", ")})`);
   // the sound banks carry their content hash, so a page always gets the banks it was built with
   for (const f of [

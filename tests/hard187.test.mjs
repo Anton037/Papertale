@@ -158,3 +158,20 @@ test("the colour comes back wherever the fighters are beaten, also when Kit has 
     }
   }
 });
+
+test("a shade isn't beaten by the mallet, and gives a trader of blows one stroke at a time", () => {
+  for (const mode of ["guard", "gather", "flash", "strike", "rest"]) {
+    const { G, e } = duel("N", 1, 2);
+    Object.assign(e, { mode, mt: 0.3, str: [{ kind: "gold" }], n: 0, hasty: false });
+    hurtFoe(G, e, 4, "stomp");
+    assert.equal(e.hp, e.maxHp, `a stomp at ${mode}`);
+    assert.equal(e.mode, "vanish");
+  }
+  for (const mode of ["strike", "rest"]) {
+    const { G, e } = duel("N", 1, 2);
+    Object.assign(e, { mode, mt: 0.05, str: [{ kind: "gold" }], n: 0 });
+    hurtFoe(G, e, 3, "slash");
+    hurtFoe(G, e, 3, "slash");
+    assert.equal(e.hp, e.maxHp - 3, `two strokes at ${mode}`);
+  }
+});

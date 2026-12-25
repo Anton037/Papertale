@@ -11,6 +11,21 @@ offline after the first load. Nothing is ever sent anywhere: progress stays on t
 
 [Play Papertale](https://anton037.github.io/Papertale/)
 
+## Version 19.1
+
+**The whole book, looked over again.** After twelve new levels, everything was played and looked at with fresh eyes.
+
+- **Hills everywhere.** On the tall pages (the tower, the cliffs, the masters' stair) and behind the title, the hills used to
+  slide out of the picture and leave an empty sky. Now they lag behind a climb, but never leave it.
+- **The avalanche keeps to the slope.** On the way down it hung in the air above Kit. It rolls down with the land now, and
+  over pools and bridges.
+- **The tower is a tower:** boards for a floor, timber walls, and no more trees indoors.
+- **One hand.** Notes, words in the air, results, settings and the book share the lettering of the signs. The round
+  letters from the early days are gone, which also makes the game a little smaller to load.
+- **The shade doesn't trade.** Jumping on it over and over won nearly every fight. Now the mallet only scatters its smoke,
+  and caught in its own blow it takes one stroke and is gone. Send its cut back, or strike as its eyes open.
+- **Signs** no longer cover each other or a duel ground's banner, and under a low roof they hang low enough to read.
+
 ## Version 19.0
 
 **Twelve new levels.** Every page is drawn again, and each has an idea no other page has.

@@ -4,7 +4,7 @@ const SCOPE = self.registration.scope;
 const HOME = new URL('index.html', SCOPE).href;
 const PREFIX = `papertale:${encodeURIComponent(SCOPE)}:`;
 const CACHE = PREFIX + 'v__PT_VERSION_DASHED__-__PT_BUILD__-__PT_ASSETS__';
-const FILES = ["index.html","__PT_GAME_FILE__","__PT_STYLE_FILE__","manifest.webmanifest",__PT_AUDIO_FILES__,"icon-192.png","icon-512.png","icon-maskable-512.png","apple-touch-icon.png","favicon-48.png","build-info.json","fonts/baskervville-latin-400-normal.woff2","fonts/zen-antique-latin-400-normal.woff2","fonts/yuji-boku-kanji.woff2","fonts/fredoka-latin-500-normal.woff2","fonts/fredoka-latin-600-normal.woff2"];
+const FILES = ["index.html","__PT_GAME_FILE__","__PT_STYLE_FILE__","manifest.webmanifest",__PT_AUDIO_FILES__,"icon-192.png","icon-512.png","icon-maskable-512.png","apple-touch-icon.png","favicon-48.png","build-info.json","fonts/baskervville-latin-400-normal.woff2","fonts/zen-antique-latin-400-normal.woff2","fonts/yuji-boku-kanji.woff2"];
 // The music is too big to install with the game: a recording is kept once it has been heard, so it plays offline too.
 const MUSIC = PREFIX + 'music';
 const MUSIC_FILES = [__PT_MUSIC_FILES__];
