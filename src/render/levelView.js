@@ -2857,6 +2857,14 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
       p.sv = 0;
     }
   }
+  /** While Kit has the last word the signs near `x` lie folded, so only one thing is there to be read; then they stand up. */
+  function hushSigns(on, x = 0) {
+    for (const p of pops) {
+      if (p.kind !== "sign" || (on ? Math.abs(p.x - x) > 14 : !p.hushed)) continue;
+      p.hushed = on;
+      if (!on) p.p = p.v = 0;
+    }
+  }
   /** A blow, a stomp or a heavy landing at (x, y): props within `r` rock away from it, by `k` (1 is a good shove). */
   function nudge(x, y, r = 2, k = 1) {
     for (const p of pops) {
@@ -2925,7 +2933,7 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
         p.obj.visible = false;
         continue;
       }
-      p.obj.visible = p.p > 0.01;
+      p.obj.visible = p.p > 0.01 && !p.hushed;
       p.obj.rotation.x = -(1 - Math.min(1.15, p.p)) * Math.PI * 0.5;
       if (inView) brush(p, dt);
     }
@@ -2951,6 +2959,7 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
     dispose,
     splashRing,
     nudge,
+    hushSigns,
     strike,
     stir,
     wave,

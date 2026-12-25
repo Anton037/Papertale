@@ -366,6 +366,8 @@ export function buryThings({ L, tops, r, snow, z, cell, anims }) {
   for (const t of tops) {
     if (t.x0 < 0 || t.x1 > L.w || t.y < 2) continue;
     for (let x = t.x0 + 1.2 + r() * 3; x < t.x1 - 1; x += 3.6 + r() * 4) {
+      // (one mole to a page: a neighbour is a find, a dozen of them are wallpaper)
+      if (bag[n % bag.length] === "mole" && out.some((g) => g.userData.sleep)) n++;
       const kind = bag[n % bag.length],
         [w, h] = SIZE[kind];
       for (const dy of [1.5 + r() * 0.8, 2.6 + r(), 1.2]) {

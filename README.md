@@ -20,11 +20,19 @@ offline after the first load. Nothing is ever sent anywhere: progress stays on t
   nobody is, and a press in the middle of a jump comes as Kit lands.
 - **A hit washes off a little of the ink,** as much as one parry brings, instead of all of it. The stroke fills a little sooner
   and stays wet longer. Fights are as hard as they were: it comes round more often, but takes no more from anybody.
+- **Signs fold flat** while Kit speaks, so there is one thing to read, and spring up again with the colour.
 
 ## Version 20.8
 
 **What's new.** The book has a page that sums up the main improvements of the last few versions in a few lines. A red dot on its
 button says that something in it has not been read yet.
+
+**20.8.1: the shinobi learns.**
+
+- **No single trick beats a shinobi any more.** A rush or a great stroke finds a log every time, a slip only brushes past it, and
+  it leaps to where Kit is going. Parry the leap, or let it miss: then it skids, and that is the moment to strike.
+- **Tips can be read in peace.** Nobody sneers over an animal's speech bubble.
+- **One mole to a page.** It is a neighbour to find, not a pattern in the ground.
 
 ## Version 20.7
 

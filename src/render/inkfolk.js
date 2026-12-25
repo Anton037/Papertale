@@ -1635,6 +1635,8 @@ const SHOVED = at(1.5, 1.5, 1.7, 0.42, 0.04, 0.7, 0.35, 0.25);
 const SWEEP = at(-0.35, 0.1, -0.7, -0.22, 0.24, 0.7, -0.6);
 const CROUCH = at(2.0, 2.6, 1.6, 0.1, 0.32, 0.5, -0.6);
 
+// a leap that found nobody: it skids on wide feet, folded over, one arm flung up behind it to keep from falling
+const SKID = at(-1.5, -2.2, 2.5, -0.62, 0.3, 1.05, -0.95, 0.35);
 const HEAVE = at(1.95, 0, 1.85, 0.3, 0.02, 0.2, -0.45, 0.2);
 const SLAM = at(-1.0, 0, -0.8, -0.62, 0.34, 0.6, -0.65, -0.2);
 
@@ -1654,6 +1656,7 @@ function simplePose(e, v, look) {
   }
   if (v.type === "shinobi") {
     if (e.crouch > 0 && e.star) return THROW;
+    if (e.skids) return SKID;
     if (e.crouch > 0) return at(2.4, 0.4, -0.6, -0.3, 0.34, 0.7, -0.7);
     if (e.leaping)
       return e.vy > -2 ? at(1.5, 2.4, -2.2, 0.0, -0.05, 1.1, 0.5) : at(-0.2, -0.4, -2.6, -0.4, 0, 0.6, -0.6);
