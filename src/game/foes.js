@@ -4,7 +4,16 @@ import { move, overlap, boxOf, floorBelow, isSolid, cellAt } from "./world.js";
 import { hurtHero, heroHits, heroCentre, C } from "./hero.js";
 import { wardenStats, wardenTakes, wardenReads, updateWarden, wardenWorded } from "./warden.js";
 import { wordBlow, wordParry } from "./lastWord.js";
-import { isDuelist, duelistStats, duelTakes, pressed, thrownBack, duelBusy, updateDuelist, duelWorded } from "./duelist.js";
+import {
+  isDuelist,
+  duelistStats,
+  duelTakes,
+  pressed,
+  thrownBack,
+  duelBusy,
+  updateDuelist,
+  duelWorded,
+} from "./duelist.js";
 
 const KINDS = {
   b: "footman",

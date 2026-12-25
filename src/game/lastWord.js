@@ -130,7 +130,17 @@ export function wordHeld(G, dt, inp) {
   const to = landing(G, at);
   w.ink = w.hold = 0;
   w.move = null;
-  Object.assign(h, { atk: null, parry: null, dive: null, stomp: null, vx: 0, vy: 0, face: to.dir, chain: 0, charge: 0 });
+  Object.assign(h, {
+    atk: null,
+    parry: null,
+    dive: null,
+    stomp: null,
+    vx: 0,
+    vy: 0,
+    face: to.dir,
+    chain: 0,
+    charge: 0,
+  });
   h.want.act = h.want.parry = h.want.dodge = h.buffer = 0;
   h.hold = 9; // (the tail is up, and full)
   G.word = { phase: "say", t: 0, at, from: { x: h.x, y: h.y }, to, reply: false, shown: 0 };

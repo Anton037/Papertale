@@ -691,6 +691,8 @@ async function boot() {
   }
   // a returning player is told once that the book was updated, so they know they are on the newest version
   const NEWS = {
+    "20.0":
+      "Papertale 20.0: Kit has the last word. Parry and strike without being hit to fill the stroke of ink under your hearts, then hold Act near an enemy: the page turns black and white, Kit says something, and one stroke settles it",
     19.8: "Papertale 19.8: every page has a season and an hour of its own, and everything on it fits. Fireflies on a summer night, plums in the snow, a festival street, and hot springs without a flake of snow",
     19.7: "Papertale 19.7: under a roof the page answers too. Paper screens tear in a fight, the tower has a tiled roof that rattles, its floor chirps underfoot, and somebody is watching from behind the windows",
     19.6: "Papertale 19.6: the Guardians have kept something back. Late in the fight the Ink Heron leaps over you and writes strokes that cut the page, and the Frost Owl rings you with feathers and comes down to fight on foot",

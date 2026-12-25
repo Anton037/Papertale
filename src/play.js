@@ -1088,7 +1088,10 @@ export function createPlay(
         vibrate(30);
         if (!app.save.seen.word && !toldWord) {
           toldWord = true;
-          hud.toast(`Your stroke of ink is full. Hold ${touchPlay() ? "Act" : "J"} near an enemy to have the last word.`, 6);
+          hud.toast(
+            `Your stroke of ink is full. Hold ${touchPlay() ? "Act" : "J"} near an enemy to have the last word.`,
+            6,
+          );
         }
         break;
       case "wordSaid":

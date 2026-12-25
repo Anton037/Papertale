@@ -19,17 +19,10 @@ const LINES = {
     ["First day?", "...Is it that obvious?"],
     ["You stand very well. For now."],
   ],
-  shield: [
-    ["Nice door. I'll let myself in."],
-    ["That covers the front.", "It covers everythi..."],
-  ],
+  shield: [["Nice door. I'll let myself in."], ["That covers the front.", "It covers everythi..."]],
   archer: [["You missed.", "I haven't fired yet."], ["Too close for arrows, isn't it?"]],
   roller: [["Snow melts."], ["Nice ball. Catch.", "Catch what?"]],
-  shinobi: [
-    ["I see you.", "No, you don't."],
-    ["Quiet feet. Loud breathing."],
-    ["Bring a bigger log."],
-  ],
+  shinobi: [["I see you.", "No, you don't."], ["Quiet feet. Loud breathing."], ["Bring a bigger log."]],
   crow: [["Shoo.", "Caw?"], ["One feather out of place."]],
   blade: [
     ["You guard the wrong side.", "Which side is..."],
@@ -40,7 +33,10 @@ const LINES = {
   master: [["Every storm runs out of rain.", "Not this one."], ["Three cuts? I need one."]],
   still: [["You waited too long.", "...Perhaps."], ["Now we both stand still."]],
   shade: [["Smoke still casts a shadow."], ["Found you.", "Nobody finds me."]],
-  oni: [["The bigger the page, the longer the stroke.", "Hm?"], ["Put the club down. Last chance.", "NO."]],
+  oni: [
+    ["The bigger the page, the longer the stroke.", "Hm?"],
+    ["Put the club down. Last chance.", "NO."],
+  ],
   warden: [
     ["Your gate. My way.", "Not yet."],
     ["I only came to pass through."],
