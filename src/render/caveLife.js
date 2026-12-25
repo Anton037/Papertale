@@ -30,11 +30,14 @@ const ORDER = [
   "mural",
   "fox",
 ];
+// (where the ground is warm, water rises wherever there is room for it)
+const HOT = ["spring", "lamps", "mural", "spring", "fox", "spring", "mural"];
 /**
  * Lay the things of the caves out along their floors, one every nine cells or so. `free(x, y, half, kind)`: may something
  * that wide stand there? Every thing keeps to one level piece of floor with its whole height open above it.
  */
-export function layCaves({ caves, tops, free }) {
+export function layCaves({ caves, tops, free, warm = false }) {
+  const order = warm ? HOT : ORDER;
   const spots = [];
   let i = 0;
   for (const [a, b] of caves.runs)
@@ -43,7 +46,7 @@ export function layCaves({ caves, tops, free }) {
         x1 = Math.min(b, t.x1);
       let x = x0 + 1.5;
       while (x < x1 - 1) {
-        const kind = ORDER[i % ORDER.length],
+        const kind = order[i % order.length],
           h = HALF[kind],
           tall = kind === "mural" ? 4 : 3;
         const at = x + h;

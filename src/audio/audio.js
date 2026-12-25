@@ -53,16 +53,24 @@ const LAND_AIR = {
 // the pages with company of their own
 const PAGE_AIR = {
   "1-2": [
-    ["bird", 0.8, 0.85],
+    ["cricket", 1, 1.05],
+    ["cricket", 0.6, 0.85],
+    ["croak", 0.6, 0.95],
+    ["croak", 0.4, 0.8],
     ["drip", 0.6, 1.1],
-    ["drip", 0.5, 0.8],
-    ["wooden_resonator", 0.5, 0.58],
   ],
   "1-3": [
     ["caw", 0.5, 0.8],
     ["caw", 0.35, 0.95],
     ["twig", 0.5, 0.9],
     ["wings", 0.4, 0.9],
+  ],
+  "1-4": [
+    ["croak", 0.5, 1],
+    ["bird", 0.8, 0.95],
+    ["windbell", 0.4, 1],
+    ["drip", 0.6, 1.1],
+    ["wooden_resonator", 0.5, 0.62],
   ],
   "1-5": [
     ["croak", 0.6, 0.85],
@@ -77,6 +85,13 @@ const PAGE_AIR = {
     ["shards", 0.25, 0.7],
   ],
 };
+// (nothing freezes in the hot springs' caves: only water, and the knock of a bamboo pipe)
+const WARM_AIR = [
+  ["drip", 0.9, 1],
+  ["drip", 0.7, 0.75],
+  ["drip", 0.6, 1.3],
+  ["wooden_resonator", 0.4, 0.6],
+];
 const CAVE_AIR = [
   ["drip", 0.9, 1],
   ["drip", 0.7, 0.75],
@@ -659,7 +674,7 @@ export class Audio {
         () => {
           if (this.ctx.state === "running" && !this.paused) {
             const inside = this.cave > 0.5,
-              air = inside ? CAVE_AIR : outside;
+              air = !inside ? outside : page === "2-5" ? WARM_AIR : CAVE_AIR;
             const [name, level, rate] = air[Math.floor(Math.random() * air.length)];
             const [bank, region] = this.take(name);
             this.clip(bank, region, {

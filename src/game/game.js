@@ -155,16 +155,16 @@ export function createGame(def, { unlocks = {}, arts = null, practice = false, s
   G.extraSolid = (cx, cy) =>
     curtainAt(cx, cy) || (G.door && G.door.closed && cx === G.door.x && cy >= G.door.y && cy < G.door.y + 6);
 
+  // (from the night of 1-6 on; the fireflies' night comes early in the story, and its fighters with it)
+  const fierce = def.fierce ?? (def.chapter > 1 || !!def.dusk);
   function spawnFoes() {
-    G.foes = L.ents
-      .filter((e) => foeChars.includes(e.ch))
-      .map((e, i) => makeFoe(e, i, { fierce: def.chapter > 1 || !!def.dusk, warden: def.warden }));
+    G.foes = L.ents.filter((e) => foeChars.includes(e.ch)).map((e, i) => makeFoe(e, i, { fierce, warden: def.warden }));
     // those who wait for a duel ground to shut: folded away until their turn comes (see trials.js)
     G.rings.forEach((r, ri) =>
       r.waves.forEach((wave, wi) =>
         wave.forEach(([ch, dx]) => {
           const at = { ch, x: r.x0 + dx + 0.5, y: r.y };
-          const e = makeFoe(at, G.foes.length, { fierce: def.chapter > 1 || !!def.dusk, warden: def.warden });
+          const e = makeFoe(at, G.foes.length, { fierce, warden: def.warden });
           G.foes.push(Object.assign(e, { ring: ri, wave: wi, dead: true, deadT: -9 }));
         }),
       ),

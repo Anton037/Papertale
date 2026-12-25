@@ -1,6 +1,7 @@
 // What the page keeps under and around the path: things folded into the earth long ago (sword guards, old blades, a
 // helmet, lost lanterns, a mole asleep in its burrow), and the rock teeth and glowing crystals of the caves.
 import * as GFX from "../engine/index.js";
+import { shade } from "./snip.js";
 import { ellipsePts, glow, paperMat, rectPts, sheet } from "./paper.js";
 
 const TAU = Math.PI * 2;
@@ -427,7 +428,7 @@ export function findCaves(L, cell) {
 }
 
 /** Rock teeth along a cave's roof, set against its back wall where they can't be taken for icicles. */
-export function caveTeeth({ caves, r, z }) {
+export function caveTeeth({ caves, r, z, color = "#4c556b" }) {
   const out = [];
   for (const [a, b] of caves.runs)
     for (let x = a + 0.6; x < b - 0.6; x += 3 + r() * 2) {
@@ -446,7 +447,7 @@ export function caveTeeth({ caves, r, z }) {
             [cx, y - len],
             [cx - w * 0.4, y - len * 0.5],
           ],
-          i % 2 ? "#59627a" : "#4c556b",
+          i % 2 ? shade(color, 1.16) : color,
           { amp: 0.03, cast: false, seed: r() * 99, side: GFX.FRONT },
         );
         m.position.z = z + i * 0.03;
