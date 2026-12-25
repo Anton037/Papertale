@@ -6,7 +6,7 @@ import { page } from "../src/levels/build.js";
 import { CHAPTER1 } from "../src/levels/ch1.js";
 import { CHAPTER2 } from "../src/levels/ch2.js";
 import { hurtFoe } from "../src/game/foes.js";
-import { boutsOf, ringOf } from "../src/game/kits.js";
+import { fallsOf, floorOf } from "../src/game/kits.js";
 import { createWash } from "../src/render/wash.js";
 
 const PAGES = [...CHAPTER1.levels, ...CHAPTER2.levels];
@@ -79,16 +79,16 @@ test("the trained ones get a second wind, once", () => {
   assert.equal(names(G).filter((n) => n === "fury").length, 1);
 });
 
-test("a wrestler goes over the bales, lies there and climbs back in until it has lost all its bouts", () => {
+test("a monk goes over the edge, lies there and climbs back onto its floor until it has fallen often enough", () => {
   for (const id of ["1-3", "2-1"]) {
     const G = createGame(PAGES.find((d) => d.id === id));
     const e = G.foes.find((f) => f.kind === "warden"),
       h = G.hero;
     G.foes = [e];
     run(G, 0.3);
-    for (let n = 1; n <= boutsOf(e); n++) {
+    for (let n = 1; n <= fallsOf(e); n++) {
       assert.ok(!e.dead);
-      e.x = ringOf(e).hi - 0.1;
+      e.x = floorOf(e).hi - 0.1;
       Object.assign(h, { x: e.x - 2, y: e.y, vx: 0, hp: 5 });
       Object.assign(e, { mode: "shoved", mt: 0, vx: 6, face: -1 });
       G.events.length = 0;
@@ -96,17 +96,17 @@ test("a wrestler goes over the bales, lies there and climbs back in until it has
       assert.equal(e.mode, "tumble", `${id}: over it goes`);
       assert.ok(!e.dead, "and nothing is decided in the air");
       run(G, 0.7);
-      assert.ok(names(G).includes("ringDown"));
-      if (n === boutsOf(e)) break;
+      assert.ok(names(G).includes("floorDown"));
+      if (n === fallsOf(e)) break;
       assert.equal(e.mode, "fallen");
       const hp = e.hp;
       hurtFoe(G, e, 5, "slash");
       assert.equal(e.hp, hp, "nobody strikes it while it is down");
       for (let t = 0; t < 3 && e.mode !== "stalk"; t += STEP) G.step(STEP, idle);
-      const ring = ringOf(e);
+      const ring = floorOf(e);
       assert.ok(
         e.x > ring.lo && e.x < ring.hi,
-        `${id}: back in the ring at ${e.x.toFixed(1)} of ${ring.lo} to ${ring.hi}, ${e.mode}, Kit at ${h.x.toFixed(1)}`,
+        `${id}: back on its floor at ${e.x.toFixed(1)} of ${ring.lo} to ${ring.hi}, ${e.mode}, Kit at ${h.x.toFixed(1)}`,
       );
     }
     assert.ok(e.dead, id);

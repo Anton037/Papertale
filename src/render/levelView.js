@@ -23,9 +23,10 @@ import { unfolding, unfoldAt } from "./unfold.js";
 import { createBackdrop } from "./backdrop.js";
 import { createBatch, hinge, vivid } from "./batch.js";
 import { grainPost, into, lanternFrame, makeProp } from "./props.js";
+import { floorOf } from "../game/kits.js";
 import { WARE_WIDE, layWares } from "./wares.js";
 import { AI, SHU, SHU_D, SUMI, chochinPts, crest, floraOf, shide, torii } from "./motifs.js";
-import { Snip, fringe, shade } from "./snip.js";
+import { Snip, lobes, shade } from "./snip.js";
 import { bambooWall, crackedRun, iceBlock, wardenSeal, wetInk } from "./breakables.js";
 import { createCaveLife, layCaves } from "./caveLife.js";
 import { buryThings, caveTeeth, findCaves } from "./earth.js";
@@ -108,7 +109,7 @@ const TALL = {
   blades: 1.2,
   rack: 1.9,
   cairn: 0.9,
-  snowman: 1.3,
+  snowhare: 0.8,
   sign: 2.8,
   mark: 2.4,
 };
@@ -1162,62 +1163,25 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
     );
     snowCap.position.z = -0.92;
     g.add(snowCap);
-    // pine boughs layered behind and above
+    // clouds of needles held out behind and above, each under its snow
     for (let i = 0; i < 4; i++) {
-      const w = 2.2 - i * 0.4,
-        by = y + 1.6 + i * 1.1;
-      g.add(
-        card(
-          [[tx - w, by], ...fringe(tx - w, tx + w, by, 9 - i, 0.16, q), [tx + w, by], [tx, by + 1.7]],
-          i % 2 ? "#3f6b58" : "#36604f",
-          { depth: 0.08, amp: 0 },
-        ),
-      ).position.z = -1.9 - i * 0.02;
-      g.add(
-        card(
-          [
-            [tx - w * 0.55, by + 0.7],
-            ...fringe(tx - w * 0.55, tx + w * 0.55, by + 0.7, 5, 0.13, q),
-            [tx + w * 0.55, by + 0.7],
-            [tx, by + 1.7],
-          ],
-          T.cap,
-          { depth: 0.05, amp: 0 },
-        ),
-      ).position.z = -1.82 - i * 0.02;
-      const zf = -1.815 - i * 0.02;
-      fine.flat(
-        [
-          [tx + 0.03, by + 0.06],
-          [tx + w * 0.93, by + 0.05],
-          [tx + 0.02, by + 0.75],
-        ],
-        "#2b4f41",
-        zf,
-        0.35,
-      );
-      fine.flat(
-        [
-          [tx + 0.03, by + 0.76],
-          [tx + w * 0.48, by + 0.74],
-          [tx + 0.02, by + 1.62],
-        ],
-        "#cfdcec",
-        zf + 0.05,
-        0.35,
-      );
-      for (let k = 0; k < 12; k++) {
-        const u = (q() - 0.5) * 1.6;
-        fine.leaf(
-          tx + u * w * 0.85,
-          by + 0.38 + q() * 0.2,
-          0.26,
-          -Math.PI / 2 + u * 0.6,
-          q() < 0.5 ? "#4f8370" : "#274839",
-          zf + 0.004,
-          0.15,
-        );
+      const w = 2.3 - i * 0.35,
+        by = y + 2.1 + i * 1.05,
+        cx = tx + (i % 2 ? -0.7 : 0.6) * (1 - i * 0.15),
+        c = i % 2 ? "#3f6b58" : "#36604f",
+        z = -1.9 - i * 0.02,
+        zf = z + 0.085;
+      g.add(card(lobes(cx, by, w, 0.62, 11, 0.2, q), c, { depth: 0.08, amp: 0 })).position.z = z;
+      fine.cut(lobes(cx - 0.1, by + 0.1, w * 0.84, 0.4, 9, 0.2, q), shade(c, 1.14), zf);
+      for (let k = 0; k < 14; k++) {
+        const u = (q() - 0.5) * 1.6,
+          px = cx + u * w * 0.95,
+          py = by - 0.34 + q() * 0.3;
+        for (let j = -1; j <= 1; j++)
+          fine.leaf(px, py, 0.26, Math.PI / 2 + j * 0.6, q() < 0.5 ? "#5b9180" : "#274839", zf + 0.004, 0.09);
       }
+      fine.flat(lobes(cx, by + 0.34, w * 0.86, 0.3, 8, 0.16, q), "#c3d3e8", zf + 0.07, 0, 0.3);
+      fine.flat(lobes(cx - 0.05, by + 0.41, w * 0.8, 0.25, 8, 0.16, q), "#ffffff", zf + 0.076, -0.2, 0.9);
     }
     // a couple of twigs with icicles under the bough
     for (let k = 0; k < 3; k++) {
@@ -1634,6 +1598,9 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
     G.lanterns.some((l) =>
       l.cells.some((k) => Math.abs((k % L.w) + 0.5 - x) < d && Math.abs(Math.floor(k / L.w) - y) < 3),
     );
+  // (a monk's floor is swept: nothing stands on its boards, see foes.js)
+  const swept = G.foes.filter((e) => e.first === "monk").map((e) => ({ y: e.home.y, ...floorOf(e) }));
+  const onFloor = (x, y, w = 0) => swept.some((f) => f.y === y && x > f.lo - 0.4 - w && x < f.hi + 0.4 + w);
   // what people left along the path (wares.js) gets its places first, and what grows leaves them room
   const looks = rng(L.w * 7 + 3);
   const wares = A
@@ -1644,6 +1611,7 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
         (x, y, w) =>
           !caves.has(Math.floor(x), y) &&
           !blocked(x, y) &&
+          !onFloor(x, y, w) &&
           !nearSign(x, y, 2.4 + w) &&
           !nearKey(x, y, 1.8 + w) &&
           !nearGate(x, y, 1.5 + w) &&
@@ -1737,6 +1705,12 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
       )
         placeProp("lantern", lx, t.y, Z.back + 0.5, 1);
     }
+  }
+  for (let i = pops.length - 1; i >= 0; i--) {
+    const p = pops[i];
+    if (!onFloor(p.x, p.y, (ROOM[p.kind] ?? 0.8) * 0.5) || p.kind === "sign" || p.kind === "mark") continue;
+    root.remove(p.obj);
+    pops.splice(i, 1);
   }
   // a bamboo pipe fills slowly, tips, and knocks as it falls back on its stone
   for (const { arm, x, y } of wares.map(putWare)) {

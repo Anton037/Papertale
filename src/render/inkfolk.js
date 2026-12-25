@@ -7,7 +7,7 @@ import { paperMat, glow, ellipsePts, keep, shapeOf } from "./paper.js";
 import { dash, strokeMat, swingGeo, thrustGeo } from "./brushwork.js";
 import { SUMI } from "./motifs.js";
 import { DUEL } from "../game/duelist.js";
-import { WHIRL, boutsOf } from "../game/kits.js";
+import { WHIRL, fallsOf } from "../game/kits.js";
 
 const GOLD = "#ffc94d",
   VIOLET = "#b277ff";
@@ -45,7 +45,7 @@ const DYE = {
   still: { l: "#f1f1ea", m: "#cfd8e2", d: "#8d9cb8", sash: "#2f478c", hat: "#2f478c", hatD: "#1f2f63", leg: "#18203c" },
   shade: { l: "#4b2a5e", m: "#2a1638", d: "#130a1c", sash: "#d8323c", hat: "#2a1638", hatD: "#130a1c", leg: "#0c0712" },
   oni: { l: "#3f8f96", m: "#2b6a78", d: "#1a4452", sash: "#e0a53a", hat: "#241a2c", hatD: "#130d18", leg: "#1d4a56" },
-  wrestler: { l: "#e8b48c", m: "#cf9169", d: "#a0654a", sash: RED, hat: "#1c1522", hatD: "#120c18", leg: "#b87a58" },
+  monk: { l: "#454055", m: "#302c40", d: "#1d1a29", sash: "#c9822e", hat: "#f3ecdc", hatD: "#d3c6ad", leg: "#e9dfc9" },
   knight: { l: "#4a3870", m: "#33264f", d: "#1c1330", sash: RED, hat: "#33264f", hatD: "#1c1330", leg: "#120c1e" },
 };
 /** On the snowy pages the same clothes are washed out with frost. */
@@ -68,7 +68,7 @@ const SIZE = {
   still: 1.12,
   oni: 1.46,
   knight: 1.32,
-  wrestler: 1.42,
+  monk: 1.34,
 };
 
 let CUT = null,
@@ -267,7 +267,36 @@ function weapon(kind, mat) {
       },
     ],
   ];
-  W.wrestler = [0.1, [{ p: ellipsePts(0.05, 0, 0.12, 0.11, 7), c: "#e8b48c", d: 0.2 }]];
+  // a pilgrim's staff as tall as its monk: iron-shod, with a ring at its head and smaller rings that jingle in it
+  W.monk = [
+    1.1,
+    [
+      { p: rect(-0.92, -0.04, 0.92, 0.04), c: "#7b4a2c" },
+      { p: rect(-0.92, 0.0, 0.92, 0.04), c: "#a5693d" },
+      { p: rect(-0.98, -0.055, -0.78, 0.055), c: BRASS },
+      { p: rect(0.78, -0.06, 0.94, 0.06), c: BRASS },
+      ...[1, -1].map((f) => ({
+        p: [
+          [0.92, 0.03 * f],
+          [1.0, 0.2 * f],
+          [1.18, 0.27 * f],
+          [1.36, 0.17 * f],
+          [1.48, 0],
+          [1.34, 0],
+          [1.28, 0.1 * f],
+          [1.17, 0.17 * f],
+          [1.06, 0.12 * f],
+          [1.0, 0],
+        ],
+        c: f > 0 ? "#f0c566" : BRASS,
+        d: 0.08,
+      })),
+      ...[0.19, -0.19].flatMap((y) => [
+        { p: ellipsePts(1.12, y, 0.1, 0.1, 9), c: "#f0c566", d: 0.1 },
+        { p: ellipsePts(1.12, y, 0.055, 0.055, 7), c: WOOD_D, d: 0.11 },
+      ]),
+    ],
+  ];
   const [tip, facets] = W[kind];
   return { tip, g: part(facets, mat, { depth: 0.05 }) };
 }
@@ -553,21 +582,66 @@ function headFacets(kind, P, frost) {
           d: 0.12,
         },
       ];
-    case "wrestler":
-      // hair oiled back into a topknot
+    case "monk":
+      // a white cowl wound round the whole head and down over the shoulders: only the mask looks out of it
       return [
-        ...hair(P.hat, 0.42),
         {
           p: [
-            [-0.12, 0.3],
-            [-0.02, 0.46],
-            [0.16, 0.42],
-            [0.04, 0.32],
+            [-0.3, 0.2],
+            [-0.12, 0.44],
+            [0.12, 0.46],
+            [0.32, 0.26],
+            [0.33, 0.13],
+            [-0.12, 0.17],
           ],
           c: P.hat,
-          d: 0.16,
+          d: 0.5,
         },
-        { p: rect(-0.1, 0.29, 0.02, 0.35), c: RED, d: 0.18 },
+        {
+          p: [
+            [-0.3, 0.2],
+            [-0.12, 0.17],
+            [-0.13, -0.12],
+            [-0.02, -0.26],
+            [-0.24, -0.4],
+            [-0.46, -0.28],
+          ],
+          c: P.hatD,
+          d: 0.5,
+        },
+        {
+          p: [
+            [-0.13, -0.1],
+            [0.02, -0.2],
+            [0.27, -0.09],
+            [0.34, -0.3],
+            [0.06, -0.42],
+            [-0.24, -0.38],
+          ],
+          c: P.hat,
+          d: 0.52,
+        },
+        // the knot behind, and a fold across the brow
+        {
+          p: [
+            [-0.28, 0.12],
+            [-0.52, 0.2],
+            [-0.6, 0.02],
+            [-0.3, 0.02],
+          ],
+          c: P.hat,
+          d: 0.2,
+        },
+        {
+          p: [
+            [-0.12, 0.25],
+            [0.32, 0.2],
+            [0.33, 0.13],
+            [-0.12, 0.17],
+          ],
+          c: P.hatD,
+          d: 0.53,
+        },
       ];
     default: {
       // a warden's helmet: a wide neck guard, a brass crescent and horns
@@ -785,7 +859,7 @@ function trimmings(kind, P, w, frost) {
 }
 
 // the colour of a warden's standard says what it fights with
-const HOUSE = { archer: "#3f7a4c", chain: "#4a4a5c", twin: "#b0483a", marshal: "#c08a1e" };
+const HOUSE = { archer: "#3f7a4c", chain: "#4a4a5c", twin: "#b0483a", general: "#c08a1e" };
 const ARMS = { archer: "warbow", drummer: "stick", chain: "sickle" };
 
 /** One of the inkfolk, by class ("knight" is a warden, and `style` what it fights with). About 1.6 high before its scale. */
@@ -797,9 +871,9 @@ export function buildFighter(kind, frost, style = null) {
     fig = new GFX.Group(); // (the figure is scaled inside, since the puppet's own scale turns it round)
   root.add(fig);
   const knight = kind === "knight",
-    heavy = knight || kind === "shield" || kind === "roller" || kind === "oni" || kind === "wrestler";
-  const warden = knight || kind === "wrestler";
-  fig.scale.setScalar((SIZE[kind] || 1.06) * (style === "twin" ? 0.9 : style === "marshal" ? 1.1 : 1));
+    heavy = knight || kind === "shield" || kind === "roller" || kind === "oni" || kind === "monk";
+  const warden = knight || kind === "monk";
+  fig.scale.setScalar((SIZE[kind] || 1.06) * (style === "twin" ? 0.9 : style === "general" ? 1.1 : 1));
   const leg = (z) =>
     part(
       [
@@ -833,7 +907,7 @@ export function buildFighter(kind, frost, style = null) {
   const torso = new GFX.Group();
   torso.position.y = 0.58;
   fig.add(torso);
-  const w = heavy ? (kind === "wrestler" ? 1.7 : kind === "oni" ? 1.35 : 1.22) : kind === "shinobi" ? 0.86 : 1;
+  const w = heavy ? (kind === "monk" ? 1.4 : kind === "oni" ? 1.35 : 1.22) : kind === "shinobi" ? 0.86 : 1;
   const hem = kind === "shinobi" || kind === "footman" ? 0.55 : 1; // (the light-footed wear short tunics)
   const body = [
     // the skirt of the robe, in three folds
@@ -945,25 +1019,43 @@ export function buildFighter(kind, frost, style = null) {
         z: 0.03,
       })),
     );
-  if (kind === "wrestler")
-    // bare skin over a great belly, and a belt with its fringe and rope
+  if (kind === "monk")
+    // a surplice over one shoulder, a rope belt, and prayer beads as big as plums
     body.push(
-      { p: ellipsePts(0.02, 0.3, 0.42, 0.36, 11), c: P.m },
-      { p: ellipsePts(0.1, 0.32, 0.31, 0.29, 10), c: P.l, z: 0.01 },
-      { p: ellipsePts(0.22, 0.2, 0.025, 0.03, 5), c: P.d, z: 0.03 },
-      { p: rect(-0.42, -0.06, 0.42, 0.09), c: P.sash, z: 0.05 },
-      { p: rect(-0.1, -0.24, 0.14, 0.0), c: RED_D, z: 0.06 },
-      ...[-0.3, -0.18, 0.2, 0.32].map((x) => ({
+      {
         p: [
-          [x - 0.05, 0.0],
-          [x + 0.05, 0.0],
-          [x, -0.16],
+          [-0.34, 0.64],
+          [-0.08, 0.64],
+          [0.32, 0.12],
+          [0.36, -0.12],
+          [0.06, -0.1],
         ],
-        c: PAPER,
-        z: 0.07,
-      })),
+        c: P.sash,
+        z: 0.02,
+      },
+      {
+        p: [
+          [-0.17, 0.64],
+          [-0.08, 0.64],
+          [0.32, 0.12],
+          [0.24, 0.1],
+        ],
+        c: "#e8ab55",
+        z: 0.03,
+      },
+      { p: rect(-0.06, 0.24, 0.14, 0.29), c: "#8f5420", z: 0.035 },
+      { p: rect(-0.31, 0.08, 0.31, 0.16), c: PAPER_D, z: 0.04 },
+      ...Array.from({ length: 9 }, (_, i) => {
+        const a = Math.PI * (1.08 + (i / 8) * 0.84);
+        return {
+          p: ellipsePts(0.03 + Math.cos(a) * 0.3, 0.6 + Math.sin(a) * 0.3, 0.06, 0.06, 7),
+          c: i === 4 ? BRASS : i % 2 ? "#7d2b24" : "#9c3a2f",
+          z: 0.06,
+        };
+      }),
+      { p: rect(0.01, 0.1, 0.05, 0.25), c: RED, z: 0.055 },
     );
-  if (heavy && kind !== "roller" && kind !== "oni" && kind !== "wrestler") {
+  if (heavy && kind !== "roller" && kind !== "oni" && kind !== "monk") {
     // laced armour: rows across the chest and on the shoulders
     for (let i = 0; i < 3; i++)
       body.push({ p: rect(-0.2 * w, 0.24 + i * 0.12, 0.22 * w, 0.32 + i * 0.12), c: i % 2 ? P.d : P.l, z: 0.01 });
@@ -1120,9 +1212,9 @@ export function buildFighter(kind, frost, style = null) {
     other.position.set(0.4, 0, 0.02);
     armF.add(other);
   }
-  // the iron weight on its chain: links that hang, whirl or fly out straight (the marshal takes them up halfway)
+  // the iron weight on its chain: links that hang, whirl or fly out straight (the general takes them up halfway)
   let chain = null;
-  if (style === "chain" || style === "marshal") {
+  if (style === "chain" || style === "general") {
     const g = new GFX.Group(),
       iron = creatureMat({ rough: 0.35 });
     const links = Array.from({ length: 9 }, () => {
@@ -1142,7 +1234,7 @@ export function buildFighter(kind, frost, style = null) {
     ball.add(lit);
     g.add(ball);
     root.add(g);
-    const hook = style === "marshal" ? weapon("sickle", steel).g : null;
+    const hook = style === "general" ? weapon("sickle", steel).g : null;
     if (hook) {
       hook.position.copy(W.g.position);
       hook.visible = false;
@@ -1196,9 +1288,10 @@ export function buildFighter(kind, frost, style = null) {
   const head = new GFX.Group();
   head.position.set(0.03, 0.74, 0);
   torso.add(head);
-  const face = { master: ["#c23a30", "#8e2a26"], shade: ["#1d1028", "#130a1c"], oni: [P.l, P.m], wrestler: [P.l, P.m] }[
-    kind
-  ] || [PAPER, PAPER_D];
+  const face = { master: ["#c23a30", "#8e2a26"], shade: ["#1d1028", "#130a1c"], oni: [P.l, P.m] }[kind] || [
+    PAPER,
+    PAPER_D,
+  ];
   const maskF = [
     {
       p: [
@@ -1484,13 +1577,16 @@ POSES.oni = {
   slam: at(1.75, 2.0, 1.8, 0.3, 0.02, 0.3, -0.45),
   slammed: at(-0.55, -0.42, -0.7, -0.5, 0.26, 0.6, -0.65),
 };
-// the wrestler squats with its palms before it, and pushes with its whole weight
-POSES.wrestler = {
+// the monk stands its staff beside it, and shoves with the whole length of it, both hands on the shaft
+POSES.monk = {
   ...POSES.knight,
-  idle: at(-1.1, -1.1, -1.2, 0.0, 0.05, 0.25, -0.25),
-  guard: at(0.15, 0.15, -0.1, -0.12, 0.2, 0.45, -0.45),
-  coil: at(2.6, 2.6, -0.5, 0.18, 0.24, 0.4, -0.55),
-  lunge: at(0.1, 0.1, -1.2, -0.42, 0.18, 0.95, -0.9),
+  idle: at(-0.3, 1.52, -1.2, 0.0, 0.03, 0.2, -0.2),
+  guard: at(0.1, 1.2, -0.05, -0.04, 0.12, 0.35, -0.35),
+  coil: at(2.5, 1.95, 2.2, 0.2, 0.2, 0.4, -0.55),
+  lunge: at(0.08, 1.42, 0.12, -0.42, 0.16, 0.95, -0.9),
+  stamp: at(1.25, 1.6, 1.1, 0.12, -0.04, 1.2, -0.12), // up goes the staff, to come down on its butt
+  brace: at(0.3, 0.1, -0.5, -0.3, 0.34, 0.8, -0.8),
+  charge: at(0.02, 0.04, -0.6, -0.5, 0.2, 0.9, -0.9),
 };
 POSES.archerWarden = {
   ...POSES.knight,
@@ -1579,6 +1675,7 @@ const FIDGET = {
   shinobi: (k, s) => at(-0.7, -2.6, 0.3, -0.16, 0.18, 0.4, -0.4, s * 0.3), // it looks over its shoulder
   blade: (k) => at(-0.6 * k - 0.7, 0.4 * k - 1.0, -1.5 + 1.9 * k, 0.02, 0, 0, 0, -0.2 * k), // it looks along the edge
   lancer: (k, s) => at(-0.2 + 0.12 * s, 1.5, -1.5, 0.02, 0.03 * Math.abs(s)), // the butt of the spear taps the ground
+  monk: (k, s) => at(-0.3 + 0.1 * Math.abs(s) * k, 1.52, -1.2 + 1.5 * k, 0.02, 0, 0, 0, -0.18 * k), // it rings its staff, and bows
   oni: (k, s) => at(-0.2, 1.9, 2.3 * k - 0.9, 0.06, 0.04, 0.2, -0.2, 0.12 * s), // it scratches its head
   master: (k) => at(-1.3, -2.6, -1.2 + 2.6 * k, 0.05 * k, 0, 0, 0, 0.12 * k), // it strokes its beard
   shade: (k, s) => at(-1.2, -2.9 + s * 0.4, -1.4, -0.12, 0.08, 0.2, -0.2, 0.1 * s),
@@ -1644,11 +1741,11 @@ function poseOf(e, v, look, t) {
     case "sweep":
       return SWEEP;
     case "stamp":
-      return STAMP;
+      return S.stamp || STAMP;
     case "brace":
-      return BRACE;
+      return S.brace || BRACE;
     case "charge":
-      return BUTT;
+      return S.charge || BUTT;
     case "shoved":
       return SHOVED;
     case "tumble":
@@ -1947,9 +2044,9 @@ export function poseFighter(e, v, R, dt, t, look, fx = null) {
   v.fill.position.x = (-v.bw / 2) * (1 - v.fill.scale.x);
   if (v.cracks.length) {
     const open = e.mode === "open";
-    // (a wrestler's mask cracks when it goes over the rope)
+    // (a monk's mask cracks when it is driven off its floor)
     const worn =
-      v.type === "wrestler" ? Math.ceil(((e.falls || 0) / boutsOf(e)) * 3) : Math.ceil((e.guard / e.maxGuard) * 3);
+      v.type === "monk" ? Math.ceil(((e.falls || 0) / fallsOf(e)) * 3) : Math.ceil((e.guard / e.maxGuard) * 3);
     v.cracks.forEach((m, i) => (m.visible = open || i < worn));
     v.mask.position.x = damp(v.mask.position.x, open ? 0.3 : 0.07, 12, dt);
     v.mask.position.y = damp(v.mask.position.y, open ? -0.12 : 0.04, 12, dt);

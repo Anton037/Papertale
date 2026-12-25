@@ -504,7 +504,7 @@ export function createHeroView(stage) {
   const flash = glow("#ffd76a", 2.2, 0);
   flash.visible = false;
   root.add(flash);
-  // stars round the head while Kit reels from a parried blow
+  // gold commas round the head while Kit reels from a parried blow
   const dizzy = makeDizzy(lean);
   dizzy.g.position.y = 1.15;
   dizzy.g.scale.setScalar(0.55);

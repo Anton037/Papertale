@@ -20,7 +20,7 @@ export const STORY = {
     ],
     "1-2": [
       "What the book is for",
-      "Nobody writes in the great book. We only read to it. A page that is read to stays awake: its ponds ripple, its mushrooms glow. Grandmother says a page nobody reads to goes quiet, and that quiet is the only thing to be afraid of.",
+      "Nobody writes in the great book. We only read to it. A page that is read to stays awake: its ponds ripple, its mill wheels turn. Grandmother says a page nobody reads to goes quiet, and that quiet is the only thing to be afraid of.",
     ],
     "1-3": [
       "The long bridge",
@@ -31,8 +31,8 @@ export const STORY = {
       "I took the paper boat, the one folded from an old letter, and I sailed to the back of the book. The crows were right. There is a last page, and nobody has ever written on it. It was so white. It felt like it was waiting.",
     ],
     "1-5": [
-      "The Frog King's advice",
-      "I asked the Frog King if a story should have an ending. He thought about it all afternoon. Then he said: a story without an ending is only holding its breath. I don't think he meant it as advice. I took it as advice.",
+      "The Frog Lord's advice",
+      "I asked the Frog Lord if a story should have an ending. He thought about it all afternoon. Then he said: a story without an ending is only holding its breath. I don't think he meant it as advice. I took it as advice.",
     ],
     "1-6": [
       "The night I didn't sleep",

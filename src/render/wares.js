@@ -1,6 +1,6 @@
 // What people left along the path before the ink came: stone jizo with their red bibs, a tea bench under a red
 // umbrella, sake barrels, a drum, wind bells, a bamboo pipe that tips into its basin, old blades with rags on them, and
-// up on the ridge spears in a rack, cairns and snowmen. One mesh each; they stand behind the play line, spring up with
+// up on the ridge spears in a rack, cairns and hares made of snow. One mesh each; they stand behind the play line, spring up with
 // the page and answer a blow like every other prop (levelView.js places them, touches.js says what they throw).
 import * as GFX from "../engine/index.js";
 import { AI, KIN, SHU, SHU_D, SNOW, SUMI, WASHI, crest, shide } from "./motifs.js";
@@ -312,27 +312,36 @@ const WARES = {
     for (const x of [-0.14, 0.12]) shide((p, c, dz = 0) => s.cut(p, c, 0.056 + dz * 0.2), x, 0.37, 0.24);
   },
 
-  snowman(s) {
-    // two balls of snow, a red cloth and a twig for a sword: somebody built Kit a sparring partner
-    s.dot(0, 0.36, 0.42, "#dfe8f4", 0, 0.4, 18);
-    s.dot(-0.03, 0.39, 0.37, SNOW, 0.006, 0.35, 18);
-    s.dot(0.01, 0.94, 0.29, "#dfe8f4", 0.012, 0.28, 16);
-    s.dot(-0.01, 0.96, 0.255, SNOW, 0.018, 0.245, 16);
-    for (const x of [-0.1, 0.09]) s.dot(x, 0.97, 0.026, SUMI, 0.024, 0.034, 7);
-    s.flat(
-      [
-        [0, 0.93],
-        [0.17, 0.89],
-        [0, 0.88],
-      ],
-      "#e2703a",
-      0.026,
-    );
-    s.strip(-0.27, 1.07, 0.27, 1.07, 0.065, SHU, 0.024);
-    s.strip(-0.25, 1.07, -0.5, 0.98, 0.05, SHU, 0.022, 0.08);
-    s.strip(-0.25, 1.06, -0.44, 0.86, 0.05, SHU_D, 0.02, 0.08);
-    s.strip(0.22, 0.42, 0.72, 0.86, 0.035, "#5e4038", 0.028, 0.02);
-    s.strip(0.33, 0.62, 0.43, 0.5, 0.03, "#5e4038", 0.03);
+  snowhare(s) {
+    // two hares pressed out of snow, bamboo leaves for ears and berries for eyes
+    for (const [x, k, z] of [
+      [0.52, 0.55, 0.03],
+      [-0.1, 1, 0],
+    ]) {
+      const at = (pts) => pts.map(([a, b]) => [x + a * k, b * k]);
+      const mound = (g, up) =>
+        at([
+          [-0.62 * g, up],
+          [-0.6 * g, 0.24],
+          [-0.42 * g, 0.5 * g],
+          [-0.12 * g, 0.62 * g],
+          [0.2 * g, 0.58 * g],
+          [0.5 * g, 0.38 * g],
+          [0.62 * g, 0.16],
+          [0.62 * g, up],
+        ]);
+      s.flat(mound(1, 0), "#b9cbe2", z);
+      s.flat(mound(0.93, 0.05), "#ffffff", z + 0.006, -0.2, 0.8);
+      for (const [ex, ey, len, a, c] of [
+        [-0.2, 0.54, 0.52, 1.12, "#4b7a4a"],
+        [-0.34, 0.5, 0.56, 1.32, "#6fa05c"],
+      ])
+        s.leaf(x + ex * k, ey * k, len * k, a, c, z + 0.012, 0.24);
+      s.dot(x - 0.4 * k, 0.33 * k, 0.05 * k, SHU, z + 0.014, 0.05 * k, 9);
+      s.dot(x - 0.415 * k, 0.345 * k, 0.016 * k, "#ffd9cc", z + 0.018, 0.016 * k, 6);
+      s.dot(x - 0.58 * k, 0.24 * k, 0.03 * k, "#e2a39a", z + 0.014, 0.022 * k, 7);
+      s.dot(x + 0.6 * k, 0.24 * k, 0.13 * k, "#ffffff", z + 0.012, 0.12 * k, 9);
+    }
   },
 };
 export const isWare = (kind) => kind in WARES;
@@ -357,11 +366,11 @@ export const ALONG = {
   "1-4": ["drum", "umbrella", "barrels", "windbell"],
   "1-5": ["umbrella", "bamboo", "jizo", "rack"],
   "1-6": ["barrels", "windbell", "drum", "umbrella"],
-  "2-1": ["snowman", "windbell", "rack", "cairn"],
-  "2-2": ["jizo", "snowman", "windbell", "bamboo"],
+  "2-1": ["snowhare", "windbell", "rack", "cairn"],
+  "2-2": ["jizo", "snowhare", "windbell", "bamboo"],
   "2-3": ["cairn", "blades", "windbell", "jizo"],
   "2-4": ["blades", "cairn", "rack", "jizo"],
-  "2-5": ["umbrella", "barrels", "jizo", "snowman"],
+  "2-5": ["umbrella", "barrels", "jizo", "snowhare"],
   "2-6": ["rack", "drum", "jizo", "windbell"],
 };
 /** The half width each needs clear of other things. */

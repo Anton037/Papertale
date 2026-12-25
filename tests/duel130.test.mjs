@@ -3,7 +3,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createGame, STEP } from "../src/game/game.js";
-import { KITS, ringOf } from "../src/game/kits.js";
+import { KITS, floorOf } from "../src/game/kits.js";
 import { WARDEN } from "../src/game/warden.js";
 import { tryParry, hurtFoe } from "../src/game/foes.js";
 import { page } from "../src/levels/build.js";
@@ -130,14 +130,14 @@ function facing(id, mode, dx, extra = {}) {
   return { G, e, h };
 }
 
-test("a wrestler pushed past the bales in its last bout has lost, however much ink it had left", () => {
+test("a monk driven off its floor for the last time has lost, however much ink it had left", () => {
   const { G, e } = facing("1-3", "lunge", -1.6, { str: [0.5], n: 0, falls: 1 });
-  e.x = ringOf(e).hi - 0.6;
+  e.x = floorOf(e).hi - 0.6;
   G.hero.x = e.x - 1.6;
   G.step(STEP, { ...idle, parry: true });
   for (let t = 0; t < 1; t += STEP) G.step(STEP, idle);
   assert.ok(e.dead);
-  assert.ok(G.events.some((v) => v.type === "ringOut" && v.last));
+  assert.ok(G.events.some((v) => v.type === "floorOff" && v.last));
 });
 
 test("a parried chain drags its warden to Kit", () => {
@@ -149,7 +149,7 @@ test("a parried chain drags its warden to Kit", () => {
   assert.ok(Math.abs(e.x - h.x) < 2.6, `${Math.abs(e.x - h.x).toFixed(1)} away`);
 });
 
-test("the marshal takes up the chain at half its ink, and the twins' curtain needs them both", () => {
+test("the general takes up the chain at half its ink, and the twins' curtain needs them both", () => {
   const m = facing("2-6", "stalk", -3);
   m.e.hp = m.e.maxHp * 0.4;
   for (let t = 0; t < 1.2; t += STEP) m.G.step(STEP, idle);

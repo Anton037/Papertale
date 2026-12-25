@@ -373,41 +373,74 @@ const S = {
       add(taper(f * 4.9, 1.9, 0.72, 0.16, 0.5), snow ? SNOW : c, 0.03);
     }
   },
-  /** Mushrooms as tall as houses, with glowing spots. */
-  mushrooms(o, x, y, s, r) {
+  /** The Lanternfolk's mill: a great wooden wheel turning under its flume, lanterns along the eaves. */
+  mill(o, x, y, s, r) {
     const P = put(x, y, s);
     const add = (pts, c, z) => o.cut.add(P(pts), c, z);
-    const one = (cx, h, w, cap, dark) => {
-      add(taper(cx, -1, 0.42 * w, 0.24 * w, h + 1), "#efe2c6", 0.02);
-      add(rectPts(cx + 0.06 * w, -1, 0.2 * w, h + 1), "#d8c5a0", 0.03);
-      const dome = [];
-      for (let i = 0; i <= 14; i++) {
-        const a = (i / 14) * Math.PI;
-        dome.push([cx + Math.cos(a) * 1.7 * w, h + Math.sin(a) * 1.35 * w]);
+    const wood = "#7a5638",
+      dark = "#5d4030",
+      stone = "#a79a84";
+    // the bank it stands on, and the pool under the wheel
+    add([[-1.6, -1.6], [4.6, -1.6], [4.3, 1.3], [-1.3, 1.3]], stone, 0.004); // prettier-ignore
+    for (let row = 0; row < 3; row++)
+      for (let i = 0; i < 4; i++)
+        add(rectPts(-1 + i * 1.35 + (row % 2) * 0.55, -0.7 + row * 0.7, 0.8, 0.09), "#887b68", 0.006);
+    add(ellipsePts(-3, -0.95, 2.9, 0.42, 18), "#8fc0c4", 0.05);
+    add(ellipsePts(-3.2, -0.9, 1.9, 0.2, 14), "#d6ecec", 0.052);
+    cottage(o, P, 1.6, 2.2, 1.75, "#efe3cb", "#8a6d4c", r);
+    // the flume on its trestles brings the brook in over the wheel
+    for (const cx of [-6.4, -4.9]) {
+      add(taper(cx, -1.4, 0.16, 0.12, 6.7), dark, 0.0);
+      add(rectPts(cx - 0.5, 3.4, 1, 0.13), wood, 0.002);
+    }
+    add([[-7.4, 5.35], [-2.5, 5.05], [-2.5, 5.4], [-7.4, 5.75]], wood, 0.012); // prettier-ignore
+    add([[-7.4, 5.72], [-2.5, 5.37], [-2.5, 5.48], [-7.4, 5.86]], "#bfe0e4", 0.014); // prettier-ignore
+    add([[-2.55, 5.45], [-2.1, 5.2], [-1.75, 4.3], [-1.95, 4.3], [-2.3, 5.0], [-2.55, 5.1]], "#e4f4f4", 0.075); // prettier-ignore
+    // the wheel: two rims, eight spokes, sixteen paddles
+    const f = o.piece(x - 3 * s, y + 2 * s, 0.06);
+    const K = (pts) => pts.map(([a, b]) => [a * s, b * s]);
+    const ring = (r0, r1, c, z, n = 16) => {
+      for (let i = 0; i < n; i++) {
+        const a = (i / n) * TAU,
+          b = ((i + 1.04) / n) * TAU;
+        f.cut.add(
+          K([
+            [Math.cos(a) * r0, Math.sin(a) * r0],
+            [Math.cos(a) * r1, Math.sin(a) * r1],
+            [Math.cos(b) * r1, Math.sin(b) * r1],
+            [Math.cos(b) * r0, Math.sin(b) * r0],
+          ]),
+          i % 2 ? c : "#8a6446",
+          z,
+          0,
+        );
       }
-      add(
-        [
-          [cx - 1.7 * w, h],
-          [cx - 1.1 * w, h - 0.3 * w],
-          [cx + 1.1 * w, h - 0.3 * w],
-          [cx + 1.7 * w, h],
-        ],
-        dark,
-        0.04,
-      );
-      add(dome, cap, 0.05);
-      for (const [u, v, q] of [
-        [-0.8, 0.55, 0.2],
-        [0.1, 0.9, 0.26],
-        [0.9, 0.45, 0.17],
-        [-0.2, 0.35, 0.13],
-      ])
-        lamp(o, P, ellipsePts(cx + u * w, h + v * w, q * w, q * w * 0.85, 10), 0.8);
     };
-    one(-3.2, 3, 1.05, "#7f8fb8", "#5d6b95");
-    one(0.4, 5.6, 1.6, "#c0705c", "#8f4c40");
-    one(4.3, 2.4, 0.9, "#d09a5a", "#a27242");
-    one(2.4, 1.1, 0.5, "#c0705c", "#8f4c40");
+    const beam = (a, r0, r1, w, c, z) => {
+      const ca = Math.cos(a),
+        sa = Math.sin(a);
+      f.cut.add(
+        K([
+          [ca * r0 - sa * w, sa * r0 + ca * w],
+          [ca * r0 + sa * w, sa * r0 - ca * w],
+          [ca * r1 + sa * w, sa * r1 - ca * w],
+          [ca * r1 - sa * w, sa * r1 + ca * w],
+        ]),
+        c,
+        z,
+        0,
+      );
+    };
+    for (let i = 0; i < 16; i++) beam((i / 16) * TAU, 2.1, 2.95, 0.1, "#a57b50", 0);
+    for (let i = 0; i < 8; i++) beam((i / 8) * TAU, 0, 2.4, 0.09, dark, 0.006);
+    ring(2.2, 2.5, wood, 0.012);
+    ring(1.15, 1.32, wood, 0.012, 12);
+    f.cut.add(K(ellipsePts(0, 0, 0.34, 0.34, 10)), SUMI, 0.018, 0);
+    f.cut.add(K(ellipsePts(0, 0, 0.16, 0.16, 8)), KIN, 0.02, 0);
+    f.move = (t, g) => {
+      g.rotation.z = -t * 0.35;
+    };
+    for (const cx of [-0.6, 0.9, 2.4, 3.9]) hung(o, P, cx, 2.6, 3.25, 0.26, 0.8, 0.1);
   },
   /** Bare, twisted marsh trees with crows' nests. */
   deadTrees(o, x, y, s) {
@@ -474,8 +507,8 @@ const S = {
     for (const a of [1.0, Math.PI - 1.0]) petal(a, 3, 0.8, "#fbe6e4", 0.06);
     lamp(o, P, ellipsePts(0, 1.1, 0.75, 0.6, 12), 2.6);
   },
-  /** The Frog King: a mossy statue on a plinth, in the helmet of the old wars. */
-  frogKing(o, x, y, s) {
+  /** The Frog Lord: a mossy statue on a plinth, in the helmet of the old wars. */
+  frogLord(o, x, y, s) {
     const P = put(x, y, s);
     const add = (pts, c, z) => o.cut.add(P(pts), c, z);
     const st = "#a9ae8c",
@@ -903,10 +936,10 @@ export const SIGHTS = {
     ["koinobori", 0.93, 1, 1],
   ],
   "1-2": [
-    ["mushrooms", 0.07, 0, 0.75],
-    ["mushrooms", 0.34, 1, 1.3],
+    ["mill", 0.07, 0, 0.75],
+    ["mill", 0.34, 1, 1.3],
     ["stilts", 0.58, 1, 0.9],
-    ["mushrooms", 0.8, 0, 0.8],
+    ["mill", 0.8, 0, 0.8],
     ["gate", 0.96, 1, 1],
   ],
   "1-3": [
@@ -924,11 +957,11 @@ export const SIGHTS = {
     ["lotus", 0.95, 0, 0.6],
   ],
   "1-5": [
-    ["frogKing", 0.08, 1, 1.05],
+    ["frogLord", 0.08, 1, 1.05],
     ["waterfall", 0.34, 1, 1.1],
     ["stilts", 0.58, 0, 0.6],
     ["waterfall", 0.76, 2, 1.8],
-    ["frogKing", 0.94, 0, 0.75],
+    ["frogLord", 0.94, 0, 0.75],
   ],
   "1-6": [
     ["stilts", 0.06, 0, 0.65],

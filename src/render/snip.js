@@ -204,10 +204,3 @@ export function lobes(cx, cy, rx, ry, n, d, r, k = 4) {
   }
   return pts;
 }
-/** An edge from (x0, y) to (x1, y) cut in a fringe of `n` teeth, `d` deep (the points between its ends). */
-export function fringe(x0, x1, y, n, d, r) {
-  const pts = [];
-  for (let i = 1; i < n * 2; i++)
-    pts.push([x0 + ((x1 - x0) * i) / (n * 2), y + (i % 2 ? -d * (0.6 + r() * 0.6) : d * 0.35)]);
-  return pts;
-}

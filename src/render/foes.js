@@ -5,7 +5,7 @@ import { unfoldAt } from "./unfold.js";
 import * as GFX from "../engine/index.js";
 import { part, creatureMat, damp, clamp } from "./origami.js";
 import { paperMat, glow, ellipsePts, disposeTree } from "./paper.js";
-import { ringOf } from "../game/kits.js";
+import { floorOf } from "../game/kits.js";
 import { DUST, buildFighter, poseFighter } from "./inkfolk.js";
 
 const FROST = { l: "#4f6c9e", m: "#36507c", d: "#22355a", ice: "#cfeefc", iceD: "#9fd3ee" };
@@ -96,23 +96,56 @@ function buildCrow() {
   return { root, body, head, wn, wf, eyeM, glow: g, mat };
 }
 
-/** One end of a wrestler's ring: a straw bale half sunk in the ground, bound with rope, and a little salt spilled by it. */
-function buildBale() {
-  const straw = ["#e3c27a", "#caa257", "#a97f3c"];
-  return part(
-    [
-      { p: P2(-0.42, -0.1, 0.42, -0.1, 0.46, 0.12, 0.32, 0.27, -0.32, 0.27, -0.46, 0.12), c: straw[1], d: 0.5 },
-      { p: P2(-0.44, 0.1, 0.44, 0.1, 0.32, 0.27, -0.32, 0.27), c: straw[0], d: 0.51 },
-      { p: P2(-0.42, -0.1, 0.42, -0.1, 0.44, 0.0, -0.44, 0.0), c: straw[2], d: 0.51 },
-      ...[-0.24, 0, 0.24].map((x) => ({
-        p: P2(x - 0.03, -0.1, x + 0.03, -0.1, x + 0.03, 0.29, x - 0.03, 0.29),
-        c: "#8e2a26",
-        d: 0.54,
-      })),
-      { p: P2(0.46, 0.0, 0.72, 0.0, 0.58, 0.07), c: "#ffffff", d: 0.3 },
-    ],
-    creatureMat({ rough: 0.9 }),
-  );
+/**
+ * The old temple floor a monk has sworn to hold, `w` to either side of its middle: worn boards on a beam, and behind them
+ * a red railing with brass caps.
+ */
+function buildFloor(w) {
+  const facets = [],
+    N = Math.round(w / 0.75) * 2,
+    b = (2 * w) / N;
+  const box = (x0, y0, x1, y1, c, z, d) => facets.push({ p: P2(x0, y0, x1, y0, x1, y1, x0, y1), c, z, d });
+  for (let i = 0; i < N; i++) {
+    const x = -w + i * b;
+    box(x, -0.13, x + b - 0.035, 0.125, ["#a9764c", "#9b6942", "#b28157"][i % 3], -0.42, 3.56);
+  }
+  box(-w + 0.1, -0.3, w - 0.1, -0.13, "#5d3b2a", -0.45, 3.4);
+  const back = -1.75,
+    posts = Math.max(2, Math.round((2 * w) / 2.2));
+  box(-w - 0.1, 0.82, w + 0.1, 0.92, "#c8402f", back, 0.1);
+  box(-w, 0.44, w, 0.51, "#a63428", back, 0.07);
+  for (let i = 0; i <= posts; i++) {
+    const x = -w + 0.08 + (i / posts) * (2 * w - 0.16),
+      end = i === 0 || i === posts,
+      h = end ? 1.12 : 0.84;
+    box(x - 0.075, 0, x + 0.075, h, "#c8402f", back, 0.15);
+    if (end)
+      facets.push(
+        { p: P2(x - 0.1, h, x + 0.1, h, x + 0.1, h + 0.07, x - 0.1, h + 0.07), c: "#b8862f", z: back, d: 0.2 },
+        {
+          p: P2(
+            x - 0.07,
+            h + 0.07,
+            x + 0.07,
+            h + 0.07,
+            x + 0.12,
+            h + 0.2,
+            x + 0.06,
+            h + 0.31,
+            x,
+            h + 0.42,
+            x - 0.06,
+            h + 0.31,
+            x - 0.12,
+            h + 0.2,
+          ),
+          c: "#d9a441",
+          z: back,
+          d: 0.18,
+        },
+      );
+  }
+  return part(facets, creatureMat({ rough: 0.9 }));
 }
 
 function buildIcicle() {
@@ -170,7 +203,7 @@ const FIGHTERS = [
   "oni",
 ];
 const BUILD = {
-  warden: (frost, style) => (style === "wrestler" ? buildFighter(style, frost) : buildFighter("knight", frost, style)),
+  warden: (frost, style) => (style === "monk" ? buildFighter(style, frost) : buildFighter("knight", frost, style)),
   crow: buildCrow,
   icicle: buildIcicle,
 };
@@ -416,19 +449,16 @@ export function createFoesView(stage, fx = null) {
         if (views[i]) drop(views[i]);
         views[i] = { ...BUILD[e.kind](G.def.chapter > 1, e.first), kind: e.kind, style: e.first || null, grow: 1 };
         root.add(views[i].root);
-        if (e.first === "wrestler") {
-          views[i].bales = [buildBale(), buildBale()];
-          root.add(...views[i].bales);
+        if (e.first === "monk") {
+          const own = floorOf(e);
+          views[i].floor = buildFloor((own.hi - own.lo) / 2 + 0.3);
+          views[i].floor.position.set((own.hi + own.lo) / 2, e.home.y, 0);
+          root.add(views[i].floor);
         }
       }
       views[i].root.visible = true;
       // (a new life starts its clock again: nothing this one has felt so far counts)
       views[i].hitAt = views[i].jarAt = undefined;
-      views[i].bales?.forEach((m, k) => {
-        const ring = ringOf(e);
-        m.position.set(k ? ring.hi + 0.35 : ring.lo - 0.35, e.home.y, -0.1);
-        m.scale.x = k ? 1 : -1;
-      });
     });
     for (let i = G.foes.length; i < views.length; i++) drop(views[i]);
     views.length = G.foes.length;
@@ -436,7 +466,8 @@ export function createFoesView(stage, fx = null) {
   }
   // a puppet no page needs any more: off the stage, and its own geometry and materials freed
   function drop(v) {
-    for (const g of [v.root, ...(v.bales || [])]) {
+    for (const g of [v.root, v.floor]) {
+      if (!g) continue;
       root.remove(g);
       disposeTree(g);
     }
@@ -469,7 +500,8 @@ export function createFoesView(stage, fx = null) {
     G.foes.forEach((e, i) => {
       const v = views[i];
       const R = v.root;
-      if (v.bales) for (const m of v.bales) m.visible = unfoldAt(m.position.x) >= 0.9;
+      if (v.floor)
+        v.floor.visible = unfoldAt(v.floor.position.x) >= 0.9 && Math.abs(v.floor.position.x - stage.view.x) < hw + 5;
       // (and none stands in the air before its bit of the page has stood up as the page opens)
       if (Math.abs(e.x - stage.view.x) > hw || unfoldAt(e.x) < 0.9) {
         R.visible = false;
@@ -486,7 +518,7 @@ export function createFoesView(stage, fx = null) {
           // the knees go, and it topples away from the blow; only then does the ink take it
           const away = (v.fell ||= Math.sign(ex - hx) || 1);
           poseFighter(e, v, R, dt, t, { x: 1, y: 0 }, fx);
-          // (a wrestler thrown out of the ring is lying there already)
+          // (a monk driven off its floor is lying there already)
           const f = v.lies ? 1 : clamp((k - 0.08) / 0.42, 0, 1),
             bump = k > 0.5 && k < 0.66 ? Math.sin(((k - 0.5) / 0.16) * Math.PI) * 0.09 : 0;
           const sink = clamp((k - 0.62) / 0.38, 0, 1),

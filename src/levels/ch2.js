@@ -98,7 +98,7 @@ function windySteps() {
       },
     ],
   ]);
-  return { id: "2-1", warden: "wrestler", chapter: 2, name: "Windy Steps", arts: ARTS, theme: "snow", ...b };
+  return { id: "2-1", warden: "monk", chapter: 2, name: "Windy Steps", arts: ARTS, theme: "snow", ...b };
 }
 
 /** 2-2, the brook: from dash to dash through doors of ice that grow back behind Kit. */
@@ -478,7 +478,7 @@ function steamCaves() {
   return { id: "2-5", warden: "twin", chapter: 2, name: "Steam Caves", arts: ARTS, theme: "snow", ...b };
 }
 
-/** 2-6, the masters' stair: a duel ground on every landing, each higher than the last, and the marshal at the top. */
+/** 2-6, the masters' stair: a duel ground on every landing, each higher than the last, and the general at the top. */
 function summitNight() {
   const b = book(48, [
     [
@@ -590,7 +590,7 @@ function summitNight() {
       (p) => {
         p.ground(0, 56, 28)
           .at(2, 28, "K")
-          .sign(6, 28, ["The marshal carries two weapons.", "Save some hearts for the second."]);
+          .sign(6, 28, ["The old general carries two weapons.", "Save some hearts for the second."]);
         p.at(17, 28, "W")
           .at(27, 28, "|")
           .block(33, 33, 43, 46, "R")
@@ -602,7 +602,7 @@ function summitNight() {
   ]);
   return {
     id: "2-6",
-    warden: "marshal",
+    warden: "general",
     chapter: 2,
     name: "Summit Night",
     arts: ARTS,

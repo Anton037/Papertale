@@ -5,7 +5,7 @@
 import { drawWare, isWare } from "./wares.js";
 import * as GFX from "../engine/index.js";
 import { card, ellipsePts, glow, paperMat, rectPts, rng, sheet } from "./paper.js";
-import { Snip, fringe, lobes, shade } from "./snip.js";
+import { Snip, lobes, shade } from "./snip.js";
 import { LEAVES, SUMI, chochin, chochinPts } from "./motifs.js";
 
 const TAU = Math.PI * 2;
@@ -143,62 +143,12 @@ export function makeProp(kind, T, r, s = 1, seed = 1) {
       break;
     }
     case "pine": {
-      const h = (2.4 + r() * 1.8) * s;
-      add(card(rectPts(-0.1, 0, 0.2, h * 0.3), "#6a4a30", { depth: 0.05, seed: r() * 99 }));
-      grainPost(fine, 0, 0.2, 0, h * 0.22, "#6a4a30", 0.052, q);
-      for (let i = 0; i < 3; i++) {
-        const w = (1.1 - i * 0.28) * s,
-          y = h * 0.22 + i * h * 0.24,
-          top = y + h * 0.42,
-          col = i % 2 ? "#4d7a64" : "#3f6b58",
-          z = 0.06 * i,
-          teeth = 7 - i;
-        // each tier hangs in a cut fringe and is folded down its middle: one half in the light, one in the shade
-        const foot = fringe(-w, w, y, teeth, 0.09 * s, q);
-        const m = add(card([[-w, y], ...foot, [w, y], [0, top]], col, { depth: 0.05, seed: r() * 99, amp: 0 }));
-        m.position.z = z;
-        const up = z + 0.051;
-        fine.flat(
-          [
-            [0.02, y + 0.04 * s],
-            [w * 0.93, y + 0.03 * s],
-            [0.01, top - 0.05],
-          ],
-          shade(col, 0.8),
-          up,
-          0.35,
-        );
-        for (let k = 0; k < 9; k++) {
-          const u = (q() - 0.5) * 1.5,
-            v = q() * 0.42;
-          const x = u * w * (1 - v),
-            yy = y + 0.07 + v * h * 0.42;
-          fine.leaf(
-            x,
-            yy + 0.1,
-            0.17 * s,
-            -Math.PI / 2 + u * 0.7,
-            shade(col, q() < 0.5 ? 1.28 : 0.68),
-            up + 0.002,
-            0.16,
-          );
-        }
-        const cy = y + h * 0.18,
-          cw = w * 0.55;
-        const drip = fringe(-cw, cw, cy, 4, 0.08 * s, q);
-        const cap = add(card([[-cw, cy], ...drip, [cw, cy], [0, top]], T.cap, { depth: 0.05, seed: r() * 99, amp: 0 }));
-        cap.position.z = z + 0.05;
-        fine.flat(
-          [
-            [0.02, cy + 0.05],
-            [cw * 0.88, cy + 0.03],
-            [0.01, top - 0.05],
-          ],
-          "#cfdcec",
-          z + 0.101,
-          0.35,
-        );
-      }
+      // up on the ridge stand old bent pines with a load of snow on every cloud of needles, and bamboo white with rime
+      const h = (2.4 + r() * 1.8) * s,
+        seed = r() * 99;
+      for (let i = 0; i < 6; i++) r(); // (the page's own dice are thrown as often as ever, see the top of the file)
+      if (q() < 0.3) bambooStand(add, fine, h * 1.1, s, FROSTED, NEEDLES, q);
+      else oldPine(add, fine, h * 0.9, s, null, NEEDLES, seed, q, T.cap);
       break;
     }
     case "reeds": {
@@ -650,8 +600,10 @@ function bambooStand(add, fine, h, s, leaves, crowns, q) {
     }
   }
 }
+const NEEDLES = ["#3f6b58", "#4d7a64", "#36604f"].map((col) => ({ col }));
+const FROSTED = ["#6f9079", "#87a68c", "#5e8270", "#a9c4b0"]; // (bamboo leaves with rime on them)
 /** An old pine: a trunk bent by the wind, holding flat clouds of needles out to its sides. */
-function oldPine(add, fine, h, s, leaves, crowns, seed, q) {
+function oldPine(add, fine, h, s, leaves, crowns, seed, q, snow = null) {
   const bark = "#6d4a3a",
     f = q() < 0.5 ? 1 : -1;
   const X = [0, f * 0.26 * s, -f * 0.12 * s, f * 0.1 * s],
@@ -702,6 +654,10 @@ function oldPine(add, fine, h, s, leaves, crowns, seed, q) {
         col = shade(c, q() < 0.5 ? 0.75 : 1.42);
       for (let j = -1; j <= 1; j++) fine.leaf(px, py, 0.17 * s, Math.PI / 2 + j * 0.6, col, up + 0.004, 0.09);
     }
+    if (!snow) return;
+    // the snow lies on top in a soft roll, blue in its hollows, and lets the needles look out under it
+    fine.flat(lobes(x, y + R * 0.2, R * 0.86, R * 0.19, 7, 0.16, q), "#c3d3e8", up + 0.06, 0, 0.3);
+    fine.flat(lobes(x - R * 0.03, y + R * 0.25, R * 0.8, R * 0.16, 7, 0.16, q), "#ffffff", up + 0.066, -0.2, 0.9);
   });
 }
 

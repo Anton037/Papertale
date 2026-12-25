@@ -27,27 +27,29 @@ function buried(kind, C, r) {
   };
   switch (kind) {
     case "shell": {
-      // a sword guard: a pierced disc of old iron
-      add(ellipsePts(0, 0, 0.98, 0.94, 22), C.hollow);
-      add(ellipsePts(0.02, 0.02, 0.86, 0.82, 22), C.bone);
-      add(ellipsePts(0.02, 0.02, 0.72, 0.68, 22), C.line);
-      add(ellipsePts(0.02, 0.02, 0.66, 0.62, 22), C.bone);
+      // a sword guard: old iron cut like a flower of four petals, a slot for the blade and two smaller ones beside it
+      const petals = (R) =>
+        Array.from({ length: 40 }, (_, i) => {
+          const a = (i / 40) * TAU,
+            k = R * (0.86 + 0.14 * Math.sqrt(Math.abs(Math.cos(a * 2))));
+          return [0.02 + Math.cos(a) * k, 0.02 + Math.sin(a) * k];
+        });
+      add(petals(1.02), C.hollow);
+      add(petals(0.9), C.bone);
+      add(petals(0.78), C.line);
+      add(petals(0.72), C.bone);
       add(
         [
-          [0.02, -0.34],
-          [0.13, -0.22],
-          [0.13, 0.24],
-          [0.02, 0.36],
-          [-0.09, 0.24],
-          [-0.09, -0.22],
+          [0.02, -0.4],
+          [0.12, -0.26],
+          [0.1, 0.3],
+          [0.02, 0.42],
+          [-0.06, 0.3],
+          [-0.08, -0.26],
         ],
         C.hollow,
       );
-      z += 0.012;
-      for (let i = 0; i < 4; i++) {
-        const a = (i / 4) * TAU + TAU / 8;
-        add(ellipsePts(0.02 + Math.cos(a) * 0.44, 0.02 + Math.sin(a) * 0.42, 0.13, 0.09, 10, a), C.hollow, 0);
-      }
+      for (const f of [-1, 1]) add(ellipsePts(0.02 + f * 0.3, 0.02, 0.085, 0.2, 12), C.hollow);
       break;
     }
     case "fish": {
