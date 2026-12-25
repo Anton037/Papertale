@@ -233,7 +233,7 @@ const MIX = {
   birdsong: -8,
   chatter: -6,
   bolt: -5,
-  taunt: -6,
+  taunt: -1.5,
   birdsOff: -3,
   shakeDry: -6,
   shed: -5,
@@ -1148,9 +1148,10 @@ export function createSfx(A) {
     },
     // a fighter says something over its shoulder: a short dry grunt, lower for the big ones, and never like a tell
     taunt: ({ who }) => {
-      const f = { oni: 70, guardian: 62, warden: 88, shield: 100, footman: 170, crow: 260 }[who] || 125;
-      A.tone({ freq: f * r(1, 0.08), glide: 0.8, dur: 0.09, gain: 0.05, type: "triangle" });
-      A.tone({ freq: f * 1.15, glide: 0.65, dur: 0.13, gain: 0.045, type: "triangle", when: A.now + 0.12 });
+      const f = { oni: 95, guardian: 85, warden: 120, shield: 130, footman: 210, crow: 330 }[who] || 160;
+      // (a rough voice, not a round one: a phone has nothing to play a round low note with)
+      A.tone({ freq: f * r(1, 0.08), glide: 0.8, dur: 0.1, gain: 0.05, type: "sawtooth" });
+      A.tone({ freq: f * 1.15, glide: 0.65, dur: 0.15, gain: 0.045, type: "sawtooth", when: A.now + 0.12 });
     },
     // shaking the ink out of its folds
     shakeDry: () => {

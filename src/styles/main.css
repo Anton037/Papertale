@@ -132,6 +132,8 @@ button { font: inherit; color: inherit; }
 .say { position: absolute; left: 0; top: 0; transform-origin: calc(50% + var(--tail, 0px)) 100%; padding: 5px 13px 6px; margin-top: -9px; font: 400 16px/1.25 "Zen Antique", serif; color: #f8edd4; background: #241b33; border-radius: 5px 11px 6px 12px / 10px 5px 12px 6px; box-shadow: 0 0 0 1.5px rgba(248,237,212,.8), 0 3px 8px rgba(20,10,30,.35); white-space: nowrap; will-change: transform, opacity; }
 .say b { font-weight: 400; }
 .say i { position: absolute; left: calc(50% + var(--tail, 0px) - 6px); bottom: -9px; width: 13px; height: 10px; background: #241b33; clip-path: polygon(0 0, 100% 0, 35% 100%); }
+.say.under { margin-top: 9px; transform-origin: calc(50% + var(--tail, 0px)) 0; }
+.say.under i { bottom: auto; top: -9px; clip-path: polygon(0 100%, 100% 100%, 35% 0); }
 .say.oni { font-size: 21px; letter-spacing: .02em; background: #5e1f1c; }
 .say.oni i { background: #5e1f1c; }
 .say.shade, .say.shinobi, .say.still { font-size: 15px; opacity: .9; letter-spacing: .05em; }

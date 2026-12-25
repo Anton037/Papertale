@@ -229,9 +229,12 @@ export function createTaunts(G, stage, layer, { speak, rand } = {}) {
     const p = stage.project(now.last.x, now.last.y);
     // (near the edge of the screen it slides in, and its tail still points at the speaker)
     const x = clamp(p.x, half + 10, innerWidth - half - 10),
-      y = Math.max(p.y, 92);
+      under = !e?.aimH && !isBoss(e) && (e ? p.y < (now.under ? 92 : 74) : now.under); // (a crow high up: no room over it, so below it)
+    now.under = under;
+    const y = under ? Math.max(stage.project(now.last.x, now.last.y - 1.5).y, 70) : Math.max(p.y, 92);
+    el.classList.toggle("under", under);
     el.style.setProperty("--tail", `${clamp(p.x - x, -half + 14, half - 14)}px`);
-    el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, -100%) rotate(${(Math.sin(now.t * 3.1) * 0.9).toFixed(2)}deg) scale(${Math.max(0.01, k).toFixed(3)})`;
+    el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, ${under ? 0 : -100}%) rotate(${(Math.sin(now.t * 3.1) * 0.9).toFixed(2)}deg) scale(${Math.max(0.01, k).toFixed(3)})`;
     el.style.opacity = (Math.min(1, k * 1.5) * ghost).toFixed(2);
   }
   return {
