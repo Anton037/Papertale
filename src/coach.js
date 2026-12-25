@@ -80,10 +80,15 @@ const BY = {
   "heron tide": "The pond rose over you. When the Heron rears up in violet, get onto a plank and stay there.",
   "heron script":
     "The Heron's writing got you. Violet strokes fall where the thin lines show: be elsewhere. Parry the gold one.",
+  "heron dark":
+    "The Heron got you in the dark. Watch for its eye: when it turns gold, parry. The light you catch is for a lantern.",
   "owl dive": "The Owl dropped on you. It aims at where you stand: move only at the last moment, or slip.",
   "owl rake": "The Owl's talons got you. It glints gold on its perch, then swoops: parry as it reaches you.",
   "owl white": "The Owl came out of the snow. Look for its eyes: they light up on the side it comes from. Then parry.",
   "owl foot": "The Owl's wings got you. A gold wing: parry. Both wings up and violet: jump what rolls out.",
+  "owl storm":
+    "The Owl got you in the storm. Gold, it swoops: tap Jump as it reaches you. Violet, it drops: fly out from under it.",
+  storm: "The storm got you. Hold Jump, and the wind carries your wings above the snow.",
   surge: "The waves got you. They roll out to both sides from where it lands: jump the one that comes to you.",
   avalanche: "The avalanche got you. It is slower than a clean run: don't stop to fight, and jump early.",
   tide: "The rising ink got you. Climb past whoever stands in your way: every lantern drives the ink back down.",

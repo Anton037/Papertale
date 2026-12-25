@@ -25,7 +25,7 @@ export const LATE = {
 };
 
 /** Is this fight still the one it was before that blow? A parry can end the half, or call for the last stroke. */
-const goesOn = (b, phase) => !b.dead && b.phase === phase && b.mode !== "last" && b.mode !== "folded";
+export const goesOn = (b, phase) => !b.dead && b.phase === phase && b.mode !== "last" && b.mode !== "folded";
 
 /** A wave to each side of (x, the floor). They run on by themselves, whatever the Guardian does next. */
 export function surge(G, b, x) {
@@ -413,7 +413,7 @@ export function onFoot(G, b, { dt, H, hc, fast }) {
   }
 }
 
-function idle(b) {
+export function idle(b) {
   b.endMove();
   b.mode = "idle";
   b.mt = 0;

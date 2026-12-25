@@ -62,6 +62,7 @@ export function createGame(def, { unlocks = {}, arts = null, practice = false, s
     shots: [],
     springs: [],
     lanterns: [],
+    lift: 0, // how high a storm carries open wings (greatActs.js)
     glimmers: [],
     marks: [],
     platforms: [],
@@ -229,6 +230,7 @@ export function createGame(def, { unlocks = {}, arts = null, practice = false, s
     G.hero.inv = RESPAWN_INV;
     G.shots = [];
     G.duel = null;
+    G.lift = 0;
     G.brush = freshWord();
     G.word = null;
     resetWonders(G);

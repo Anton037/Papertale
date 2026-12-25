@@ -71,9 +71,9 @@ function reader() {
 }
 
 test("the second half opens with the new act, and the last third with the other one", () => {
-  for (const [which, half, last] of [
-    ["heron", "cross", "script"],
-    ["owl", "ring", "foot"],
+  for (const [which, great, half, last] of [
+    ["heron", "dark", "cross", "script"],
+    ["owl", "storm", "ring", "foot"],
   ]) {
     const G = createGame(DEF[which], { unlocks: { dash: true } });
     Object.assign(G.hero, { x: G.def.arena.x0 + 8, y: G.def.arena.floor });
@@ -98,9 +98,15 @@ test("the second half opens with the new act, and the last third with the other 
     b.hp = b.maxHp / 2 + 1;
     b.hurt(2, "slash");
     seen.clear();
+    // (its great act comes before it: tests/great210.test.mjs)
+    watch(8, great);
+    assert.equal(b.mode, great);
+    b.endMove();
+    b.mode = "idle";
+    b.mt = 0;
     watch(8, half);
     assert.equal(b.mode, half);
-    assert.ok(!seen.has("jab") && !seen.has("bolt"), "it is the first thing it does");
+    assert.ok(!seen.has("jab") && !seen.has("bolt"), "and then this one, before anything else");
     watch(6);
     assert.ok(!seen.has(last), `${last} waits`);
     b.endMove();

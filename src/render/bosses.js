@@ -9,6 +9,8 @@ import { SUMI } from "./motifs.js";
 import { shade } from "./snip.js";
 import { createMoments } from "./moments.js";
 import { createLateStrokes } from "./lateStrokes.js";
+import { createGreatStrokes } from "./greatStrokes.js";
+import { GREAT } from "../game/greatActs.js";
 import { ensoGeo, runsGeo, strokeMat } from "./brushwork.js";
 import { LATE } from "../game/lateActs.js";
 import { feather, fold, lifted, makeDrips, makeFan, shingles } from "./plumage.js";
@@ -1220,7 +1222,8 @@ export function createBossView(stage, fx) {
   stage.scene.add(diveMark);
 
   const moments = createMoments(stage),
-    late = createLateStrokes(stage);
+    late = createLateStrokes(stage),
+    great = createGreatStrokes(stage);
 
   function ensure(b) {
     if (kind === b.id) return;
@@ -1258,8 +1261,21 @@ export function createBossView(stage, fx) {
         o.userData.paper = pa;
       }
     });
+    // (what of it goes black when it has swallowed the light)
+    st.dyes = new Map();
+    R.root.traverse((o) => {
+      const m = o.isMesh && o.material;
+      if (m?.color && !m.additive) st.dyes.set(m, m.color.clone());
+    });
+    st.seen = 1;
+    great.prepare(b.id);
     st.drain = 0;
     st.pale = 0;
+  }
+
+  /** How much of the Guardian there is to be seen in the dark: 0 is a black shape. */
+  function setSeen(k) {
+    for (const [m, c] of st.dyes) m.color.setRGB(c.r * k, c.g * k, c.b * k);
   }
 
   function setDrain(k) {
@@ -1283,6 +1299,7 @@ export function createBossView(stage, fx) {
     const b = G.boss;
     moments.update(G, dt, t);
     late.update(G, dt, t);
+    great.update(G, dt, t);
     if (!b) {
       if (R) R.root.visible = false;
       if (R?.wave) R.wave.visible = false; // (or the one that beat Kit would stand on the pond until the next try)
@@ -1292,6 +1309,8 @@ export function createBossView(stage, fx) {
     }
     ensure(b);
     R.root.visible = !(b.hidden && (b.id === "owl" || b.sunk > 0.98)); // (under the ink, or in the snow)
+    const seen = b.eclipse ? 0.02 + 0.98 * b.eclipse.seen : 1;
+    if (Math.abs(seen - st.seen) > 0.004 || (seen === 1 && st.seen !== 1)) setSeen((st.seen = seen));
     const flash = clamp(1 - (G.t - b.flash) / 0.1, 0, 1);
     R.mat.emissive.setRGB(flash * 0.9, flash * 0.85, flash * 0.7);
     // the freed boss drains to paper
@@ -1301,14 +1320,14 @@ export function createBossView(stage, fx) {
     if (Math.abs(pale - st.pale) > 0.015 || (pale === 1 && st.pale !== 1)) setDrain((st.pale = pale));
     // a hit shakes every feather, and they settle one after another
     st.ruffle = flash > 0 ? 1 : damp(st.ruffle || 0, b.mode === "recoil" || b.mode === "downed" ? 0.3 : 0, 5, dt);
-    if (b.dead || b.hidden || (b.sunk || 0) > 0.1 || b.state === "intro") R.drips.hide();
+    if (b.dead || b.hidden || b.eclipse || (b.sunk || 0) > 0.1 || b.state === "intro") R.drips.hide();
     else
       R.drips.update(clamp(b.hp / b.maxHp, 0.12, 1), G.def.arena.floor - R.root.position.y + 0.1, dt, (x) => {
         if (fx && Math.random() < 0.5)
           fx.blot(R.root.position.x + x * Math.sign(R.root.scale.x || 1), G.def.arena.floor, { n: 1, size: 0.22 });
       });
-    R.creases.set(b.dead ? 0 : b.crease, t);
-    R.dizzy.g.visible = (b.mode === "folded" || b.mode === "downed") && !b.dead;
+    R.creases.set(b.dead || seen < 0.5 ? 0 : b.crease, t);
+    R.dizzy.g.visible = (b.mode === "folded" || b.mode === "downed" || b.tempest?.dazed > 0) && !b.dead;
     if (R.dizzy.g.visible) R.dizzy.update(t);
     const intro = b.state === "intro" ? b.intro || 0 : 1;
     if (kind === "heron") heronPose(b, G, dt, t, intro);
@@ -1365,7 +1384,9 @@ export function createBossView(stage, fx) {
     const f = b.face;
     // the jab: the whole bird lunges into it (a stride forward, the body thrown low), so the neck doesn't have to
     // stretch the whole way across the pond on its own
-    const jabOut = b.mode === "jab" && b.jabWind > 0 && b.mt > b.jabWind && b.head;
+    const jabOut =
+      b.head &&
+      ((b.mode === "jab" && b.jabWind > 0 && b.mt > b.jabWind) || (b.eclipse?.kind === "stab" && b.eclipse.k > 0));
     const reachX = jabOut ? Math.max(0, (b.head.x - b.x) * f - 2) : 0;
     st.lunge = damp(st.lunge || 0, Math.min(3.2, reachX * 0.35), jabOut ? 16 : 7, dt);
     const bx = (b.rx ?? b.x) + f * st.lunge;
@@ -1388,7 +1409,10 @@ export function createBossView(stage, fx) {
       stab = leap && leap.t > LATE.cross.air * LATE.cross.stab && leap.t < LATE.cross.air * LATE.cross.stab + 0.22;
     st.tuck = damp(st.tuck || 0, leap ? (leap.t > LATE.cross.air * 0.72 ? 0.15 : 1) : 0, 14, dt);
     st.crouch = damp(st.crouch || 0, b.mode === "cross" ? (b.leap?.down ? 0.7 : b.crouch) : 0, 16, dt);
-    const gold = b.script?.gold;
+    const gold = b.script?.gold,
+      E = b.eclipse, // (in the dark: drinking the light, thrusting, or thrown back)
+      drinks = E && E.t < GREAT.dark.swallow,
+      thrust = E?.kind === "stab" && E.k > 0;
     // body: bobs, leans into jabs, folds over when creased five times
     const jabK = b.mode === "jab" && b.jabWind ? clamp((b.mt - b.jabWind) / 0.12, 0, 1) : 0;
     st.bob = Math.sin(t * 2) * 0.06;
@@ -1404,19 +1428,21 @@ export function createBossView(stage, fx) {
             : -0.38
           : st.lunge > 0.2
             ? -0.18 - st.lunge * 0.14
-            : b.mode === "recoil"
-              ? 0.25
-              : b.mode === "jab"
-                ? jabK > 0
-                  ? -0.18
-                  : 0.1
-                : b.mode === "rain" || b.mode === "hunt"
-                  ? 0.15
-                  : b.mode === "rush"
-                    ? rushing
-                      ? -0.42
-                      : 0.12
-                    : 0;
+            : thrust
+              ? -0.3
+              : b.mode === "recoil" || E?.reel > 0 || drinks
+                ? 0.25
+                : b.mode === "jab"
+                  ? jabK > 0
+                    ? -0.18
+                    : 0.1
+                  : b.mode === "rain" || b.mode === "hunt"
+                    ? 0.15
+                    : b.mode === "rush"
+                      ? rushing
+                        ? -0.42
+                        : 0.12
+                      : 0;
     R.body.rotation.z = damp(R.body.rotation.z, lean, 10, dt);
     R.body.position.y = 3.0 + st.bob - (folded ? 1.1 : 0) + lift * 0.6 - st.crouch * 0.8;
     // legs: knees bend when folded or crouching for the dive
@@ -1457,23 +1483,25 @@ export function createBossView(stage, fx) {
                 ? 1
                 : 0.25
               : 0.5 + Math.sin(t * 9) * 0.12
-            : b.mode === "recoil"
-              ? 0.6 + Math.sin(b.mt * 30) * 0.2
-              : b.mode === "rain"
-                ? 0.8
-                : b.mode === "rush"
-                  ? 0.55
-                  : b.mode === "hunt"
-                    ? 0.45
-                    : b.mode === "tide" || b.sinkP?.up
-                      ? 0.95
-                      : b.mode === "last"
-                        ? 0.3
-                        : b.mode === "rise"
-                          ? 0.9 + Math.sin(t * 10) * 0.1
-                          : b.dead
-                            ? 0.7 + Math.sin(t * 6) * 0.3
-                            : 0.05;
+            : drinks
+              ? 0.9 + Math.sin(t * 7) * 0.1
+              : b.mode === "recoil" || E?.reel > 0
+                ? 0.6 + Math.sin(b.mt * 30) * 0.2
+                : b.mode === "rain"
+                  ? 0.8
+                  : b.mode === "rush"
+                    ? 0.55
+                    : b.mode === "hunt"
+                      ? 0.45
+                      : b.mode === "tide" || b.sinkP?.up
+                        ? 0.95
+                        : b.mode === "last"
+                          ? 0.3
+                          : b.mode === "rise"
+                            ? 0.9 + Math.sin(t * 10) * 0.1
+                            : b.dead
+                              ? 0.7 + Math.sin(t * 6) * 0.3
+                              : 0.05;
     R.wingN.rotation.z = damp(R.wingN.rotation.z, -spread * 1.6, 10, dt);
     R.wingF.rotation.z = damp(R.wingF.rotation.z, -spread * 1.3, 10, dt);
     R.wingN.rotation.x = damp(R.wingN.rotation.x, spread * 0.9, 10, dt);
@@ -1500,17 +1528,21 @@ export function createBossView(stage, fx) {
         ? Math.atan2(b.aim.y - b.head.y, (b.aim.x - b.head.x) * f)
         : leap?.aim
           ? Math.atan2(leap.aim.y - b.head.y, (leap.aim.x - b.head.x) * f || 0.01)
-          : b.mode === "script" && !gold
-            ? b.mt < LATE.script.dip
-              ? -1.1
-              : -0.45
-            : b.mode === "rain" || b.mode === "hunt" || b.sinkP?.up
-              ? 1.0
-              : folded
-                ? -0.9
-                : b.mode === "volley"
-                  ? -0.25
-                  : 0;
+          : thrust
+            ? Math.atan2(E.aim.y - b.head.y, (E.aim.x - b.head.x) * f || 0.01)
+            : drinks
+              ? 0.9
+              : b.mode === "script" && !gold
+                ? b.mt < LATE.script.dip
+                  ? -1.1
+                  : -0.45
+                : b.mode === "rain" || b.mode === "hunt" || b.sinkP?.up
+                  ? 1.0
+                  : folded
+                    ? -0.9
+                    : b.mode === "volley"
+                      ? -0.25
+                      : 0;
     R.head.rotation.z = damp(R.head.rotation.z, clamp(aim, -1.2, 1.2), 14, dt);
     // bill opens to spit and to call the rain
     const open =
@@ -1518,7 +1550,7 @@ export function createBossView(stage, fx) {
         ? 0.35
         : (b.mode === "rain" && b.mt < 1) || b.mode === "hunt" || (b.mode === "tide" && b.rising)
           ? 0.45
-          : b.mode === "rise"
+          : b.mode === "rise" || drinks
             ? 0.5
             : 0;
     R.billBot.rotation.z = damp(R.billBot.rotation.z, -open, 20, dt);
@@ -1539,7 +1571,7 @@ export function createBossView(stage, fx) {
     } else R.wave.visible = false;
     // rain telegraph
     marks.forEach((m, i) => {
-      const drop = b.mode === "hunt" && b.hunt ? b.hunt[i] : null;
+      const drop = b.hunt ? b.hunt[i] : null;
       const x = drop
         ? drop.done
           ? undefined
@@ -1569,9 +1601,17 @@ export function createBossView(stage, fx) {
     const folded = b.mode === "folded";
     const flying = b.flying || b.state === "intro";
     const beat = flying ? Math.sin(t * 16) : 0;
+    const W = b.tempest,
+      limp = W && (W.dazed > 0 || W.drive), // (it hangs in the clouds, or goes down through them)
+      swoops = W?.kind === "swoop" && W.t > W.at,
+      drops = W?.kind === "drop" && W.t > W.at;
     let wl = 0,
       wr = 0;
-    if (flying) wl = wr = 1.2 + beat * 0.8;
+    if (limp) wl = wr = W.drive ? 2.3 : 0.75 + Math.sin(t * 5) * 0.18;
+    else if (swoops) wl = wr = 1.55 + Math.sin(t * 30) * 0.1;
+    else if (drops) wl = wr = 2.2;
+    else if (W && W.t < GREAT.storm.call + GREAT.storm.rise) wl = wr = 1.45 + Math.sin(t * 11) * 0.75;
+    else if (flying) wl = wr = 1.2 + beat * 0.8;
     else if (b.mode === "foot" && b.bout?.str) {
       // the wing that is to cut goes up and back, and comes round flat; for the slam both go up
       const s = b.bout,
@@ -1606,7 +1646,7 @@ export function createBossView(stage, fx) {
     R.fans.wr.update(clamp(wr / 1.4, 0, 1.15), st.ruffle, t + 0.3, dt);
     for (const e of R.fans.ears)
       e.update(
-        folded || b.mode === "downed" ? 1 : b.glint ? -0.3 : Math.max(0, Math.sin(t * 0.9) - 0.93) * 9,
+        folded || limp || b.mode === "downed" ? 1 : b.glint ? -0.3 : Math.max(0, Math.sin(t * 0.9) - 0.93) * 9,
         st.ruffle * 0.6,
         t,
         dt,
@@ -1615,16 +1655,22 @@ export function createBossView(stage, fx) {
       R.body.rotation.z,
       folded
         ? 1.3 * f
-        : foot
-          ? (cut ? (foot.kind === "v" ? 0 : -0.42) : foot.kind === "v" ? 0 : 0.2) * f +
-            Math.sin(st.walkPh) * 0.1 * st.walk
-          : b.mode === "downed"
-            ? 0.8 * f
-            : b.mode === "rake"
-              ? (b.glideP ? -0.75 : 0.25) * f
-              : b.mode === "dive" && b.mt > 0.6 && !b.landed
-                ? -0.5 * f
-                : 0,
+        : limp
+          ? (W.drive ? 1.5 : 0.35 + Math.sin(t * 3.1) * 0.16) * f
+          : swoops
+            ? -0.75 * f
+            : W?.kind === "swoop"
+              ? 0.25 * f
+              : foot
+                ? (cut ? (foot.kind === "v" ? 0 : -0.42) : foot.kind === "v" ? 0 : 0.2) * f +
+                  Math.sin(st.walkPh) * 0.1 * st.walk
+                : b.mode === "downed"
+                  ? 0.8 * f
+                  : b.mode === "rake"
+                    ? (b.glideP ? -0.75 : 0.25) * f
+                    : b.mode === "dive" && b.mt > 0.6 && !b.landed
+                      ? -0.5 * f
+                      : 0,
       10,
       dt,
     );
@@ -1646,7 +1692,7 @@ export function createBossView(stage, fx) {
         dy = H.y - b.y - 2;
       const d = Math.hypot(dx, dy) || 1;
       e.pupil.position.set((dx / d) * 0.07, (dy / d) * 0.07, 0.005);
-      e.iris.scale.setScalar(b.landed || folded ? 0.6 : 1);
+      e.iris.scale.setScalar(b.landed || folded || limp ? 0.6 : 1);
       e.iris.material.emissive.copy(OWL_EYE[b.phase === 2 ? 1 : 0]);
       e.iris.material.emissiveIntensity = 0.4 + (b.glint ? 0.9 : 0);
     }
@@ -1655,15 +1701,18 @@ export function createBossView(stage, fx) {
     if (g) R.glint.material.color.copy(g);
     R.glint.scale.setScalar(2.4 + Math.sin(t * 28) * 0.35);
     R.feet.position.x = Math.sin(st.walkPh) * 0.08 * st.walk;
-    R.feet.position.y = (b.mode === "dive" && b.mt > 0.6 && !b.landed) || b.glideP ? -0.3 : 0;
-    R.feet.rotation.z = (b.mode === "dive" && !b.landed) || b.glideP ? 0.6 * f : 0;
+    R.feet.position.y = (b.mode === "dive" && b.mt > 0.6 && !b.landed) || b.glideP || swoops || drops ? -0.3 : 0;
+    R.feet.rotation.z = (b.mode === "dive" && !b.landed) || b.glideP || swoops || drops ? 0.6 * f : 0;
     marks.forEach((m) => (m.visible = false));
   }
 
   return {
     update,
     prepare,
-    onEvent: moments.onEvent,
+    onEvent(e) {
+      moments.onEvent(e);
+      great.onEvent(e);
+    },
     get rig() {
       return R;
     },

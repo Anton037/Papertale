@@ -676,7 +676,8 @@ export function createBackdrop({ root, stage, G, snow, r, anims, id, yref, won =
   const skyfolk = createSkyfolk(root, stage, id, { D, halfH: HH, won });
 
   let lastMood = null,
-    orbS = 0.5;
+    orbS = 0.5,
+    glowed = -1;
   const c = new GFX.Color();
   function relight(M) {
     lastMood = M;
@@ -686,7 +687,7 @@ export function createBackdrop({ root, stage, G, snow, r, anims, id, yref, won =
     ringMat.opacity = 0.1 + M.orb[1] * 0.08;
     orbMat.color.set(M.orb[0]);
     orbGlow.material.color.set(M.orb[0]);
-    orbGlow.material.opacity = 0.2 + M.orb[1] * 0.3;
+    glowed = -1;
     // (what the hour doesn't show isn't drawn at all)
     craterMat.opacity = Math.max(0, (M.orb[2] - 0.6) / 0.4) * 0.5; // craters only on a night moon
     starMat.opacity = M.orb[2];
@@ -701,6 +702,16 @@ export function createBackdrop({ root, stage, G, snow, r, anims, id, yref, won =
     const M = stage.mood,
       v = stage.view;
     if (M && M !== lastMood) relight(M);
+    // (the Heron swallows its light, too)
+    const night = G.boss?.night || 0;
+    if (M && night !== glowed) {
+      glowed = night;
+      const k = 1 - 0.93 * night;
+      orbGlow.material.opacity = (0.2 + M.orb[1] * 0.3) * (1 - night);
+      c.set(M.orb[0]);
+      orbMat.color.setRGB(c.r * k, c.g * k, c.b * k);
+      ringMat.opacity = (0.1 + M.orb[1] * 0.08) * (1 - night);
+    }
     const dy = v.y - yref;
     for (const l of layers) l.g.position.y = drift(dy, l.follow, l.give);
     // the sky's own things keep their place in the frame, sliding a little as Kit crosses the page
