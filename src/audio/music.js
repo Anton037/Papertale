@@ -74,7 +74,9 @@ export class Music {
    *  until the other is ready, so a slow download leaves no hole. */
   async visit(place) {
     const own = SONGS[this.base];
-    if (!this.audio.ctx || !own || own.phase2 || own.book || place === this.place) return;
+    if (!this.audio.ctx || !own || own.phase2 || own.book) return;
+    if (own.under && place === "cave") place = null; // (a page whose own tune belongs under the rock)
+    if (place === this.place) return;
     this.place = place;
     const id = place || this.base;
     if (this.current?.id === id) return;
