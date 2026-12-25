@@ -1000,6 +1000,74 @@ test("the picture comes back after the browser takes the graphics card away, and
   await context.close();
 });
 
+test("whatever goes wrong in a frame, the game goes on, and the bug report says what it was", async () => {
+  const context = await browser.newContext({ viewport: { width: 500, height: 280 } });
+  const { page } = await open(context, "?lv=1-3&skip&unlock=all"); // (the errors here are the test's own)
+  await page.waitForFunction(() => window.__papertale?.mode === "play", null, { timeout: 60000 });
+  /** Break something, let the game run for a while, mend it: did time, picture and Kit go on? */
+  const broken = (how, sec = 0.5) =>
+    game(
+      page,
+      async ([how, sec]) => {
+        const P = window.__papertale,
+          G = P.play.G,
+          R = P.app.stage.renderer,
+          fail = () => {
+            throw new Error(`broken: ${how}`);
+          };
+        const [o, k] = {
+          birds: [P.play.birds, "update"],
+          hero: [P.app.views.hero, "update"],
+          sound: [P.app.sfx, "play"],
+          effects: [P.app.fx, "update"],
+          hud: [P.app.hud, "tick"],
+          picture: [R, "gather"],
+          step: [G, "step"],
+        }[how];
+        const was = o[k],
+          t0 = G.t,
+          f0 = R.frame;
+        o[k] = fail;
+        if (how === "sound") G.emit("jump", { x: G.hero.x, y: G.hero.y });
+        await new Promise((r) => setTimeout(r, sec * 1000));
+        const during = { t: G.t - t0, frames: R.frame - f0 };
+        o[k] = was;
+        const t1 = G.t,
+          f1 = R.frame;
+        for (let i = 0; i < 100 && (G.t <= t1 || R.frame <= f1); i++) await new Promise((r) => setTimeout(r, 50));
+        return { during, after: { t: G.t - t1, frames: R.frame - f1 } };
+      },
+      [how, sec],
+    );
+  for (const how of ["birds", "hero", "sound", "effects", "hud"]) {
+    const { during } = await broken(how, 1);
+    assert.ok(during.t > 0 && during.frames > 0, `${how}: the game stood still (${JSON.stringify(during)})`);
+  }
+  for (const how of ["picture", "step"]) {
+    const { after } = await broken(how);
+    assert.ok(after.t > 0 && after.frames > 0, `${how}: the game never went on (${JSON.stringify(after)})`);
+  }
+  // Kit thrown off the numbers altogether is put back at the page mark
+  await game(page, () => (window.__papertale.play.G.hero.x = NaN));
+  await page.waitForFunction(() => Number.isFinite(window.__papertale.play.G.hero.x), null, { timeout: 10000 });
+  // a game that fails for good is started again: from the mark twice, then with the page opened anew
+  await game(page, () => {
+    const G = (window.__was = window.__papertale.play.G);
+    G.step = () => {
+      throw new Error("broken for good");
+    };
+  });
+  await page.waitForFunction(
+    () => window.__papertale.mode === "play" && window.__papertale.play.G !== window.__was,
+    null,
+    { timeout: 60000 },
+  );
+  const report = await game(page, () => window.__papertale.bugReport());
+  for (const what of ["birds: Error: broken: birds", "event jump: Error", "Kit is nowhere", "broken for good"])
+    if (!report.includes(what)) assert.match(await game(page, () => localStorage.getItem("papertale.trouble")), new RegExp(what)); // prettier-ignore
+  await context.close();
+});
+
 test("held upright, the game asks to be turned sideways", async () => {
   const context = await browser.newContext({ viewport: { width: 390, height: 780 }, hasTouch: true, isMobile: true });
   const { page, errors } = await open(context);
