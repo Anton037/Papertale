@@ -51,9 +51,9 @@ export function createReport() {
   }
 
   /**
-   * The report as text. `ctx`: { mode, play, stage, save } from the app (any may be missing).
+   * The report as text. `ctx`: { mode, play, stage, save, trouble } from the app (any may be missing).
    */
-  function text({ mode, play, stage, save } = {}) {
+  function text({ mode, play, stage, save, trouble } = {}) {
     const L = [];
     L.push(`Papertale ${__PT_VERSION__} (build ${__PT_BUILD__}) bug report`);
     L.push(`When: ${new Date().toISOString()}, ${since()} s after opening`);
@@ -85,6 +85,9 @@ export function createReport() {
     if (save) L.push(`Book: ${save.unlocked?.length ?? "?"} page(s) open, dash ${save.dash ? "learned" : "not yet"}`);
     L.push(logs.length ? "Last errors and warnings:" : "No errors or warnings logged.");
     for (const l of logs) L.push(`  ${l}`);
+    // what went wrong on this device, on earlier visits too (trouble.js)
+    const wrong = trouble?.lines() || [];
+    if (wrong.length) L.push("What went wrong and was mended:", ...wrong.map((l) => `  ${l}`));
     return L.join("\n");
   }
 

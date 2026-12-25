@@ -1902,21 +1902,120 @@ export function createPlay(
     wasFull = false,
     toldWord = false,
     lag = 0; // how long the page has stood still for a last word
+  // Every part of a frame stands on its own: one that fails is left out this time and noted (trouble.js), and the rest
+  // of the page goes on.
+  const trouble = app.trouble;
+  const drew = (name, o, a, b, c, d, e, f, g) => {
+    if (!o) return;
+    try {
+      o.update(a, b, c, d, e, f, g);
+    } catch (err) {
+      trouble.note(name, err);
+    }
+  };
+  const said = (e) => {
+    try {
+      onEvent(e);
+    } catch (err) {
+      trouble.note(`event ${e.type}`, err);
+    }
+  };
+  /** The game itself can't go on from here: Kit starts again from the last page mark, or else the page is opened anew. */
+  let mends = 0;
+  function mend() {
+    trouble.over("step");
+    if (mends++ < 2)
+      try {
+        G.respawn();
+        return;
+      } catch (err) {
+        trouble.note("respawn", err);
+      }
+    app.reopen?.();
+  }
+  function step(inp) {
+    try {
+      G.step(STEP, inp);
+      const h = G.hero;
+      if (!Number.isFinite(h.x + h.y + h.vx + h.vy + G.hitstop + G.t)) {
+        G.hitstop = Number.isFinite(G.hitstop) ? G.hitstop : 0;
+        G.t = Number.isFinite(G.t) ? G.t : 0;
+        trouble.note("step", new Error(`Kit is nowhere: ${h.x}, ${h.y}, ${h.vx}, ${h.vy}, ${G.hitstop}, ${G.t}`));
+        mend();
+      }
+    } catch (err) {
+      if (trouble.stuck("step", err)) mend();
+    }
+  }
   function update(dt, t, read) {
-    measureCovers(t);
+    try {
+      measureCovers(t);
+      steps(dt, read);
+    } catch (err) {
+      trouble.note("play", err);
+    }
+    try {
+      feel(dt);
+    } catch (err) {
+      trouble.note("feel", err);
+    }
+    // while the last word is had only Kit and the camera move: everything else hangs in the air where it was
+    const pdt = G.word ? dt * 0.04 : dt;
+    lag += dt - pdt;
+    const pt = t - lag;
+    try {
+      look(dt, pdt);
+    } catch (err) {
+      trouble.note("look", err);
+    }
+    const v = stage.view;
+    if (!Number.isFinite(v.x + v.y + v.tx + v.ty + v.zoom + v.shake + v.kick.x + v.kick.y)) {
+      trouble.note("camera", new Error(`the camera is nowhere: ${v.x}, ${v.y}, ${v.tx}, ${v.ty}, ${v.zoom}`));
+      Object.assign(cam, { look: 0, ty: G.hero.y + 1.8, zoom: 1 });
+      Object.assign(v, { x: G.hero.x, y: cam.ty, tx: G.hero.x, ty: cam.ty, zoom: 1, shake: 0, kick: { x: 0, y: 0 } });
+    }
+    const hw = stage.halfW();
+    drew("hero", views.hero, G, dt, t);
+    drew("foes", views.foes, G, pdt, pt);
+    drew("guardian", views.boss, G, pdt, pt);
+    drew("level", level, pdt, pt);
+    drew("wash", wash, pdt);
+    let under = 0;
+    try {
+      under = shelter(dt);
+    } catch (err) {
+      trouble.note("shelter", err);
+    }
+    drew("freed", freed, dt, t);
+    drew("life", life, pdt, pt, G, v, hw, backdrop ? null : views.hero.crown, under === 0);
+    drew("touches", touches, pdt);
+    drew("wonders", wonders, pdt);
+    drew("birds", birds, pdt, pt, G, v, hw, !unfolding());
+    drew("tellers", tellers, pdt, pt, v, hw);
+    drew("taunts", taunts, pdt);
+    drew("stirrings", stirrings, pdt, pt, v, hw);
+    try {
+      hud.tick(G, dt);
+    } catch (err) {
+      trouble.note("hud", err);
+    }
+  }
+  /** The game's own steps, and where everybody is drawn between two of them. */
+  function steps(dt, read) {
     acc += dt;
-    let steps = 0;
-    while (acc >= STEP && steps < 12) {
+    if (!(acc >= 0)) acc = 0;
+    let n = 0;
+    while (acc >= STEP && n < 12) {
       acc -= STEP;
-      steps++;
+      n++;
       // every moving body remembers where it was before the step (a shot born in the step has no past: it snaps)
       snap(G.hero);
       for (const e of G.foes) snap(e);
       for (const s of G.shots) snap(s);
       if (G.boss) snap(G.boss);
-      G.step(STEP, read());
+      step(read());
     }
-    if (steps >= 12) acc = 0;
+    if (n >= 12) acc = 0;
     // the picture sits between the last two steps (by how far the clock is into the next one), so motion is
     // smooth on any refresh rate instead of stepping 0, 1 or 2 times a frame; a jump (respawn, a pit) snaps.
     // The hero, the foes, the ink in flight and the Guardian all share it, so nothing judders against the rest.
@@ -1927,7 +2026,11 @@ export function createPlay(
     for (const e of G.foes) lerpBody(e, k);
     for (const s of G.shots) lerpBody(s, k);
     if (G.boss) lerpBody(G.boss, k);
-    for (const e of G.events) onEvent(e);
+  }
+  /** What the steps have done: sounds, dust, words, the music. */
+  function feel(dt) {
+    const h = G.hero;
+    for (const e of G.events) said(e);
     G.events.length = 0;
     sfx.watch(G, dt, panAt);
     // turning round at a run kicks up a little puff of paper dust behind the heels
@@ -2033,10 +2136,9 @@ export function createPlay(
     if (h.idleT > REST.doze + 1.5 && Math.floor(h.idleT / 1.7) !== Math.floor(was / 1.7))
       fx.word(h.x + h.face * 0.3, h.y + 1.3, "z", "zz");
     if (h.ground || G.state !== "play") bounces = 0;
-    // while the last word is had only Kit and the camera move: everything else hangs in the air where it was
-    const pdt = G.word ? dt * 0.04 : dt;
-    lag += dt - pdt;
-    const pt = t - lag;
+  }
+  /** The camera, the air, and the marks and buttons over the picture. */
+  function look(dt, pdt) {
     wake(pdt);
     camera(dt);
     lastWord?.update(G, dt);
@@ -2067,11 +2169,9 @@ export function createPlay(
     const caught = G.hero.locked && G.state === "play";
     if (caught !== wasCaught) parryBtn?.classList.toggle("charged", (wasCaught = caught));
     if (charged !== wasCharged) actBtn?.classList.toggle("charged", (wasCharged = charged));
-    views.hero.update(G, dt, t);
-    views.foes.update(G, pdt, pt);
-    views.boss.update(G, pdt, pt);
-    level.update(pdt, pt);
-    wash.update(pdt);
+  }
+  /** How deep under a roof Kit is: the light and the sound of it. */
+  function shelter(dt) {
     // a cave is dim, and brightens again toward its mouth
     const under = level.caves.has(Math.floor(G.hero.x), Math.floor(G.hero.y + 0.5)) ? level.caves.depth(G.hero.x) : 0;
     setting(under > 0);
@@ -2082,15 +2182,7 @@ export function createPlay(
       app.music.setDeep(gloom);
       app.music.visit(tuneOf(place(dt)));
     }
-    freed.update(dt, t);
-    life.update(pdt, pt, G, stage.view, stage.halfW(), backdrop ? null : views.hero.crown, under === 0);
-    touches?.update(pdt);
-    wonders?.update(pdt);
-    birds?.update(pdt, pt, G, stage.view, stage.halfW(), !unfolding());
-    tellers?.update(pdt, pt, stage.view, stage.halfW());
-    taunts?.update(pdt);
-    stirrings?.update(pdt, pt, stage.view, stage.halfW());
-    hud.tick(G, dt);
+    return under;
   }
 
   function dispose() {

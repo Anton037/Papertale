@@ -18,6 +18,7 @@ import { makePostcard } from "./ui/postcard.js";
 import { createPlay } from "./play.js";
 import { unfoldFrom, unfoldTick } from "./render/unfold.js";
 import { createReport } from "./report.js";
+import { createTrouble } from "./trouble.js";
 import { createClock } from "./clock.js";
 import { cellAt, isSolid } from "./game/world.js";
 import { asideSave, bringBack, grade, loadSave, openUpTo, record, startOver, writeSave } from "./save.js";
@@ -68,6 +69,24 @@ async function boot() {
   const fx = createFx(stage, document.getElementById("fxLayer"));
   const views = { hero: createHeroView(stage), foes: createFoesView(stage, fx), boss: createBossView(stage, fx) };
   const app = { stage, input, audio, sfx, music, fx, views, save, hud: null };
+  // whatever fails in a frame is left out of it and noted; the player is told once a visit where the note is
+  let told = false;
+  const trouble = (app.trouble = createTrouble({
+    version: `${__PT_VERSION__} ${__PT_BUILD__}`,
+    about: () => {
+      const G = play?.G,
+        h = G?.hero;
+      return `${mode}${busy ? ", busy" : ""}${G ? `, page ${G.def.id} at x ${h.x.toFixed(1)} y ${h.y.toFixed(1)}, ${G.state}, ${G.t.toFixed(1)} s, idle ${(h.idleT || 0).toFixed(1)}` : ""}`;
+    },
+    onNew: () => {
+      if (told || mode !== "play") return;
+      told = true;
+      app.hud?.toast(
+        "Something on the page tore, and was mended. Copy bug report in the settings says what it was.",
+        6,
+      );
+    },
+  }));
   app.hud = createHud(app);
   const screens = createScreens(sfx);
   const touch = createTouch(input, save.settings);
@@ -254,6 +273,31 @@ async function boot() {
       writeSave(save);
     }
   }
+  /** A page that can't go on is opened anew, from its last page mark; if that didn't help either, the book opens. */
+  let reopened = null;
+  app.reopen = () => {
+    if (busy || mode !== "play") return;
+    const id = play.def.id;
+    const again = reopened === id;
+    reopened = again ? null : id;
+    (again ? menu() : start(id, { practice: play.G.practice })).catch(lostWay);
+  };
+  /** Something between the pages failed (opening one, the results): back to the book rather than nowhere. */
+  let strays = 0;
+  function lostWay(err) {
+    trouble.note("between pages", err);
+    busy = false;
+    if (strays++ < 2) menu().catch(lostWay);
+    else reloadNote("The book has come apart.");
+  }
+  /** The last resort: a button that opens the game afresh (the save is on this device, and page marks are kept). */
+  let asking = false;
+  function reloadNote(why) {
+    if (asking && !noteEl.classList.contains("hidden")) return;
+    asking = true;
+    note(`${why} <button class="btn primary" data-v="reload">Open it again</button>`);
+    noteEl.querySelector("button").addEventListener("click", () => location.reload());
+  }
   /** The settings, and the cards they open: the save code, and starting over. */
   async function settings() {
     for (;;) {
@@ -383,15 +427,15 @@ async function boot() {
       return;
     }
   }
-  input.onPress((a) => a === "pause" && pause());
+  input.onPress((a) => a === "pause" && pause().catch(lostWay));
   // (the button gives its focus back, so a key pressed later in play can't press it again)
   document.getElementById("pauseBtn").addEventListener("click", (e) => {
     e.currentTarget.blur();
-    pause();
+    pause().catch(lostWay);
   });
-  addEventListener("visibilitychange", () => document.hidden && pause());
+  addEventListener("visibilitychange", () => document.hidden && pause().catch(lostWay));
   // the window loses focus (alt-tab, a click on another screen): nobody is at the keys, so the page waits
-  addEventListener("blur", () => pause());
+  addEventListener("blur", () => pause().catch(lostWay));
 
   async function finish() {
     busy = true;
@@ -502,7 +546,11 @@ async function boot() {
       tm.left -= dt;
       if (tm.f) {
         const k = Math.min(1, 1 - tm.left / tm.len);
-        tm.f(k * k * (3 - 2 * k));
+        try {
+          tm.f(k * k * (3 - 2 * k));
+        } catch (err) {
+          trouble.note("scene", err);
+        }
       }
       if (tm.left <= 0) {
         timers.delete(tm);
@@ -512,7 +560,7 @@ async function boot() {
   }
 
   // what "Copy bug report" in the settings writes up
-  const bugReport = () => report.text({ mode, play, stage, save });
+  const bugReport = () => report.text({ mode, play, stage, save, trouble });
 
   // ---------- the frame loop ----------
   // a moment in slow motion (a Guardian's last blow): `sec` of real time, easing back to full speed
@@ -524,7 +572,17 @@ async function boot() {
     t = 0,
     holdR = 0,
     pausedFrames = 0;
+  let blind = 0; // how long there has been no picture, in seconds
   function frame(now) {
+    // asked for first, so that nothing that goes wrong below can be the last frame
+    requestAnimationFrame(frame);
+    try {
+      turn(now);
+    } catch (err) {
+      trouble.note("frame", err);
+    }
+  }
+  function turn(now) {
     const raw = (now - last) / 1000;
     // a slow phone (down to 15 frames a second) still plays at full speed; a longer hitch is cut short
     let dt = Math.min(1 / 15, clock.tick(raw));
@@ -536,85 +594,105 @@ async function boot() {
     }
     if (warming) {
       // shaders are compiling behind the page turn: the page holds (and nothing shown for the warm-up moves)
-      requestAnimationFrame(frame);
       return;
     }
     t += dt;
     if (mode !== "paused" && !window.__hold && unfoldTick(dt)) sfx.play("build", { snow: play.def?.theme === "snow" });
-    if (play) {
-      if (mode === "play" && !window.__hold && !busy) {
-        // hold R for a moment to restart the page (feat hunting); a tap does nothing
-        if (input.isHeld("restart") && !busy) {
-          holdR += dt;
-          app.hud.restartHold(holdR > 0.12 ? (holdR - 0.12) / 0.6 : 0);
-          if (holdR >= 0.72) {
-            holdR = 0;
-            app.hud.restartHold(0);
-            start(play.def.id, { practice: play.G.practice, fresh: true });
-          }
-        } else if (holdR) {
-          holdR = 0;
-          app.hud.restartHold(0);
-        }
-        play.update(dt, t, window.__inp ? () => window.__inp(play.G) : input.read);
-        report.frame(raw); // the real frame time, not the clamped step
-        const G = play.G;
-        // a page mark lit: the place is kept, so a game closed now carries on from here next time
-        if (G.checkpoint !== lastCp) {
-          lastCp = G.checkpoint;
-          const place = G.place();
-          if (place) {
-            save.resume = place;
-            writeSave(save);
-          }
-        }
-        if ((G.state === "done" && G.stateT > 0.2) || G.state === "won") {
-          if (!busy) finish();
-        }
-      } else if (mode === "menu") {
-        pan += dt * 1.1;
-        if (pan > play.G.L.w - 25) pan = 30;
-        play.update(dt, t, idle);
-        stage.view.tx = pan;
-        // follow the lie of the land as the page drifts past, so the camera never ends up inside a cliff
-        const L = play.G.L;
-        let sum = 0;
-        for (let dx = -6; dx <= 6; dx += 2) {
-          let y = L.h - 1;
-          const cx = Math.max(0, Math.min(L.w - 1, Math.round(pan + dx)));
-          // (rock is a cave's roof or a cliff: the ground under it is what to follow, or the picture was all stone)
-          while (y > 0 && (!isSolid(L, cx, y) || cellAt(L, cx, y) === "R")) y--;
-          sum += y > 0 ? (menuGround = y + 1) : menuGround;
-        }
-        menuTy = menuTy === null ? sum / 7 + 3.2 : menuTy + (sum / 7 + 3.2 - menuTy) * Math.min(1, dt * 1.5);
-        stage.view.ty = menuTy;
-        stage.view.zoom = 1;
-      } else if (mode === "result") {
-        play.update(dt, t, idle);
-      } else {
-        // paused: the page holds still but keeps breathing
-        views.hero.update(play.G, 0, t);
-        play.level.update(0, t);
-      }
+    // (each of these may fail and the picture still goes on)
+    try {
+      if (play) playOn(dt, raw);
+    } catch (err) {
+      trouble.note("page", err);
     }
     if (mode !== "paused") tickTimers(dt);
-    fx.update(
-      // (while Kit has the last word, what flies hangs in the air)
-      mode === "paused" ? 0 : mode === "play" && play?.G?.word ? dt * 0.04 : dt,
-      mode === "play" && play?.G?.hitstop > 0 ? 0.15 : 1,
-    );
+    try {
+      fx.update(
+        // (while Kit has the last word, what flies hangs in the air)
+        mode === "paused" ? 0 : mode === "play" && play?.G?.word ? dt * 0.04 : dt,
+        mode === "play" && play?.G?.hitstop > 0 ? 0.15 : 1,
+      );
+    } catch (err) {
+      trouble.note("effects", err);
+    }
     // only play frames judge the device: the menu and a paused page say nothing about how the game runs. This comes
     // before the picture is drawn, because a new sharpness empties the canvas (drawn after, one frame was black).
     stage.adapt(raw < 1 / 15 ? raw : 1 / 15, mode === "play" && !busy);
     // a paused page only breathes, so it is drawn every other frame (half the battery on a phone left paused)
     pausedFrames = mode === "paused" ? pausedFrames + 1 : 0;
-    if (pausedFrames % 2 === 0) {
-      stage.place(dt);
-      stage.render();
-    }
+    if (pausedFrames % 2 === 0) draw(dt, raw);
     const perfOn = !!save.settings.perf;
     app.hud.perf(perfOn, dt, perfOn ? `${stage.ratio.toFixed(2)}x · ${stage.renderer.info.calls} draws` : "");
-    requestAnimationFrame(frame);
+  }
+  /** The page's share of a frame, by what the game is doing. */
+  function playOn(dt, raw) {
+    if (mode === "play" && !window.__hold && !busy) {
+      // hold R for a moment to restart the page (feat hunting); a tap does nothing
+      if (input.isHeld("restart") && !busy) {
+        holdR += dt;
+        app.hud.restartHold(holdR > 0.12 ? (holdR - 0.12) / 0.6 : 0);
+        if (holdR >= 0.72) {
+          holdR = 0;
+          app.hud.restartHold(0);
+          start(play.def.id, { practice: play.G.practice, fresh: true }).catch(lostWay);
+        }
+      } else if (holdR) {
+        holdR = 0;
+        app.hud.restartHold(0);
+      }
+      play.update(dt, t, window.__inp ? () => window.__inp(play.G) : input.read);
+      report.frame(raw); // the real frame time, not the clamped step
+      const G = play.G;
+      // a page mark lit: the place is kept, so a game closed now carries on from here next time
+      if (G.checkpoint !== lastCp) {
+        lastCp = G.checkpoint;
+        const place = G.place();
+        if (place) {
+          save.resume = place;
+          writeSave(save);
+        }
+      }
+      if ((G.state === "done" && G.stateT > 0.2) || G.state === "won") {
+        if (!busy) finish().catch(lostWay);
+      }
+    } else if (mode === "menu") {
+      pan += dt * 1.1;
+      if (pan > play.G.L.w - 25) pan = 30;
+      play.update(dt, t, idle);
+      stage.view.tx = pan;
+      // follow the lie of the land as the page drifts past, so the camera never ends up inside a cliff
+      const L = play.G.L;
+      let sum = 0;
+      for (let dx = -6; dx <= 6; dx += 2) {
+        let y = L.h - 1;
+        const cx = Math.max(0, Math.min(L.w - 1, Math.round(pan + dx)));
+        // (rock is a cave's roof or a cliff: the ground under it is what to follow, or the picture was all stone)
+        while (y > 0 && (!isSolid(L, cx, y) || cellAt(L, cx, y) === "R")) y--;
+        sum += y > 0 ? (menuGround = y + 1) : menuGround;
+      }
+      menuTy = menuTy === null ? sum / 7 + 3.2 : menuTy + (sum / 7 + 3.2 - menuTy) * Math.min(1, dt * 1.5);
+      stage.view.ty = menuTy;
+      stage.view.zoom = 1;
+    } else if (mode === "result") {
+      play.update(dt, t, idle);
+    } else {
+      // paused: the page holds still but keeps breathing
+      views.hero.update(play.G, 0, t);
+      play.level.update(0, t);
+    }
+  }
+  function draw(dt, raw) {
+    try {
+      stage.place(dt);
+      stage.render();
+    } catch (err) {
+      // (what the picture is put together from is sorted afresh, in case that is what was wrong)
+      stage.renderer.stale = true;
+      if (trouble.stuck("picture", err)) reloadNote("The picture has come apart.");
+      return;
+    }
+    // the browser has taken the graphics card away and not given it back: only a fresh start helps
+    blind = stage.renderer.lost && !document.hidden ? blind + Math.min(raw, 0.5) : 0;
+    if (blind > 4) reloadNote("The picture is gone: the browser has put it away.");
   }
   // the book's drifting backdrop page (not built when the game opens straight on a page: it would be thrown away)
   if (!LEVELS.some((l) => l.id === q.get("lv"))) backdrop();
@@ -678,7 +756,7 @@ async function boot() {
 
   if (q.get("lv")) {
     audio.unlock();
-    await start(q.get("lv"));
+    await start(q.get("lv")).catch(lostWay);
     if (swUpdate) newVersionReady();
     return;
   }
@@ -759,7 +837,7 @@ async function boot() {
     // a new player's first page follows on from the story: the book, with everything there is to collect, comes after it
     if (!Object.keys(save.best).length && !save.resume) return start(LEVELS[0].id);
   }
-  await menu();
+  await menu().catch(lostWay);
 }
 // set when a newer release installed before the game had booted (shown once it has)
 let swUpdate = false;
