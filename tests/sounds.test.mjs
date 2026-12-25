@@ -7,7 +7,8 @@ import { createSfx } from "../src/audio/sfx.js";
 import { FOLEY_CLIPS } from "../src/audio/foley-bank.js";
 import { AIR_CLIPS } from "../src/audio/ambience-bank.js";
 import { Music, chordOf } from "../src/audio/music.js";
-import { PAGE_SONG, SONGS } from "../src/audio/songs.js";
+import { airOf, pick, voices } from "../src/audio/air.js";
+import { DAWN, PAGE_SONG, SONGS } from "../src/audio/songs.js";
 import { TRACKS } from "../src/audio/tracks.js";
 import { followFeet } from "../src/audio/footfalls.js";
 import { followPlaces, hushOf, placeOf, placesOn } from "../src/audio/places.js";
@@ -83,7 +84,9 @@ test("a sound with several takes never plays the same one twice running", () => 
 });
 
 test("no recording is shipped without being played", () => {
-  const code = source + fs.readFileSync(new URL("../src/audio/audio.js", import.meta.url), "utf8");
+  const code =
+    source +
+    ["audio", "air"].map((f) => fs.readFileSync(new URL(`../src/audio/${f}.js`, import.meta.url), "utf8")).join("");
   for (const k of [
     ...Object.keys(FOLEY_CLIPS),
     ...Object.keys(PAPER_CLIPS),
@@ -173,11 +176,11 @@ test("a Guardian's second half gets its own recording, and a retry starts the fi
   assert.deepEqual(
     started.map(([n, at]) => [n, Math.round(at)]),
     [
-      ["waters", 0],
+      ["lapsykoto", 0],
       ["festival", 0],
       ["taiko1", 0],
       ["taiko1", 0],
-      ["waters", 30],
+      ["lapsykoto", 30],
       ["festival", 0],
     ],
   );
@@ -338,9 +341,42 @@ test("the music holds its breath by a hidden shrine and before a still master", 
 });
 
 test("every page has a tune of its own, and no two pages in a row share one", () => {
-  const tunes = PAGES.filter((d) => !d.boss).map((d) => PAGE_SONG[d.id]);
+  const tunes = PAGES.map((d) => PAGE_SONG[d.id]);
   for (const id of PAGES.map((d) => PAGE_SONG[d.id])) assert.ok(SONGS[id], `${id} is a song`);
   assert.equal(new Set(tunes).size, tunes.length);
+});
+
+test("a night page has a night's company and a tune no day has", () => {
+  const DAY = ["bird", "uguisu", "higurashi", "caw"];
+  const dayTunes = new Set(PAGES.filter((d) => !d.dusk).flatMap((d) => SONGS[PAGE_SONG[d.id]].tracks));
+  for (const d of PAGES) {
+    const { out, cave, lull } = airOf(d.theme, { dusk: !!d.dusk, page: d.id });
+    const heard = [...out, ...cave, ...(lull ? [lull] : [])].flatMap(voices);
+    for (const [at, name, level, rate] of heard) {
+      assert.ok(bank.take(name).length, `${d.id}: ${name} is recorded`);
+      assert.ok(at >= 0 && at < 5 && level > 0 && level < 2 && rate >= 0.5 && rate < 1.5, `${d.id}: ${name}`);
+    }
+    if (!d.dusk) continue;
+    for (const [, name] of heard) assert.ok(!DAY.includes(name), `${d.id}: no ${name} by night`);
+    assert.ok(
+      out.some(([name]) => ["cricket", "hoot", "suzumushi"].includes(name)),
+      `${d.id}: somebody is awake`,
+    );
+    for (const t of SONGS[PAGE_SONG[d.id]].tracks) assert.ok(!dayTunes.has(t), `${d.id}: ${t} is a tune of the night`);
+  }
+  for (const page of Object.values(DAWN))
+    assert.ok(!PAGES.find((d) => d.id === page).dusk, "a freed Guardian brings day");
+});
+
+test("the animals hush when danger is near, and a page is never left without a sound to make", () => {
+  for (const d of PAGES) {
+    const { out } = airOf(d.theme, { dusk: !!d.dusk, page: d.id });
+    for (let i = 0; i < 40; i++) {
+      const line = pick(out, true);
+      if (line) assert.ok(!["cricket", "croak", "hoot", "bird", "uguisu", "kajika"].includes(line[0]), d.id);
+      assert.ok(pick(out, false));
+    }
+  }
 });
 
 test("whatever happens in the game can be heard", () => {

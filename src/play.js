@@ -1800,7 +1800,8 @@ export function createPlay(
 
   let gloom = 0;
   const place = followPlaces(G, level.caves); // whose music plays
-  if (!backdrop) for (const song of placesOn(G, level.caves)) app.music.ahead(song);
+  const tuneOf = (place) => (snow && place === "cave" ? "icecave" : place);
+  if (!backdrop) for (const spot of placesOn(G, level.caves)) app.music.ahead(tuneOf(spot));
   function ambient(dt) {
     ambT += dt;
     const v = stage.view,
@@ -2007,6 +2008,7 @@ export function createPlay(
           if (d < 9) near = Math.max(near, 1 - Math.max(0, d - 3) / 6);
         }
       tension = damp(tension, near, near > tension ? 3 : 0.6, dt);
+      app.audio.setDanger(tension);
       app.music.setMood({
         tension,
         rest: clamp((h.idleT - REST.doze + 1) / 4, 0, 1),
@@ -2064,7 +2066,7 @@ export function createPlay(
     if (!backdrop) {
       app.audio.setCave(gloom);
       app.music.setDeep(gloom);
-      app.music.visit(place(dt));
+      app.music.visit(tuneOf(place(dt)));
     }
     freed.update(dt, t);
     life.update(pdt, pt, G, stage.view, stage.halfW(), backdrop ? null : views.hero.crown, under === 0);

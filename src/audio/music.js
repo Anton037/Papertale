@@ -11,8 +11,8 @@ const URLS = typeof __PT_AUDIO__ === "object" ? __PT_AUDIO__ : {};
 const urlOf = (name) => URLS[`music-${name}.mp3`] || `audio/music-${name}.mp3`;
 // decoded at this rate, not the device's: the recordings hold nothing above it, and it is a third less memory
 const RATE = 32000;
-// seconds of quiet between two pieces of a land
-const REST = [3, 7];
+// seconds of quiet between two pieces of a land (long enough for what the air says in it)
+const REST = [4.5, 8];
 // how bright the music is in the open, and heard from inside a cave
 const OPEN = 18000,
   WALLED = 1300;
@@ -75,7 +75,7 @@ export class Music {
   async visit(place) {
     const own = SONGS[this.base];
     if (!this.audio.ctx || !own || own.phase2 || own.book) return;
-    if (own.under && place === "cave") place = null; // (a page whose own tune belongs under the rock)
+    if (own.under && SONGS[place]?.under) place = null; // (a page whose own tune belongs under the rock)
     if (place === this.place) return;
     this.place = place;
     const id = place || this.base;
@@ -180,7 +180,10 @@ export class Music {
       if (this.current !== cur) return;
       cur.voice = null;
       if (cur.song.drive) this.start(cur, name);
-      else cur.timer = setTimeout(() => this.next(cur), 1000 * (REST[0] + Math.random() * (REST[1] - REST[0])));
+      else {
+        cur.timer = setTimeout(() => this.next(cur), 1000 * (REST[0] + Math.random() * (REST[1] - REST[0])));
+        if (!cur.song.book) this.audio.lull?.();
+      }
     };
     cur.voice = { name, src, g, t0: t - at };
     // the effects' tuned jingles follow the recording's key (a note outside it steps onto the nearest scale tone)

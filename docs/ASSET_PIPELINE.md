@@ -31,13 +31,13 @@ the game shows. After adding a sign, run `tools/subset-kanji.py` again (a test c
 
 ## 3. Sound banks
 
-| Bank                           | What it holds                                                | Rebuilt by                     |
-| ------------------------------ | ------------------------------------------------------------ | ------------------------------ |
-| `public/audio/foley.wav`       | 17 foley transients, 44,100 Hz mono                          | `python3 tools/build-foley.py` |
-| `public/audio/paper.mp3`       | 115 takes of paper, feet, leaves, snow, ice, ink, wings and steel | `python3 tools/build-paper.py` |
-| `public/audio/instruments.mp3` | koto, shamisen, shakuhachi, temple bells, taiko, clappers, conch | `python3 tools/build-instruments.py` |
-| `public/audio/ambience.mp3`    | birds and a cricket, the single sounds of the lands' air     | `python3 tools/build-ambience.py` |
-| `public/audio/music-*.mp3`     | 21 recordings, 8 from 0 A.D. (kept offline once heard)       | `python3 -I tools/build-music.py` |
+| Bank                           | What it holds                                                     | Rebuilt by                                                                |
+| ------------------------------ | ----------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| `public/audio/foley.wav`       | 17 foley transients, 44,100 Hz mono                               | `python3 tools/build-foley.py`                                            |
+| `public/audio/paper.mp3`       | 115 takes of paper, feet, leaves, snow, ice, ink, wings and steel | `python3 tools/build-paper.py`                                            |
+| `public/audio/instruments.mp3` | koto, shamisen, shakuhachi, temple bells, taiko, clappers, conch  | `python3 tools/build-instruments.py`                                      |
+| `public/audio/ambience.mp3`    | birds, insects and a frog, the single sounds of the lands' air    | `python3 tools/build-ambience.py` (the drawn voices: `build-wildlife.py`) |
+| `public/audio/music-*.mp3`     | 21 recordings, 8 from 0 A.D. (kept offline once heard)            | `python3 -I tools/build-music.py`                                         |
 
 Each bank has a generated region table in `src/audio/` (`foley-bank.js`, `paper-bank.js`, `instrument-bank.js`, `ambience-bank.js`);
 never edit those by hand. The banks hold what `src/audio/sfx.js` and the lands' air play. Where
@@ -52,7 +52,7 @@ every recording came from is in `public/audio/SOURCES.md`.
   same for all of them. After changing a recipe, `node build.js --test && node tools/loudness.mjs` prints how loud every
   effect comes out of the mix; the `MIX` table in `sfx.js` is set from it.
 - **Music**: `TRACKS` in `tools/build-music.py` names the recordings; `src/audio/songs.js` says where each plays.
-- **The lands' air**: a WAV in `tools/audio-sources/accents/`, named in `LAND_AIR` or `PAGE_AIR` in `audio.js`. Keep to
+- **The lands' air**: a WAV in `tools/audio-sources/accents/`, named in `src/audio/air.js` (what a page hears by day or night, and who answers whom). Keep to
   single sounds: a steady loop of wind, rain or a river is only hiss on a phone.
 - **Instruments**: `tools/build-instruments.py` cuts the notes in `tools/audio-sources/instruments/`, brings them to one
   loudness and gives every drum enough overtones for a phone's speaker, which plays next to nothing under 350 Hz. A drum

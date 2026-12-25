@@ -9,7 +9,7 @@ import { createInput } from "./input.js";
 import { Audio } from "./audio/audio.js";
 import { createSfx } from "./audio/sfx.js";
 import { Music } from "./audio/music.js";
-import { PAGE_SONG } from "./audio/songs.js";
+import { DAWN, PAGE_SONG } from "./audio/songs.js";
 import { createHud } from "./ui/hud.js";
 import { createTouch } from "./ui/touch.js";
 import { createScreens, fmtTime } from "./ui/screens.js";
@@ -449,8 +449,11 @@ async function boot() {
       }
       const from = def.id,
         to = def.theme === "snow" ? "snowDay" : "pondDay";
+      // (the day breaks: the night's animals make way for the morning's, and its tune)
+      const morning = DAWN[def.boss];
+      audio.setLand(def.theme, { page: morning });
       await tween(3, (k) => stage.blendMood(from, to, k));
-      music.play(songOf(def));
+      music.play(PAGE_SONG[morning]);
       if (!practice)
         await screens.story(def.boss === "heron" ? STORY.heronFreed : STORY.owlFreed, save, { freed: first });
     } else await wait(1.9); // (the lanterns go up from the finish)
@@ -681,6 +684,7 @@ async function boot() {
   }
   // a returning player is told once that the book was updated, so they know they are on the newest version
   const NEWS = {
+    20.3: "Papertale 20.3: the nights sound like nights. Frogs and owls answer each other and fall silent when a fight is near, every night page has a tune of its own, and morning breaks once a Guardian is free",
     20.1: "Papertale 20.1: Kit has a life of its own. Stand still for a while and it looks about, chases its tail, paints pictures that come alive, watches the moon, warms its paws at a fire, and falls asleep",
     "20.0":
       "Papertale 20.0: Kit has the last word. Parry and strike without being hit to fill the stroke of ink under your hearts, then hold Act near an enemy: the page turns black and white, Kit says something, and one stroke settles it",

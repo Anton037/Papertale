@@ -5,6 +5,7 @@ import { FOLEY_CLIPS } from "./foley-bank.js";
 import { PAPER_CLIPS } from "./paper-bank.js";
 import { INSTRUMENT_CLIPS, PERCUSSION_CLIPS } from "./instrument-bank.js";
 import { AIR_CLIPS } from "./ambience-bank.js";
+import { airOf, pick, voices } from "./air.js";
 
 // the banks' content-hashed URLs from build.js (so the clip tables bundled here always match the files they slice)
 const AUDIO = typeof __PT_AUDIO__ === "object" ? __PT_AUDIO__ : {};
@@ -26,106 +27,13 @@ for (const [from, clips] of Object.entries({
   inst: PERCUSSION_CLIPS,
 }))
   for (const [k, region] of Object.entries(clips)) (TAKES[k.replace(/_\d$/, "")] ||= []).push([from, region]); // (one digit: `stylus_tap_001` is a single recording)
-// The lands' air: single sounds near or far with quiet between them, never a running loop (wind, a river or rain on
-// repeat is only hiss on a phone). Names from TAKES, how loud they are and how fast they play.
-const LAND_AIR = {
-  pond: [
-    ["bird", 1, 0.9],
-    ["bird", 0.7, 0.8],
-    ["windbell", 0.3, 0.9],
-    ["hyoshigi", 0.8, 0.6],
-    ["drip", 0.5, 1],
-  ],
-  "pond-dusk": [
-    ["cricket", 1, 1],
-    ["cricket", 0.7, 0.9],
-    ["windbell", 0.3, 0.8],
-    ["hoot", 0.6, 0.9],
-  ],
-  snow: [
-    ["ice", 0.35, 0.6],
-    ["twig", 0.35, 0.8],
-    ["windbell", 0.25, 1.15],
-    ["hoot", 0.3, 0.8],
-    ["caw", 0.2, 0.75],
-  ],
-};
-// the pages with company of their own
-const PAGE_AIR = {
-  "1-2": [
-    ["cricket", 1, 1.05],
-    ["cricket", 0.6, 0.85],
-    ["croak", 0.6, 0.95],
-    ["croak", 0.4, 0.8],
-    ["drip", 0.6, 1.1],
-  ],
-  "1-3": [
-    ["caw", 0.5, 0.8],
-    ["caw", 0.35, 0.95],
-    ["twig", 0.5, 0.9],
-    ["wings", 0.4, 0.9],
-  ],
-  "1-4": [
-    ["croak", 0.5, 1],
-    ["bird", 0.8, 0.95],
-    ["windbell", 0.4, 1],
-    ["drip", 0.6, 1.1],
-    ["hyoshigi", 0.8, 0.6],
-  ],
-  // autumn: a cricket in the leaves, a twig, a crow going home, the bamboo by the water
-  "1-5": [
-    ["cricket", 0.7, 0.8],
-    ["leaves", 0.4, 0.8],
-    ["hyoshigi", 0.8, 0.6],
-    ["windbell", 0.3, 0.95],
-    ["caw", 0.25, 0.75],
-    ["twig", 0.4, 0.9],
-  ],
-  // the wind bells and the flags of the shrine at the top of the steps
-  "2-1": [
-    ["windbell", 0.45, 1],
-    ["windbell", 0.3, 0.8],
-    ["flutter", 0.25, 0.8],
-    ["caw", 0.2, 0.75],
-  ],
-  // sunrise by the brook: the first birds, and water under the ice
-  "2-2": [
-    ["bird", 0.9, 1],
-    ["bird", 0.6, 0.85],
-    ["drip", 0.6, 1.1],
-    ["ice", 0.3, 0.7],
-  ],
-  "2-3": [
-    ["ice", 0.45, 0.55],
-    ["ice", 0.35, 0.8],
-    ["shards", 0.25, 0.7],
-  ],
-  // the road to the keep: fire baskets spit, an owl, a watchman's clappers far off
-  "2-6": [
-    ["flare", 0.3, 0.8],
-    ["twig", 0.4, 1.1],
-    ["hoot", 0.5, 0.85],
-    ["hyoshigi", 1, 0.9],
-  ],
-};
-// (nothing freezes in the hot springs' caves: only water, and the knock of a bamboo pipe)
-const WARM_AIR = [
-  ["drip", 0.9, 1],
-  ["drip", 0.7, 0.75],
-  ["drip", 0.6, 1.3],
-  ["hyoshigi", 0.8, 0.6],
-];
-const CAVE_AIR = [
-  ["drip", 0.9, 1],
-  ["drip", 0.7, 0.75],
-  ["drip", 0.6, 1.3],
-  ["ice", 0.35, 0.5],
-];
 // at most this many effect voices at once (a pile of hits, a long tear): past it, new effect voices are skipped,
 // except a warning's or a parry's
 const MAX_VOICES = 40;
 // music bus level for volumes.music = 1 (the songs sit a little under the effects' big moments)
 const MUSIC_BUS = 0.5;
+// how much of a sound comes back out of the still night
+const NIGHT_ECHO = 0.08;
 
 // the scale the jingles keep to where no melody plays (a fight's drums, the quiet between two pieces): a koto's
 const KOTO = [0, 2, 3, 7, 8];
@@ -170,6 +78,8 @@ export class Audio {
     this.keyScale = KOTO;
     this.toneHz = 18000;
     this.paused = false;
+    this.cave = 0;
+    this.danger = false;
     this.fetched = prefetch();
     // iOS only lets an AudioContext start inside a gesture's own handler: unlock on the very first touch, click or
     // key (capture phase, synchronously), not after the title screen's promise settles
@@ -677,41 +587,66 @@ export class Audio {
   // ---------- the land's air ----------
   /** How deep in a cave the hero is (0 to 1): its walls echo, it drips, and the land outside goes quiet. */
   setCave(k) {
-    if (!this.ctx || Math.abs(k - (this.cave || 0)) < 0.02) return;
+    if (!this.ctx || Math.abs(k - this.cave) < 0.02) return;
     this.cave = k < 0.02 ? 0 : k;
     const t = this.ctx.currentTime;
-    this.caveSend.gain.setTargetAtTime(0.32 * this.cave, t, 0.2);
+    this.caveSend.gain.setTargetAtTime(this.echo(), t, 0.2);
     this.caveMusic.gain.setTargetAtTime(0.25 * this.cave, t, 0.4);
     this.ambTone.frequency.setTargetAtTime(18000 * (700 / 18000) ** this.cave, t, 0.2);
   }
-  /** The land's air: a bird, a drip or creaking ice now and then, with quiet between. At dusk the pond's birds are
-   *  silent and a cricket sings instead. */
+  /** How much of every step and strike comes back: off a cave's walls, and a little out of the still night. */
+  echo() {
+    return 0.32 * this.cave + (this.night ? NIGHT_ECHO * (1 - this.cave) : 0);
+  }
+  /** Danger close to Kit (0 to 1): the animals hush, and the first of them to sing again says that it is over. */
+  setDanger(k) {
+    const was = this.danger;
+    this.danger = k > (was ? 0.15 : 0.45);
+    if (was && !this.danger && this._breathe) this._breathe(1200 + Math.random() * 1500);
+  }
+  /** The land's air (air.js): a bird, a drip or creaking ice now and then, with quiet between. */
   setLand(theme, { dusk = false, page = "" } = {}) {
     if (!this.ctx) return;
-    const outside = PAGE_AIR[page] || (dusk && LAND_AIR[theme + "-dusk"]) || LAND_AIR[theme];
+    this.air = airOf(theme, { dusk, page });
+    this.night = dusk;
+    this.danger = false;
+    this.caveSend.gain.setTargetAtTime(this.echo(), this.ctx.currentTime, 0.4);
     clearTimeout(this._air);
-    if (!outside) return;
-    const next = () => {
-      const deep = this.cave > 0.5;
+    this._breathe = null;
+    if (!this.air.out) return;
+    this._breathe = (wait) => {
+      clearTimeout(this._air);
       this._air = setTimeout(
         () => {
-          if (this.ctx.state === "running" && !this.paused) {
-            const inside = this.cave > 0.5,
-              air = !inside ? outside : page === "2-5" ? WARM_AIR : CAVE_AIR;
-            const [name, level, rate] = air[Math.floor(Math.random() * air.length)];
-            const [bank, region] = this.take(name);
-            this.clip(bank, region, {
-              dest: inside ? this.sfxIn : this.ambPause, // (a drip is close by, and rings)
-              gain: (0.18 + Math.random() * 0.1) * level,
-              pan: -0.7 + Math.random() * 1.4,
-              rate: (0.93 + Math.random() * 0.14) * rate,
-            });
-          }
-          next();
+          const inside = this.cave > 0.5;
+          if (this.ctx.state === "running" && !this.paused)
+            this.sayAir(pick(inside ? this.air.cave : this.air.out, this.danger), inside);
+          this._breathe();
         },
-        deep ? 2200 + Math.random() * 4000 : 4500 + Math.random() * 9000,
+        wait ?? (this.cave > 0.5 ? 2200 + Math.random() * 4000 : 4500 + Math.random() * 9000),
       );
     };
-    next();
+    this._breathe();
+  }
+  /** One line of the air: a call, and whoever answers it. */
+  sayAir(line, inside = false, k = 1) {
+    if (!line) return;
+    const side = -0.7 + Math.random() * 1.4,
+      loud = (0.18 + Math.random() * 0.1) * k,
+      now = this.ctx.currentTime;
+    for (const [at, name, level, rate, turn] of voices(line)) {
+      const [bank, region] = this.take(name);
+      this.clip(bank, region, {
+        when: now + at,
+        dest: inside ? this.sfxIn : this.ambPause, // (a drip is close by, and rings)
+        gain: loud * level,
+        pan: side * turn,
+        rate: (0.97 + Math.random() * 0.06) * rate,
+      });
+    }
+  }
+  /** The music has paused between two pieces: what is far away can be heard. */
+  lull() {
+    if (this.air?.lull && !(this.cave > 0.5) && !this.danger && !this.paused) this.sayAir(this.air.lull, false, 1.8);
   }
 }

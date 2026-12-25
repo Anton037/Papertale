@@ -8,4 +8,11 @@ export const AIR_CLIPS = {
   bird_4: { start: 7.3427, duration: 1.32 },
   bird_5: { start: 8.7827, duration: 0.76 },
   cricket: { start: 9.6627, duration: 0.68 },
+  higurashi_0: { start: 10.4627, duration: 3.8 },
+  kajika_0: { start: 14.3827, duration: 2.2524 },
+  kajika_1: { start: 16.7551, duration: 1.9148 },
+  suzumushi_0: { start: 18.7899, duration: 3.3821 },
+  suzumushi_1: { start: 22.292, duration: 2.5932 },
+  uguisu_0: { start: 25.0051, duration: 2.17 },
+  uguisu_1: { start: 27.2951, duration: 2.17 },
 };

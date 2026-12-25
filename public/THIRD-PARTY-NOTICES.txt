@@ -139,8 +139,13 @@ https://opengameart.org/content/kawarayu
 https://opengameart.org/content/taiko-drums-seamless-loop
 "Arukas Bloom" by TAD (audio/music-arukas.mp3), CC BY 4.0,
 https://opengameart.org/content/arukas-bloom
-"Tyhosi Garden 3" and "Jaoan" by Tozan (audio/music-tyhosi.mp3,
-audio/music-jaoan.mp3), CC0.
+"Tyhosi Garden 3", "Jaoan", "Lapsy Koto" and "Oriental Somber" by Tozan
+(audio/music-tyhosi.mp3, audio/music-jaoan.mp3, audio/music-lapsykoto.mp3,
+audio/music-somber.mp3), CC0.
+"Sakura (Variation)" by WuxiaScrub (audio/music-sakura.mp3), CC BY 4.0,
+https://opengameart.org/content/sakura-variation
+"RPG - Misty Mountains" by Hitctrl (audio/music-misty.mp3), CC BY 3.0,
+https://opengameart.org/content/rpg-misty-mountains
 "Samurai" by TAD (audio/music-samurai.mp3), CC BY 4.0,
 https://opengameart.org/content/samurai
 "Samurai Nights" by Majadroid (audio/music-nights.mp3), CC BY 4.0,
