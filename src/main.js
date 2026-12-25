@@ -598,7 +598,11 @@ async function boot() {
       }
     }
     if (mode !== "paused") tickTimers(dt);
-    fx.update(mode === "paused" ? 0 : dt, mode === "play" && play?.G?.hitstop > 0 ? 0.15 : 1);
+    fx.update(
+      // (while Kit has the last word, what flies hangs in the air)
+      mode === "paused" ? 0 : mode === "play" && play?.G?.word ? dt * 0.04 : dt,
+      mode === "play" && play?.G?.hitstop > 0 ? 0.15 : 1,
+    );
     // only play frames judge the device: the menu and a paused page say nothing about how the game runs. This comes
     // before the picture is drawn, because a new sharpness empties the canvas (drawn after, one frame was black).
     stage.adapt(raw < 1 / 15 ? raw : 1 / 15, mode === "play" && !busy);
@@ -666,7 +670,7 @@ async function boot() {
         unfoldTick(1 / 60);
         play.update(1 / 60, t, read);
         tickTimers(1 / 60);
-        fx.update(1 / 60);
+        fx.update(play.G.word ? 0.04 / 60 : 1 / 60);
         stage.place(1 / 60);
       }
     },
@@ -681,6 +685,8 @@ async function boot() {
   // a returning player is told once that the book was updated, so they know they are on the newest version
   const NEWS = {
     20.3: "Papertale 20.3: the nights sound like nights. Frogs and owls answer each other and fall silent when a fight is near, every night page has a tune of its own, and morning breaks once a Guardian is free",
+    "20.0":
+      "Papertale 20.0: Kit has the last word. Parry and strike without being hit to fill the stroke of ink under your hearts, then hold Act near an enemy: the page turns black and white, Kit says something, and one stroke settles it",
     19.11:
       "Papertale 19.11: small animals sit by the road and tell you what they know, fighters talk back, leaves fly when you run through them, and the grass you cut grows again",
     "19.10":

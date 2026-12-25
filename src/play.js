@@ -6,6 +6,7 @@ import { followFeet } from "./audio/footfalls.js";
 import { cellAt } from "./game/world.js";
 import { FREED_LIFT } from "./render/bosses.js";
 import { createGame, STEP } from "./game/game.js";
+import { wordFull } from "./game/lastWord.js";
 import { Z, createLevelView } from "./render/levelView.js";
 import { createLife } from "./render/life.js";
 import { createFreed } from "./render/freed.js";
@@ -22,6 +23,7 @@ import { createWash } from "./render/wash.js";
 import { VERSES } from "./story.js";
 import { unfoldAt, unfolding } from "./render/unfold.js";
 import { KANJI } from "./kanji.js";
+import { createLastWord } from "./ui/lastWord.js";
 
 // where the drops fly off the end of each stroke: from there (x ahead, y up), that way
 const FLING = {
@@ -408,6 +410,7 @@ export function createPlay(
         poem: VERSES[def.id],
         onShrine: () => app.onShrine?.(G),
       });
+  const lastWord = backdrop ? null : createLastWord(stage);
   if (!backdrop) level.house.wire({ fx, sfx, panAt, eye: () => stage.camera.position });
   /** What Kit's feet are on, for the ear: the cell, or what the page has laid over it. */
   const underfoot = (x, y, cell) =>
@@ -422,6 +425,7 @@ export function createPlay(
     views.boss.onEvent(e);
     wash.onEvent(e);
     wonders?.onEvent(e);
+    lastWord?.onEvent(e, G);
     if (!backdrop) level.house.onEvent(e);
     tellers?.onEvent(e);
     taunts?.onEvent(e);
@@ -1264,6 +1268,47 @@ export function createPlay(
         hud.chain(G.stats.chain);
         break;
       }
+      case "wordFull":
+        // the stroke of ink is full: it closes round Kit once, black on white
+        fx.ring(e.x, e.y, { color: "#160f26", r0: 2.4, r1: 0.5, life: 0.4, blend: "normal", outline: true });
+        fx.scraps(e.x, e.y, { n: 12, colors: INK, speed: 5, up: 2, size: 0.09, life: 0.6, grav: 8 });
+        vibrate(30);
+        if (!app.save.seen.word && !toldWord) {
+          toldWord = true;
+          hud.toast(
+            `Your stroke of ink is full. Hold ${touchPlay() ? "Act" : "J"} near an enemy to have the last word.`,
+            6,
+          );
+        }
+        break;
+      case "wordSaid":
+        app.save.seen.word = true;
+        if (toldWord) hud.hush();
+        vibrate(20);
+        break;
+      case "wordCut":
+        shake(0.5);
+        vibrate(60);
+        kick(e.dir * 0.35, 0);
+        break;
+      case "wordDone":
+        // all that was held back is let go at once
+        shake(0.9);
+        fx.stir(e.x, e.y, 6, e.dir * 9, 3, 1, 5);
+        level.nudge(e.x, h.y, 5, 1.4);
+        fx.ring(e.x, e.y, { color: "#160f26", r0: 0.3, r1: 4.2, life: 0.5, blend: "normal", outline: true });
+        fx.scraps(e.x, e.y, {
+          n: 26,
+          colors: INK_BITS,
+          speed: 9,
+          up: 2,
+          size: 0.13,
+          life: 0.9,
+          grav: 5,
+          dir: e.dir > 0 ? 0 : Math.PI,
+          spread: 1.1,
+        });
+        break;
       case "counterReady":
         fx.ring(e.x, e.y, { color: "#ffe9a8", r1: 2.2, life: 0.45 });
         fx.word(e.x, e.y + 1.8, "Gold ring ready!", "big");
@@ -1742,7 +1787,10 @@ export function createPlay(
   let tension = 0,
     drawn = 0, // seconds until the tail shakes the last ink off
     blotT = 0; // until a stamp of it lands
-  let wasCharged = false;
+  let wasCharged = false,
+    wasFull = false,
+    toldWord = false,
+    lag = 0; // how long the page has stood still for a last word
   function update(dt, t, read) {
     measureCovers(t);
     acc += dt;
@@ -1829,7 +1877,7 @@ export function createPlay(
       if (!backdrop) shake(0.25);
     }
     // nothing left to strike: one whisk of the tail, and the last ink is off it
-    if (drawn > 0 && !h.atk && (drawn -= dt) <= 0) {
+    if (drawn > 0 && !h.atk && !G.word && (drawn -= dt) <= 0) {
       const at = views.hero.flick();
       if (G.state === "play" && !backdrop) {
         sfx.play("inkOff", { pan: panAt(h.x) });
@@ -1870,8 +1918,23 @@ export function createPlay(
     if (h.idleT > 12 && Math.floor(h.idleT / 1.7) !== Math.floor(was / 1.7))
       fx.word(h.x + h.face * 0.3, h.y + 1.3, "z", "zz");
     if (h.ground || G.state !== "play") bounces = 0;
-    wake(dt);
+    // while the last word is had only Kit and the camera move: everything else hangs in the air where it was
+    const pdt = G.word ? dt * 0.04 : dt;
+    lag += dt - pdt;
+    const pt = t - lag;
+    wake(pdt);
     camera(dt);
+    lastWord?.update(G, dt);
+    if (lastWord?.push > 0.002) {
+      const v = stage.view,
+        a = lastWord.at;
+      v.zoom *= 1 + lastWord.push;
+      if (G.word) {
+        // (a Guardian's fight is framed already)
+        if (!a.boss) v.tx = (a.from.x + a.x) / 2;
+        if (!a.boss) v.ty = Math.max(a.from.y, a.y - 1) + 1.5 - touchLift() * 0.5;
+      }
+    }
     punch = damp(punch, 0, 1.6, dt);
     if (punch > 0.002) stage.view.zoom *= 1 + punch;
     if (snapCam) {
@@ -1879,17 +1942,19 @@ export function createPlay(
       stage.snap();
     }
     fade(dt);
-    ambient(dt);
+    ambient(pdt);
     edgeMarks();
     if (!backdrop) veil();
     // a charged Counter-fold lights the Act button gold (touch)
     const charged = G.hero.counter > 0 && G.state === "play";
+    const full = wordFull(G) && G.state === "play" && !G.word;
+    if (full !== wasFull) actBtn?.classList.toggle("full", (wasFull = full));
     if (charged !== wasCharged) actBtn?.classList.toggle("charged", (wasCharged = charged));
     views.hero.update(G, dt, t);
-    views.foes.update(G, dt, t);
-    views.boss.update(G, dt, t);
-    level.update(dt, t);
-    wash.update(dt);
+    views.foes.update(G, pdt, pt);
+    views.boss.update(G, pdt, pt);
+    level.update(pdt, pt);
+    wash.update(pdt);
     // a cave is dim, and brightens again toward its mouth
     const under = level.caves.has(Math.floor(G.hero.x), Math.floor(G.hero.y + 0.5)) ? level.caves.depth(G.hero.x) : 0;
     gloom += (under - gloom) * (1 - Math.exp(-3 * dt));
@@ -1900,13 +1965,13 @@ export function createPlay(
       app.music.visit(tuneOf(place(dt)));
     }
     freed.update(dt, t);
-    life.update(dt, t, G, stage.view, stage.halfW(), backdrop ? null : views.hero.crown, under === 0);
-    touches?.update(dt);
-    wonders?.update(dt);
-    birds?.update(dt, t, G, stage.view, stage.halfW(), !unfolding());
-    tellers?.update(dt, t, stage.view, stage.halfW());
-    taunts?.update(dt);
-    stirrings?.update(dt, t, stage.view, stage.halfW());
+    life.update(pdt, pt, G, stage.view, stage.halfW(), backdrop ? null : views.hero.crown, under === 0);
+    touches?.update(pdt);
+    wonders?.update(pdt);
+    birds?.update(pdt, pt, G, stage.view, stage.halfW(), !unfolding());
+    tellers?.update(pdt, pt, stage.view, stage.halfW());
+    taunts?.update(pdt);
+    stirrings?.update(pdt, pt, stage.view, stage.halfW());
     hud.tick(G, dt);
   }
 
@@ -1918,7 +1983,8 @@ export function createPlay(
     if (!backdrop) app.music.setDeep(0);
     marks.forEach((el) => el.remove());
     inkFade.style.opacity = "0";
-    actBtn?.classList.remove("charged");
+    actBtn?.classList.remove("charged", "full");
+    lastWord?.dispose();
     for (const c of coverEls) c.el.classList.remove("under");
     tellers?.dispose();
     taunts?.dispose();
