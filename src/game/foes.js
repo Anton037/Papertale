@@ -48,7 +48,8 @@ export const PACE = {
   breath: 0.42, // after a shot or a blow a thrower is open for this long, to a rush as well
   close: 3.6, // this near, a thrower doesn't wait: it answers at once
   crow: { aim: 0.58, speed: 16 }, // (the rest of it is in crow.js)
-  shinobi: { crouch: 0.3, star: 0.42, cd: 0.7 },
+  // (open: how long a leap that found nobody leaves it off balance; wary: how soon it has another log for a plain blow)
+  shinobi: { crouch: 0.3, star: 0.42, cd: 0.7, open: 0.5, wary: 0.6 },
   wary: 1.8, // whoever has just got away from a blow can't do it again for this long
   press: 1.3, // blows this close together count as one attack
   away: 3.4, // how far it gets from whoever has landed two of them
@@ -179,8 +180,11 @@ function evades(G, e, how) {
   const away = e.x > h.x ? 1 : -1;
   if (e.kind === "shinobi") {
     const x = h.x - away * LOG;
-    if (G.t < (e.wary || 0) || !e.ground || !standsAt(G, e, x)) return false;
-    e.wary = G.t + PACE.wary;
+    // (off balance after a leap it is there to be struck. Else a rush or a great stroke always finds a log, or one of them
+    // over and over would do)
+    if (!e.ground || G.t < (e.openTill || 0) || !standsAt(G, e, x)) return false;
+    if (how === "slash" && G.t < (e.wary || 0)) return false;
+    e.wary = G.t + PACE.shinobi.wary;
     G.emit("log", { x: e.x, y: e.y + 0.6, x1: x });
     e.x = x;
     e.face = away;
@@ -335,9 +339,11 @@ export function hurtFoe(G, e, n, how, dir) {
       return;
     }
   }
-  // (a slip only brushes past a thrower, unless it is open)
-  if (how === "slip" && thrower(e) && !(e.stun > 0) && G.t >= (e.openTill || 0)) n = 1;
+  // (a slip only brushes past a thrower or a shinobi, unless it is open)
+  if (how === "slip" && (thrower(e) || e.kind === "shinobi") && !(e.stun > 0) && G.t >= (e.openTill || 0)) n = 1;
   if (e.kind === "crow") n = crowTakes(n, how);
+  // (and one rush or great stroke is all a shinobi's missed leap is good for)
+  if (e.kind === "shinobi" && (how === "dash" || how === "draw")) e.openTill = 0;
   e.hp -= n;
   e.flash = G.t;
   // (what only scratches a warden on its guard, or an oni, is worth no more than what glances off a Guardian)
@@ -643,7 +649,8 @@ export function updateFoes(G, dt) {
               G.emit("spit", { x, y, kind: "gold", shard: true });
             } else if (!e.star && e.crouch > PACE.shinobi.crouch) {
               e.crouch = 0;
-              const reach = Math.min(3.2, Math.max(1.2, Math.abs(dx)));
+              // (it leaps to where Kit is going: backing off in a straight line is no way out)
+              const reach = Math.min(4.2, Math.max(1.2, Math.abs(dx) + G.hero.vx * e.face * 0.3));
               let land = reach;
               while (land > 0.9 && !floorBelow(L, e.x + e.face * land, e.y + 0.01, 3)) land -= 0.5;
               if (land > 0.9 && !isSolid(L, Math.floor(e.x + e.face * 0.8), Math.floor(e.y + 0.5))) {
@@ -654,6 +661,7 @@ export function updateFoes(G, dt) {
                 e.cd = e.twice ? 0.05 : PACE.shinobi.cd + Math.random() * 0.3;
                 e.ground = false;
                 e.leaping = true;
+                e.struck = false;
                 e.stagger = 0;
                 G.emit("shinobiLeap", { x: e.x, y: e.y });
               } else e.cd = 0.6;
@@ -674,6 +682,7 @@ export function updateFoes(G, dt) {
         e.ground = !!move(L, e, dt, { platforms: G.platforms }).ground;
         if (e.ground && !was) {
           e.vx = 0;
+          if (e.leaping && !e.twice && !e.struck) e.openTill = G.t + PACE.shinobi.open;
           G.emit("shinobiLand", { x: e.x, y: e.y });
         }
         break;
@@ -759,7 +768,7 @@ export function updateFoes(G, dt) {
     if (e.dead || e.kind === "crow" || e.kind === "warden" || (isDuelist(e) && e.kind !== "footman")) continue;
     if (e.stun > 0 || e.stagger > 0 || h.stomp || !overlap(hb, e.box)) continue;
     if (onHead(e)) bounce(e);
-    else if (e.leaping) hurtHero(G, 1, { x: e.x, y: e.y, gold: true, by: e });
+    else if (e.leaping && hurtHero(G, 1, { x: e.x, y: e.y, gold: true, by: e })) e.struck = true; // (nothing to punish then)
   }
 }
 

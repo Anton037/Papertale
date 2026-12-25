@@ -224,6 +224,7 @@ export function createPlay(
     ? null
     : createTaunts(G, stage, document.getElementById("fxLayer"), {
         speak: (who, x) => sfx.play("taunt", { who, pan: panAt(x) }),
+        quiet: () => tellers.list.some((o) => o.say),
       });
   if (!backdrop) {
     views.hero.onShake = (x, y) => {
