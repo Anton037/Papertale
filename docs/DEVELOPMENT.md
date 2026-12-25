@@ -84,6 +84,8 @@ The code is layered so the game can be played without a browser:
   one decoded at a time, with crossfades, a second recording for a Guardian's second half, and the chord of each second
   from `tracks.js` for the jingles) and `sfx.js` (a recipe per game event,
   layered from recorded paper and nature, instrument notes and a little synthesized air, plus footsteps). The `*-bank.js` modules are generated region tables.
+- **`src/colour.js`**: which parts of the story, the book and the picture behind the title have their colour back. It is
+  worked out from the Guardians beaten in the save; nothing turns colourful by itself.
 - **`src/ui/`**: `screens.js` (title, Old Moth's story cards, the book of chapters with feat seals, the book of
   feats, the Guardian rematch card, results, pause, settings),
   `brush.js` (the brush strokes, the ink blot and the results' ring, as small SVG shapes),
