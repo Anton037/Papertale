@@ -3,6 +3,8 @@
 //
 // A player who picks up a keyboard (an iPad with a keyboard case, a touch laptop) sees the page without the buttons;
 // the next touch brings them back.
+import { again } from "./hud.js";
+
 export function createTouch(input, settings = {}) {
   const root = document.getElementById("touch");
   const zone = document.getElementById("stickZone");
@@ -10,7 +12,9 @@ export function createTouch(input, settings = {}) {
   const knob = document.getElementById("stickKnob");
   let stickId = null,
     ox = 0,
-    oy = 0;
+    oy = 0,
+    downX = 0, // where the thumb came down
+    downY = 0;
   const homeStyle = { left: base.style.left, bottom: base.style.bottom };
 
   const R = 46;
@@ -23,9 +27,8 @@ export function createTouch(input, settings = {}) {
       oy += dy * k;
       dx -= dx * k;
       dy -= dy * k;
-      const r = zone.getBoundingClientRect();
-      base.style.left = `${ox - r.left - 60}px`;
-      base.style.bottom = `${r.bottom - oy - 60}px`;
+      // (moved as a picture: a new `left` would have the page laid out again for every bit the thumb slides)
+      base.style.transform = `translate(${ox - downX}px, ${oy - downY}px)`;
     }
     knob.style.transform = `translate(${dx}px, ${dy}px)`;
     input.touch.x = dx > 14 ? 1 : dx < -14 ? -1 : 0;
@@ -48,6 +51,8 @@ export function createTouch(input, settings = {}) {
     const r = zone.getBoundingClientRect();
     ox = e.clientX;
     oy = e.clientY;
+    downX = ox;
+    downY = oy;
     base.style.left = `${e.clientX - r.left - 60}px`;
     base.style.bottom = `${r.bottom - e.clientY - 60}px`;
     base.classList.add("on");
@@ -62,6 +67,7 @@ export function createTouch(input, settings = {}) {
     stickId = null;
     base.classList.remove("on");
     setStick(0, 0);
+    base.style.transform = "";
     base.style.left = homeStyle.left;
     base.style.bottom = homeStyle.bottom;
   };
@@ -99,9 +105,7 @@ export function createTouch(input, settings = {}) {
     tick();
     input.press(b.dataset.a, `p${id}`);
     b.classList.add("down");
-    b.classList.remove("hit");
-    void b.offsetWidth;
-    b.classList.add("hit");
+    again(b, "hit");
   };
   const letGo = (b, id) => {
     input.release(b.dataset.a, `p${id}`);

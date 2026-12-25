@@ -379,7 +379,8 @@ export function createPlay(
   // depends only on the frame it runs in, never on when the layout happened to be read.
   let covers = [],
     coversT = -1;
-  let coverEls = [];
+  let coverEls = [],
+    veilT = 0;
   function measureCovers(t) {
     if (coversT >= 0 && t - coversT < 0.4 && t >= coversT) return;
     coversT = t;
@@ -2161,7 +2162,11 @@ export function createPlay(
     fade(dt);
     ambient(pdt);
     edgeMarks();
-    if (!backdrop) veil();
+    // (thirty times a second is as quick as the fading itself needs)
+    if (!backdrop && (veilT -= dt) <= 0) {
+      veilT = 1 / 30;
+      veil();
+    }
     // a charged Counter-fold lights the Strike button gold (touch), and locked blades the Parry button: that is the way out
     const charged = G.hero.counter > 0 && G.state === "play";
     const full = wordFull(G) && G.state === "play" && !G.word;
@@ -2205,5 +2210,6 @@ export function createPlay(
     stage.scene.remove(level.root);
     fx.clear();
   }
+  views.foes.prepare(G);
   return { G, level, birds, tellers, taunts, stirrings, life, update, dispose, def, resumed };
 }

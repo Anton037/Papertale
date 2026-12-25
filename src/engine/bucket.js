@@ -219,6 +219,22 @@ export function pour(bucket, geo, start, count, mat, slot, { shaded, baked, loca
     }
   }
 }
+/**
+ * Corners that lie in a bucket already have moved (`pa`: the geometry's places) or changed colour (`ca`, `size` numbers
+ * each); `from` is what pour() listed. Much less work than pouring them again.
+ */
+export function repour(k, from, pa, ca, size) {
+  const n = from.length;
+  if (pa)
+    for (let i = 0; i < n; i++) {
+      const v = from[i] * 3,
+        p = i * 4;
+      k.f32[p] = pa[v];
+      k.f32[p + 1] = pa[v + 1];
+      k.f32[p + 2] = pa[v + 2];
+    }
+  if (ca) for (let i = 0; i < n; i++) dye(k, i, ca, from[i] * size, size);
+}
 /** Write one corner's colour. */
 export function dye(k, o, ca, at, size, r = 1, g = 1, b = 1) {
   const h = o * 12 + 8;

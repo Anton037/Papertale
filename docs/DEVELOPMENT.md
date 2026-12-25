@@ -49,6 +49,12 @@ The code is layered so the game can be played without a browser:
   materials under 0.6 roughness are lit per pixel. `scene.js` works a matrix out again only when one of its numbers has
   changed, so set `position`, `rotation` and `scale` freely; after writing to an attribute's array call its `changed()`.
   Everything on the graphics card is rebuilt after a lost context.
+  Nothing should be made in the middle of play: fold it with the page (hidden), so `warm()` in `main.js` sends it to the card
+  behind the page turn (`views.foes.prepare` does this for the creatures; a browser test watches it). Draw on a canvas
+  texture once, not in every frame, and move or cover its corners instead (the bubbles in `tellers.js`). What changes in
+  every frame gets new memory each time (`COPIES` in `renderer.js`), so nobody waits for the card. In CSS, don't animate
+  `box-shadow`, `filter`, `left` or `width` during play: animate `opacity` and `transform`, and restart an animation with
+  `again()` from `hud.js` instead of reading `offsetWidth`.
 - **`src/render/`**: the paper diorama. `stage.js` owns the renderer, the camera that looks into the
   page (`view`: follow, zoom, bounds, shake), the sun or moon light with shadows and the lighting `MOODS` (day and dusk or
   night per land, each with its sun or moon); edges are smoothed (MSAA) on every device, and

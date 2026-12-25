@@ -8,6 +8,14 @@ const $ = (id) => document.getElementById(id);
 
 const HEART = `<svg class="heart" viewBox="0 0 32 30"><path d="M16 28 L3 14 L4 6 L10 2 L16 7 L22 2 L28 6 L29 14 Z" fill="#e0574a"/><path d="M16 28 L16 7 L22 2 L28 6 L29 14 Z" fill="#c2403a"/><path d="M5 7 L10 3 L12 6 L7 10Z" fill="#ff9c8c"/></svg>`;
 
+/** Play the animation of a class (again): `cls` and its twin `cls`2 take turns, as a change of name starts it afresh
+ *  without the whole page being laid out in between. */
+export function again(el, cls) {
+  const twin = el.classList.contains(cls);
+  el.classList.toggle(cls, !twin);
+  el.classList.toggle(`${cls}2`, twin);
+}
+
 export function createHud(app) {
   const root = $("hud");
   const st = { hp: -1, glim: -1, chainT: 0, bossHp: -1, perfT: 0, frames: 0, toastT: 0 };
@@ -38,12 +46,7 @@ export function createHud(app) {
     $("glimmers").classList.toggle("hidden", G.stats.glimmerTotal === 0);
     // every glimmer on the page kept: the counter turns gold
     $("glimmers").classList.toggle("all", G.stats.glimmerTotal > 0 && G.stats.glimmers >= G.stats.glimmerTotal);
-    if (bump) {
-      const g = $("glimmers");
-      g.classList.remove("bump");
-      void g.offsetWidth;
-      g.classList.add("bump");
-    }
+    if (bump) again($("glimmers"), "bump");
   }
   function page(G) {
     const p = $("pageIcon");
@@ -64,11 +67,7 @@ export function createHud(app) {
     el.classList.toggle("hidden", ink === 0 && !el.classList.contains("lost"));
     el.classList.toggle("full", full);
     if (full) el.lastChild.textContent = document.body.classList.contains("touch-play") ? "Hold Strike" : "Hold J";
-    if (ink > was) {
-      el.classList.remove("wet");
-      void el.offsetWidth;
-      el.classList.add("wet");
-    }
+    if (ink > was) again(el, "wet");
   }
   function boss(G, start = false) {
     const b = G.boss;

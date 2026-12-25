@@ -120,7 +120,8 @@ export function createFx(stage, layer) {
   bits.count = 0;
   scene.add(bits);
   const B = [];
-  for (let i = 0; i < MAX_BITS; i++) B.push({ on: false });
+  // (each with every number it will ever hold, so the browser keeps them all alike and close together)
+  for (let i = 0; i < MAX_BITS; i++) B.push({ on: false, x: 0.5, y: 0.5, z: 0.5, vx: 0.5, vy: 0.5, vz: 0.5, rx: 0.5, ry: 0.5, rz: 0.5, sx: 0.5, sy: 0.5, sz: 0.5, size: 0.5, life: 0.5, age: 0.5, grav: 0.5, drag: 0.5, flutter: 0.5, long: 0, color: null }); // prettier-ignore
   bits.setColorAt(0, new GFX.Color());
   // colours are parsed once per distinct CSS string, not per particle per frame
   const colCache = new Map();
@@ -243,8 +244,9 @@ export function createFx(stage, layer) {
     for (const b of B) {
       if (!b.on || b.grav > 2) continue;
       const dx = b.x - x,
-        dy = b.y - y,
-        d = Math.hypot(dx, dy);
+        dy = b.y - y;
+      if (dx > r || dx < -r || dy > r || dy < -r) continue;
+      const d = Math.sqrt(dx * dx + dy * dy);
       if (d > r) continue;
       const near = (1 - d / r) * k,
         o = out / Math.max(d, 0.2),
@@ -441,6 +443,8 @@ export function createFx(stage, layer) {
   function pop(obj, { life = 0.22 } = {}) {
     const p = pops[popI++ % pops.length];
     if (p.src !== obj) {
+      // (what the renderer keeps about the last copy is let go of with it)
+      p.g.traverse((n) => n.drawn && stage.renderer.forget(n));
       p.g.clear();
       for (const q of p.mats) q.m.dispose();
       p.mats = [];
@@ -470,15 +474,20 @@ export function createFx(stage, layer) {
   /** `held` slows what follows the hero (the slash crescents) while a hit-stop freezes the game, so a strike's arc
    *  hangs with the hit instead of finishing during the freeze. */
   function update(dt, held = 1) {
+    let drag = NaN,
+      d = 1;
     let n = 0;
-    for (const b of B) {
+    const out = bits.data;
+    for (let i = 0; i < MAX_BITS; i++) {
+      const b = B[i];
       if (!b.on) continue;
       b.age += dt;
       if (b.age > b.life) {
         b.on = false;
         continue;
       }
-      const d = Math.exp(-b.drag * dt);
+      // (most of what flies shares its drag with the last one)
+      if (b.drag !== drag) d = Math.exp(-(drag = b.drag) * dt);
       b.vx *= d;
       b.vy = b.vy * d - b.grav * dt;
       b.vz *= d;
@@ -491,16 +500,42 @@ export function createFx(stage, layer) {
       b.rz += b.sz * dt;
       // grow in over a few frames, then shrink away at the end of life
       const k = Math.min(1, b.age / 0.06) * (1 - Math.max(0, (b.age - b.life * 0.7) / (b.life * 0.3)));
-      if (b.long) e.set(0, 0, Math.atan2(b.vy, b.vx));
-      else e.set(b.rx, b.ry, b.rz);
-      q.setFromEuler(e);
-      v.set(b.x, b.y, b.z);
-      sc.setScalar(b.size * k);
-      if (b.long) sc.x *= b.long;
-      m4.compose(v, q, sc);
-      bits.setMatrixAt(n, m4);
-      bits.setColorAt(n, b.color);
-      n++;
+      // its matrix, straight into the picture's list (see Matrix4.place): hundreds of these fly in a storm
+      const s = b.size * k,
+        o = n++ * 16;
+      if (b.long) {
+        const v = Math.sqrt(b.vx * b.vx + b.vy * b.vy),
+          c = v > 0 ? b.vx / v : 1,
+          r = v > 0 ? b.vy / v : 0;
+        out[o] = c * s * b.long;
+        out[o + 1] = -r * s;
+        out[o + 4] = r * s * b.long;
+        out[o + 5] = c * s;
+        out[o + 2] = out[o + 6] = out[o + 8] = out[o + 9] = 0;
+        out[o + 10] = s;
+      } else {
+        const a = Math.cos(b.rx),
+          f = Math.sin(b.rx),
+          c = Math.cos(b.ry),
+          g = Math.sin(b.ry),
+          h = Math.cos(b.rz),
+          r = Math.sin(b.rz);
+        out[o] = c * h * s;
+        out[o + 1] = -c * r * s;
+        out[o + 2] = g * s;
+        out[o + 4] = (a * r + f * h * g) * s;
+        out[o + 5] = (a * h - f * r * g) * s;
+        out[o + 6] = -f * c * s;
+        out[o + 8] = (f * r - a * h * g) * s;
+        out[o + 9] = (f * h + a * r * g) * s;
+        out[o + 10] = a * c * s;
+      }
+      out[o + 3] = b.x;
+      out[o + 7] = b.y;
+      out[o + 11] = b.z;
+      out[o + 12] = b.color.r;
+      out[o + 13] = b.color.g;
+      out[o + 14] = b.color.b;
     }
     bits.count = n;
 

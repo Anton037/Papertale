@@ -127,6 +127,7 @@ export class Audio {
       lim.attack.value = 0.001;
       lim.release.value = 0.12;
       this.master.connect(comp).connect(makeup).connect(lim).connect(c.destination);
+      void this.noiseBuf; // (made now, not in the middle of the first blow that hisses)
       this.music = c.createGain();
       this.sfx = c.createGain();
       // footsteps, movement and the menu stay close and dry; the bells and the big moments ring in the room

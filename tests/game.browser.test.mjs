@@ -508,11 +508,11 @@ test("a phone's dense screen gets a sharp picture with smoothed edges, and keeps
       const { ratio, renderer } = window.__papertale.app.stage;
       return { ratio, wide: renderer.canvas.width, smooth: renderer.gl.getContextAttributes().antialias };
     });
-  await game(page, () => localStorage.removeItem("papertale.sharpness"));
+  await game(page, () => localStorage.removeItem("papertale.sharpness.2"));
   await page.reload();
   await page.waitForFunction(() => window.__papertale?.app?.stage, null, { timeout: 60000 });
   assert.deepEqual(await look(), { ratio: 2, wide: 1560, smooth: true });
-  await game(page, () => localStorage.setItem("papertale.sharpness", "1.25"));
+  await game(page, () => localStorage.setItem("papertale.sharpness.2", "1.25"));
   await page.reload();
   await page.waitForFunction(() => window.__papertale?.app?.stage, null, { timeout: 60000 });
   assert.equal((await look()).ratio, 1.5);
@@ -566,6 +566,102 @@ test("every page keeps to its budget of draw calls, as it builds itself and all 
     assert.ok(r.nodes > 10, `page ${id}: ${r.nodes} moving pieces in the batch`);
     assert.equal(r.scroll, !r.arena, `page ${id}: a painted scroll hangs in the open, clear of the signs`);
   }
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+test("nothing is made in the middle of play, and only a slow picture lowers the sharpness", async () => {
+  const context = await browser.newContext({
+    viewport: { width: 780, height: 390 },
+    deviceScaleFactor: 2,
+    hasTouch: true,
+    isMobile: true,
+  });
+  const { page, errors } = await open(context, "?lv=1-1&skip&unlock=all");
+  await page.waitForFunction(() => window.__papertale?.mode === "play", null, { timeout: 60000 });
+  const r = await game(page, () => {
+    window.__hold = true;
+    const P = window.__papertale,
+      G = P.play.G,
+      S = P.app.stage,
+      R = S.renderer,
+      out = {};
+    // Small pictures: what is counted here doesn't depend on their size, and hundreds of large ones asked for at once
+    // kept a machine without a graphics card busy long after this test, so that the next pages could not open.
+    R.setSize = () => ([R.canvas.width, R.canvas.height] = [78, 39]);
+    S.resize();
+    // every fighter is met: each was folded and sent to the graphics card with the page
+    const before = new Set(R.known);
+    for (const e of G.foes) {
+      G.hero.x = S.view.x = e.x - 2;
+      G.hero.y = S.view.y = e.y;
+      G.hero.hp = 5;
+      P.advance(0.2);
+      S.render();
+    }
+    const under = (o, top) => o === top || (!!o.parent && under(o.parent, top));
+    out.met = G.foes.length;
+    out.late = [...R.known].filter((o) => !before.has(o) && under(o, P.app.views.foes.root)).length;
+    // four afterimages of Kit are four things to draw
+    const quiet = R.info.calls;
+    let k = 0;
+    P.advance(0.2, () => ({
+      x: 1,
+      down: false,
+      jumpHeld: false,
+      jump: false,
+      act: false,
+      parry: false,
+      dodge: k++ < 2,
+    }));
+    S.render();
+    out.more = R.info.calls - quiet;
+    // an animal says its tip: its sheet is sent once, not with every letter
+    const o = P.play.tellers.list[0];
+    G.hero.x = S.view.x = o.x - 2;
+    G.hero.y = S.view.y = o.y;
+    let sent = 0;
+    const gl = R.gl,
+      send = gl.texImage2D;
+    gl.texImage2D = function (...a) {
+      sent++;
+      return send.apply(this, a);
+    };
+    const said = new Set();
+    for (let i = 0; i < 80; i++) {
+      G.hero.vx = 0;
+      P.advance(1 / 30);
+      S.render();
+      if (o.say) said.add(o.letters);
+    }
+    delete gl.texImage2D;
+    out.letters = said.size;
+    out.sent = sent;
+    // a 120 Hz screen on which every fourth frame is late: first because of the game's own work, then the picture
+    const run = (busy) => {
+      // (the picture's own lateness ends once it is small enough)
+      for (let i = 0; i < 700; i++) {
+        const late = i % 4 === 0 && (busy > 0.005 || S.ratio > 1.75);
+        S.adapt(late ? 1 / 60 : 1 / 120, true, late ? busy : 0.002);
+      }
+      return S.ratio;
+    };
+    S.adapt(1, false);
+    for (let i = 0; i < 300; i++) S.adapt(1 / 120, true, 0.002);
+    out.start = S.ratio;
+    out.own = run(0.009);
+    out.picture = run(0.002);
+    // (nothing asked for is left undrawn when the next test begins)
+    R.gl.readPixels(0, 0, 1, 1, R.gl.RGBA, R.gl.UNSIGNED_BYTE, new Uint8Array(4));
+    return out;
+  });
+  assert.ok(r.met > 5, `${r.met} fighters met`);
+  assert.equal(r.late, 0, "no fighter is folded as Kit meets it");
+  assert.ok(r.more <= 14, `a slip draws ${r.more} things more`);
+  assert.ok(r.letters > 8, `the tip is written letter by letter (${r.letters})`);
+  assert.ok(r.sent <= 2, `${r.sent} pictures sent while it is written`);
+  assert.equal(r.own, r.start, "late frames that are the game's own doing leave the picture sharp");
+  assert.ok(r.picture < r.start, "late frames that are the picture's doing don't");
   assert.deepEqual(errors, []);
   await context.close();
 });

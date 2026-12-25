@@ -12,7 +12,7 @@
 //
 // Everything on the graphics card is made when it is first needed and made again after the browser has taken the
 // context away (a phone does that to a game left in the background).
-import { Bucket, GROUP, LOOK, PLACE, dye, groupOf, isGlossy, pour, sheetOf } from "./bucket.js";
+import { Bucket, GROUP, LOOK, PLACE, dye, groupOf, isGlossy, pour, repour, sheetOf } from "./bucket.js";
 import { sheets } from "./materials.js";
 import { Matrix4, RAD, toSRGB } from "./math.js";
 import {
@@ -44,6 +44,12 @@ const MAX_GLOWS = 512,
   GLOW = 11; // numbers for each
 const LAMP_W = 128,
   LAMP_H = 64;
+// The card is still drawing the last frame or two while the next is made ready. What changes in every frame is therefore
+// never written over: the slot texture has this many copies, used in turn, and buffers are given new memory. (Written
+// over, a phone's driver waits for the card, or copies the whole thing first.)
+const COPIES = 3;
+// room kept free in the puppets' bucket, so that what is made in the middle of a page doesn't send all of it again
+const SPARE = 6144;
 
 export class Renderer {
   constructor(canvas, { antialias = false, powerPreference = "default" } = {}) {
@@ -77,7 +83,8 @@ export class Renderer {
     this.slots = new Float32Array(ROW * 4);
     this.free = [];
     this.nextSlot = 0;
-    this.fresh = []; // rows of the slot texture that changed
+    this.turn = 1; // goes up with every sending of the slots...
+    this.rowAt = new Float64Array(4).fill(1); // ...and this is when each of their rows was last changed
     this.known = new Set(); // everything that has slots
     this.stale = false; // the page changed: sort the puppets' bucket afresh
     this.glows = new Float32Array(MAX_GLOWS * GLOW);
@@ -98,12 +105,15 @@ export class Renderer {
   start() {
     const gl = this.gl;
     this.programs = new Map();
-    this.sheetTex = this.slotTex = this.shadowTex = this.glowVAO = this.lampTex = null;
+    this.sheetTex = this.shadowTex = this.glowVAO = this.lampTex = null;
+    this.slotTexs = [];
     this.sheetVersions = [];
     this.lie = null;
     this.vao = this.program = this.writes = this.culls = undefined;
     this.parallel = gl.getExtension("KHR_parallel_shader_compile");
     this.aniso = gl.getExtension("EXT_texture_filter_anisotropic");
+    // (asked once: the answer has to be waited for)
+    this.maxAniso = this.aniso ? gl.getParameter(this.aniso.MAX_TEXTURE_MAX_ANISOTROPY_EXT) : 1;
     this.fineLight = gl.getExtension("EXT_color_buffer_float"); // (the lamp map in half floats)
     this.ubo = gl.createBuffer();
     gl.bindBufferBase(gl.UNIFORM_BUFFER, 0, this.ubo);
@@ -176,13 +186,14 @@ export class Renderer {
   /** Resolves once every shader is ready (they are made in the background where the browser can). */
   async compile() {
     const gl = this.gl;
-    if (!this.parallel) return;
     const waiting = () =>
       !this.lost &&
       [...this.programs.values()].some(
         (p) => !p.ready && !gl.getProgramParameter(p.id, this.parallel.COMPLETION_STATUS_KHR),
       );
-    while (waiting()) await new Promise((r) => setTimeout(r, 8));
+    if (this.parallel) while (waiting()) await new Promise((r) => setTimeout(r, 8));
+    // each is used once now: the questions asked of a shader at its first use would hold up a frame of play
+    if (!this.lost) for (const key of [...this.programs.keys()]) this.use(key);
   }
   setSize(w, h, ratio) {
     this.canvas.width = Math.floor(w * ratio);
@@ -196,8 +207,11 @@ export class Renderer {
       const a = new Float32Array(this.slots.length * 2);
       a.set(this.slots);
       this.slots = a;
-      if (this.slotTex) this.gl.deleteTexture(this.slotTex);
-      this.slotTex = null;
+      for (const t of this.slotTexs) this.gl.deleteTexture(t.id);
+      this.slotTexs = [];
+      const rowAt = new Float64Array(a.length / ROW).fill(this.turn);
+      rowAt.set(this.rowAt);
+      this.rowAt = rowAt;
     }
     this.slots.fill(0, s * TEXELS * 4, (s + 1) * TEXELS * 4);
     this.touch(s);
@@ -207,7 +221,7 @@ export class Renderer {
     this.free.push(s);
   }
   touch(slot) {
-    this.fresh[Math.floor(slot / PER_ROW)] = true;
+    this.rowAt[(slot / PER_ROW) | 0] = this.turn;
   }
   /** Where a slot's thing is. */
   setMatrix(slot, m) {
@@ -251,26 +265,29 @@ export class Renderer {
     const gl = this.gl,
       rows = this.slots.length / ROW;
     gl.activeTexture(gl.TEXTURE0);
-    const flip = (on) => gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, on);
-    if (!this.slotTex) {
-      this.slotTex = gl.createTexture();
-      gl.bindTexture(gl.TEXTURE_2D, this.slotTex);
+    const at = this.frame % COPIES;
+    let t = this.slotTexs[at];
+    if (!t) {
+      t = this.slotTexs[at] = { id: gl.createTexture(), turn: 0 };
+      gl.bindTexture(gl.TEXTURE_2D, t.id);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
       gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA32F, PER_ROW * TEXELS, rows);
-      this.fresh = new Array(rows).fill(true);
-    } else if (!this.fresh.includes(true)) return;
-    flip(false);
+    } else gl.bindTexture(gl.TEXTURE_2D, t.id);
+    // (what changed since this copy was last sent)
+    const { rowAt } = this,
+      since = t.turn;
+    t.turn = ++this.turn;
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
     for (let r = 0; r < rows; r++) {
-      if (!this.fresh[r]) continue;
+      if (rowAt[r] < since) continue;
       let end = r + 1;
       // (one untouched row between two touched ones goes along: one call instead of two)
-      while (end < rows && (this.fresh[end] || this.fresh[end + 1])) end++;
+      while (end < rows && (rowAt[end] >= since || (end + 1 < rows && rowAt[end + 1] >= since))) end++;
       gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, r, PER_ROW * TEXELS, end - r, gl.RGBA, gl.FLOAT, this.slots, r * ROW);
       r = end;
     }
-    this.fresh.fill(false);
-    flip(true);
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
   }
 
   // ---------- pictures ----------
@@ -298,12 +315,7 @@ export class Renderer {
   sharpen(target, k) {
     const gl = this.gl,
       x = this.aniso;
-    if (x && k > 1)
-      gl.texParameterf(
-        target,
-        x.TEXTURE_MAX_ANISOTROPY_EXT,
-        Math.min(k, gl.getParameter(x.MAX_TEXTURE_MAX_ANISOTROPY_EXT)),
-      );
+    if (x && k > 1) gl.texParameterf(target, x.TEXTURE_MAX_ANISOTROPY_EXT, Math.min(k, this.maxAniso));
   }
   /** The sheets all paper is cut from (0 is plain white) lie in one texture, so any mix of them is one draw. */
   sendSheets() {
@@ -361,6 +373,7 @@ export class Renderer {
         ixSize: 0,
         n: 0,
         ni: 0,
+        turn: 0,
       };
       this.bindVAO(g.vao);
       gl.bindBuffer(gl.ARRAY_BUFFER, g.place);
@@ -395,6 +408,20 @@ export class Renderer {
     }
     g.n = b.n;
     g.ni = b.ni;
+  }
+  /** The places or the colours of a small bucket's corners were written again. */
+  resend(b, place, look) {
+    const gl = this.gl,
+      g = b.gpu;
+    if (!g || g.age !== this.age || g.n < b.n) return; // (not sent yet)
+    if (place) {
+      gl.bindBuffer(gl.ARRAY_BUFFER, g.place);
+      gl.bufferData(gl.ARRAY_BUFFER, b.f32, gl.DYNAMIC_DRAW);
+    }
+    if (look) {
+      gl.bindBuffer(gl.ARRAY_BUFFER, g.look);
+      gl.bufferData(gl.ARRAY_BUFFER, b.u8, gl.DYNAMIC_DRAW);
+    }
   }
   bindVAO(v) {
     if (this.vao === v) return;
@@ -495,13 +522,27 @@ export class Renderer {
     let p = geo.packs.get(key);
     if (p) return p;
     const bucket = new Bucket(Math.min(count, geo.attributes.position.count), count);
+    const { position, color } = geo.attributes,
+      dyed = mat.vertexColors && color;
+    let from = null; // which of the geometry's corners each poured one was
     p = {
       bucket,
-      versions: 0,
+      placed: 0,
+      tinted: 0,
       fill: () => {
+        const moved = p.placed !== position.version,
+          tinted = !!dyed && p.tinted !== color.version;
+        p.placed = position.version;
+        p.tinted = color ? color.version : 0;
+        // Ink that flows has new corners in every frame, but always as many, in the same triangles: only their places
+        // and colours are written again. (In the light a corner's normal goes with its place: that is poured afresh.)
+        if (from && !mat.isLit) {
+          repour(bucket, from, moved ? position.array : null, tinted ? color.array : null, color?.itemSize);
+          this.resend(bucket, moved, tinted);
+          return;
+        }
         bucket.n = bucket.ni = 0;
-        pour(bucket, geo, start, count, mat, 0, { shaded });
-        p.versions = versionsOf(geo);
+        pour(bucket, geo, start, count, mat, 0, { shaded, from: (from = []) });
         if (bucket.gpu) bucket.gpu.n = bucket.gpu.ni = 0; // (sent again)
       },
       free: () => this.freeBucket(bucket),
@@ -525,6 +566,7 @@ export class Renderer {
     const ranks = new Map(all.map((o) => [o, rank(o)]));
     all.sort((a, b) => ranks.get(a) - ranks.get(b));
     for (const o of all) this.know(o);
+    this.puppets.bucket.room(SPARE, SPARE * 2);
   }
 
   // ---------- one frame ----------
@@ -800,7 +842,8 @@ export class Renderer {
       if (!p.from || p.seen !== this.frame || p.version === p.color.version) continue;
       p.version = p.color.version;
       const b = this.puppets.bucket;
-      p.from.forEach((v, i) => dye(b, p.corner + i, p.color.array, v * p.color.itemSize, p.color.itemSize));
+      const { array, itemSize } = p.color;
+      for (let i = 0; i < p.from.length; i++) dye(b, p.corner + i, array, p.from[i] * itemSize, itemSize);
       const g = b.gpu;
       if (!g || g.age !== this.age || p.corner >= g.n) continue; // (not sent yet)
       this.bindVAO(null);
@@ -813,7 +856,7 @@ export class Renderer {
   paint(scene) {
     const gl = this.gl,
       sun = scene.sun;
-    gl.bufferSubData(gl.UNIFORM_BUFFER, 0, this.uniforms);
+    gl.bufferData(gl.UNIFORM_BUFFER, this.uniforms, gl.DYNAMIC_DRAW);
     this.sendSlots();
     this.sendSheets();
     this.sendMany();
@@ -917,7 +960,8 @@ export class Renderer {
       m = p.mat,
       own = sheetOf(m) < 0,
       pack = p.pack;
-    if (pack.versions !== versionsOf(p.o.geometry)) pack.fill();
+    const { position, color } = p.o.geometry.attributes;
+    if (pack.placed !== position.version || (color && pack.tinted !== color.version)) pack.fill();
     if (!shadow) {
       const prog = this.use((own ? MAP : 0) | (isGlossy(m) ? GLOSS : 0) | blend);
       if (own) {
@@ -952,14 +996,13 @@ export class Renderer {
         p.copiesAge = this.age;
         this.bind(p.pack.bucket, true);
         gl.bindBuffer(gl.ARRAY_BUFFER, p.copies);
-        gl.bufferData(gl.ARRAY_BUFFER, o.data.byteLength, gl.DYNAMIC_DRAW);
         for (let i = 0; i < 4; i++) {
           gl.enableVertexAttribArray(6 + i);
           gl.vertexAttribPointer(6 + i, 4, gl.FLOAT, false, 64, i * 16);
           gl.vertexAttribDivisor(6 + i, 1);
         }
       } else gl.bindBuffer(gl.ARRAY_BUFFER, p.copies);
-      gl.bufferSubData(gl.ARRAY_BUFFER, 0, o.data, 0, o.count * 16);
+      gl.bufferData(gl.ARRAY_BUFFER, o.data, gl.DYNAMIC_DRAW, 0, o.count * 16);
     }
   }
   drawMany(p) {
@@ -976,7 +1019,6 @@ export class Renderer {
       this.glowBuffer = gl.createBuffer();
       this.bindVAO(this.glowVAO);
       gl.bindBuffer(gl.ARRAY_BUFFER, this.glowBuffer);
-      gl.bufferData(gl.ARRAY_BUFFER, this.glows.byteLength, gl.DYNAMIC_DRAW);
       [4, 2, 4, 1].forEach((n, i) => {
         gl.enableVertexAttribArray(i);
         gl.vertexAttribPointer(i, n, gl.FLOAT, false, GLOW * 4, [0, 16, 24, 40][i]);
@@ -986,7 +1028,8 @@ export class Renderer {
       this.bindVAO(this.glowVAO);
       gl.bindBuffer(gl.ARRAY_BUFFER, this.glowBuffer);
     }
-    if (this.nGlows) gl.bufferSubData(gl.ARRAY_BUFFER, 0, this.glows, 0, this.nGlows * GLOW);
+    // (never empty: the lamp map's ground is drawn with these bound)
+    gl.bufferData(gl.ARRAY_BUFFER, this.glows, gl.DYNAMIC_DRAW, 0, Math.max(1, this.nGlows) * GLOW);
   }
   drawGlows() {
     const gl = this.gl;
@@ -1087,12 +1130,6 @@ export class Renderer {
   }
 }
 const DEPTH_ONLY = [0x1801]; // gl.DEPTH
-
-/** How often a geometry's corners were changed. */
-function versionsOf(geo) {
-  const { position, color } = geo.attributes;
-  return position.version + (color ? color.version : 0);
-}
 
 /** A bucket and the pieces in it. */
 export class Parts {

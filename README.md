@@ -11,6 +11,18 @@ offline after the first load. Nothing is ever sent anywhere: progress stays on t
 
 [Play Papertale](https://anton037.github.io/Papertale/)
 
+## Version 20.6
+
+**Steadier frames.** Everything looks and plays as it did; a phone has less to do for it.
+
+- **Meeting a fighter no longer stumbles.** Every creature of a page is folded before the page is played, not at the moment
+  Kit first sees it, and so are the shots they throw.
+- **Small animals write their tips smoothly.** The speech bubble was painted and sent to the graphics chip again for every letter.
+- **Kit's afterimages** are one cut-out each instead of twenty pieces, so a slip or a dash in a busy fight draws half as much.
+- **Ink, sparks, petals and snow** cost half as much to move, and glowing buttons are no longer painted again for every frame.
+- **Sharpness.** The picture is only made less sharp when the picture is what costs the time. Every device finds its
+  sharpness afresh, once.
+
 ## Version 20.5
 
 **Whoever beats you, you hear how it is done.** The later pages and both Guardians played through as somebody who has never seen

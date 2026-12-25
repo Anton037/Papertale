@@ -122,6 +122,7 @@ const CW = 1024, // the sheet its words are written on, and how big that is on t
   CH = 288,
   CELL = 0.0084,
   LINE = 57,
+  LINES = 4, // the most there is room for
   FONT = '46px "Zen Antique", serif';
 
 /** The outline of a bubble w by h, drawn by hand, its tail coming down at `tail` (from the middle). */
@@ -155,24 +156,67 @@ function createBubble() {
   const g = c.getContext("2d"),
     tex = new GFX.Texture(c, { anisotropy: 4 }),
     mat = new GFX.UnlitMaterial({ map: tex, transparent: true, depthWrite: false }),
-    geo = new GFX.PlaneGeometry(CW * CELL, CH * CELL);
+    geo = new GFX.Geometry();
+  // The words are written on the sheet once. What has not been said yet is covered by a blank strip on each line, which
+  // draws back as it speaks: a picture sent to the graphics card for every letter made a phone stumble.
+  const pos = new Float32Array((1 + LINES) * 12),
+    uvs = new Float32Array((1 + LINES) * 8),
+    index = [];
+  for (let i = 0; i <= LINES; i++) index.push(i * 4, i * 4 + 1, i * 4 + 2, i * 4 + 2, i * 4 + 1, i * 4 + 3);
   // (it hangs from the tip of its tail, and opens out of it)
-  geo.translate(0, (CH * CELL) / 2, 0);
+  const quad = (i, x0, y0, x1, y1) => {
+    const l = (x0 - CW / 2) * CELL,
+      r = (x1 - CW / 2) * CELL,
+      t = (CH - y0) * CELL,
+      b = (CH - y1) * CELL;
+    pos.set([l, b, 0, r, b, 0, l, t, 0, r, t, 0], i * 12);
+  };
+  // (the strips are all cut from one blank spot in the sheet's corner, which the bubble's own piece leaves out)
+  const EDGE = 14,
+    e = EDGE / CW;
+  quad(0, EDGE, 0, CW - EDGE, CH);
+  uvs.set([e, 0, 1 - e, 0, e, 1, 1 - e, 1]);
+  for (let i = 8; i < uvs.length; i += 2) uvs.set([3 / CW, 1 - 3 / CH], i);
+  geo.setAttribute("position", new GFX.Attribute(pos, 3));
+  geo.setAttribute("uv", new GFX.Attribute(uvs, 2));
+  geo.setIndex(index);
+  geo.bounds(); // (the strips never leave the sheet)
   const m = new GFX.Mesh(geo, mat);
   m.castShadow = m.receiveShadow = false;
   m.visible = false;
   g.font = FONT;
+  let written = "",
+    wide = [];
   return {
     m,
     mat,
     width: (lines) => Math.max(...lines.map((l) => g.measureText(l).width)) + 70,
-    /** Write the first `n` letters of `lines`; the bubble is as big as it will be from the start. */
+    /** Show the first `n` letters of `lines`; the bubble is as big as it will be from the start. */
     write(lines, n, tail) {
-      const w = this.width(lines),
-        h = lines.length * LINE + 34,
+      const h = lines.length * LINE + 34,
         // (its foot stands at the bottom of the sheet, however many lines it has)
         down = CH - (h + 14 + 48);
+      if (written !== lines.join("|")) this.ink(lines, h, down, tail);
+      for (let i = 0; i < LINES; i++) {
+        const l = lines[i] || "",
+          y = down + 31 + LINE * i;
+        if (n >= l.length) quad(i + 1, 0, 0, 0, 0);
+        else {
+          const from = CW / 2 - wide[i] / 2 + (n > 0 ? g.measureText(l.slice(0, n)).width : -6);
+          quad(i + 1, from, y, CW / 2 + wide[i] / 2 + 6, y + LINE);
+        }
+        n -= l.length;
+      }
+      geo.attributes.position.changed();
+    },
+    /** Draw the bubble with everything it will say. */
+    ink(lines, h, down, tail) {
+      const w = this.width(lines);
+      written = lines.join("|");
+      wide = lines.map((l) => g.measureText(l).width);
       g.clearRect(0, 0, CW, CH);
+      g.fillStyle = "#fbf4e2";
+      g.fillRect(0, 0, 6, 6);
       g.save();
       g.translate(0, down);
       outline(g, w, h, tail, 5);
@@ -184,11 +228,7 @@ function createBubble() {
       g.font = FONT;
       g.fillStyle = "#3a2414";
       g.textBaseline = "middle";
-      lines.forEach((l, i) => {
-        const part = l.slice(0, Math.max(0, n));
-        n -= l.length;
-        if (part) g.fillText(part, CW / 2 - g.measureText(l).width / 2, 14 + 17 + LINE * (i + 0.53));
-      });
+      lines.forEach((l, i) => g.fillText(l, CW / 2 - wide[i] / 2, 14 + 17 + LINE * (i + 0.53)));
       g.restore();
       tex.changed();
     },
@@ -239,6 +279,8 @@ export function createTellers(root, level, G, { z, touch, snow, dusk, speak, puf
       bub.mat.color.set(dusk ? "#d9d3e2" : "#fffdf8");
       bubbles.push(bub);
       const w = bub.width(tip()) * CELL;
+      // (its tip is written now, so the sheet reaches the graphics card before the page is played)
+      bub.write(tip(), 0, -0.3 / CELL);
       let x = s.x;
       for (const m of G.marks) {
         const clear = w / 2 + 1;

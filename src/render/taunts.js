@@ -37,6 +37,7 @@ export function createTaunts(G, stage, layer, { speak, rand } = {}) {
     k = 0, // how far the scrap is open, and how fast it moves
     kv = 0,
     ghost = 1,
+    leans = 0,
     half = 0;
   const met = new WeakSet(),
     winners = new Set(); // (whose voice has beaten Kit on this page: they remember it)
@@ -252,7 +253,9 @@ export function createTaunts(G, stage, layer, { speak, rand } = {}) {
     now.under = under;
     const y = under ? Math.max(stage.project(now.last.x, now.last.y - 1.5).y, 70) : Math.max(p.y, 92);
     el.classList.toggle("under", under);
-    el.style.setProperty("--tail", `${clamp(p.x - x, -half + 14, half - 14)}px`);
+    // (only when it moves: it lays the bubble out again)
+    const tail = Math.round(clamp(p.x - x, -half + 14, half - 14));
+    if (tail !== leans) el.style.setProperty("--tail", `${(leans = tail)}px`);
     el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, ${under ? 0 : -100}%) rotate(${(Math.sin(now.t * 3.1) * 0.9).toFixed(2)}deg) scale(${Math.max(0.01, k).toFixed(3)})`;
     el.style.opacity = (Math.min(1, k * 1.5) * ghost).toFixed(2);
   }

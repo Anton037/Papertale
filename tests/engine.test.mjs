@@ -168,6 +168,27 @@ test("a bucket shares corners, bakes colours in and joins others with their tria
   assert.equal(c.n, 6);
 });
 
+test("corners that only moved or changed colour are written again just as if they were poured afresh", () => {
+  const g = new GFX.Geometry();
+  const pos = [0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 1, 0, 5, 5, 5];
+  g.setAttribute("position", new GFX.Attribute(pos, 3));
+  g.setAttribute("color", new GFX.Attribute(new Array(20).fill(0.5), 4));
+  g.setIndex([3, 1, 2, 2, 1, 0]);
+  const mat = new GFX.UnlitMaterial({ vertexColors: true, transparent: true });
+  const kept = new GFX.Bucket(4, 6),
+    from = [];
+  GFX.pour(kept, g, 0, 6, mat, 7, { from });
+  assert.deepEqual(from, [3, 1, 2, 0]);
+  g.attributes.position.array.set([9, 8, 7], 9);
+  g.attributes.color.array.set([1, 0, 0.25, 0.75], 4);
+  GFX.repour(kept, from, g.attributes.position.array, g.attributes.color.array, 4);
+  const fresh = new GFX.Bucket(4, 6);
+  GFX.pour(fresh, g, 0, 6, mat, 7);
+  assert.deepEqual(kept.u32, fresh.u32);
+  assert.deepEqual(kept.u8, fresh.u8);
+  assert.deepEqual(kept.ix, fresh.ix);
+});
+
 test("the game stands on its own engine: nothing brings another one in", () => {
   const pkg = JSON.parse(fs.readFileSync(new URL("../package.json", import.meta.url), "utf8"));
   assert.deepEqual(Object.keys(pkg.dependencies), ["earcut"]);

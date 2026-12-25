@@ -556,14 +556,11 @@ export function createHeroView(stage) {
   blob.renderOrder = 1;
   stage.scene.add(blob);
 
-  // afterimages for the slip and the dash: translucent copies of the puppet that hold the pose they were left in
+  // afterimages for the slip and the dash: translucent copies of the puppet that hold the pose they were left in. Each
+  // is one cut-out: its corners are laid where the puppet's are at that moment (piece by piece, four of them on the
+  // page were eighty more things to draw)
   const ghosts = [];
-  const nodesOf = (o) => {
-    const a = [];
-    o.traverse((n) => a.push(n));
-    return a;
-  };
-  let liveNodes = [];
+  let casts = null; // the puppet's pieces: { nodes: [{ o, up, m, from, place, count }], corners }
   for (let i = 0; i < 4; i++) {
     const g = new GFX.Group(),
       gf = new GFX.Group(),
@@ -573,7 +570,7 @@ export function createHeroView(stage) {
     const film = new GFX.UnlitMaterial({ color: "#fff4dc", transparent: true, opacity: 0.35, depthWrite: false });
     g.visible = false;
     stage.scene.add(g);
-    ghosts.push({ g, gf, gl, mat: film, copy: null, nodes: [], t: 0, life: 0.24, op: 0.4, sink: false, sy: 1 });
+    ghosts.push({ g, gf, gl, mat: film, copy: null, t: 0, life: 0.24, op: 0.4, sink: false, sy: 1 });
   }
   // the top of the puppet's head: what comes to rest on Kit sits there (life.js)
   const crown = new GFX.Object3D();
@@ -581,22 +578,39 @@ export function createHeroView(stage) {
   function fold() {
     if (R) {
       lean.remove(R.root);
-      R.root.traverse((n) => n.isMesh && n.geometry.dispose()); // the afterimage copies share these
-      for (const gh of ghosts) gh.gl.remove(gh.copy);
+      R.root.traverse((n) => n.isMesh && n.geometry.dispose());
+      for (const gh of ghosts) {
+        gh.gl.remove(gh.copy);
+        gh.copy.geometry.dispose();
+      }
     }
     R = buildFox(mat);
     lean.add(R.root);
-    liveNodes = nodesOf(R.root);
+    casts = { nodes: [], corners: 0 };
+    const index = [];
+    const walk = (o, up) => {
+      if (!o.visible) return;
+      const at = casts.nodes.length,
+        n = { o, up, m: new GFX.Matrix4(), from: casts.corners, place: null, count: 0 };
+      casts.nodes.push(n);
+      if (o.isMesh && !o.unseen) {
+        const { position } = o.geometry.attributes,
+          ix = o.geometry.index;
+        n.place = position.array;
+        n.count = position.count;
+        for (let i = 0; i < (ix ? ix.length : n.count); i++) index.push(n.from + (ix ? ix[i] : i));
+        casts.corners += n.count;
+      }
+      for (const c of o.children) walk(c, at);
+    };
+    walk(R.root, -1);
     for (const gh of ghosts) {
-      const c = (gh.copy = R.root.clone(true));
-      c.traverse((n) => {
-        if (n.isMesh) {
-          n.material = gh.mat;
-          n.castShadow = false;
-        }
-      });
-      gh.gl.add(c);
-      gh.nodes = nodesOf(c);
+      const geo = new GFX.Geometry();
+      geo.setAttribute("position", new GFX.Attribute(new Float32Array(casts.corners * 3), 3));
+      geo.setIndex(index);
+      gh.copy = new GFX.Mesh(geo, gh.mat);
+      gh.copy.everywhere = true; // (its corners move, and it is never far away)
+      gh.gl.add(gh.copy);
     }
     spark.position.set(R.spark[0], R.spark[1], 0.09);
     R.head.add(crown);
@@ -606,6 +620,7 @@ export function createHeroView(stage) {
   fold();
   let ghostT = 0,
     ghostI = 0;
+  const step = new GFX.Matrix4();
   /** Leave a copy of the puppet, in its current pose, at (x, y, z). A sinking one drops and flattens into the ink. */
   function ghost(x, y, z, color, { life = 0.24, op = 0.4, sink = false } = {}) {
     const g = ghosts[ghostI++ % ghosts.length];
@@ -617,13 +632,23 @@ export function createHeroView(stage) {
     g.gl.rotation.copy(lean.rotation);
     g.gl.scale.copy(lean.scale);
     g.sy = lean.scale.y;
-    const src = liveNodes,
-      dst = g.nodes;
-    for (let i = 0; i < src.length; i++) {
-      dst[i].position.copy(src[i].position);
-      dst[i].rotation.copy(src[i].rotation);
-      dst[i].scale.copy(src[i].scale);
+    const { position } = g.copy.geometry.attributes,
+      to = position.array;
+    for (const n of casts.nodes) {
+      const { o, m, place } = n,
+        e = m.elements;
+      m.place(o.position, o.rotation, o.scale);
+      if (n.up >= 0) m.multiplyAffine(casts.nodes[n.up].m, step.copy(m));
+      for (let i = 0, v = n.from * 3; i < n.count * 3; i += 3, v += 3) {
+        const a = place[i],
+          b = place[i + 1],
+          c = place[i + 2];
+        to[v] = e[0] * a + e[4] * b + e[8] * c + e[12];
+        to[v + 1] = e[1] * a + e[5] * b + e[9] * c + e[13];
+        to[v + 2] = e[2] * a + e[6] * b + e[10] * c + e[14];
+      }
     }
+    position.changed();
     g.mat.color.set(color);
     g.mat.opacity = op;
     g.g.visible = true;

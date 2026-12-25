@@ -110,18 +110,20 @@ function buildMound() {
     creatureMat({ rough: 0.9 }),
   );
 }
+function heapFor(v, root) {
+  v.mound = buildMound();
+  v.mound.add((v.lit = glow(VIOLET, 1.9, 0)));
+  v.lit.position.set(0, 0.35, 0.5);
+  v.mound.visible = false;
+  root.add(v.mound);
+}
 const SNOW_BITS = ["#ffffff", "#e6eef8", "#cdbdf0"];
 function poseMound(e, v, R, dt, t, fx) {
   if (!e.dig) {
     if (v.mound) v.mound.visible = false;
     return;
   }
-  if (!v.mound) {
-    v.mound = buildMound();
-    v.mound.add((v.lit = glow(VIOLET, 1.9, 0)));
-    v.lit.position.set(0, 0.35, 0.5);
-    R.parent.add(v.mound);
-  }
+  if (!v.mound) heapFor(v, R.parent);
   const k = e.digT;
   let under = 0,
     heap = 0;
@@ -710,13 +712,16 @@ export function createFoesView(stage, fx = null) {
     bound = null;
   const shotPool = {}; // kind -> []
   const live = new Map(); // shot -> view
-  // one shot of every kind is built up front (hidden), so its shaders are compiled with the page, not mid-fight
+  // a few shots of every kind are built up front (hidden), so none has to be folded in the middle of a fight
   for (const k of SHOT_KINDS) {
-    const sv = buildShot(k);
-    sv.g.visible = false;
-    root.add(sv.g);
-    sv.trail.forEach((p) => ((p.visible = false), root.add(p)));
-    shotPool[k] = [sv];
+    shotPool[k] = [];
+    for (let i = 0; i < 4; i++) {
+      const sv = buildShot(k);
+      sv.g.visible = false;
+      root.add(sv.g);
+      sv.trail.forEach((p) => ((p.visible = false), root.add(p)));
+      shotPool[k].push(sv);
+    }
   }
   const shotKind = (s) =>
     s.bird
@@ -760,6 +765,7 @@ export function createFoesView(stage, fx = null) {
           grow: 1,
         };
         root.add(views[i].root);
+        if (e.kind === "roller") heapFor(views[i], root);
         if (e.first === "monk") {
           const own = floorOf(e);
           views[i].floor = buildFloor((own.hi - own.lo) / 2 + 0.3);
@@ -1062,5 +1068,6 @@ export function createFoesView(stage, fx = null) {
       });
     }
   }
-  return { root, update };
+  // `prepare`: fold a page's creatures before it is played (each was sent to the graphics card as Kit first met it)
+  return { root, update, prepare: bind };
 }
