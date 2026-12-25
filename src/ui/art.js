@@ -1396,6 +1396,6 @@ function limb(p) {
 export function foxArt(c) {
   // (a portrait of one paper shows that paper; without one, what Kit wears)
   const pts = CAST.fox(c === undefined ? {} : { ...FOX, scarf: null, ...c });
-  return `<svg class="kit" viewBox="-16 -21.5 28 24" aria-hidden="true">${pts.map(([p, col]) => `<path${limb(p)} d="M${p.map(([x, y]) => `${f1(x)} ${f1(-y)}`).join("L")}Z" fill="${col}"/>`).join("")}</svg>`;
+  return `<svg class="kit" viewBox="-16 -21.5 28 24" aria-hidden="true">${pts.map(([p, col]) => `<path${limb(p)} d="M${p.map(([x, y]) => `${f1(x)} ${f1(-y)}`).join("L")}Z" fill="${col}"/>`).join("")}<circle class="fz" cx="11" cy="-9.2" r="2" fill="#cfeaff" opacity="0"/></svg>`;
 }
 export const ART_IDS = { pages: Object.keys(PAGES), story: Object.keys(PLAY) };

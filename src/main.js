@@ -21,7 +21,7 @@ import { createClock } from "./clock.js";
 import { cellAt, isSolid } from "./game/world.js";
 import { asideSave, bringBack, grade, loadSave, openUpTo, record, startOver, writeSave } from "./save.js";
 import { earnFeats, featsNow, featsOf } from "./feats.js";
-import { backdropPage, isWon, newlyWon } from "./colour.js";
+import { backdropPage, isNight, isWon, newlyWon } from "./colour.js";
 import { newPapers, paperOf, treasure } from "./papers.js";
 import { setKit } from "./ui/art.js";
 import { KANJI } from "./kanji.js";
@@ -171,7 +171,7 @@ async function boot() {
     }
   }
   function backdrop() {
-    open(backdropPage(save, CHAPTERS), { backdrop: true });
+    open(backdropPage(save, CHAPTERS, isNight()), { backdrop: true });
     mode = "menu";
     app.hud.show(false);
     touch.show(false);

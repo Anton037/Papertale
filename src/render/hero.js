@@ -685,7 +685,7 @@ export function createHeroView(stage) {
   function update(G, dt, t) {
     const h = G.hero;
     lastHero = h;
-    st.snow = G.def?.theme === "snow";
+    st.snow = !!view.place.cold;
     const dead = G.state === "dead";
     // facing: turn like a card on its hinge
     st.face = h.face;
@@ -866,7 +866,7 @@ export function createHeroView(stage) {
       rest,
       busy: G.state !== "play" || dead || st.wary > 0.3 || st.teeter > 0.3 || st.shake > 0 || !!G.word || !!G.gaze || (st.read > 0.5 && rest < 5), // prettier-ignore
       low: h.hp <= 1 && h.maxHp > 1,
-      snow: st.snow,
+      place: view.place,
       guest: view.company,
     });
     // woken: the bubble bursts and the ears fly up
@@ -1151,7 +1151,20 @@ export function createHeroView(stage) {
     pose.flick();
     return { x: root.position.x + INK_AT.tx * st.face, y: root.position.y + INK_AT.ty };
   };
-  const view = { root, flick, update, onEvent, ink, setLook, crown, idle, company: false, onShake: null, onIdle: null };
+  const view = {
+    root,
+    flick,
+    update,
+    onEvent,
+    ink,
+    setLook,
+    crown,
+    idle,
+    company: false,
+    place: {},
+    onShake: null,
+    onIdle: null,
+  };
   idle.onCue = (name) => view.onIdle?.(name, ...at(R.head));
   return view;
 }

@@ -630,6 +630,31 @@ export function createBackdrop({ root, stage, G, snow, r, anims, id, yref, won =
   starGeo.setAttribute("position", new GFX.Attribute(sp, 3));
   const stars = new GFX.Points(starGeo, starMat);
   root.add(stars);
+  // now and then one falls (not over a Guardian's fight, where every light means something)
+  const fallMat = new GFX.UnlitMaterial({ map: glowTexture(), color: "#fff6dc", transparent: true, opacity: 0, depthWrite: false, additive: true, fog: false }); // prettier-ignore
+  const falling = new GFX.Mesh(new GFX.PlaneGeometry(1, 1), fallMat);
+  falling.visible = false;
+  falling.everywhere = true;
+  root.add(falling);
+  const fall = { wait: 6, t: 1, x: 0, y: 0, dir: 1 };
+  function fallingStar(dt, v, hw) {
+    if (fall.t < 1) {
+      fall.t += dt / 0.85;
+      const k = Math.min(1, fall.t),
+        a = -0.42;
+      falling.visible = k < 1;
+      falling.position.set(v.x + (fall.x + fall.dir * k * 0.55) * hw, v.y + fall.y - k * 0.55 * hw * Math.tan(-a), -77);
+      falling.rotation.z = a * fall.dir;
+      falling.scale.set(9 * Math.sin(k * Math.PI) + 0.5, 0.42, 1);
+      fallMat.opacity = Math.sin(k * Math.PI) * starMat.opacity;
+    } else if (stars.visible && !G.def?.arena && (fall.wait -= dt) < 0) {
+      fall.wait = 9 + Math.random() * 14;
+      fall.t = 0;
+      fall.dir = Math.random() < 0.5 ? 1 : -1;
+      fall.x = -fall.dir * (0.1 + Math.random() * 0.6);
+      fall.y = HH * (1 + 77 / D) * (0.55 + Math.random() * 0.35);
+    }
+  }
 
   // ---------- shafts of light slanting through the page by day ----------
   const shaftMat = new GFX.UnlitMaterial({
@@ -687,6 +712,7 @@ export function createBackdrop({ root, stage, G, snow, r, anims, id, yref, won =
     mount.position.set(v.x - hw * (0.34 + u * 0.55), v.y - (2.3 * -mz) / D + 0.13 * HH * (1 + -mz / D) - dy * 0.03, mz);
     skyfolk.update(t, u);
     stars.position.set(v.x * 0.94 + W * 0.03, v.y + 4, -78);
+    fallingStar(dt, v, hw);
     starMat.size = 0.362 + Math.sin(t * 1.3) * 0.054;
     beams.forEach((b, i) => {
       b.visible = shaftMat.opacity > 0.005;

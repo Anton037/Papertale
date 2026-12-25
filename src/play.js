@@ -76,6 +76,7 @@ export function createPlay(
   const level = createLevelView(stage, G, def.theme || "pond", { unfold: !backdrop, scenery: backdrop, won });
   stage.scene.add(level.root);
   const life = createLife(level.root, def);
+  life.lit = level.lit;
   const freed = createFreed(level.root, {
     snow: def.theme === "snow",
     inkIsBack: (x) => G.foes.some((f) => !f.dead && f.kind.startsWith("archer") && Math.abs(f.x - x) < 0.5),
@@ -161,6 +162,21 @@ export function createPlay(
       });
     };
   }
+  // what this place has that Kit would take notice of (idle.js): `fire` is on which side of it one burns
+  const setting = (roofed) => {
+    const P = views.hero.place,
+      h = G.hero;
+    P.cold = white;
+    P.night = !!def.dusk && !roofed;
+    P.storm = white && !roofed && (def.id === "2-4" || Math.abs(G.wind || 0) > 2);
+    P.hot = def.id === "1-4" || (snow && !white);
+    P.fall = !roofed && (white || !snow);
+    P.fire = 0;
+    for (const f of level.fires) {
+      const d = f.x - h.x;
+      if (Math.abs(d) > 0.5 && Math.abs(d) < 1.9 && Math.abs(f.y - h.y) < 1) P.fire = Math.sign(d) * h.face;
+    }
+  };
   /** What Kit does for itself while it is left alone (idle.js): the sound of it, and what flies. */
   function atRest(what, x, y) {
     const h = G.hero,
@@ -182,8 +198,8 @@ export function createPlay(
       return sfx.step(underfoot(h.x, h.y, h.ground), pan);
     }
     if (what === "scratch") bits(3, ["#f39a4a", "#fff1dc"], { grav: 2, flutter: 1.5, life: 1 });
-    // (one flake, slow enough to be caught)
-    if (what === "flake") return fx.scraps(x + f * 0.42, y + 1.05, { n: 1, colors: ["#ffffff"], speed: 0, up: -0.35, size: 0.11, life: 1.1, grav: 0.4, drag: 0, flutter: 0.4 }); // prettier-ignore
+    // (one flake, petal or leaf, slow enough to be caught)
+    if (what === "flake") return fx.scraps(x + f * 0.42, y + 1.05, { n: 1, colors: air.colors, speed: 0, up: -0.35, size: Math.max(0.11, air.size), life: 1.1, grav: 0.4, drag: 0, flutter: 0.4 }); // prettier-ignore
     if (what === "sneeze") {
       fx.scraps(x + f * 0.5, y, { n: 9, colors: ["#ffffff", "#dcecff"], speed: 4, up: 0.2, size: 0.05, life: 0.6, grav: 3, drag: 3, dir: f > 0 ? -0.25 : Math.PI + 0.25, spread: 0.7 }); // prettier-ignore
       level.nudge(h.x + f * 0.9, h.y, 1.3, 0.45);
@@ -1810,7 +1826,7 @@ export function createPlay(
       !(h.hold > 0) &&
       h.hurtT <= 0;
     const was = h.idleT || 0;
-    h.idleT = still && Math.abs(h.x - stage.view.x) < stage.halfW() ? was + dt : 0; // (not the book's backdrop)
+    h.idleT = still && Math.abs(h.x - stage.view.x) < stage.halfW() ? was + dt * (def.dusk ? 1.25 : 1) : 0; // (sooner at night; not the book's backdrop)
     if (was < REST.sit && h.idleT >= REST.sit) sfx.play("settle");
     // the music follows the play: ink creatures close by, a dozing hero
     if (!backdrop) {
@@ -1856,6 +1872,7 @@ export function createPlay(
     wash.update(dt);
     // a cave is dim, and brightens again toward its mouth
     const under = level.caves.has(Math.floor(G.hero.x), Math.floor(G.hero.y + 0.5)) ? level.caves.depth(G.hero.x) : 0;
+    setting(under > 0);
     gloom += (under - gloom) * (1 - Math.exp(-3 * dt));
     stage.setShade(gloom);
     if (!backdrop) {

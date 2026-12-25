@@ -6,7 +6,7 @@ import * as GFX from "../engine/index.js";
 import { part, creatureMat, damp, clamp } from "./origami.js";
 import { paperMat, glow, ellipsePts, disposeTree } from "./paper.js";
 import { floorOf } from "../game/kits.js";
-import { DUST, buildFighter, poseFighter } from "./inkfolk.js";
+import { DUST, buildFighter, poseFighter, setHour } from "./inkfolk.js";
 
 const FROST = { l: "#4f6c9e", m: "#36507c", d: "#22355a", ice: "#cfeefc", iceD: "#9fd3ee" };
 export const GOLD = "#ffc94d";
@@ -804,6 +804,7 @@ export function createFoesView(stage, fx = null) {
   }
 
   function update(G, dt, t) {
+    setHour(landOf(G.def?.id, G.def?.theme === "snow").snowy ? "cold" : G.def?.dusk ? "night" : "");
     bind(G);
     const hx = G.hero.x,
       hy = G.hero.y + 0.6;

@@ -178,10 +178,9 @@ export const ACTS = {
       E.ear += -0.3 * draw + 0.5 * out;
     },
   },
-  // a snowflake, caught out of the air
+  // whatever falls on this page, caught out of the air: a petal, a leaf, a snowflake
   flake: {
     at: "up",
-    snow: true,
     dur: 2.6,
     cues: [
       [0.1, "flake"],
@@ -216,7 +215,59 @@ export const ACTS = {
       E.ear += 0.2 * k;
     },
   },
-  // the last heart: out of breath
+  // the moon is up: a long look at it, the tail going slowly to and fro
+  moon: {
+    at: "sit",
+    dur: 4.2,
+    play(u, P, E) {
+      const k = hold(u, 0.1, 0.9, 3.3, 4.1);
+      P.b += 0.06 * k;
+      P.hd += (0.46 + Math.sin(u * 1.9) * 0.03) * k;
+      P.tl += Math.sin(u * 2.4) * 0.16 * k;
+      E.ear += 0.25 * k - 0.3 * hold(u, 2, 2.1, 2.15, 2.3);
+      E.eye = 1 - 0.9 * hold(u, 2.6, 2.9, 3.2, 3.5);
+    },
+  },
+  // drawn up small against the wind, its fur on end
+  huddle: {
+    at: "any",
+    dur: 2.6,
+    cues: [[1.75, "shakeDry"]],
+    play(u, P, E, c) {
+      const k = hold(u, 0.05, 0.4, 1.6, 1.8),
+        off = hold(u, 1.7, 1.8, 2.15, 2.4);
+      P.y -= 0.05 * k;
+      P.b -= 0.07 * k;
+      P.x += Math.sin(c.t * 62) * 0.009 * k;
+      P.hd += -0.24 * k + Math.sin(c.t * 46) * 0.17 * off;
+      P.tl = mix(P.tl, 0.62, k) + Math.sin(c.t * 40) * 0.22 * off;
+      E.eye = 1 - 0.7 * Math.max(k, off);
+      E.ear -= 0.55 * k;
+    },
+  },
+  // a fire: first one paw is held out to it, then the other
+  warm: {
+    at: "any",
+    dur: 4.4,
+    play(u, P, E, c) {
+      if (c.fire < 0 && u > 0.1 && u < 4.1) E.turn = -1;
+      const k = hold(u, 0.05, 0.5, 3.8, 4.3),
+        ahead = c.fire < 0 ? 0 : 1;
+      for (const [i, a] of [
+        [2, hold(u, 0.3, 0.7, 1.8, 2.1)],
+        [0, hold(u, 2, 2.4, 3.5, 3.8)],
+      ]) {
+        P.up[i] = 0.12 * a * ahead;
+        P.hip[i] = mix(P.hip[i], 1.6 + Math.sin(u * 7) * 0.09, a * ahead);
+        P.knee[i] = mix(P.knee[i], 0.2, a * ahead);
+      }
+      P.b += 0.08 * k;
+      P.hd += (0.08 + Math.sin(u * 1.6) * 0.04) * k;
+      P.tl += Math.sin(u * 3) * 0.14 * k;
+      E.eye = 1 - 0.9 * hold(u, 0.9, 1.3, 3.2, 3.6);
+    },
+  },
+  // out of breath: on the last heart, or in the heat
   pant: {
     at: "any",
     dur: 2.6,
@@ -248,8 +299,12 @@ export const ACTS = {
     },
   },
 };
-const PLAYFUL = ["stretch", "paint", "chase", "look", "sneeze", "flake"],
-  LAZY = ["wash", "scratch", "look", "paint", "sneeze"];
+/** The acts that belong to a place, and what the place must have for them (see `place` in play.js). */
+const OF_PLACE = { flake: "fall", moon: "night", huddle: "storm", warm: "fire", pant: "hot" };
+const PLAYFUL = ["stretch", "paint", "chase", "look", "sneeze", "flake", "huddle", "warm", "pant"],
+  LAZY = ["wash", "scratch", "look", "paint", "sneeze", "moon", "huddle", "warm", "pant"];
+
+const NOWHERE = {};
 
 export function createIdle({ dice = Math.random } = {}) {
   const E = { turn: 1, jaw: 0, eye: 1, ear: 0, lift: 0, spin: 0 };
@@ -265,20 +320,22 @@ export function createIdle({ dice = Math.random } = {}) {
     dreaming: 0,
     won: 0,
   };
-  const c = { t: 0, pen: null };
+  const c = { t: 0, pen: null, fire: 0 };
   let onCue = null;
 
   /** The next thing to do: each of them once, in any order, before one comes again. */
-  function pick(list, room, snow) {
+  function pick(list, room, place) {
     if (s.list !== list || !s.bag.length) {
       s.list = list;
-      // (what it has just done on its feet can wait)
-      s.bag = [...list].sort((a, b) => s.done.has(a) - s.done.has(b) || dice() - 0.5);
+      s.bag = [...list].sort(
+        // (what it has just done on its feet can wait; what only this place has comes first)
+        (a, b) => s.done.has(a) - s.done.has(b) || !!OF_PLACE[b] - !!OF_PLACE[a] || dice() - 0.5,
+      );
     }
     const i = s.bag.findIndex(
       (n) =>
         ACTS[n].dur < room + (list === PLAYFUL && ACTS[n].at === "any" ? 9 : 0) &&
-        (snow || !ACTS[n].snow) &&
+        (!OF_PLACE[n] || place[OF_PLACE[n]]) &&
         n !== s.last,
     );
     return i < 0 ? null : s.bag.splice(i, 1)[0];
@@ -297,8 +354,9 @@ export function createIdle({ dice = Math.random } = {}) {
   }
 
   /** Decide what to do. `rest`: how long Kit has been left alone; `busy`: something else has its eye. */
-  function step(dt, t, { rest, busy = false, low = false, snow = false, guest = false }) {
+  function step(dt, t, { rest, busy = false, low = false, place = NOWHERE, guest = false }) {
     c.t = t;
+    c.fire = place.fire || 0;
     s.won = Math.max(0, s.won - dt);
     Object.assign(E, { turn: 1, jaw: 0, eye: 1, ear: 0, lift: 0, spin: 0 });
     if (rest <= 0 || busy) return stop();
@@ -326,8 +384,8 @@ export function createIdle({ dice = Math.random } = {}) {
     } else if (rest > s.next && !guest) {
       // (nothing that would shake a butterfly off its head)
       if (rest < REST.sit)
-        begin(s.won > 0 ? "proud" : low ? "pant" : rest < 2.4 && s.last !== "look" ? "look" : pick(PLAYFUL, REST.sit + 0.2 - rest, snow)); // prettier-ignore
-      else begin(low && s.last !== "pant" ? "pant" : pick(LAZY, REST.doze - 2 - rest, snow));
+        begin(s.won > 0 ? "proud" : low ? "pant" : rest < 2.4 && s.last !== "look" ? "look" : pick(PLAYFUL, REST.sit + 0.2 - rest, place)); // prettier-ignore
+      else begin(low && s.last !== "pant" ? "pant" : pick(LAZY, REST.doze - 2 - rest, place));
       s.won = 0;
       if (!s.act) s.next = rest + 1;
     }

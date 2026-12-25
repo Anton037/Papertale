@@ -7,6 +7,7 @@ import { DOODLES, DRAWN, createDoodles, onLine } from "../src/render/doodles.js"
 
 const base = () => ({ b: 0, y: 0.28, x: 0, hd: 0, hip: [0, 0, 0, 0], knee: [0, 0, 0, 0], up: [0, 0, 0, 0], tl: 0 });
 const DT = 1 / 60;
+const PLACES = [{}, { fall: true }, { night: true, fall: true }, { storm: true, fall: true, cold: true }, { fire: -1, night: true }, { hot: true }]; // prettier-ignore
 const live = (idle, from, to, more = {}, each = () => {}) => {
   for (let t = from; t < to; t += DT) (idle.step(DT, t, { rest: t, ...more }), each(t));
 };
@@ -15,12 +16,13 @@ test("left alone, Kit finds different things to do, then yawns and falls asleep"
   for (let k = 0; k < 20; k++) {
     const idle = createIdle(),
       seen = [];
-    live(idle, 0, REST.doze + 12, { snow: k % 2 === 0 }, (t) => {
+    live(idle, 0, REST.doze + 12, { place: PLACES[k % PLACES.length] }, (t) => {
       if (!idle.act || seen.at(-1)?.[0] === idle.act) return;
       seen.push([idle.act, t]);
-      const { at, snow } = ACTS[idle.act];
+      const { at } = ACTS[idle.act];
       if (at !== "any") assert.equal(at, t < REST.sit ? "up" : "sit", `${idle.act} at ${t}`);
-      assert.ok(!snow || k % 2 === 0, "snowflakes only in the snow");
+      const needs = { flake: "fall", moon: "night", huddle: "storm", warm: "fire", pant: "hot" }[idle.act];
+      assert.ok(!needs || PLACES[k % PLACES.length][needs], `${idle.act} only where it belongs`);
     });
     assert.ok(seen[0][1] < 2, `the first by ${seen[0][1]}`);
     assert.ok(new Set(seen.map(([n]) => n)).size >= 4, seen.join(" "));
@@ -111,4 +113,20 @@ test("a painted picture comes alive once it is finished, and one left half done 
   for (let t = 0; t < 1; t += DT) d.update(DT);
   assert.equal(d.st.on, false);
   assert.deepEqual(onLine([[0, 0], [1, 2]], 1), [1, 2]); // prettier-ignore
+});
+
+test("what a place has, Kit takes notice of", () => {
+  const does = (place) => {
+    const seen = new Set();
+    for (let k = 0; k < 8; k++) {
+      const idle = createIdle();
+      live(idle, 0, REST.doze, { place }, () => idle.act && seen.add(idle.act));
+    }
+    return seen;
+  };
+  assert.ok(does({ fall: true }).has("flake"));
+  assert.ok(does({ night: true }).has("moon"));
+  assert.ok(does({ storm: true }).has("huddle"));
+  assert.ok(does({ fire: 1 }).has("warm"));
+  assert.ok(does({ hot: true }).has("pant"));
 });

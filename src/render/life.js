@@ -10,7 +10,8 @@ import { isSolid } from "../game/world.js";
 
 const FIREFLIES = 16,
   MOTES = 22,
-  PUFFS = 6,
+  PUFFS = 14,
+  MOTHS = 7,
   PRINTS = 28,
   BUTTERFLIES = 5;
 const WISPS = 5;
@@ -25,6 +26,9 @@ const MIST = {
   "2-6": "#a9c4e6",
 };
 const WING_COLORS = ["#f6b8c8", "#ffe08a", "#bfe3f2", "#f7c896", "#d9c8ea"];
+
+// who has no breath to see
+const NO_BREATH = new Set(["crow", "icicle", "shade", "frog"]);
 
 export function createLife(root, def) {
   const land = landOf(def.id, def.theme === "snow"),
@@ -60,6 +64,7 @@ export function createLife(root, def) {
       sp: 0.5 + Math.random() * 0.6,
       blink: Math.random() * 4,
       placed: false,
+      near: i < 9,
     });
 
   // paper butterflies by day on the pond, dragonflies over it in high summer and in autumn: they
@@ -97,6 +102,26 @@ export function createLife(root, def) {
       wings.setColorAt(i * 2 + 1, c);
     });
     root.add(wings);
+  }
+  // by night there are moths about the lamps instead
+  const moths = [];
+  let mothWings = null;
+  for (let i = 0; def.dusk && !snow && !def.arena && i < MOTHS; i++) {
+    const g = new GFX.Group(),
+      wl = new GFX.Object3D(),
+      wr = new GFX.Object3D();
+    wr.scale.x = -1;
+    g.add(wl, wr);
+    moths.push({ g, wl, wr, x: 0, y: 0, k: 0, ph: i * 5.3, set: false });
+  }
+  if (moths.length) {
+    mothWings = new GFX.InstancedMesh(wingGeo, new GFX.LitMaterial({ side: GFX.DOUBLE }), moths.length * 2);
+    moths.forEach((m, i) => {
+      const c = new GFX.Color(["#efe3c4", "#d8c7a0", "#f6efdc"][i % 3]);
+      mothWings.setColorAt(i * 2, c);
+      mothWings.setColorAt(i * 2 + 1, c);
+    });
+    root.add(mothWings);
   }
   // low mist where the air is damp: long pale wisps that lie behind the play line and slide along the ground
   const mists = [];
@@ -224,7 +249,8 @@ export function createLife(root, def) {
       f.ph += dt * f.sp;
       let x = f.hx + Math.sin(f.ph * 0.9) * 1.2 + Math.sin(f.ph * 2.3) * 0.3,
         y = f.hy + Math.sin(f.ph * 1.3 + 1) * 0.5 + (snow ? -((t * 0.15 + f.ph) % 3) * 0.2 : 0);
-      if (!snow && gather > 0.01) {
+      // (a handful of them: all of the Banks' would drown Kit in light)
+      if (!snow && gather > 0.01 && f.near) {
         // each finds its own slow ring round the resting hero
         const k = gather * gather * (3 - 2 * gather) * 0.94,
           a = f.ph * 0.8,
@@ -338,6 +364,38 @@ export function createLife(root, def) {
       }
     }
 
+    // moths round the lamps nearest to the view, and one that finds the light on a resting Kit's chest
+    if (moths.length) {
+      const near = api.lit.filter((l) => Math.abs(l.x - view.x) < halfW + 3);
+      moths.forEach((m, i) => {
+        const own = i === 0 && rest > REST.sit,
+          at = own ? null : near[i % Math.max(1, near.length)];
+        m.k += ((own || at ? 1 : 0) - m.k) * Math.min(1, dt * 1.5);
+        const hx = own ? G.hero.x + G.hero.face * 0.2 : at?.x,
+          hy = own ? G.hero.y + 0.55 : at?.y;
+        if (hx !== undefined) {
+          // (a lamp that has come into view gets its moth at once, not one flying across the page)
+          const jump = !m.set || Math.abs(m.x - hx) > 6,
+            f = jump ? 1 : Math.min(1, dt * 1.6);
+          m.set = true;
+          m.x += (hx - m.x) * f;
+          m.y += (hy - m.y) * f;
+        }
+        m.ph += dt * (1 + 0.5 * Math.sin(t * 1.3 + i));
+        const a = m.ph * (2.6 + (i % 3) * 0.7) * (i % 2 ? 1 : -1),
+          r = 0.42 + 0.2 * Math.sin(m.ph * 1.7 + i * 2);
+        m.g.position.set(m.x + Math.cos(a) * r, m.y + Math.sin(a * 1.3) * r * 0.7 + Math.sin(m.ph * 9) * 0.04, 0.35 + Math.sin(a) * 0.3); // prettier-ignore
+        m.g.rotation.z = Math.cos(a) * 0.5;
+        m.g.scale.setScalar(0.42 * m.k);
+        const flap = Math.sin(t * 38 + i * 2);
+        m.wl.rotation.y = 0.2 + flap * 1.1;
+        m.wr.rotation.y = -0.2 - flap * 1.1;
+        m.g.updateWorldMatrix(false, true);
+        mothWings.setMatrixAt(i * 2, m.wl.matrixWorld);
+        mothWings.setMatrixAt(i * 2 + 1, m.wr.matrixWorld);
+      });
+    }
+
     // breath: a little puff every couple of seconds while the hero is out on the page
     const h = G.hero;
     if (puffs.length && G.state === "play" && !h.dodge) {
@@ -352,6 +410,15 @@ export function createLife(root, def) {
         p.life = 0.9;
       }
     }
+    // ...and whoever else is out in it, each in its own time
+    if (puffs.length && G.state === "play")
+      for (const f of G.foes) {
+        if (f.dead || f.hidden || NO_BREATH.has(f.kind) || Math.abs(f.x - view.x) > halfW + 1) continue;
+        if (Math.floor(t / 2.7 + f.id * 0.37) === Math.floor((t - dt) / 2.7 + f.id * 0.37)) continue;
+        const p = puffs[puffI++ % puffs.length];
+        p.s.position.set(f.x + (f.face || 1) * 0.42, f.y + (f.h || 1.4) * 0.86, 0.3);
+        Object.assign(p, { vx: (f.vx || 0) * 0.6 + (f.face || 1) * 0.5, vy: 0.22, t: 0, life: 1 });
+      }
     for (const p of puffs) {
       if (p.t >= p.life) {
         p.s.visible = false;
@@ -400,6 +467,7 @@ export function createLife(root, def) {
     update,
     /** Where the butterfly that keeps the resting hero company is, or null. */
     guest: () => guest && guest.g.position,
+    lit: [], // where lamps burn (play.js)
     onShed: null, // the hero got up from under the snow that lay on it
     /** The hero climbed out of an ink pool: the next strides leave inky prints, fading as the ink wears off. */
     inked() {
