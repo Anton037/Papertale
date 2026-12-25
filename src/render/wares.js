@@ -4,6 +4,7 @@
 // the page and answer a blow like every other prop (levelView.js places them, touches.js says what they throw).
 import * as GFX from "../engine/index.js";
 import { AI, KIN, SHU, SHU_D, SNOW, SUMI, WASHI, crest, shide } from "./motifs.js";
+import { card, glow, paperMat } from "./paper.js";
 import { shade } from "./snip.js";
 
 const STONE = "#a9a79c",
@@ -25,6 +26,24 @@ const oval = (x, y, w, h, n = 14, a0 = 0, a1 = Math.PI * 2) => {
   }
   return pts;
 };
+
+/** A light in it: a card that glows, and the halo it throws, which flares as Kit runs by (levelView.js). */
+function lit(g, pts, z, color, emissive, k) {
+  const m = card(pts, color, {
+    depth: 0.02,
+    amp: 0,
+    cast: false,
+    mat: paperMat(color, { emissive, emissiveIntensity: k }),
+  });
+  m.position.z = z;
+  g.add(m);
+}
+function halo(g, y, size, opacity, color = "#ffb45c") {
+  const gl = glow(color, size, opacity);
+  gl.position.set(0, y, 0.2);
+  g.add(gl);
+  g.userData.glow = gl;
+}
 
 /** kind -> draws itself with the snip `s`; `g` is its group, `q` its random, `snow` its land. */
 const WARES = {
@@ -295,6 +314,101 @@ const WARES = {
     if (snow) for (const y of [0.53, 1.06]) s.cut(oval(-0.1, y, 0.5, 0.05, 8, 0, Math.PI), SNOW, 0.044);
   },
 
+  brazier(s, g, q, snow) {
+    // an iron basket on three legs, pine logs burning in it: they stand along the road to a lord's gate
+    const iron = "#3c3a42";
+    for (const [a, b] of [[-0.42, -0.12], [0.42, 0.12], [0.03, 0]]) s.strip(a, 0, b, 0.95, 0.055, iron, 0.004); // prettier-ignore
+    s.strip(-0.27, 0.42, 0.27, 0.42, 0.04, shade(iron, 1.3), 0.008);
+    if (snow) s.cut(oval(0, 0, 0.55, 0.12, 9, 0, Math.PI), SNOW, 0.012);
+    lit(g, [[-0.27, 1.12], [0.27, 1.12], [0.24, 1.42], [0.34, 1.62], [0.17, 1.6], [0.12, 1.98], [-0.03, 1.72], [-0.13, 1.86], [-0.17, 1.56], [-0.33, 1.6], [-0.24, 1.36]], 0.02, "#f08a34", "#ff6a1c", 0.9); // prettier-ignore
+    lit(g, [[-0.17, 1.12], [0.17, 1.12], [0.16, 1.36], [0.05, 1.62], [-0.03, 1.46], [-0.12, 1.54], [-0.15, 1.3]], 0.034, "#ffdc88", "#ffbe50", 1.2); // prettier-ignore
+    for (const [a, b, c] of [[-0.24, 0.2, "#5a3a28"], [0.24, -0.16, "#6e4830"]]) s.strip(a, 1.08, b, 1.3, 0.1, c, 0.058); // prettier-ignore
+    // the basket: hoops and bars
+    for (let i = 0; i <= 5; i++) {
+      const u = i / 2.5 - 1;
+      s.strip(u * 0.2, 0.92, u * 0.36, 1.3, 0.032, iron, 0.066);
+    }
+    for (const [y, w] of [[0.93, 0.21], [1.12, 0.29], [1.3, 0.38]]) s.strip(-w, y, w, y, 0.045, shade(iron, 1.25), 0.07); // prettier-ignore
+    halo(g, 1.45, 3, 0.42, "#ff9a48");
+  },
+
+  lampstring(s, g) {
+    // two poles with a rope between them, and round festival lanterns hung along it, white and red by turns
+    const X = 1.5,
+      at = (u) => [u * X, 2.3 - (1 - u * u) * 0.34];
+    for (const f of [-1, 1]) {
+      s.strip(f * X, 0, f * X, 2.5, 0.07, "#7f9a4c", 0);
+      for (const y of [0.5, 1.15, 1.8]) s.strip(f * X - 0.04, y, f * X + 0.04, y, 0.03, "#5c7636", 0.003);
+      shide((p, c, dz = 0) => s.cut(p, c, 0.01 + dz * 0.2), f * X, 2.2, 0.3);
+    }
+    for (let i = 0; i < 8; i++) s.strip(...at(i / 4 - 1), ...at((i + 1) / 4 - 1), 0.022, "#c9ab74", 0.006);
+    for (let i = 0; i < 5; i++) {
+      const [x, y] = at((i - 2) * 0.36),
+        red = i % 2;
+      lit(g, oval(x, y - 0.24, 0.155, 0.18, 14), 0.014, red ? "#e8604a" : "#ffe9bc", red ? "#d8341c" : "#ffb860", 0.6);
+      s.strip(x - 0.075, y - 0.06, x + 0.075, y - 0.06, 0.035, SUMI, 0.04);
+      s.strip(x - 0.075, y - 0.42, x + 0.075, y - 0.42, 0.035, SUMI, 0.04);
+      for (const k of [-0.09, 0, 0.09]) {
+        const w = Math.sqrt(1 - (k / 0.18) ** 2) * 0.15;
+        s.strip(x - w, y - 0.24 + k, x + w, y - 0.24 + k, 0.01, red ? "#a82c1e" : "#d8a860", 0.038);
+      }
+      s.strip(x, y - 0.44, x, y - 0.56, 0.03, red ? KIN : SHU, 0.038);
+    }
+    halo(g, 1.8, 3.2, 0.3);
+  },
+
+  stall(s, g) {
+    // a festival stall: a striped awning, fox masks on the rack, candy apples and pinwheels on the counter
+    for (const f of [-1, 1]) s.strip(f * 0.92, 0, f * 0.92, 1.85, 0.08, WOOD, 0);
+    s.cut(box(0, 0.5, 1.8, 1.2), "#4a3240", -0.004);
+    s.cut(box(0, 0, 1.96, 0.62), "#a5733f", 0.02);
+    for (let i = 0; i < 4; i++) s.strip(-0.72 + i * 0.48, 0.02, -0.72 + i * 0.48, 0.6, 0.014, "#7a5232", 0.023);
+    s.cut(box(0, 0.6, 2.08, 0.09), "#c79a5e", 0.03);
+    s.cut(box(0, 0.16, 0.9, 0.34), AI, 0.026);
+    crest((p, c, dz = 0) => s.cut(p, c, 0.03 + dz * 0.2), 0, 0.33, 0.12, WASHI, 0, AI);
+    // masks in a row: white foxes, their ears and cheeks red
+    for (const [x, y] of [
+      [-0.56, 1.3],
+      [0, 1.34],
+      [0.56, 1.3],
+    ]) {
+      // prettier-ignore
+      s.cut([[x - 0.17, y + 0.02], [x - 0.2, y + 0.26], [x - 0.07, y + 0.13], [x + 0.07, y + 0.13], [x + 0.2, y + 0.26], [x + 0.17, y + 0.02], [x + 0.06, y - 0.2], [x - 0.06, y - 0.2]], "#fbf6ea", 0.012); // prettier-ignore
+      for (const f of [-1, 1]) {
+        s.cut([[x + f * 0.17, y + 0.21], [x + f * 0.16, y + 0.08], [x + f * 0.09, y + 0.12]], SHU, 0.016); // prettier-ignore
+        s.strip(x + f * 0.13, y + 0.03, x + f * 0.045, y - 0.015, 0.026, SUMI, 0.017);
+        s.strip(x + f * 0.13, y - 0.05, x + f * 0.08, y - 0.07, 0.016, SHU, 0.017);
+      }
+      s.dot(x, y - 0.165, 0.022, SUMI, 0.018, 0.018, 6);
+    }
+    // candy apples on their sticks, and a pinwheel
+    for (let i = 0; i < 4; i++) {
+      const x = -0.76 + i * 0.2;
+      s.strip(x, 0.68, x, 0.86, 0.016, "#e9d9b0", 0.034);
+      s.dot(x, 0.9, 0.07, i % 2 ? "#d8362c" : "#c22a26", 0.038, 0.07, 10);
+      s.dot(x - 0.022, 0.925, 0.018, "#ffd6c8", 0.041, 0.018, 6);
+    }
+    s.strip(0.6, 0.68, 0.6, 0.98, 0.018, "#e9d9b0", 0.034);
+    for (let i = 0; i < 4; i++)
+      s.leaf(0.6, 0.98, 0.17, (i / 4) * Math.PI * 2 + 0.4, i % 2 ? SHU : "#f0b93c", 0.04, 0.3);
+    s.dot(0.6, 0.98, 0.022, WASHI, 0.044, 0.022, 6);
+    // the awning, with its scalloped edge
+    for (let i = 0; i < 8; i++) {
+      const a = -1.16 + i * 0.29,
+        b = a + 0.29,
+        c = i % 2 ? WASHI : SHU,
+        t = (x) => x * 0.86;
+      s.flat([[t(a), 2.2], [t(b), 2.2], [b, 1.8], [a, 1.8]], c, 0.06, 0, 0.4); // prettier-ignore
+      s.cut([[a, 1.81], [b, 1.81], [b - 0.03, 1.69], [(a + b) / 2, 1.63], [a + 0.03, 1.69]], shade(c, 0.88), 0.062); // prettier-ignore
+    }
+    for (const f of [-1, 1]) {
+      lit(g, oval(f * 1.02, 1.4, 0.11, 0.17, 12), 0.066, "#ffe2a8", "#ffb050", 0.7);
+      s.strip(f * 1.02 - 0.05, 1.58, f * 1.02 + 0.05, 1.58, 0.03, SUMI, 0.09);
+      s.strip(f * 1.02 - 0.05, 1.22, f * 1.02 + 0.05, 1.22, 0.03, SUMI, 0.09);
+    }
+    halo(g, 1.3, 3, 0.26);
+  },
+
   cairn(s, g, q, snow) {
     let y = 0,
       w = 0.42;
@@ -360,21 +474,31 @@ export function drawWare(kind, s, g, q, snow, Snip) {
 
 /** What stands along each page, in the order it is met. */
 export const ALONG = {
-  "1-1": ["umbrella", "jizo", "windbell", "barrels", "drum"],
-  "1-2": ["bamboo", "jizo", "windbell", "cairn"],
+  "1-1": ["umbrella", "jizo", "windbell", "barrels"],
+  "1-2": ["bamboo", "jizo", "windbell", "umbrella"],
   "1-3": ["blades", "jizo", "blades", "cairn"],
-  "1-4": ["drum", "umbrella", "barrels", "windbell"],
-  "1-5": ["umbrella", "bamboo", "jizo", "rack"],
-  "1-6": ["barrels", "windbell", "drum", "umbrella"],
-  "2-1": ["snowhare", "windbell", "rack", "cairn"],
-  "2-2": ["jizo", "snowhare", "windbell", "bamboo"],
-  "2-3": ["cairn", "blades", "windbell", "jizo"],
-  "2-4": ["blades", "cairn", "rack", "jizo"],
-  "2-5": ["umbrella", "barrels", "jizo", "snowhare"],
-  "2-6": ["rack", "drum", "jizo", "windbell"],
+  "1-4": ["umbrella", "windbell", "bamboo"],
+  "1-5": ["drum", "umbrella", "drum", "jizo"],
+  "1-6": ["lampstring", "stall", "drum", "lampstring", "barrels"],
+  "2-1": ["windbell", "cairn", "jizo", "rack"],
+  "2-2": ["snowhare", "jizo", "bamboo"],
+  "2-3": ["cairn", "jizo", "windbell"],
+  "2-4": ["jizo", "blades", "barrels", "cairn"],
+  "2-5": ["umbrella", "barrels", "jizo"],
+  "2-6": ["brazier", "rack", "brazier", "drum"],
 };
 /** The half width each needs clear of other things. */
-export const WARE_WIDE = { umbrella: 1.7, bamboo: 1.1, barrels: 0.8, rack: 0.9, blades: 0.8, drum: 0.8 };
+export const WARE_WIDE = {
+  umbrella: 1.7,
+  bamboo: 1.1,
+  barrels: 0.8,
+  rack: 0.9,
+  blades: 0.8,
+  drum: 0.8,
+  brazier: 0.7,
+  lampstring: 1.7,
+  stall: 1.3,
+};
 
 /**
  * Where a page's wares stand: one about every `EVERY` cells, on open ground wide enough for it. `free(x, y, w)` says
