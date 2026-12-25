@@ -11,7 +11,7 @@ offline after the first load. Nothing is ever sent anywhere: progress stays on t
 
 [Play Papertale](https://anton037.github.io/Papertale/)
 
-## Version 20.8
+## Version 20.9
 
 **The last word is easier to have.**
 
@@ -20,6 +20,11 @@ offline after the first load. Nothing is ever sent anywhere: progress stays on t
   nobody is, and a press in the middle of a jump comes as Kit lands.
 - **A hit washes off a little of the ink,** as much as one parry brings, instead of all of it. The stroke fills a little sooner
   and stays wet longer. Fights are as hard as they were: it comes round more often, but takes no more from anybody.
+
+## Version 20.8
+
+**What's new.** The book has a page that sums up the main improvements of the last few versions in a few lines. A red dot on its
+button says that something in it has not been read yet.
 
 ## Version 20.7
 

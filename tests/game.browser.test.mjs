@@ -371,6 +371,49 @@ test("the book is grey until a Guardian is beaten, then its colour floods back i
   await context.close();
 });
 
+test("What's new in the book marks what came since the last visit, until it is read, and fits a phone", async () => {
+  const context = await browser.newContext({ viewport: { width: 740, height: 360 } });
+  await context.addInitScript(() => {
+    if (!localStorage.getItem("papertale.save.v1"))
+      localStorage.setItem(
+        "papertale.save.v1",
+        JSON.stringify({
+          layout: 12,
+          version: "20.4.0",
+          settings: { music: 0, sfx: 0 },
+          seen: { prologue: true },
+          best: { "1-1": { time: 100 } },
+        }),
+      );
+  });
+  const { page, errors } = await open(context, "?skip");
+  const book = async () => {
+    await page.locator(".title h1").waitFor({ timeout: 60000 });
+    await page.waitForTimeout(400);
+    await page.keyboard.press("Enter");
+    await page.locator(".shelf").waitFor({ timeout: 60000 });
+  };
+  await book();
+  const unread = page.locator('.shelf .unread[data-v="news"]');
+  assert.equal(await unread.count(), 1);
+  await press(page, "news");
+  const card = page.locator(".newsbook");
+  await card.waitFor();
+  const marked = await card.locator("li:has(.fresh) .ver").allTextContents();
+  assert.ok(marked.includes("20.5") && !marked.includes("20.3"), `marked as new: ${marked}`);
+  const wide = await card.evaluate((c) => c.scrollWidth - c.clientWidth);
+  assert.ok(wide <= 0, "nothing runs off its side");
+  await page.waitForTimeout(300);
+  await page.keyboard.press("Escape");
+  await card.waitFor({ state: "detached" });
+  assert.equal(await unread.count(), 0, "read once, the dot is gone");
+  await page.reload();
+  await book();
+  assert.equal(await unread.count(), 0, "and stays gone");
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
 test("Start over in the settings opens the game as if it had never been played, and can be taken back", async () => {
   const context = await browser.newContext({ viewport: { width: 780, height: 390 } });
   const { page, errors } = await open(context, "?skip&unlock=all");

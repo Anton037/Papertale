@@ -5,6 +5,7 @@ import { featsOf, featTally } from "../feats.js";
 import { copyText } from "../report.js";
 import { keptSave, saveCode, readCode } from "../save.js";
 import { foxArt, pageArt, storyArt } from "./art.js";
+import { HIGHLIGHTS, newSince } from "../news.js";
 import { PAPERS, paperOf, paperState, treasure } from "../papers.js";
 import { STORY, WHISPERS } from "../story.js";
 import { KANJI, seal } from "../kanji.js";
@@ -253,7 +254,7 @@ export function createScreens(sfx) {
       const ft = featTally(save, all),
         tr = treasure(save, all);
       const el = mount(
-        `<div class="shelf"><div class="book">${html}</div><div class="btns"><button class="btn" data-v="settings">Settings</button><button class="btn" data-v="story" >Read the story</button>${fresh ? "" : `<button class="btn" data-v="papers">Kit's papers ${PAPERS.filter((p) => paperState(p, tr).open).length}/${PAPERS.length}</button><button class="btn" data-v="lost">Lost pages ${tr.pages}/${tr.pagesT}</button><button class="btn" data-v="feats">Feats ${ft.got}/${ft.all}</button>`}<button class="btn" data-v="install" hidden disabled>Install as an app</button></div></div><div class="version">Version ${__PT_VERSION__}</div>`,
+        `<div class="shelf"><div class="book">${html}</div><div class="btns"><button class="btn" data-v="settings">Settings</button><button class="btn" data-v="story" >Read the story</button>${fresh ? "" : `<button class="btn" data-v="papers">Kit's papers ${PAPERS.filter((p) => paperState(p, tr).open).length}/${PAPERS.length}</button><button class="btn" data-v="lost">Lost pages ${tr.pages}/${tr.pagesT}</button><button class="btn" data-v="feats">Feats ${ft.got}/${ft.all}</button><button class="btn${newSince(save.news).length ? " unread" : ""}" data-v="news">What's new</button>`}<button class="btn" data-v="install" hidden disabled>Install as an app</button></div></div><div class="version">Version ${__PT_VERSION__}</div>`,
       );
       // the browser offers installing when it likes, maybe after the book opened
       const inst = el.querySelector('[data-v="install"]');
@@ -451,6 +452,19 @@ export function createScreens(sfx) {
         .join("");
       const el = mount(
         `<div class="card featbook"><h2>Feats <span class="ftally">${ft.got} / ${ft.all}</span></h2><div class="fcols">${cols}</div><div class="btns"><button class="btn primary" data-v="back" data-esc>Back to the book</button></div></div>`,
+      );
+      return choose(el, sfx);
+    },
+
+    /** The main improvements of the last few versions. What came after version `since` is marked as new. */
+    news(since) {
+      const fresh = newSince(since);
+      const list = HIGHLIGHTS.map(
+        (h) =>
+          `<li>${seal(h.sign)}<div><b>${esc(h.head)}</b> <i class="ver">${h.v}</i>${fresh.includes(h) ? '<i class="fresh">new</i>' : ""}<p>${esc(h.text)}</p></div></li>`,
+      ).join("");
+      const el = mount(
+        `<div class="card newsbook"><h2>What's new</h2><ul>${list}</ul><div class="btns"><button class="btn primary" data-v="back" data-esc>Back to the book</button></div></div>`,
       );
       return choose(el, sfx);
     },

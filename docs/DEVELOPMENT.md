@@ -149,7 +149,9 @@ page when a new version is ready (it opens next time). Caches from the game's ea
 are removed when it activates.
 
 For a release, update `version` and `papertale.build` in `package.json`, run `npm install` to sync
-`package-lock.json`, and run `npm run check`.
+`package-lock.json`, and run `npm run check`. Add the release's line to `NEWS` in `src/news.js` (shown once to a
+returning player), and if players will notice it, an entry at the top of `HIGHLIGHTS` there (What's new in the book), in
+place of the oldest.
 
 ## Deployment
 
