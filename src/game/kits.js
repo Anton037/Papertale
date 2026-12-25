@@ -157,7 +157,7 @@ export const KITS = {
           if (!e.dead) KITS.monk.parried(c);
           return;
         }
-        if (!e.hitOnce && c.touches() && hurtHero(G, 1, { x: e.x, y: e.y, kind: "gold" })) e.hitOnce = true;
+        if (!e.hitOnce && c.touches() && hurtHero(G, 1, { x: e.x, y: e.y, kind: "gold", by: e })) e.hitOnce = true;
         const floor = floorOf(e);
         if (e.face > 0 ? e.x < floor.hi - 0.3 : e.x > floor.lo + 0.3) return;
         e.vx = 0;
@@ -368,7 +368,7 @@ export const KITS = {
             e.vx = (h.x - e.face * 1.6 - e.x) / 0.22;
             return;
           }
-          if (Math.abs(hc.x - x) < 0.55 && hurtHero(G, 1, { x: e.x, y: e.y, kind: "gold" })) {
+          if (Math.abs(hc.x - x) < 0.55 && hurtHero(G, 1, { x: e.x, y: e.y, kind: "gold", by: e })) {
             // hooked: it is pulled in, not thrown back
             e.hitOnce = true;
             h.vx = -e.face * 11;
@@ -400,7 +400,7 @@ export const KITS = {
         const { G, e, h, near } = c;
         e.vx = 0;
         if (!e.hitOnce && e.mt < 0.24 && near < WHIRL && h.y - e.y < 0.65 && h.y - e.y > -1)
-          if (hurtHero(G, 1, { x: e.x, y: e.y, kind: "violet" })) e.hitOnce = true;
+          if (hurtHero(G, 1, { x: e.x, y: e.y, kind: "violet", by: e })) e.hitOnce = true;
         if (e.mt < 0.3) return;
         e.again = --e.n > 0;
         if (e.again) windUp(G, e, "whirl", "violet");

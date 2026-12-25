@@ -13,6 +13,7 @@ const QUIET_KINDS = new Set(["icicle"]);
 const CALM = new Set(["guard", "stalk", "wait", "idle", "draw", "rest", "open", "dart", "skip", "hop", "shoved", "tumble", "fallen", "vault", "swap", undefined]); // prettier-ignore
 // a crow is calm only while it sits or struts, or makes off with something: all else it does is a warning
 const CROW_CALM = new Set(["perch", "stalk"]);
+const OFF = 60; // this far off the screen (in points) nobody is heard to the end
 const HOLDS = 1.6; // how long somebody waits with a line for a moment without a blow in it
 
 /** Is a blow on its way? Then nothing may stand between Kit's eye and it. */
@@ -240,6 +241,11 @@ export function createTaunts(G, stage, layer, { speak, rand } = {}) {
     if (e && !e.dead) now.last = at(e);
     ghost += ((e && busy(e) ? (e.hidden || e.kind === "crow" ? 0 : 0.22) : 1) - ghost) * (1 - Math.exp(-16 * dt));
     const p = stage.project(now.last.x, now.last.y);
+    // (left behind, off the page, it has nobody to say it to: its words would only lie over the next sign)
+    if (e && !isBoss(e) && (p.x < -OFF || p.x > innerWidth + OFF || p.y > innerHeight + OFF)) {
+      e.says = null;
+      now = { ...now, e: null };
+    }
     // (near the edge of the screen it slides in, and its tail still points at the speaker)
     const x = clamp(p.x, half + 10, innerWidth - half - 10),
       under = !e?.aimH && !isBoss(e) && (e ? p.y < (now.under ? 92 : 74) : now.under); // (a crow high up: no room over it, so below it)

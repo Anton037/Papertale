@@ -257,11 +257,12 @@ export function createGame(def, { unlocks = {}, arts = null, practice = false, s
     G.state = "play";
     G.emit("respawn", { x: cp.x, y: cp.y });
   };
-  G.pit = () => {
+  /** Into the ink. `by`: what took Kit there, if it didn't fall. */
+  G.pit = (by) => {
     const h = G.hero;
     if (G.state !== "play") return;
     G.emit("pit", { x: h.x, y: Math.max(0, h.y) });
-    if (!hurtHero(G, 1, null, { pit: true })) return;
+    if (!hurtHero(G, 1, by ? { by } : null, { pit: true })) return;
     if (G.state !== "play") return;
     // (into the ink with an avalanche behind: the run begins again, or it would roll over whoever is put back)
     if (G.slide && G.slide.x !== null && !G.slide.over) {

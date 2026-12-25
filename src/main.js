@@ -684,6 +684,7 @@ async function boot() {
   }
   // a returning player is told once that the book was updated, so they know they are on the newest version
   const NEWS = {
+    20.5: "Papertale 20.5: whoever beats you, you hear afterwards how it is done. Every special fighter, warden and Guardian attack has a word of its own, and what no parry stops always glints violet first",
     20.4: "Papertale 20.4: a parry that missed says whether it was too soon or too late, a lost fight tells you what got you, locked blades light up Parry, and Act is called Strike now",
     20.3: "Papertale 20.3: the nights sound like nights. Frogs and owls answer each other and fall silent when a fight is near, every night page has a tune of its own, and morning breaks once a Guardian is free",
     20.1: "Papertale 20.1: Kit has a life of its own. Stand still for a while and it looks about, chases its tail, paints pictures that come alive, watches the moon, warms its paws at a fire, and falls asleep",

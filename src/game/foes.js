@@ -250,7 +250,7 @@ function butts(G, e, dt, hc) {
   e.cd = B.cd;
   e.openTill = G.t + (ball ? B.empty : PACE.breath);
   const struck = (kind) => {
-    if (hurtHero(G, 1, { x: e.x, y: e.y, kind })) e.openTill = 0; // (a blow that struck home leaves nothing to punish)
+    if (hurtHero(G, 1, { x: e.x, y: e.y, kind, by: e })) e.openTill = 0; // (a blow that struck home leaves nothing to punish)
   };
   G.emit(ball ? "ballSlam" : "slashFoe", { x: e.x, y: e.y + (ball ? 0 : 0.9), dir: e.face, r: B.ball });
   const reach = ball ? B.ball : B.bow,
@@ -759,7 +759,7 @@ export function updateFoes(G, dt) {
     if (e.dead || e.kind === "crow" || e.kind === "warden" || (isDuelist(e) && e.kind !== "footman")) continue;
     if (e.stun > 0 || e.stagger > 0 || h.stomp || !overlap(hb, e.box)) continue;
     if (onHead(e)) bounce(e);
-    else if (e.leaping) hurtHero(G, 1, { x: e.x, y: e.y, gold: true });
+    else if (e.leaping) hurtHero(G, 1, { x: e.x, y: e.y, gold: true, by: e });
   }
 }
 

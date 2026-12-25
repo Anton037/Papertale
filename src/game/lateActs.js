@@ -37,7 +37,11 @@ export function surgeTick(G, b, dt) {
   for (const s of b.surges) {
     s.x += s.dir * speed * dt;
     const box = { x0: s.x - half, x1: s.x + half, y0: A.floor, y1: A.floor + high };
-    if (!s.hit && overlap(boxOf(G.hero), box) && hurtHero(G, 1, { x: s.x - s.dir, y: A.floor, kind: "violet" }))
+    if (
+      !s.hit &&
+      overlap(boxOf(G.hero), box) &&
+      hurtHero(G, 1, { x: s.x - s.dir, y: A.floor, kind: "violet", by: "surge" })
+    )
       s.hit = true;
   }
   b.surges = b.surges.filter((s) => Math.abs(s.x - s.from) < far && s.x > A.x0 - 1 && s.x < A.x1 + 1);

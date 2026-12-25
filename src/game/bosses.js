@@ -287,6 +287,9 @@ const JABS_RAGE = [
   [0.35, 0, 0.35, 0],
 ];
 
+/** A blow no parry stops, from where the Guardian stands. */
+const violetFrom = (b) => ({ x: b.x, y: b.y, kind: "violet" });
+
 // ---------------------------------------------------------------- the Ink Heron
 export function heron(G) {
   const A = G.def.arena;
@@ -499,7 +502,8 @@ export function heron(G) {
         if (b.mt >= wind && !b.stamped) {
           b.stamped = true;
           G.emit("bossLand", { x: b.x, y: b.y });
-          if (overlap(boxOf(H), { x0: b.x - 1.9, x1: b.x + 1.9, y0: b.y, y1: b.y + 1.3 })) hurtHero(G, 1, b);
+          if (overlap(boxOf(H), { x0: b.x - 1.9, x1: b.x + 1.9, y0: b.y, y1: b.y + 1.3 }))
+            hurtHero(G, 1, violetFrom(b));
         }
         if (b.mt > wind + 0.25) {
           if (!b.hopP) b.hopP = { from: b.x, to: Math.max(A.x0 + 3, Math.min(A.x1 - 3, b.x + (H.x < b.x ? 5 : -5))) };
@@ -690,6 +694,7 @@ export function heron(G) {
         // a wave of ink brushed along the floor: only its crest hurts, so one well-timed jump clears it
         const wind = 0.75 * fast;
         b.head = { x: rest.x, y: rest.y };
+        b.glint = b.mt < wind ? "violet" : null;
         if (b.mt < wind) b.sweep = { k: 0, wind: b.mt / wind };
         else {
           const k = Math.min(1, (b.mt - wind) / 0.75);
@@ -701,7 +706,7 @@ export function heron(G) {
             y0: b.y,
             y1: b.y + 1.1,
           };
-          if (!b.sweepHit && k < 1 && overlap(boxOf(H), box) && hurtHero(G, 1, b)) b.sweepHit = true;
+          if (!b.sweepHit && k < 1 && overlap(boxOf(H), box) && hurtHero(G, 1, violetFrom(b))) b.sweepHit = true;
           if (b.mt > wind + 0.85) {
             b.sweep = null;
             b.sweepHit = false;
@@ -749,13 +754,14 @@ export function heron(G) {
           b.diveP = { from: b.x, to: b.x < (A.x0 + A.x1) / 2 ? A.x1 - 2.5 : A.x0 + 2.5 };
         }
         const wind = 0.85;
+        b.glint = b.mt < wind ? "violet" : null;
         if (b.mt < wind) b.lift = Math.min(1, b.mt / wind);
         else {
           const k = Math.min(1, (b.mt - wind) / 0.55);
           b.x = lerp(b.diveP.from, b.diveP.to, ease(k));
           b.face = Math.sign(b.diveP.to - b.diveP.from) || 1;
           const hb = { x0: b.x - 2, x1: b.x + 2, y0: b.diveY - 1.4, y1: b.diveY + 0.6 };
-          if (!b.diveHit && overlap(boxOf(H), hb) && hurtHero(G, 1, b)) b.diveHit = true;
+          if (!b.diveHit && overlap(boxOf(H), hb) && hurtHero(G, 1, violetFrom(b))) b.diveHit = true;
           if (k >= 1) {
             b.mode = "idle";
             b.mt = 0;
@@ -1082,7 +1088,7 @@ export function owl(G) {
           b.x = b.diveP.tx;
           b.y = lerp(b.diveP.ty + 4.5, b.diveP.ty, k * k);
           const box = { x0: b.x - 1.25, x1: b.x + 1.25, y0: b.y, y1: b.y + 2.2 };
-          if (!b.diveHit && overlap(boxOf(H), box) && hurtHero(G, 1, b)) b.diveHit = true;
+          if (!b.diveHit && overlap(boxOf(H), box) && hurtHero(G, 1, violetFrom(b))) b.diveHit = true;
         } else if (b.mt >= wind + 0.45 && !b.landed) {
           b.landed = true;
           b.flying = false;

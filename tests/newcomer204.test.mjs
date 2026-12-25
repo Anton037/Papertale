@@ -71,6 +71,67 @@ test("a lost fight is explained when Kit stands up again, each reason once a vis
   assert.match(coach({ type: "respawn", x: 5 }), /too late/);
 });
 
+test("whoever got Kit is spoken of by name, one after another", () => {
+  const coach = createCoach([], () => true);
+  const lose = (...by) => {
+    for (const b of by) coach({ type: "hurt", x: 5, ink: "violet", by: b });
+    coach({ type: "die", x: 5 });
+    return coach({ type: "respawn", x: 5 });
+  };
+  assert.match(lose("oni", "oni", "footman"), /oni got you/);
+  assert.match(lose("oni", "oni", "footman"), /violet that got you/, "then the colour of it");
+  assert.equal(lose("oni", "oni"), null, "nothing twice");
+  // a Guardian has a word for every move, and once is enough to hear it
+  assert.match(lose("heron sweep", "heron dive", "heron sweep"), /wave got you/);
+  assert.match(lose("heron sweep", "heron dive", "heron sweep"), /flew right through you/);
+  // what chases Kit is explained on the spot, at the second catch
+  assert.equal(coach({ type: "hurt", pit: true, x: 9, by: "avalanche" }), null);
+  assert.match(coach({ type: "hurt", pit: true, x: 40, by: "avalanche" }), /avalanche got you/);
+});
+
+test("a blow says who struck it", () => {
+  const G = fresh();
+  const by = (from) => {
+    Object.assign(G.hero, { hp: 5, inv: 0, dodge: null });
+    G.events.length = 0;
+    return struck(G, { x: 0, y: 0, ...from }).by;
+  };
+  assert.equal(by({ kind: "gold", by: { kind: "oni" } }), "oni");
+  assert.equal(by({ kind: "violet", src: { kind: "archerV" } }), "archerV");
+  assert.equal(by({ kind: "gold", by: { kind: "warden", style: "monk" } }), "warden monk");
+  assert.equal(by({ kind: "crow" }), "crow");
+  const boss = { id: "heron", mode: "sweep" };
+  G.boss = boss;
+  assert.equal(by({ kind: "violet" }), "heron sweep");
+  assert.equal(by({ kind: "gold", src: boss }), null, "what it has let fly speaks through its colour");
+  G.boss = null;
+});
+
+test("what no parry stops in the Heron's fight glints violet first", () => {
+  const def = CHAPTER1.levels.at(-1);
+  const G = createGame(def);
+  for (let i = 0; i < 12 / STEP && G.boss?.state !== "fight"; i++)
+    G.step(STEP, { ...idle, x: G.hero.x < def.arena.x0 + 4 ? 1 : 0 });
+  const b = G.boss;
+  for (const mode of ["sweep", "dive", "stamp"]) {
+    b.endMove();
+    Object.assign(b, { mode, mt: 0 });
+    Object.assign(G.hero, { x: b.x - (mode === "stamp" ? 0.5 : 8), y: def.arena.floor, vx: 0, vy: 0, hp: 5, inv: 0 });
+    G.events.length = 0;
+    let glint = false,
+      hit = null;
+    for (let i = 0; i < 2 / STEP && !hit; i++) {
+      G.step(STEP, idle);
+      if (!hit) glint ||= b.glint === "violet";
+      hit = G.events.find((e) => e.type === "hurt");
+      G.events.length = 0;
+    }
+    assert.ok(glint, mode);
+    assert.equal(hit?.ink, "violet", mode);
+    assert.equal(hit.by, `heron ${mode}`);
+  }
+});
+
 test("the first footman of the book doesn't lock blades, the second does", () => {
   const G = createGame(CHAPTER1.levels[0]);
   const men = G.foes.filter((e) => e.kind === "footman" && !e.dead).sort((a, b) => a.x - b.x);
