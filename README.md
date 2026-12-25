@@ -16,6 +16,13 @@ offline after the first load. Nothing is ever sent anywhere: progress stays on t
 **What's new.** The book has a page that sums up the main improvements of the last few versions in a few lines. A red dot on its
 button says that something in it has not been read yet.
 
+**20.8.1: the shinobi learns.**
+
+- **No single trick beats a shinobi any more.** A rush or a great stroke finds a log every time, a slip only brushes past it, and
+  it leaps to where Kit is going. Parry the leap, or let it miss: then it skids, and that is the moment to strike.
+- **Tips can be read in peace.** Nobody sneers over an animal's speech bubble.
+- **One mole to a page.** It is a neighbour to find, not a pattern in the ground.
+
 ## Version 20.7
 
 **Everything is what it looks like.** Every bit of ground on all twelve pages looked at once at a phone's size, for things nobody

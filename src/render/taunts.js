@@ -23,8 +23,8 @@ export const busy = (e) =>
     ? !CROW_CALM.has(e.mode)
     : !!(e.aimH ? e.glint : e.glint || e.wind > 0 || e.butt > 0 || e.crouch > 0 || e.leaping || !CALM.has(e.mode)));
 
-/** `speak(who, x)` lets a fighter be heard. */
-export function createTaunts(G, stage, layer, { speak, rand } = {}) {
+/** `speak(who, x)` lets a fighter be heard; `quiet()`: an animal is giving a tip, and nobody talks over that. */
+export function createTaunts(G, stage, layer, { speak, rand, quiet = () => false } = {}) {
   const voices = createVoices(rand);
   const el = document.createElement("div");
   el.className = "say";
@@ -189,6 +189,14 @@ export function createTaunts(G, stage, layer, { speak, rand } = {}) {
       next = null;
     }
     if (G.state === "play" && !G.word) watch(dt);
+    // (a tip can be read in peace: only what has to be said is said beside it, and a sneer already out folds away)
+    if (quiet()) {
+      if (next && !next.force) next = null;
+      if (now?.e && !now.force) {
+        now.e.says = null;
+        now = { ...now, e: null };
+      }
+    }
     if (next && (next.wait -= dt) <= 0) {
       const { e, what, force } = next;
       const shy = !e.dead && busy(e) && (e.hidden || e.kind === "crow"); // (nothing at all over these)
@@ -201,7 +209,7 @@ export function createTaunts(G, stage, layer, { speak, rand } = {}) {
           text = voices.line(v, what, force);
         if (text) {
           hush();
-          now = { e, t: 0, life: 1.3 + text.length * 0.045, last: at(e) };
+          now = { e, force, t: 0, life: 1.3 + text.length * 0.045, last: at(e) };
           e.says = { what, t: 0 };
           words.textContent = text;
           el.className = `say ${v}${isBoss(e) ? " guardian" : ""}${what === "fury" ? " loud" : ""}`;

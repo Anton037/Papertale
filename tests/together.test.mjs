@@ -99,7 +99,7 @@ test("a crow doesn't dive while a duelist strikes, nor the other way round", () 
 });
 
 // ---- the taunts, on a page without a screen
-function talkers(G) {
+function talkers(G, opt = {}) {
   const el = () => ({
     style: { setProperty() {} },
     classList: { toggle() {} },
@@ -114,7 +114,7 @@ function talkers(G) {
     halfW: () => 20,
     project: (x, y) => ({ x: x * 10, y: 300 - y * 10 }),
   };
-  const taunts = createTaunts(G, stage, { appendChild() {} }, { rand: () => 0 });
+  const taunts = createTaunts(G, stage, { appendChild() {} }, { rand: () => 0, ...opt });
   taunts.update(2); // (nobody speaks the moment a page opens)
   return taunts;
 }
@@ -148,6 +148,25 @@ test("whoever is left behind, off the page, falls silent", () => {
   e.x = -10; // (a hundred points off the left edge)
   taunts.update(STEP);
   assert.equal(taunts.saying, null);
+  assert.ok(!e.says);
+});
+
+test("nobody sneers over an animal that is giving a tip, and a sneer already out folds away", () => {
+  const { G, e } = meet("T");
+  let tip = true;
+  const taunts = talkers(G, { quiet: () => tip });
+  e.mode = "guard";
+  const struck = () => {
+    taunts.onEvent({ type: "hurt", x: G.hero.x, y: 4, fromX: e.x, fromY: e.y });
+    for (let t = 0; t < 1; t += STEP) taunts.update(STEP);
+  };
+  struck();
+  assert.ok(!e.says);
+  tip = false;
+  struck();
+  assert.ok(e.says);
+  tip = true;
+  taunts.update(STEP);
   assert.ok(!e.says);
 });
 

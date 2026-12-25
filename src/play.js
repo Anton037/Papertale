@@ -224,6 +224,7 @@ export function createPlay(
     ? null
     : createTaunts(G, stage, document.getElementById("fxLayer"), {
         speak: (who, x) => sfx.play("taunt", { who, pan: panAt(x) }),
+        quiet: () => tellers.list.some((o) => o.say),
       });
   if (!backdrop) {
     views.hero.onShake = (x, y) => {
@@ -796,7 +797,16 @@ export function createPlay(
           });
         break;
       case "shinobiLand":
-        fx.scraps(e.x, e.y + 0.05, { n: 4, colors: INK_BITS, speed: 2, up: 1, size: 0.08, life: 0.4, grav: 8 });
+        // (more of it when it lands off balance and skids)
+        fx.scraps(e.x, e.y + 0.05, {
+          n: e.missed ? 9 : 4,
+          colors: INK_BITS,
+          speed: e.missed ? 3.4 : 2,
+          up: 1,
+          size: 0.08,
+          life: 0.4,
+          grav: 8,
+        });
         break;
       case "shinobiLeap":
         // a shinobi pushes off: drops of ink flick back off its feet
