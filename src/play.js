@@ -58,7 +58,7 @@ const INK_BITS = ["#2b2140", "#3a2d57", "#160f26", "#5b4a86"];
 export function createPlay(
   app,
   def,
-  { unlocks, practice = false, backdrop = false, resume = null, touch = false, shrines = {} } = {},
+  { unlocks, practice = false, backdrop = false, resume = null, touch = false, shrines = {}, won = false } = {},
 ) {
   const { stage, views, fx, sfx, hud } = app;
   const G = createGame(def, { unlocks, practice, shrines });
@@ -68,7 +68,7 @@ export function createPlay(
     G.signs.length = 0;
     G.foes.length = 0;
   }
-  const level = createLevelView(stage, G, def.theme || "pond", { unfold: !backdrop, scenery: backdrop });
+  const level = createLevelView(stage, G, def.theme || "pond", { unfold: !backdrop, scenery: backdrop, won });
   stage.scene.add(level.root);
   const life = createLife(level.root, def);
   const freed = createFreed(level.root, {
@@ -122,7 +122,7 @@ export function createPlay(
         spread: 1.4,
         flutter: 0.3,
       });
-  const wash = createWash(stage, G, { backdrop, dusk: !!def.dusk });
+  const wash = createWash(stage, G, { backdrop, won, dusk: !!def.dusk });
   const T = level.theme;
   const snow = def.theme === "snow";
   // the page answers Kit: what it strikes, the birds it startles, the ink it shakes off, the snow it gets up from under

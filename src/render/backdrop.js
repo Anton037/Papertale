@@ -247,7 +247,7 @@ function bank(cut, from, s, color) {
  */
 export const drift = (dy, follow, give) => dy - give * Math.tanh((dy * (1 - follow)) / give);
 
-export function createBackdrop({ root, stage, G, snow, r, anims, id, yref }) {
+export function createBackdrop({ root, stage, G, snow, r, anims, id, yref, won = false }) {
   const W = G.L.w,
     q = rng(G.L.w + 3), // (for looks only: r places things)
     seed = [...(id || "x")].reduce((a, c) => a * 31 + c.charCodeAt(0), 7) % 997;
@@ -618,7 +618,7 @@ export function createBackdrop({ root, stage, G, snow, r, anims, id, yref }) {
     return m;
   });
 
-  const skyfolk = createSkyfolk(root, stage, id, { D, halfH: HH });
+  const skyfolk = createSkyfolk(root, stage, id, { D, halfH: HH, won });
 
   let lastMood = null,
     orbS = 0.5;

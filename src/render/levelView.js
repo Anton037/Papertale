@@ -492,7 +492,7 @@ function makeFloe(r) {
 
 const STRIP = 2; // the page stands up out of the book in strips this many cells wide (see unfold.js)
 
-export function createLevelView(stage, G, themeName = "pond", { unfold = false, scenery = false } = {}) {
+export function createLevelView(stage, G, themeName = "pond", { unfold = false, scenery = false, won = false } = {}) {
   const T = { ...THEMES[themeName], flora: floraOf(G.def?.id) };
   const L = G.L;
   const root = new GFX.Group();
@@ -1564,7 +1564,7 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
   const yref = grounds.reduce((a, t) => a + t.y * (t.x1 - t.x0), 0) / wide + 1.8 || 6;
   const behind = new GFX.Group(); // (it follows the camera: no part of the page's strips)
   root.add(behind);
-  const back = createBackdrop({ root: behind, stage, G, snow, r, anims, id: G.def.id, yref });
+  const back = createBackdrop({ root: behind, stage, G, snow, r, anims, id: G.def.id, yref, won: won && !G.def.arena });
   // the page wakes as Kit passes: windows, lamps and roadside lanterns light behind the farthest point reached
   let reached = scenery ? Infinity : -Infinity;
   const woken = (x) => reached > x - 2 || G.state === "done" || (G.boss ? G.boss.dead : false);

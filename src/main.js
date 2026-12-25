@@ -21,6 +21,7 @@ import { createClock } from "./clock.js";
 import { cellAt, isSolid } from "./game/world.js";
 import { asideSave, bringBack, grade, loadSave, openUpTo, record, startOver, writeSave } from "./save.js";
 import { earnFeats, featsNow, featsOf } from "./feats.js";
+import { backdropPage, isWon, newlyWon } from "./colour.js";
 import { newPapers, paperOf, treasure } from "./papers.js";
 import { setKit } from "./ui/art.js";
 import { KANJI } from "./kanji.js";
@@ -101,7 +102,7 @@ async function boot() {
     menuTy = null,
     menuGround = 3,
     lastCp = null,
-    restored = null; // the page just finished: the book shows it taking its colour
+    restored = null; // the page just finished: the book shows it being painted
   const idle = () => ({
     x: 0,
     down: false,
@@ -123,13 +124,14 @@ async function boot() {
       resume,
       touch: touchUI,
       shrines: save.shrines,
+      won: isWon(save, def.id),
     });
     dress();
     lastCp = play.G.checkpoint;
     stage.setMood(def.id);
     app.hud.reset(play.G);
     if (backdrop) {
-      // the book's backdrop: a page of the newest chapter, drifting past
+      // the book's backdrop: a page drifting past
       play.G.hero.x = -50;
       stage.view.bounds = null;
       pan = 30;
@@ -169,8 +171,7 @@ async function boot() {
     }
   }
   function backdrop() {
-    const newest = LEVELS.filter((l) => save.unlocked.includes(l.id) && !l.boss).pop() || LEVELS[0];
-    open(newest, { backdrop: true });
+    open(backdropPage(save, CHAPTERS), { backdrop: true });
     mode = "menu";
     app.hud.show(false);
     touch.show(false);
@@ -221,12 +222,12 @@ async function boot() {
     const resume = save.resume?.id === id && !practice ? save.resume : null;
     busy = true;
     const first = (k) => !save.seen[k] && (save.seen[k] = true);
-    if (id === "1-1" && first("ch1")) await screens.story(STORY.ch1);
-    if (id === "1-4" && first("wings")) await screens.story(STORY.wings);
-    if (id === "1-B" && first("heronIntro")) await screens.story(STORY.heronIntro);
-    if (id === "2-1" && first("ch2")) await screens.story(STORY.ch2);
-    if (id === "2-1" && first("moon")) await screens.story(STORY.moon);
-    if (id === "2-B" && first("owlIntro")) await screens.story(STORY.owlIntro);
+    if (id === "1-1" && first("ch1")) await screens.story(STORY.ch1, save);
+    if (id === "1-4" && first("wings")) await screens.story(STORY.wings, save);
+    if (id === "1-B" && first("heronIntro")) await screens.story(STORY.heronIntro, save);
+    if (id === "2-1" && first("ch2")) await screens.story(STORY.ch2, save);
+    if (id === "2-1" && first("moon")) await screens.story(STORY.moon, save);
+    if (id === "2-B" && first("owlIntro")) await screens.story(STORY.owlIntro, save);
     writeSave(save);
     // the page turns over to the new one (straight in when the game opens on a page)
     const folio = { head: def.name, num: `— ${LEVELS.indexOf(def) + 1} —` };
@@ -296,11 +297,16 @@ async function boot() {
     } else backdrop();
     if (updateReady) newVersionReady();
     for (;;) {
-      const v = await screens.book(CHAPTERS, save, device, restored);
+      const won = newlyWon(save, CHAPTERS);
+      if (won.length) {
+        writeSave(save);
+        sfx.play("restore");
+      }
+      const v = await screens.book(CHAPTERS, save, device, { restored, won });
       restored = null;
       if (v === "settings") await settings();
       else if (v === "install") await device.install();
-      else if (v === "story") await screens.story(toldSoFar(), { again: true });
+      else if (v === "story") await screens.story(toldSoFar(), save, { again: true });
       else if (v === "papers") {
         for (;;) {
           const p = await screens.papers(save, LEVELS);
@@ -410,7 +416,8 @@ async function boot() {
       foes: s.foes,
     };
     const before = treasure(save, LEVELS),
-      hadPage = !!save.best[def.id]?.page;
+      hadPage = !!save.best[def.id]?.page,
+      first = !save.best[def.id];
     if (def.boss) r.grade = grade({ hits: s.hits, deaths: s.deaths, time: s.time, par: BOSS_PAR[def.boss] });
     const i = LEVELS.indexOf(def);
     const next = LEVELS[i + 1];
@@ -447,7 +454,8 @@ async function boot() {
         to = def.theme === "snow" ? "snowDay" : "pondDay";
       await tween(3, (k) => stage.blendMood(from, to, k));
       music.play(landSong(def));
-      if (!practice) await screens.story(def.boss === "heron" ? STORY.heronFreed : STORY.owlFreed);
+      if (!practice)
+        await screens.story(def.boss === "heron" ? STORY.heronFreed : STORY.owlFreed, save, { freed: first });
     } else await wait(1.9); // (the lanterns go up from the finish)
     app.hud.show(false);
     touch.show(false);
@@ -460,6 +468,7 @@ async function boot() {
       const v = await screens.results(def, r, fresh, {
         last: !next,
         practice,
+        won: isWon(save, def.id),
         feats: row,
         papers: practice ? [] : newPapers(before, treasure(save, LEVELS)),
         tale: !practice && r.page && !hadPage,
@@ -671,7 +680,8 @@ async function boot() {
   }
   // a returning player is told once that the book was updated, so they know they are on the newest version
   const NEWS = {
-    19.3: "Papertale 19.3: everything belongs in the paper and ink world now. A warrior monk holds the temple floor where the wrestler stood, old pines carry the snow on Snow Ridge, and a lantern mill turns over Glowworm Banks",
+    19.5: "Papertale 19.5: everything belongs in the paper and ink world now. A warrior monk holds the temple floor where the wrestler stood, old pines carry the snow on Snow Ridge, and a lantern mill turns over Glowworm Banks",
+    19.3: "Papertale 19.3: the story is told in grey ink now, and only beating a Guardian brings its chapter back to colour",
     19.2: "Papertale 19.2: archers and rollers fight back up close. An archer swings its bow (gold: parry it), a roller slams its snowball into the ground (violet: jump or slip), and rushing at them only gets you thrown back",
     19.1: "Papertale 19.1: twelve new levels, each with an idea of its own, and duel grounds that shut behind you. The hills reach all the way up the tall pages now, the avalanche follows the slope, and the whole book is written in one hand",
     18.7: "Papertale 18.7: fights are really hard now. A parry buys you a blow or two and then they break free, the great stroke gets parried, and whoever is nearly beaten gets a second wind",
@@ -729,7 +739,7 @@ async function boot() {
   if (!save.seen.prologue) {
     save.seen.prologue = true;
     writeSave(save);
-    await screens.story(STORY.prologue);
+    await screens.story(STORY.prologue, save);
   }
   await menu();
 }
