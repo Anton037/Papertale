@@ -1,6 +1,7 @@
 // What crosses the sky now and then: a wedge of paper cranes by day (snow geese over the ridge, crows over the marsh),
 // paper lanterns rising at night, and on windy pages a fighting kite that stands on its long string. One mesh for each,
-// drawn only while it is in view; the birds' wings are folded anew every frame in their own corners.
+// drawn only while it is in view; the birds' wings are folded anew every frame in their own corners. Over a chapter that
+// is won back its Guardian flies its rounds: ahead of the flock by day, and alone among the stars at night.
 import * as GFX from "../engine/index.js";
 import { Cut } from "./backdrop.js";
 import { rng } from "./paper.js";
@@ -16,8 +17,68 @@ const FLOCK = {
 };
 const flockOf = (id) => FLOCK[id === "1-3" ? "crow" : id[0] === "2" ? "goose" : "crane"];
 
-/** `D`: how far the camera is from the play line, `halfH`: half the view's height there. */
-export function createSkyfolk(root, stage, id, { D, halfH }) {
+/** A long feathered wing from the shoulder at 0,0 up: `n` quills that fan out from front to back. */
+function quills(cut, n, long, wide, lean, main, tip, z) {
+  for (let i = n - 1; i >= 0; i--) {
+    const k = i / (n - 1),
+      x = wide * (0.5 - k),
+      l = long * (1 - 0.55 * k * k),
+      tx = x - lean - k * wide * 0.7,
+      w = wide / n;
+    cut.add([[x - w, 0], [x + w, 0], [tx + w * 0.9, l * 0.8], [tx - w * 0.2, l], [tx - w, l * 0.78]], i % 2 ? main[1] : main[0], z + k * 0.02, 0); // prettier-ignore
+    cut.add([[tx + w * 0.9, l * 0.8], [tx - w * 0.2, l], [tx - w, l * 0.78], [tx - w * 0.8, l * 0.68], [tx + w * 0.8, l * 0.68]], tip, z + k * 0.02 + 0.01, 0); // prettier-ignore
+  }
+}
+/** The freed Guardian, seen from the side and flying to the right: its body, and two wings to beat. */
+function guardian(chapter, mat) {
+  const g = new GFX.Group(),
+    cut = new Cut(3),
+    near = new Cut(3),
+    far = new Cut(3);
+  // (every piece of the body lies on a slightly larger one of ink: white paper against a white mountain)
+  const body = {
+    add(pts, color, z) {
+      const x = pts.reduce((n, p) => n + p[0], 0) / pts.length,
+        y = pts.reduce((n, p) => n + p[1], 0) / pts.length;
+      const out = ([a, b]) => [a + Math.sign(a - x) * 0.06, b + Math.sign(b - y) * 0.06];
+      cut.add(pts.map(out), "#3a3042", -0.04, 0);
+      cut.add(pts, color, z, 0);
+    },
+  };
+  if (chapter === "1") {
+    // the Heron: neck drawn out, teal crest, long legs behind
+    body.add([[-1.2, 0.02], [-3.5, -0.32], [-3.55, -0.42], [-1.2, -0.16]], "#c98d4a", -0.02); // prettier-ignore
+    body.add([[-1.9, 0.2], [-1.2, 0.3], [0.2, 0.42], [1.1, 0.24], [1.1, -0.12], [0.2, -0.42], [-0.9, -0.3]], "#fffdf6", 0); // prettier-ignore
+    body.add([[0.8, 0.28], [1.7, 0.62], [2.5, 0.72], [2.6, 0.5], [1.8, 0.36], [1.05, -0.08]], "#fffdf6", 0.01); // prettier-ignore
+    body.add([[2.4, 0.86], [2.75, 0.88], [2.95, 0.7], [2.7, 0.48], [2.4, 0.52]], "#fffdf6", 0.02); // prettier-ignore
+    body.add([[2.9, 0.76], [3.95, 0.56], [2.85, 0.56]], "#e79a3c", 0.03); // prettier-ignore
+    body.add([[2.75, 0.86], [2.4, 0.84], [1.45, 1.12], [2.35, 0.7]], "#2f7f86", 0.03); // prettier-ignore
+    body.add([[0.9, 0.3], [1.2, 0.36], [1.25, -0.1], [0.95, -0.2]], "#c8402f", 0.04); // prettier-ignore
+    quills(near, 6, 3.1, 1.7, 0.7, ["#fffdf6", "#e6eef0"], "#3f6f80", 0.05);
+    quills(far, 6, 3.1, 1.7, 0.7, ["#d3dfe4", "#c6d5dc"], "#365f70", -0.06);
+  } else {
+    // the Owl: a round head, a short fan of a tail, broad barred wings
+    body.add([[-1.0, 0.1], [-2.2, 0.36], [-2.4, 0.05], [-2.2, -0.28], [-1.0, -0.2]], "#cddbea", -0.01); // prettier-ignore
+    body.add([[-1.5, 0.16], [-0.6, 0.44], [0.6, 0.46], [1.1, 0.2], [1.0, -0.3], [0.2, -0.52], [-0.8, -0.36]], "#fbfdff", 0); // prettier-ignore
+    body.add([[0.8, 0.48], [1.1, 0.72], [1.55, 0.66], [1.8, 0.3], [1.65, -0.08], [1.2, -0.24], [0.8, -0.1]], "#ffffff", 0.02); // prettier-ignore
+    body.add([[0.95, 0.6], [0.92, 1.0], [1.25, 0.7]], "#8ba3c8", 0.03); // prettier-ignore
+    body.add([[1.4, 0.42], [1.58, 0.46], [1.62, 0.28], [1.46, 0.24]], "#f0b13c", 0.04); // prettier-ignore
+    body.add([[1.74, 0.24], [2.0, 0.06], [1.7, 0.04]], "#3a3042", 0.04); // prettier-ignore
+    quills(near, 7, 2.7, 2.3, 0.3, ["#ffffff", "#dfe9f5"], "#7f93b8", 0.05);
+    quills(far, 7, 2.7, 2.3, 0.3, ["#ccd9ea", "#bccbe0"], "#6d80a4", -0.06);
+  }
+  const wings = [near, far].map((c, i) => {
+    const m = new GFX.Mesh(c.geometry(), mat);
+    m.position.set(i ? 0.35 : 0, 0.18, 0);
+    g.add(m);
+    return m;
+  });
+  g.add(new GFX.Mesh(cut.geometry(), mat));
+  return { g, wings };
+}
+
+/** `D`: how far the camera is from the play line, `halfH`: half the view's height there, `won`: its Guardian is free. */
+export function createSkyfolk(root, stage, id, { D, halfH, won = false }) {
   const q = rng(id.charCodeAt(2) * 97 + id.charCodeAt(0));
   const scale = 1 - Z / D;
   const paper = new GFX.UnlitMaterial({ vertexColors: true, fog: false, side: GFX.DOUBLE });
@@ -127,9 +188,19 @@ export function createSkyfolk(root, stage, id, { D, halfH }) {
     root.add(kite);
   }
 
-  for (const m of [flock, lanterns, kite]) m?.scale.setScalar(scale * 0.4);
+  // ---------- the freed Guardian on its rounds ----------
+  const white = new GFX.UnlitMaterial({ vertexColors: true, fog: false, side: GFX.DOUBLE }),
+    bright = new GFX.Color("#ffffff");
+  const lord = won ? guardian(id[0], white) : null;
+  if (lord) {
+    lord.g.visible = false;
+    root.add(lord.g);
+  }
+
+  for (const m of [flock, lanterns, kite, lord?.g]) m?.scale.setScalar(scale * 0.4);
   let wait = 7 + q() * 9,
     go = null,
+    alone = false,
     last = 0;
   return {
     /** `u`: how far across the page the view is (-0.5 to 0.5). */
@@ -141,6 +212,7 @@ export function createSkyfolk(root, stage, id, { D, halfH }) {
       if (!M) return;
       paper.color.set(M.light);
       wings.color.set(M.light);
+      white.color.set(M.light).lerp(bright, M.orb[2] > 0.3 ? 0.65 : 0.3); // (moonlight on white paper)
       const night = M.orb[2] > 0.3;
       const hw = stage.halfW() * scale,
         base = v.y - (2.3 * -Z) / D;
@@ -156,14 +228,19 @@ export function createSkyfolk(root, stage, id, { D, halfH }) {
         if ((wait -= dt) > 0) return;
         const dir = q() < 0.5 ? -1 : 1;
         go = { t: 0, dir, night, h: 0.55 + q() * 0.25, x: (q() - 0.5) * 0.9, long: night ? 44 : 26 };
+        // (by night the lanterns and the Guardian take turns, the Guardian first)
+        alone = night && !!lord && !alone;
+        if (alone) Object.assign(go, { night: false, long: 26 });
         flock.visible = !night;
-        lanterns.visible = night;
+        lanterns.visible = go.night;
+        if (lord) lord.g.visible = !go.night;
       }
       go.t += dt;
       const k = go.t / go.long;
       if (k >= 1) {
         go = null;
         flock.visible = lanterns.visible = false;
+        if (lord) lord.g.visible = false;
         wait = 14 + q() * 20;
         return;
       }
@@ -173,7 +250,19 @@ export function createSkyfolk(root, stage, id, { D, halfH }) {
       } else {
         const reach = hw + 13;
         flock.position.set(v.x + go.dir * (k * 2 - 1) * reach, base + (go.h + k * 0.12) * halfH * scale, Z);
-        beatWings(t, go.dir);
+        if (flock.visible) beatWings(t, go.dir);
+        if (lord) {
+          // slow, deep beats, then a glide on spread wings
+          const s = scale * 0.4 * 0.8,
+            glide = Math.max(0, Math.sin(t * 0.5)) ** 2,
+            up = Math.sin(t * 2.6) * (1 - glide * 0.8) * 0.62 + 0.3;
+          lord.g.position.copy(flock.position);
+          lord.g.position.x += go.dir * scale * (alone ? 0 : 1.9);
+          lord.g.position.y += (Math.sin(t * 0.6) * 0.2 - Math.sin(t * 2.6) * (1 - glide) * 0.1) * scale;
+          lord.g.scale.set(s * go.dir, s, s);
+          lord.g.rotation.z = go.dir * 0.05;
+          lord.wings.forEach((w, i) => (w.scale.y = Math.abs(up + i * 0.12) < 0.06 ? 0.06 : up + i * 0.12));
+        }
       }
     },
   };

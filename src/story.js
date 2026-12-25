@@ -72,7 +72,7 @@ export const STORY = {
     {
       art: "hush",
       who: "Old Moth",
-      text: "Tonight the Hush crept in. It spilled its ink across the pages, and where the ink ran, the paper creatures forgot themselves.",
+      text: "Tonight the Hush crept in. It spilled its ink across the pages, and where the ink ran, the colour drained away and the paper creatures forgot themselves.",
     },
     {
       art: "slip",
@@ -108,14 +108,14 @@ export const STORY = {
     {
       art: "heron",
       who: "Old Moth",
-      text: "The Ink Heron, once the sworn guard of this pond. Bow, then watch its beak: when it glints gold, paint your ring right before the jab.",
+      text: "The Ink Heron, once the sworn guard of this pond, holds all the colour this chapter had. Bow, then watch its beak: when it glints gold, paint your ring right before the jab.",
     },
   ],
   heronFreed: [
     {
       art: "heronFree",
       who: "Old Moth",
-      text: "The ink ran out of the Heron's feathers, and under it was white paper again. The pond's lanterns flickered back to life.",
+      text: "The ink ran out of the Heron's feathers, and under it was white paper again. All the colour it had held ran back into the chapter, and the pond's lanterns flickered to life.",
     },
     {
       art: "heronGift",
@@ -151,14 +151,14 @@ export const STORY = {
     {
       art: "owl",
       who: "Old Moth",
-      text: "The Frost Owl, last warrior of the keep, rides the gusts. Its feathers glint gold, but the wind changes how fast they fly. Still your mind and watch the air.",
+      text: "The Frost Owl, last warrior of the keep, rides the gusts with the ridge's colours under its wings. Its feathers glint gold, but the wind changes how fast they fly. Still your mind and watch the air.",
     },
   ],
   owlFreed: [
     {
       art: "owlFree",
       who: "Old Moth",
-      text: "The Owl shook the frost and the ink from its wings. The wind turned soft and the ridge's lights came on one by one.",
+      text: "The Owl shook the frost and the ink from its wings, and the ridge had its colours again. The wind turned soft and the ridge's lights came on one by one.",
     },
     {
       art: "sleep",

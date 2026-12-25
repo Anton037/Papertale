@@ -3,11 +3,13 @@
 // beaten, the colour bursts back from where it fell. (The engine takes the colour out: WASH in engine/shaders.js. The
 // fighters, the ink that flies and everything that shines keep theirs, so they stand out all the more.)
 //   On the way    a stain round each fighter, or one round a few who stand together
+//   The backdrop  behind the title and the book a page is all grey, until its chapter's Guardian is beaten
 //   A Guardian    the whole page is its stain: paler with every wound, and flooded with colour when it is freed
 import { clamp, damp } from "./origami.js";
 
 const GREY = 0.86, // how much of the colour the ink has taken
   DUSK = 0.72, // ...and where there is little light to begin with, so that ledges can still be told apart
+  ALL_GREY = 0.95, // ...and behind the title, where nobody has to find their way
   ROUND = 5, // how far a fighter's stain reaches, in cells
   STRONG = 7, // ...and a warden's or a master's
   TOGETHER = 9, // fighters this close share one
@@ -17,18 +19,17 @@ const PASSING = new Set(["crow", "icicle", "roller", "shade", "still"]);
 
 const spill = (x, y, r) => ({ x, y, r, hx: x, hy: y, hr: 0 });
 
-export function createWash(stage, G, { backdrop = false, dusk = false } = {}) {
+export function createWash(stage, G, { backdrop = false, won = false, dusk = false } = {}) {
   const w = stage.wash;
   const boss = !!G.def.arena,
-    grey = dusk ? DUSK : GREY;
+    grey = backdrop ? ALL_GREY : dusk ? DUSK : GREY;
   w.soft = 1.7;
   w.tint.set(dusk ? "#eceaff" : "#fffaf0");
   w.k = grey;
   w.spills = [];
-  // (behind the title and the book the colour runs out from the middle, once, as the book is opened)
-  let open = 0,
-    freed = false;
-  if (backdrop || boss) w.spills.push(spill(0, 5, ALL));
+  let freed = false;
+  if (backdrop && won) w.k = 0;
+  else if (backdrop || boss) w.spills.push(spill(0, 5, ALL));
   else
     for (const e of [...G.foes].sort((a, b) => a.home.x - b.home.x)) {
       if (PASSING.has(e.kind)) continue;
@@ -74,15 +75,10 @@ export function createWash(stage, G, { backdrop = false, dusk = false } = {}) {
     }
   }
   function update(dt) {
-    if (!w.k) return;
-    if (backdrop || boss) {
+    if (!w.k || backdrop) return;
+    if (boss) {
       const s = w.spills[0];
-      if (backdrop) {
-        open += dt;
-        s.hx = stage.view.x;
-        s.hy = stage.view.y;
-        s.hr = Math.max(0, open - 0.7) * (3 + open * 4);
-      } else if (freed) flow(s, dt);
+      if (freed) flow(s, dt);
       else {
         const b = G.boss;
         const left = b && b.maxHp ? clamp(b.hp / b.maxHp, 0, 1) : 1;
