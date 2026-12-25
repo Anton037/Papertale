@@ -1,5 +1,7 @@
 // One page being played: the game, its diorama, the camera, and the feedback every game event gets (effects,
 // sound, shake, vibration and the HUD).
+import { createDoodles } from "./render/doodles.js";
+import { REST } from "./render/idle.js";
 import { KIT, STROKES } from "./game/hero.js";
 import { followPlaces, hushOf, placesOn } from "./audio/places.js";
 import { FREED_LIFT } from "./render/bosses.js";
@@ -142,6 +144,7 @@ export function createPlay(
       sfx.play("shakeDry");
       fx.scraps(x, y, { n: 14, colors: INK_BITS, speed: 4.5, up: 1.5, size: 0.07, life: 0.6, grav: 10 });
     };
+    views.hero.onIdle = atRest;
     life.onShed = (x, y, k) => {
       sfx.play("shed");
       fx.scraps(x, y, {
@@ -154,6 +157,45 @@ export function createPlay(
         grav: 6,
       });
     };
+  }
+  /** What Kit does for itself while it is left alone (idle.js): the sound of it, and what flies. */
+  function atRest(what, x, y) {
+    const h = G.hero,
+      f = h.face,
+      pan = panAt(h.x);
+    const bits = (n, colors, more) => fx.scraps(x, y, { n, colors, speed: 1.4, up: 0.8, size: 0.06, life: 0.7, grav: 5, ...more }); // prettier-ignore
+    if (what === "stop") return doodles.leave();
+    if (what === "paint") {
+      sfx.play("doodle", { pan });
+      return doodles.start(nextDoodle(), h.x - f * 1.12, h.y + 0.92, f);
+    }
+    if (what === "alive") {
+      doodles.wake();
+      fx.scraps(h.x - f * 1.12, h.y + 0.9, { n: 7, colors: INK, speed: 1.8, up: 0.6, size: 0.05, life: 0.7, grav: 4 });
+      return sfx.play("doodleGo", { pan });
+    }
+    if (what === "hop") {
+      fx.scraps(h.x, h.y + 0.05, { n: 3, colors: DUST, speed: 1.6, up: 0.7, size: 0.07, life: 0.4, grav: 6 });
+      return sfx.step(underfoot(h.x, h.y, h.ground), pan);
+    }
+    if (what === "scratch") bits(3, ["#f39a4a", "#fff1dc"], { grav: 2, flutter: 1.5, life: 1 });
+    // (one flake, slow enough to be caught)
+    if (what === "flake") return fx.scraps(x + f * 0.42, y + 1.05, { n: 1, colors: ["#ffffff"], speed: 0, up: -0.35, size: 0.11, life: 1.1, grav: 0.4, drag: 0, flutter: 0.4 }); // prettier-ignore
+    if (what === "sneeze") {
+      fx.scraps(x + f * 0.5, y, { n: 9, colors: ["#ffffff", "#dcecff"], speed: 4, up: 0.2, size: 0.05, life: 0.6, grav: 3, drag: 3, dir: f > 0 ? -0.25 : Math.PI + 0.25, spread: 0.7 }); // prettier-ignore
+      level.nudge(h.x + f * 0.9, h.y, 1.3, 0.45);
+      birds?.alarm(h.x, h.y, 3);
+    }
+    if (what === "bubblePop") bits(6, ["#cfeaff", "#ffffff"], { speed: 2.2, life: 0.35 });
+    sfx.play(what, { pan });
+  }
+  // the pictures come round one after another, in a new order each time
+  const doodles = backdrop ? null : createDoodles(level.root);
+  let pictures = [];
+  function nextDoodle() {
+    if (!pictures.length)
+      pictures = ["fish", "crane", "ring", "rabbit", snow ? "flake" : "butterfly"].sort(() => Math.random() - 0.5);
+    return pictures.pop();
   }
   // how far a noise carries to the birds
   const NOISE = { stomp: 8, slash: 3.5, dash: 3.5, parry: 7, foeDown: 7, crack: 9, iceBreak: 9, bigJump: 4 };
@@ -1646,10 +1688,11 @@ export function createPlay(
       !h.parry &&
       !h.dodge &&
       h.charge <= 0 &&
+      !(h.hold > 0) &&
       h.hurtT <= 0;
     const was = h.idleT || 0;
     h.idleT = still && Math.abs(h.x - stage.view.x) < stage.halfW() ? was + dt : 0; // (not the book's backdrop)
-    if (was < 4 && h.idleT >= 4) sfx.play("settle");
+    if (was < REST.sit && h.idleT >= REST.sit) sfx.play("settle");
     // the music follows the play: ink creatures close by, a dozing hero
     if (!backdrop) {
       let near = 0;
@@ -1662,11 +1705,14 @@ export function createPlay(
       tension = damp(tension, near, near > tension ? 3 : 0.6, dt);
       app.music.setMood({
         tension,
-        rest: clamp((h.idleT - 10) / 4, 0, 1),
+        rest: clamp((h.idleT - REST.doze + 1) / 4, 0, 1),
         hush: G.state === "play" ? hushOf(G) : 0,
       });
     }
-    if (h.idleT > 12 && Math.floor(h.idleT / 1.7) !== Math.floor(was / 1.7))
+    views.hero.company = !!life.guest();
+    doodles?.update(dt);
+    if (doodles) views.hero.idle.pen = doodles.pen();
+    if (h.idleT > REST.doze + 1.5 && Math.floor(h.idleT / 1.7) !== Math.floor(was / 1.7))
       fx.word(h.x + h.face * 0.3, h.y + 1.3, "z", "zz");
     if (h.ground || G.state !== "play") bounces = 0;
     wake(dt);
@@ -1708,7 +1754,9 @@ export function createPlay(
 
   function dispose() {
     sfx.watch(null);
-    views.hero.onShake = null;
+    views.hero.onShake = views.hero.onIdle = null;
+    views.hero.idle.stop();
+    doodles?.clear();
     if (!backdrop) app.audio.setCave(0);
     if (!backdrop) app.music.setMood({ tension: 0, rest: 0, hush: 0 });
     if (!backdrop) app.music.setDeep(0);

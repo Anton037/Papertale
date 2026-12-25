@@ -4,6 +4,7 @@
 // Everything is pooled and lives in the level's root, so it goes when the page goes.
 import * as GFX from "../engine/index.js";
 import { glowTexture, paperMat, shapeOf } from "./paper.js";
+import { REST } from "./idle.js";
 import { isSolid } from "../game/world.js";
 
 const FIREFLIES = 16,
@@ -182,10 +183,10 @@ export function createLife(root, def) {
   /** `crown`: the top of the hero's head. `open`: it stands under the open sky. */
   function update(dt, t, G, view, halfW, crown = null, open = true) {
     const rest = G.state === "play" && crown ? G.hero.idleT || 0 : 0;
-    if (rest > 4) crown.getWorldPosition(top);
-    gather += ((rest > 6 ? 1 : 0) - gather) * Math.min(1, dt * (rest > 6 ? 0.7 : 3));
+    if (rest > REST.sit) crown.getWorldPosition(top);
+    gather += ((rest > REST.sit + 2 ? 1 : 0) - gather) * Math.min(1, dt * (rest > REST.sit + 2 ? 0.7 : 3));
     if (snowcap) {
-      if (rest > 5 && open) lie = Math.min(1, lie + dt / 9);
+      if (rest > REST.sit + 1 && open) lie = Math.min(1, lie + dt / 9);
       else if (lie > 0) {
         if (lie > 0.25) api.onShed?.(top.x, top.y, lie);
         lie = 0;
@@ -242,7 +243,7 @@ export function createLife(root, def) {
     }
 
     // butterflies: settle near the ground, flutter in loops, and lift off up and away from a hero who comes close
-    if (guest && rest < 4) {
+    if (guest && rest < REST.sit) {
       // up again, and away
       guest.fly = 1.8;
       guest.hx = top.x;
@@ -251,7 +252,7 @@ export function createLife(root, def) {
       guest.vy = 2;
       guest.ph = 0;
       guest = null;
-    } else if (!guest && rest > 6.5)
+    } else if (!guest && rest > REST.sit + 2.5)
       guest = flutters.reduce(
         (a, b) => (b.placed && b.g.visible && (!a || Math.abs(b.hx - top.x) < Math.abs(a.hx - top.x)) ? b : a),
         null,

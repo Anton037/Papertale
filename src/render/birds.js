@@ -1,6 +1,7 @@
 // Small paper birds that sit on the page's signs and lanterns and peck about on open ground. They hop, look round and
 // sing, and are up and away when Kit comes running or a blow lands nearby; one who walks softly gets closer, and one
 // who sits down to rest is hopped up to. Five puppets serve the whole page, given to the perches near the view.
+import { REST as LEFT } from "./idle.js";
 import * as GFX from "../engine/index.js";
 import { creatureMat, part, damp } from "./origami.js";
 
@@ -240,7 +241,7 @@ export function createBirds(root, level, { snow, safe, sing, off }) {
         sing(b.x);
       }
     }
-    const resting = playing && (h.idleT || 0) > 5;
+    const resting = playing && (h.idleT || 0) > LEFT.sit + 1;
     for (const b of birds) {
       if (!b.on) continue;
       if (Math.abs(b.x - view.x) > halfW + 9) {
