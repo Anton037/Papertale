@@ -5,6 +5,7 @@
 import { overlap, boxOf } from "./world.js";
 import { hurtHero, heroHits, heroCentre } from "./hero.js";
 import { tryParry, shoot } from "./foes.js";
+import { wordBlow } from "./lastWord.js";
 import { cross, script, ring, onFoot, dropRing, surgeTick } from "./lateActs.js";
 
 const RAGE = 0.35; // the share of its ink left when a Guardian goes all out
@@ -45,6 +46,7 @@ function baseBoss(G, o) {
     const mult = b.fold > 0 ? 2 : 1;
     b.hp -= n * mult;
     b.flash = G.t;
+    wordBlow(G, how, glance);
     G.hitstop = Math.max(
       G.hitstop,
       how === "counter" ? 0.1 : how === "reflect" || how === "stomp" || how === "parry" ? 0.07 : 0.04,

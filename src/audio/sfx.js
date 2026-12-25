@@ -270,6 +270,12 @@ const MIX = {
   wingCut: -3,
   wingSlam: -3,
   lastStroke: -2,
+  wordFull: -2,
+  wordLost: -5,
+  wordSaid: -2,
+  wordCut: -4,
+  wordHush: 1,
+  wordDone: -2,
   lastFlash: -2,
   lastCut: -4,
   lastMissed: -1.5,
@@ -1634,6 +1640,52 @@ export function createSfx(A) {
       A.foley("clay_thump", { gain: 0.36, rate: r(0.7, 0.06) });
       rec("rubble", 0.3, { rate: 1.1 });
       if (stuck) A.foley("wooden_resonator", { gain: 0.2, rate: 0.7, when: A.now + 0.12 });
+    },
+    // --- the last word ---
+    // the stroke of ink is full: a wet flick, and a dark bell under it
+    wordFull: () => {
+      rec("splash", 0.24, { rate: 1.2 });
+      rec("slide", 0.2, { rate: 1.1, at: 0.04 });
+      A.drum("gong", { gain: 0.16, rate: 1.5 });
+      A.note("koto", ladder(A, 60, 0), { when: A.now + 0.06, dur: 1, gain: 0.16 });
+      A.note("koto", ladder(A, 60, 2), { when: A.now + 0.16, dur: 1, gain: 0.13 });
+    },
+    // a hit washes it off the paper
+    wordLost: () => {
+      rec("splash", 0.2, { rate: 0.8 });
+      rec("drip", 0.16, { rate: 0.8, at: 0.14 });
+    },
+    // the page holds its breath: the wooden clappers that stop a play for its pose, one low drum, and then nothing but
+    // the brush being lifted
+    wordSaid: () => {
+      A.duck(26, 7);
+      A.drum("taiko", { gain: 0.5, rate: 0.7 });
+      A.drum("hyoshigi", { gain: 0.34, rate: 0.85 });
+      A.drum("hyoshigi", { gain: 0.2, rate: 0.85, when: A.now + 0.17 });
+      rec("slide", 0.12, { rate: 0.7, at: 0.45 });
+      rec("drip", 0.16, { rate: 0.6, at: 0.8 });
+    },
+    // one clean dry stroke, and silence
+    wordCut: () => {
+      A.duck(30, 4);
+      rec("cut", 0.7, { rate: 0.72 });
+      rec("slide", 0.4, { rate: 1.5 });
+      rec("tear", 0.26, { rate: 1.3, at: 0.04 });
+      A.foley("brass_plate", { gain: 0.16, rate: 1.7 });
+    },
+    // the seal is set under it, and a bowl bell rings on
+    wordHush: () => {
+      A.drum("hyoshigi", { gain: 0.16, rate: 0.7, when: A.now + 0.2 });
+      A.note("rin", ladder(A, 84, 0), { when: A.now + 0.22, dur: 1.8, gain: 0.12 });
+    },
+    // and all of it at once
+    wordDone: () => {
+      A.drum("taiko", { gain: 0.6, rate: 0.75 });
+      A.drum("shime", { gain: 0.24, rate: 0.8 });
+      A.drum("gong", { gain: 0.14, rate: 0.9 });
+      rec("splash", 0.4, { rate: 0.7 });
+      rec("crumple", 0.3, { rate: 0.7, at: 0.05 });
+      flurry("flutter", 6, 0.16, 0.09, { at: 0.12, rate: 1.1 });
     },
   };
 

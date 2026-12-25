@@ -803,6 +803,41 @@ export function createFoesView(stage, fx = null) {
       });
   }
 
+  /**
+   * The last word was had about this one: it stands there for a moment as if nothing had happened, and then it goes up like
+   * ink off a hot stone, from the head down, in long wisps and loose flakes.
+   */
+  function evaporate(e, v, R, x, y, dt, age) {
+    const k = clamp((age - 0.1) / 0.85, 0, 1),
+      q = k * k * (3 - 2 * k);
+    R.visible = k < 1;
+    if (k >= 1) return;
+    const side = Math.sign(R.scale.x) || 1;
+    // (it is drawn out into a thread, swaying as it thins, and lifts off the page)
+    R.scale.set(side * Math.max(0.02, (1 - q) ** 1.3 * (1 + 0.16 * Math.sin(age * 34) * k)), 1 + 0.75 * q, 1);
+    R.position.set(x + Math.sin(age * 11) * 0.12 * q, y + 1.5 * q * q, 0);
+    R.rotation.z = Math.sin(age * 9) * 0.07 * q;
+    v.mat.emissive.setRGB(0, 0, 0);
+    if (!fx || Math.abs(x - stage.view.x) > stage.halfW() + 2) return;
+    v.smoke = (v.smoke || 0) + dt * (k < 0.75 ? 85 : 25);
+    while (v.smoke > 1) {
+      v.smoke -= 1;
+      const up = Math.random();
+      fx.scraps(x + (Math.random() - 0.5) * e.w * (1.1 - q), y + 1.5 * q * q + up * e.h * (1 + 0.6 * q), {
+        n: 1,
+        colors: INK_DROPS,
+        speed: 0.9,
+        up: 1.6 + 1.6 * up,
+        size: 0.07 + 0.12 * Math.random(),
+        life: 0.9 + 0.5 * Math.random(),
+        grav: -3.2, // (it rises)
+        drag: 1.1,
+        flutter: 1.6,
+        long: 0.5,
+      });
+    }
+  }
+
   function update(G, dt, t) {
     setHour(landOf(G.def?.id, G.def?.theme === "snow").snowy ? "cold" : G.def?.dusk ? "night" : "");
     bind(G);
@@ -825,6 +860,7 @@ export function createFoesView(stage, fx = null) {
       if (e.dead) {
         if (v.mound) v.mound.visible = false;
         const fighter = !!v.torso;
+        if (e.worded) return evaporate(e, v, R, ex, ey, dt, G.t - e.deadT);
         const k = clamp((G.t - e.deadT) / (fighter ? 1.05 : 0.45), 0, 1);
         R.visible = k < 1;
         if (fighter && k < 1) {

@@ -3,6 +3,7 @@
 import { parseLevel, cellAt, isSolid } from "./world.js";
 import { makeHero, updateHero, hurtHero, heroHits, C } from "./hero.js";
 import { makeFoe, foeChars, patrol, updateFoes, updateShots, hurtFoe } from "./foes.js";
+import { freshWord, wordFull, wordHeld, wordTick, WORD } from "./lastWord.js";
 import { CROW } from "./crow.js";
 import { BOSSES } from "./bosses.js";
 import { curtainFor } from "./warden.js";
@@ -68,6 +69,8 @@ export function createGame(def, { unlocks = {}, arts = null, practice = false, s
     page: null,
     checkpoint: null,
     boss: null,
+    brush: freshWord(), // the stroke of ink that fills in a fight (lastWord.js)...
+    word: null, // ...and, while the page stands still for it, the last word
     door: null,
     wind: 0,
     extraSolid: null,
@@ -220,6 +223,8 @@ export function createGame(def, { unlocks = {}, arts = null, practice = false, s
     G.hero.inv = RESPAWN_INV;
     G.shots = [];
     G.duel = null;
+    G.brush = freshWord();
+    G.word = null;
     resetWonders(G);
     resetTrials(G);
     spawnFoes();
@@ -499,6 +504,7 @@ export function createGame(def, { unlocks = {}, arts = null, practice = false, s
   const ONCE = ["jump", "act", "parry", "dodge"];
   G.step = (dt, inp) => {
     G.events.length = G.events.length > 200 ? 0 : G.events.length;
+    if (G.word) return void wordTick(G, dt, inp, hurtFoe);
     if (G.hitstop > 0) {
       G.hitstop -= dt;
       held = held || {};
@@ -552,6 +558,10 @@ export function createGame(def, { unlocks = {}, arts = null, practice = false, s
     }
     moveFerries(G, dt);
     beforeHero(G);
+    if (wordHeld(G, dt, inp)) return;
+    // (what isn't full dries up when nothing comes of it)
+    if (G.brush.ink && !wordFull(G) && G.t - G.brush.at > WORD.dries)
+      G.brush.ink = Math.max(0, G.brush.ink - WORD.run * dt);
     updateHero(G, dt, G.duel ? standOff(inp) : inp);
     if (G.state !== "play") return;
     const h = G.hero;

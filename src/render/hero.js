@@ -856,7 +856,8 @@ export function createHeroView(stage) {
     st.flash = Math.max(0, st.flash - dt * 4);
     mat.emissive.setRGB(st.flash * 1.1, st.flash * 0.45, st.flash * 0.3);
     st.hurtInv = Math.max(0, st.hurtInv - dt);
-    root.visible = !(st.hurtInv > 0 && h.inv > 0 && !h.dodge && Math.floor(t * 20) % 2 === 0 && h.hurtT <= 0) || dead;
+    root.visible =
+      !(!G.word && st.hurtInv > 0 && h.inv > 0 && !h.dodge && Math.floor(t * 20) % 2 === 0 && h.hurtT <= 0) || dead;
 
     // left alone, Kit settles down (sits, tucks in, loafs) and after a while dozes off
     const settleK = clamp((rest - REST.sit) / 0.6, 0, 1);

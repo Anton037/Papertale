@@ -204,6 +204,8 @@ export class Scene extends Object3D {
     /** The ink wash over what is `painted`: how grey (k), and `n` spills of it, each a disc and the hole in it as
      * (x, y, radius, -), in pixels of the canvas from its lower left. */
     this.wash = { k: 0, n: 0, soft: 1, spills: new Float32Array(24), tint: new Color(1, 1, 1) };
+    /** The picture in black and white: how much (k), and how far the two have changed places. */
+    this.noir = { k: 0, turned: 0 };
   }
 }
 
