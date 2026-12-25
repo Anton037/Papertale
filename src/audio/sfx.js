@@ -97,6 +97,11 @@ const MIX = {
   counter: -2.5,
   counterLost: -3,
   settle: -8,
+  yawn: 4,
+  sneeze: -2,
+  scratch: -4,
+  doodle: -4,
+  doodleGo: -2,
   slip: -10.5,
   slipPast: -8.5,
   rustle: -13,
@@ -303,6 +308,10 @@ const DRY = new Set([
   "slip",
   "rustle",
   "settle",
+  "yawn",
+  "scratch",
+  "snap",
+  "bubblePop",
   "ui",
   "page",
   "heartbeat",
@@ -1613,6 +1622,30 @@ export function createSfx(A) {
       A.foley("ceramic_knock_000", { gain: 0.16, rate: r(2.1, 0.08) });
       rec("sheathe", 0.12, { rate: 1.1 });
     },
+    // ---------- Kit left to itself (idle.js), all of it hardly louder than its feet ----------
+    // a yawn: a breath in that opens, and one out
+    yawn: () => {
+      A.noise({ dur: 0.45, freq: 700, sweep: 1.9, q: 2.2, gain: 0.05, type: "bandpass" });
+      A.note("shakuhachi", 74, { when: A.now + 0.12, dur: 0.3, gain: 0.03 });
+      A.note("shakuhachi", 69, { when: A.now + 0.4, dur: 0.4, gain: 0.025 });
+    },
+    sneeze: () => {
+      A.noise({ dur: 0.1, freq: 2600 * r(), sweep: 0.4, q: 0.9, gain: 0.16 });
+      rec("pat", 0.2, { rate: 1.5 });
+      rec("flutter", 0.14, { rate: 1.5, at: 0.05 });
+    },
+    scratch: () => flurry("slide", 5, 0.1, 0.12, { rate: 1.9 }),
+    snap: () => rec("pat", 0.22, { rate: 1.7 }),
+    // the tail goes over the paper, stroke by stroke
+    doodle: () => {
+      for (const at of [0, 0.42, 0.85, 1.3, 1.65]) rec("slide", 0.15, { at, rate: 1.3, vary: 0.4 });
+    },
+    doodleGo: () => {
+      rec("flutter", 0.16, { rate: 1.3 });
+      A.note("koto", 79, { dur: 0.4, gain: 0.05 });
+      A.note("koto", 86, { when: A.now + 0.1, dur: 0.5, gain: 0.05 });
+    },
+    bubblePop: () => rec("plop", 0.3, { rate: 1.9 }),
     slam: ({ stuck }) => {
       A.drum("taiko", { gain: 0.5, rate: 0.8 });
       A.foley("clay_thump", { gain: 0.36, rate: r(0.7, 0.06) });

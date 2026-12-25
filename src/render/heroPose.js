@@ -21,9 +21,10 @@ const STANCE = 0.4; // the share of a stride a paw is on the ground
 export function createHeroPose() {
   // the pose wanted: body (turn, height, forward), head, each leg's hip and knee, tail
   // (a positive turn of the tail lowers it, a negative one lifts it over the back)
-  const P = { b: 0, y: 0.28, x: 0, hd: 0, hip: [0, 0, 0, 0], knee: [0, 0, 0, 0], tl: 0 };
+  // (`up`: how far a leg is lifted out of its place, to reach an ear or the nose)
+  const P = { b: 0, y: 0.28, x: 0, hd: 0, hip: [0, 0, 0, 0], knee: [0, 0, 0, 0], up: [0, 0, 0, 0], tl: 0 };
   // ...and where the joints are
-  const J = { b: 0, y: 0.28, x: 0, hd: 0, hip: [0, 0, 0, 0], knee: [0, 0, 0, 0] };
+  const J = { b: 0, y: 0.28, x: 0, hd: 0, hip: [0, 0, 0, 0], knee: [0, 0, 0, 0], up: [0, 0, 0, 0] };
   const s = {
     vx: 0,
     sway: 0, // the body's weight: thrown back by a start, forward by a stop, and settling
@@ -163,6 +164,7 @@ export function createHeroPose() {
     s.land = Math.max(0, s.land - dt);
 
     P.x = 0;
+    P.up.fill(0);
     if (moving) {
       run(h, speed);
       rate = 45;
@@ -170,6 +172,13 @@ export function createHeroPose() {
       air(h);
       // pushed off: the hind legs are the last to leave
       if (st.takeoff > 0) legs(0.9, -1.1, -1.25, 0.1, st.takeoff / 0.1);
+      // rolled up small as it goes head over heels
+      if (st.flipDir) {
+        const k = Math.sin(clamp(st.flip, 0, 1) * Math.PI);
+        legs(1.25, -1.5, 0.95, -1.3, k);
+        P.hd -= 0.4 * k;
+        P.tl = mix(P.tl, 0.95, k);
+      }
     } else if (skid) {
       // turned round at a run: paws out in front, haunches down, until the page grips
       const k = clamp(-along / 5, 0, 1);
@@ -189,8 +198,22 @@ export function createHeroPose() {
         s.glanceT = s.glance ? 0.7 + Math.random() : 2 + Math.random() * 3;
       }
       P.hd = (Math.sin(t * 0.9) * 0.03 + s.glance * (1 - st.sit)) * (1 - doze) - st.sit * 0.22 - doze * 0.25;
-      P.tl = Math.sin(t * 1.7) * 0.12 * (1 - st.sit) + st.sit * 0.95; // curled round the paws when sitting
+      P.tl = Math.sin(t * 1.7) * 0.12 * (1 - st.sit) + st.sit * (0.2 + Math.sin(t * 0.8) * 0.05); // laid out on the page when sitting
       rate = 15;
+      // somebody is near: low on spread paws, the tail up and bristling
+      const guard = (st.wary || 0) * (1 - st.sit);
+      if (guard > 0.01) {
+        legs(0.3, -0.2, -0.42, 0.05, guard);
+        P.b = mix(P.b, -0.1, guard);
+        P.y -= 0.028 * guard;
+        P.hd = mix(P.hd, 0.12, guard);
+        P.tl = mix(P.tl, -0.5 + Math.sin(t * 21) * 0.03 + Math.sin(t * 2.3) * 0.1, guard);
+      }
+      // ...or nobody is, and Kit has a moment to itself
+      if (st.idle && !dead) {
+        st.idle.pose(P, doze);
+        if (st.idle.act) rate = 24;
+      }
     }
 
     // coming down: the paws give, the chest dips after them and the head last of all
@@ -354,7 +377,8 @@ export function createHeroPose() {
       R.legs[i].knee.rotation.z = J.knee[i];
       // (a leg goes with the body when the body lunges or is shoved)
       R.legs[i].position.x = (i % 2 ? -0.12 : 0.12) + J.x * (i % 2 ? 0.35 : 0.8);
-      R.legs[i].position.y = 0.3 + (J.y - 0.28) * 0.7;
+      J.up[i] = mix(J.up[i], P.up[i], k);
+      R.legs[i].position.y = 0.3 + (J.y - 0.28) * 0.7 + J.up[i];
     }
 
     // tail and tip, on springs (stepped finely enough to stay calm at a low frame rate)
@@ -375,7 +399,7 @@ export function createHeroPose() {
               ? -0.12 - 0.16 * speed
               : !h.ground
                 ? clamp(h.vy * -0.02, -0.35, 0.3)
-                : (st.wary || 0) * 0.3 - (h.charge > 0.04 ? 0.35 : 0);
+                : (st.wary || 0) * 0.3 - (h.charge > 0.04 ? 0.35 : 0) + (st.idle?.E.ear || 0);
       for (let i = 0; i < 2; i++) {
         s.earV[i] += ((base * (i ? 0.8 : 1) - s.ear[i]) * (i ? 210 : 260) - s.earV[i] * 14) * d;
         s.ear[i] = clamp(s.ear[i] + s.earV[i] * d, -0.75, 0.5);
@@ -401,6 +425,11 @@ export function createHeroPose() {
       s.land = 0.26;
       s.earV[0] -= 6 * s.landV;
       s.earV[1] -= 5 * s.landV;
+    },
+    /** Out of a sleep: the ears fly up. */
+    start() {
+      s.earV[0] += 9;
+      s.earV[1] += 7;
     },
     /** One short whisk of the tail, to be rid of the ink. */
     flick() {

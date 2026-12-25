@@ -28,6 +28,24 @@ offline after the first load. Nothing is ever sent anywhere: progress stays on t
   for it: the bank on the Reed Path, the split rock in Crow Marsh, the cliffs of the Ink Pond, the tower of Lantern Night.
 - **An avalanche passes over** whoever sits in a hollow under it.
 
+## Version 20.1
+
+**Kit has a life of its own.** Put the controls down for a moment and watch.
+
+- **On its feet** it looks over its shoulder, sniffs the air, bows into a long stretch, goes after its own tail or sneezes.
+- **It paints.** The tail is a brush: a fish, a crane, a hare, a butterfly or a monk's ring, stroke by stroke in the air beside
+  it, and then the picture comes alive and leaves. Walk off too soon and the ink runs.
+- **Later it sits down,** washes its face, scratches behind an ear, yawns and falls asleep, with a bubble at its nose that
+  grows with every breath. It dreams of running. Any order wakes it, and nothing it does ever holds up a move.
+- **In a fight** it stands low with its tail up and keeps an eye on the enemy, over its shoulder too. After a win it is proud of
+  itself, and on its last heart it is out of breath.
+- **On the move** it rolls head over heels at the top of a full great leap, and backwards off a bamboo wall.
+- **It knows where it is.** It catches a petal, a leaf or a snowflake, whatever falls there. At night it sits down sooner and
+  watches the moon, in a storm it huddles, beside a fire it warms its paws, and in the heat it pants.
+- **So do the others.** Fighters nod off on a night watch and blow on their hands in the cold. Moths circle the lamps, and
+  now and then a star falls.
+- **On the title page** it wags its tail, flicks its ears and winks. Late in the evening, by your own clock, it is asleep.
+
 ## Version 20.0
 
 **Kit has the last word.** Fight well without a break and one stroke, in black and white, settles it.

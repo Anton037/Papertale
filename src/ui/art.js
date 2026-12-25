@@ -1383,9 +1383,19 @@ const PLAY = {
 };
 export const storyArt = (id) => (PLAY[id] ? scene(PLAY[id]) : "");
 /** Kit's portrait in a paper of its own (see papers.js). */
+
+/** Which part of the fox a piece belongs to, by where it lies: on the title its tail, ears and eye move (main.css). */
+function limb(p) {
+  const x = p.reduce((n, q) => n + q[0], 0) / p.length,
+    top = Math.max(...p.map((q) => q[1])),
+    y = p.reduce((n, q) => n + q[1], 0) / p.length;
+  if (x < -6.5) return ' class="ft"';
+  if (top > 17 && y > 14 && y < 18 && x < 4) return x < 1 ? ' class="fe far"' : ' class="fe"';
+  return Math.hypot(x - 3.5, y - 11.9) < 0.2 ? ' class="fy"' : "";
+}
 export function foxArt(c) {
   // (a portrait of one paper shows that paper; without one, what Kit wears)
   const pts = CAST.fox(c === undefined ? {} : { ...FOX, scarf: null, ...c });
-  return `<svg class="kit" viewBox="-16 -21.5 28 24" aria-hidden="true">${pts.map(([p, col]) => `<path d="M${p.map(([x, y]) => `${f1(x)} ${f1(-y)}`).join("L")}Z" fill="${col}"/>`).join("")}</svg>`;
+  return `<svg class="kit" viewBox="-16 -21.5 28 24" aria-hidden="true">${pts.map(([p, col]) => `<path${limb(p)} d="M${p.map(([x, y]) => `${f1(x)} ${f1(-y)}`).join("L")}Z" fill="${col}"/>`).join("")}<circle class="fz" cx="11" cy="-9.2" r="2" fill="#cfeaff" opacity="0"/></svg>`;
 }
 export const ART_IDS = { pages: Object.keys(PAGES), story: Object.keys(PLAY) };

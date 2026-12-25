@@ -14,10 +14,17 @@ const OWLS = new Set(["hush", "inks", "ridge", "hare", "mallet", "owl", "owlFree
 /** Has the colour of this story card been won back? `art`: the name of its picture. */
 export const isTaleWon = (save, art) => isWon(save, OWLS.has(art) ? "2-B" : "1-B");
 
-/** The page behind the title and the book: from the last chapter won back, or the first one, grey, while none is. */
-export function backdropPage(save, chapters) {
+/** Is it night for whoever is playing? */
+export const isNight = (hour = new Date().getHours()) => hour >= 20 || hour < 6;
+
+/**
+ * The page behind the title and the book: from the last chapter won back, or the first one, grey, while none is. With
+ * `night` given, one where it is as late as that, if Kit has been to any.
+ */
+export function backdropPage(save, chapters, night = null) {
   const ch = chapters.filter((c) => isWon(save, c.levels[0].id)).pop() || chapters[0];
-  return ch.levels.filter((l) => !l.boss && save.unlocked.includes(l.id)).pop() || ch.levels[0];
+  const been = ch.levels.filter((l) => !l.boss && save.unlocked.includes(l.id));
+  return (night !== null && been.filter((l) => !!l.dusk === night).pop()) || been.pop() || ch.levels[0];
 }
 
 /**
