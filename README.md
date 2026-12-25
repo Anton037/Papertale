@@ -25,6 +25,17 @@ near the end.
 - **The Owl is the harder of the two now.** Its swoop comes back for more in the second half, one of its ice shards and one of its
   hanging feathers are violet, and both Guardians have more ink to lose.
 
+## Version 20.10
+
+**A smooth menu.** The title and the book ran worse on a phone than the levels did. They look the same and cost far less.
+
+- **Title.** Kit's portrait and the line to press are painted on small canvases. Moved by CSS over the drifting page, they
+  cost Firefox more than twice as much as a whole level.
+- **Book.** It opens at once: the page behind it is no longer built a second time, and its fourteen pictures are made ready
+  while the title shows. Behind the open book the scene is drawn thirty times a second instead of 120.
+- **Last heart.** The beating red edge doubled the cost of every frame, in the hardest moments of a fight. It is a tiny
+  picture now that is stretched over the screen, and so are the glows round the buttons.
+
 ## Version 20.9
 
 **The last word is easier to have.**

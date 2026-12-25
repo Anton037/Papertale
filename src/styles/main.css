@@ -168,19 +168,10 @@ button { font: inherit; color: inherit; }
 #note .btn { padding: 6px 14px; font-size: 15px; }
 @keyframes toastIn { from { transform: translate(-50%, -12px) rotate(-2deg); opacity: 0; } }
 
-/* a hit: torn ink flashes along the side it came from */
-#hitEdge { opacity: 0; }
-#hitEdge.left, #hitEdge.right, #hitEdge.below { animation: hitEdge .55s ease-out; }
-#hitEdge.left { background: radial-gradient(ellipse 22% 70% at 0% 50%, rgba(186,40,52,.55), rgba(120,20,40,.18) 60%, transparent 100%); }
-#hitEdge.right { background: radial-gradient(ellipse 22% 70% at 100% 50%, rgba(186,40,52,.55), rgba(120,20,40,.18) 60%, transparent 100%); }
-#hitEdge.below { background: radial-gradient(ellipse 70% 26% at 50% 100%, rgba(70,30,110,.6), rgba(40,20,70,.2) 60%, transparent 100%); }
-@keyframes hitEdge { 0% { opacity: 1; } 100% { opacity: 0; } }
+/* the screen's edges: the last heart's beat, and the side a hit came from (edge.js) */
+#edge { width: 100%; height: 100%; }
 /* the last heart beats */
 #hearts.last .heart:first-child { animation: lastHeart .9s ease-in-out infinite; }
-/* on the last heart the page's edges darken softly with each beat */
-#lowEdge { opacity: 0; transition: opacity .6s; background: radial-gradient(ellipse 75% 70% at 50% 50%, transparent 62%, rgba(110,24,44,.28) 100%); }
-#lowEdge.on { opacity: 1; animation: lowEdge .9s ease-in-out infinite; }
-@keyframes lowEdge { 0%, 100% { opacity: .55; } 15% { opacity: 1; } 45% { opacity: .8; } }
 /* a fall: ink washes in over the page, the hero is set back at the page mark, and the ink drains away */
 #inkFade { opacity: 0; overflow: hidden; }
 #inkFade i { position: absolute; left: var(--fx, 50%); top: var(--fy, 55%); width: 60vmax; height: 60vmax; margin: -30vmax 0 0 -30vmax; background: var(--blot) center / 100% 100% no-repeat; will-change: transform; }
@@ -252,18 +243,15 @@ button { font: inherit; color: inherit; }
 .tb.big { width: 92px; height: 92px; right: 8px; bottom: 8px; font-size: 16px; }
 #tAct { --turn: 80deg; right: 118px; bottom: 6px; width: 74px; height: 74px; }
 #tAct.charged, #tParry.charged { background: rgba(255,214,110,.8); }
-.tb u { position: absolute; inset: 0; border-radius: 50%; opacity: 0; pointer-events: none; }
-.tb.charged u { box-shadow: 0 0 18px 6px rgba(255,200,90,.9); animation: aura .5s ease-in-out infinite alternate; will-change: opacity; }
+.tb .glow { position: absolute; pointer-events: none; }
 /* the last word: a red seal, stamped beside the buttons once the stroke of ink is full (its reach is smaller, see touch.js) */
 #tWord { right: 194px; bottom: 70px; width: 56px; height: 58px; border-radius: 7px; background: var(--red); color: #fff3df; text-shadow: none; rotate: -5deg; box-shadow: inset 0 0 0 2px rgba(255,243,223,.7), 0 3px 9px rgba(40,10,20,.4); }
 #tWord.hidden { display: none; }
 #tWord::before { display: none; }
 #tWord::after { border-radius: 10px; }
-#tWord u { border-radius: 7px; box-shadow: 0 0 0 2px #fff3df, 0 0 15px 6px rgba(255,120,90,.9); }
 #tWord b { font: 400 31px/1 "Yuji Boku", serif; margin-top: 1px; pointer-events: none; }
 #tWord span { color: #fff3df; font-size: 12px; margin-top: 1px; }
 #tWord:not(.near) { background: #a5544a; }
-#tWord.near u { animation: aura .7s ease-in-out infinite alternate; will-change: opacity; }
 #tWord.down { background: #8f2618; }
 #tWord.stamped { animation: sealDown .34s cubic-bezier(.3,0,.2,1) both; }
 #tWord.none { animation: sealNo .34s ease-out; }
@@ -327,27 +315,15 @@ body.touch-play #hud:has(#pageTitle:not(.hidden)) #toast, body.touch-play:has(#p
 .title::before { content: ""; position: absolute; z-index: -1; left: 50%; top: 50%; width: min(84vh, 600px); aspect-ratio: 1; transform: translate(-50%, -50%); border-radius: 50%; background: radial-gradient(rgba(255,240,215,.09) 1px, transparent 1px) 0 0 / 5px 5px, radial-gradient(circle at 40% 34%, #dc5a42, #c03a2a 62%, #a53022); box-shadow: 0 0 0 1px rgba(255,240,215,.25), 0 18px 50px rgba(30,12,20,.45); }
 .title .name { display: flex; align-items: center; justify-content: center; gap: clamp(12px, 2vw, 24px); }
 .title .seal { font-size: clamp(22px, 3.7vw, 42px); background: #fff3df; color: #a62f22; box-shadow: inset 0 0 0 2px rgba(166,47,34,.55), 0 4px 10px rgba(30,12,20,.4); }
-.title .kit { width: clamp(76px, 20vh, 150px); height: clamp(66px, 17.5vh, 131px); margin-bottom: -14px; filter: drop-shadow(0 5px 5px rgba(20,10,30,.5)); animation: nod 4.6s ease-in-out infinite; transform-origin: 50% 100%; }
-.title .kit .ft { transform-origin: -5px -1.5px; animation: wag 3.4s ease-in-out infinite; }
-.title .kit .fe { transform-origin: 3px -13.8px; animation: earflick 5.3s ease-out infinite; }
-.title .kit .far { transform-origin: 0 -14px; animation-duration: 7.9s; animation-delay: -2.1s; }
-.title .kit .fy { transform-origin: 3.5px -11.9px; animation: wink 4.1s linear infinite; }
-@keyframes wag { 0%, 100% { transform: rotate(-5deg); } 30% { transform: rotate(9deg); } 52% { transform: rotate(-3deg); } 74% { transform: rotate(7deg); } }
-@keyframes earflick { 0%, 80%, 100% { transform: rotate(0); } 84% { transform: rotate(-19deg); } 88% { transform: rotate(5deg); } 91% { transform: rotate(-11deg); } 95% { transform: rotate(2deg); } }
-@keyframes wink { 0%, 94%, 100% { transform: scaleY(1); } 96.5%, 97.5% { transform: scaleY(.1); } }
-@keyframes nod { 0%, 100% { transform: rotate(0) scaleY(1); } 48% { transform: rotate(-1.5deg) scaleY(1.02); } 54% { transform: rotate(2deg) scaleY(.98); } }
-/* by night, by the player's own clock, it has dozed off: slow breath, eye shut, and a bubble at its nose */
-.title.late .kit { animation: doze 5.2s ease-in-out infinite; overflow: visible; }
-.title.late .kit .ft { animation-duration: 10.4s; }
-.title.late .kit .fy { animation: none; transform: scaleY(0.12); }
-.title .kit .fz { opacity: 0; }
-.title.late .kit .fz { opacity: 0.75; transform-origin: 9px -9.6px; animation: snooze 5.2s ease-in-out infinite; }
-@keyframes doze { 0%, 100% { transform: rotate(3deg) scaleY(0.97); } 50% { transform: rotate(4deg) scaleY(1.02); } }
-@keyframes snooze { 0%, 100% { transform: scale(0.25); } 50% { transform: scale(1.15); } }
+/* Kit is painted on a small canvas (portrait.js). Nothing here may be turned or moved by CSS: with the moving page behind
+   it, that cost Firefox more than the page itself, and even fading the line to press cost half as much. */
+.title .kit { position: relative; width: clamp(76px, 20vh, 150px); height: clamp(66px, 17.5vh, 131px); margin: 0 auto -14px; }
+.title .kit canvas { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); }
 .title h1 { font-family: "Zen Antique", serif; font-weight: 400; font-size: clamp(48px, 9vw, 104px); margin: 0; letter-spacing: .02em; text-shadow: 0 1px 0 #e6d3ae, 0 2px 0 #d9c295, 0 3px 0 #c9ae7c, 0 5px 0 #2b2430, 0 12px 26px rgba(20,10,30,.6); }
 .title .sub { font-family: "Zen Antique", serif; font-size: clamp(18px, 2.6vw, 26px); text-shadow: 0 0 2px #2c1f2e, 0 2px 8px rgba(0,0,0,.9); }
-.title .press { font-family: "Zen Antique", serif; font-weight: 400; margin-top: 34px; font-weight: 600; font-size: 20px; animation: breathe 2.2s infinite; text-shadow: 0 0 2px #2c1f2e, 0 2px 8px rgba(0,0,0,.9); }
-@keyframes breathe { 50% { opacity: .6; } }
+.title .press { position: relative; font-family: "Zen Antique", serif; margin-top: 34px; font-weight: 600; font-size: 20px; text-shadow: 0 0 2px #2c1f2e, 0 2px 8px rgba(0,0,0,.9); }
+.title .press.painted { color: transparent; text-shadow: none; }
+.title .press canvas { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); }
 
 /* the chapter book */
 .book { display: flex; gap: 18px; max-width: 94vw; }

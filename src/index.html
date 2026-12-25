@@ -38,8 +38,7 @@
     <noscript><p class="nojs">Papertale needs JavaScript to unfold its pages.</p></noscript>
     <canvas id="view"></canvas>
     <div id="fxLayer" class="layer"></div>
-    <div id="hitEdge" class="layer"></div>
-    <div id="lowEdge" class="layer"></div>
+    <canvas id="edge" class="layer hidden" aria-hidden="true"></canvas>
     <div id="inkFade" class="layer"><i></i></div>
     <div id="edgeMarks" class="layer"></div>
     <div id="hud" class="layer hidden">
@@ -89,7 +88,7 @@
       </div>
       <div id="tbtns">
         <button class="tb" data-a="parry" id="tParry">
-          <u></u>
+          <canvas class="glow hidden"></canvas>
           <svg viewBox="0 0 40 40" aria-hidden="true">
             <path d="M24 5.5A15 15 0 1 1 11 11.5" fill="none" stroke-width="4.2" />
             <path d="M27.5 8.5A12 12 0 0 1 32 23" fill="none" stroke-width="1.6" />
@@ -108,9 +107,9 @@
           ><span>Slip</span>
         </button>
         <!-- the last word: a red seal, there only while the stroke of ink is full -->
-        <button class="tb hidden" data-a="word" id="tWord"><u></u><b lang="ja" aria-hidden="true">斬</b><span>Finish</span></button>
+        <button class="tb hidden" data-a="word" id="tWord"><canvas class="glow hidden"></canvas><b lang="ja" aria-hidden="true">斬</b><span>Finish</span></button>
         <button class="tb" data-a="act" id="tAct">
-          <u></u>
+          <canvas class="glow hidden"></canvas>
           <svg viewBox="0 0 40 40" aria-hidden="true">
             <path d="M5 32.5C13 31 26 22 31.5 6 34.5 4.5 37 8 35 12.5 29 26.5 17 34 5 32.5Z" stroke="none" />
             <path d="M8 25.5C15 22 21 15.5 24.5 8" fill="none" stroke-width="1.7" />

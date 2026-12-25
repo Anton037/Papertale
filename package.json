@@ -45,7 +45,7 @@
     }
   },
   "papertale": {
-    "build": "r20110a1225a-r1"
+    "build": "r201100a1225a-r1"
   },
   "dependencies": {
     "earcut": "^3.3.0"
