@@ -7,11 +7,14 @@ import { followFeet } from "./audio/footfalls.js";
 import { cellAt } from "./game/world.js";
 import { FREED_LIFT } from "./render/bosses.js";
 import { createGame, STEP } from "./game/game.js";
-import { createLevelView } from "./render/levelView.js";
+import { Z, createLevelView } from "./render/levelView.js";
 import { createLife } from "./render/life.js";
 import { createFreed } from "./render/freed.js";
 import { createTouches } from "./render/touches.js";
 import { createBirds } from "./render/birds.js";
+import { createStirrings } from "./render/stirrings.js";
+import { createTellers } from "./render/tellers.js";
+import { createTaunts } from "./render/taunts.js";
 import { INK } from "./render/heroInk.js";
 import { createWonderFx } from "./render/wonderFx.js";
 import { damp, clamp } from "./render/origami.js";
@@ -59,6 +62,20 @@ const AIR = {
 };
 // fighters who take some beating: the seal goes down when one falls
 const WORTHY = new Set(["blade", "lancer", "master", "warden", "still", "shade", "oni"]);
+// what flies off a small animal that Kit's tail has caught
+const SNOWS = ["#ffffff", "#eef4fb", "#dfe7f2"];
+const DRIFT = ["#ffffff", "#c9d8ec", "#dfe7f2"]; // (a heap of snow, seen against snow)
+const FLUFFS = {
+  sparrow: ["#9a6b42", "#f0e2c4", "#6d5238"],
+  frog: ["#a4c25e", "#7fae4e"],
+  tanuki: ["#8a6a4e", "#d9bd78", "#efe0bf"],
+  mouse: ["#a58d78", "#d9b46a"],
+  turtle: ["#a4c25e", "#8d8a80"],
+  squirrel: ["#b5603a", "#f6e6c8"],
+  cat: ["#fbf5e8", "#dd8a44", "#4a3a42"],
+};
+const FLUFF = { n: 9, speed: 2.6, up: 1.4, size: 0.09, life: 1.5, grav: 2, drag: 2, flutter: 1.6 };
+const SPLASH = { n: 14, colors: ["#d8f2f4", "#bfe0e2", "#ffffff"], speed: 5, up: 3, size: 0.08, life: 0.7, grav: 13 };
 // what is heard all over the page, wherever it happens
 const CARRIES = new Set(
   "avalanche slideOver tideRise tideFalls tideOver ringShut ringWon wave bell bellFades drumSoon drumTurn gate"
@@ -170,6 +187,38 @@ export function createPlay(
           sing: (x) => sfx.play("birdsong", { pan: panAt(x) }),
           off: (x) => sfx.play("birdsOff", { pan: panAt(x) }),
         });
+  // the small animals by the path, who say what other pages have a sign for
+  const tellers = backdrop
+    ? null
+    : createTellers(level.root, level, G, {
+        z: Z.back + 1.05,
+        touch: () => document.body.classList.contains("touch-play") || matchMedia("(pointer: coarse)").matches,
+        snow,
+        dusk: !!def.dusk,
+        speak: (who, x, n) => sfx.play("chatter", { who, n, pan: panAt(x) }),
+        puff: (x, y, who) => fx.scraps(x, y, who === "monkey" ? SPLASH : { ...FLUFF, colors: FLUFFS[who] || SNOWS }),
+      });
+  // what lies in heaps and who sits about in the open
+  const stirrings =
+    backdrop || def.arena || T.warm
+      ? null
+      : createStirrings(level.root, level, G, {
+          colors: snow ? DRIFT : (AIR[def.id] || AIR.pond).colors,
+          snow,
+          fx,
+          indoors: (x, y) => !!level.house.ground(x, y),
+          rustle: (x, k) => sfx.play(snow ? "shed" : "leaves", { k, pan: panAt(x) }),
+          bolt: (x) => sfx.play("bolt", { snow, pan: panAt(x) }),
+          dive: (x, y) => {
+            sfx.play("shed", { pan: panAt(x) });
+            fx.scraps(x, y, { n: 14, colors: DRIFT, speed: 3.4, up: 2.4, size: 0.1, life: 0.8, grav: 9, z: -1 });
+          },
+        });
+  const taunts = backdrop
+    ? null
+    : createTaunts(G, stage, document.getElementById("fxLayer"), {
+        speak: (who, x) => sfx.play("taunt", { who, pan: panAt(x) }),
+      });
   if (!backdrop) {
     views.hero.onShake = (x, y) => {
       sfx.play("shakeDry");
@@ -230,6 +279,8 @@ export function createPlay(
       a = h.x + h.face * reach,
       b = h.x - h.face * (both ? reach : 0.2);
     level.strike(Math.min(a, b), Math.max(a, b), h.y + 0.4);
+    tellers.strike(Math.min(a, b), Math.max(a, b), h.y + 0.4);
+    stirrings?.strike(Math.min(a, b), Math.max(a, b), h.y + 0.4);
   };
   // ground dust: one light and one dark tone, so a puff always reads against the cap it was kicked from
   /** A crow's down: black, light, and slow to come to the ground. */
@@ -395,6 +446,8 @@ export function createPlay(
     wash.onEvent(e);
     wonders?.onEvent(e);
     if (!backdrop) level.house.onEvent(e);
+    tellers?.onEvent(e);
+    taunts?.onEvent(e);
     sfx.play(e.type, {
       ...e,
       pan: panAt(e.x ?? (e.x0 + e.x1) / 2),
@@ -1890,6 +1943,9 @@ export function createPlay(
     touches?.update(dt);
     wonders?.update(dt);
     birds?.update(dt, t, G, stage.view, stage.halfW(), !unfolding());
+    tellers?.update(dt, t, stage.view, stage.halfW());
+    taunts?.update(dt);
+    stirrings?.update(dt, t, stage.view, stage.halfW());
     hud.tick(G, dt);
   }
 
@@ -1903,9 +1959,11 @@ export function createPlay(
     inkFade.style.opacity = "0";
     actBtn?.classList.remove("charged");
     for (const c of coverEls) c.el.classList.remove("under");
+    tellers?.dispose();
+    taunts?.dispose();
     level.dispose?.();
     stage.scene.remove(level.root);
     fx.clear();
   }
-  return { G, level, birds, life, update, dispose, def, resumed };
+  return { G, level, birds, tellers, taunts, stirrings, life, update, dispose, def, resumed };
 }

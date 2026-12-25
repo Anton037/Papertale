@@ -233,6 +233,9 @@ const MIX = {
   knock: -6.5,
   ring: -4,
   birdsong: -8,
+  chatter: -6,
+  bolt: -5,
+  taunt: -1.5,
   birdsOff: -3,
   shakeDry: -6,
   shed: -5,
@@ -269,6 +272,19 @@ const MIX = {
   lastMissed: -1.5,
 };
 // close and dry (no room reverb): the hero's own movement and the menu
+// how the small animals speak: voice, pitch, how long a syllable is and how soon the next one follows
+const CHATS = {
+  sparrow: ["shakuhachi", 91, 0.06, 0.09],
+  frog: ["shamisen", 57, 0.12, 0.17],
+  tanuki: ["shamisen", 64, 0.14, 0.16],
+  mouse: ["shakuhachi", 86, 0.05, 0.1],
+  turtle: ["koto", 57, 0.3, 0.26],
+  squirrel: ["shamisen", 84, 0.05, 0.075],
+  cat: ["shakuhachi", 74, 0.16, 0.2],
+  hare: ["koto", 81, 0.1, 0.1],
+  ermine: ["rin", 86, 0.08, 0.13],
+  monkey: ["shamisen", 69, 0.12, 0.18],
+};
 const DRY = new Set([
   "step",
   "jump",
@@ -1131,6 +1147,23 @@ export function createSfx(A) {
     // a small bird, close by
     birdsong: () => rec("bird", 0.3, { rate: 1.12, vary: 0.14 }),
     birdsOff: () => rec("wings", 0.24, { rate: 1.6 }),
+    // a frog or a hare is off: three quick light bounds
+    bolt: ({ snow }) => {
+      for (let i = 0; i < 3; i++) rec(snow ? "foot_snow" : "foot_grass", 0.16 - i * 0.04, { rate: 1.7, at: i * 0.17 });
+    },
+    // a small animal speaks: two or three syllables of its own sort, out of the chord
+    chatter: ({ who, n = 2 }) => {
+      const [voice, base, dur, gap] = CHATS[who] || CHATS.mouse;
+      for (let i = 0; i < n; i++)
+        A.note(voice, ladder(A, base, [0, 2, 1, 3][(i + n) % 4]), { when: A.now + i * gap, dur, gain: 0.08 });
+    },
+    // a fighter says something over its shoulder: a short dry grunt, lower for the big ones, and never like a tell
+    taunt: ({ who }) => {
+      const f = { oni: 95, guardian: 85, warden: 120, shield: 130, footman: 210, crow: 330 }[who] || 160;
+      // (a rough voice, not a round one: a phone has nothing to play a round low note with)
+      A.tone({ freq: f * r(1, 0.08), glide: 0.8, dur: 0.1, gain: 0.05, type: "sawtooth" });
+      A.tone({ freq: f * 1.15, glide: 0.65, dur: 0.15, gain: 0.045, type: "sawtooth", when: A.now + 0.12 });
+    },
     // shaking the ink out of its folds
     shakeDry: () => {
       flurry("crinkle", 4, 0.09, 0.26, { rate: 1.3 });

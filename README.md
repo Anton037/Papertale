@@ -11,7 +11,7 @@ offline after the first load. Nothing is ever sent anywhere: progress stays on t
 
 [Play Papertale](https://anton037.github.io/Papertale/)
 
-## Version 19.11
+## Version 20.1
 
 **Lost pages are secrets now, and nothing on a page hangs in the air for no reason.**
 
@@ -27,6 +27,20 @@ offline after the first load. Nothing is ever sent anywhere: progress stays on t
   watchtowers, boulders are crags instead of boxes, and shafts and cellars have a back wall. Many stretches were rebuilt
   for it: the bank on the Reed Path, the split rock in Crow Marsh, the cliffs of the Ink Pond, the tower of Lantern Night.
 - **An avalanche passes over** whoever sits in a hollow under it.
+
+## Version 19.11
+
+**The world talks to Kit, and answers it.**
+
+- **Small animals tell what others wrote on boards.** A sparrow, a frog, an old turtle, a tanuki, a mouse, a squirrel, a
+  paper cat, a hare, an ermine and a monkey sit by the road. Come near and a speech bubble opens. Stay, and they chat. Strike
+  at them and they duck and complain; win a fight beside them and they cheer; fall and come back, and they remember.
+- **Fighters talk back.** They call out when they spot Kit, sneer after a hit, grumble when they are parried, jeer when Kit
+  runs and mourn a fallen friend, each kind in its own voice and with a gesture. One at a time, seldom, and the words fade
+  the moment a blow is coming. The Guardians have a few words too.
+- **Heaps burst.** Leaves, petals and snow lie in heaps and fly when Kit runs through them.
+- **Frogs and hares bolt** when Kit comes too close, and hares peek out of the snow to see whether it has gone.
+- **Grass, reeds and flowers can be cut,** and grow back after a while.
 
 ## Version 19.10
 

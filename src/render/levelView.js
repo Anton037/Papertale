@@ -163,6 +163,9 @@ const TALL = {
 const RINGS = new Set(["shroom", "candles", "snowlamp", "brazier", "lampstring", "bell", "mark", "windbell"]);
 // small props cast no shadow (it would be a smudge under them anyway): fewer draws in the shadow pass
 const NO_SHADOW = new Set(["flowers", "tuft", "reeds", "cattails", "sasa", "fern", "bell", "susuki", "lily", "iris"]);
+/** What Kit's tail cuts: how much of it stays standing. It grows back after a while. */
+const CUT = { tuft: 0.4, reeds: 0.34, flowers: 0.42, cattails: 0.36, susuki: 0.34, fern: 0.4, sasa: 0.45, iris: 0.4, lily: 0.4, bell: 0.45 }; // prettier-ignore
+const REGROW = 16; // seconds until it begins to
 
 // ---------- the earth texture: layered strata, pebbles and roots, tinted by the material colour ----------
 const earthTexes = {};
@@ -2006,6 +2009,7 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
   const signBoards = [];
   const ROOF = 0.26; // (how high the little roof stands over a board)
   for (const s of G.signs) {
+    if (s.who) continue; // (an animal says it: tellers.js)
     const g = new GFX.Group();
     const lines = (touchUI && s.touch) || s.text;
     const { tex, aspect } = textTexture(lines, { w: 640, font: '46px "Zen Antique", serif' });
@@ -2799,11 +2803,25 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
       // wind leans the light props over with every gust
       if (Math.abs(G.wind || 0) > 3) p.swv -= G.wind * p.flex * 0.5 * dt;
     }
+    if (p.cutT !== undefined) grow(p, dt);
     if (!p.sw && !p.swv) return; // still, or a pop-up with no spring (the finish lantern, the page marks)
     p.swv += (-p.sw * 90 - p.swv * 7) * dt;
     p.sw = clamp(p.sw + p.swv * dt, -0.7, 0.7);
     if (Math.abs(p.sw) < 0.0005 && Math.abs(p.swv) < 0.005) p.sw = p.swv = 0;
     p.obj.rotation.z = p.sw;
+  }
+  /** What was cut drops to a stubble at once, stands so for a while, and springs up again blade by blade. */
+  function grow(p, dt) {
+    p.cutT -= dt;
+    const to = p.cutT > 0 ? CUT[p.kind] : 1;
+    p.sv = (p.sv || 0) + ((to - p.stand) * (p.cutT > 0 ? 900 : 26) - (p.sv || 0) * (p.cutT > 0 ? 42 : 4.6)) * dt;
+    p.stand = clamp(p.stand + p.sv * dt, 0.2, 1.15);
+    p.obj.scale.y = p.fall * p.stand;
+    if (p.cutT < -4) {
+      p.obj.scale.y = p.fall;
+      p.cutT = p.stand = undefined;
+      p.sv = 0;
+    }
   }
   /** A blow, a stomp or a heavy landing at (x, y): props within `r` rock away from it, by `k` (1 is a good shove). */
   function nudge(x, y, r = 2, k = 1) {
@@ -2836,6 +2854,11 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
       }
       p.struck = G.t;
       p.lit = 1;
+      if (CUT[p.kind]) {
+        p.cutT = REGROW;
+        p.fall ??= p.obj.scale.y;
+        p.stand ??= 1;
+      }
       if (p.kind === "lantern" || p.kind === "sign") p.swv += Math.sign(x0 + x1 - 2 * G.hero.x || 1) * -1.1;
       view.onStruck?.(p);
     }

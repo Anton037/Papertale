@@ -138,6 +138,12 @@ export function book(h, parts) {
         signs[n] = touch ? { text, touch } : { text };
         return q.at(a, y, String(n));
       },
+      /** the same, but no board says it: a small animal sits there and tells Kit (`who`: see render/beasts.js) */
+      tell(who, a, y, text, touch) {
+        q.sign(a, y, text, touch);
+        signs[Object.keys(signs).length].who = who;
+        return q;
+      },
       wind(a, b, { power = -30, ph = 0, calm = 1.6, warn = 0.7, len = 1.3 } = {}) {
         zones.push({ x0: o + a, x1: o + b, power, ph, calm, warn, len });
         return q;
