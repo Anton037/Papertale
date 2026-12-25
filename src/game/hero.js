@@ -1,6 +1,7 @@
 // The paper hero: always the Fox. What the other animals taught it is an ink art, a shape its tail paints on itself in the
 // middle of a move: the Crane's wings (glide, beat, plunge) and the Moon Hare's legs and mallet (leap, pound). Then the ring
 // parry, the slip into the page, and every attack.
+import { wordLost } from "./lastWord.js";
 import { move, touching, overlap, isSolid, cellAt } from "./world.js";
 
 export const KIT = { w: 0.7, h: 1.1, run: 8.4, jump: 19, accel: 70, stride: 2.9 }; // (stride: strides a second at a full run)
@@ -288,6 +289,7 @@ export function hurtHero(G, n, from, { pit = false } = {}) {
   if (!pit) G.hitstop = Math.max(G.hitstop, 0.1);
   G.stats.hits++;
   G.stats.chain = 0;
+  wordLost(G);
   if (h.counter > 0) {
     h.counter = 0;
     G.emit("counterLost", { x: h.x, y: h.y + h.h / 2 });
