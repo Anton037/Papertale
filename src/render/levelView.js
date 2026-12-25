@@ -31,7 +31,7 @@ import { Snip, lobes, shade } from "./snip.js";
 import { bambooWall, crackedRun, iceBlock, wardenSeal, wetInk } from "./breakables.js";
 import { createHouse, isRoof } from "./house.js";
 import { createCaveLife, layCaves } from "./caveLife.js";
-import { buryThings, caveTeeth, findCaves, findPits } from "./earth.js";
+import { buryThings, caveTeeth, findCaves, findPits, loneBlocks } from "./earth.js";
 import { createWonders } from "./wonders.js";
 import { createSecrets } from "./secrets.js";
 import { createTrials } from "./trials.js";
@@ -448,16 +448,19 @@ function marbledInk(snow, water = false) {
   inkTexes[key] = keep(t);
   return t;
 }
-let shaftTex = null;
-/** A soft vertical glow for an updraft: bright at the bottom, fading upward and at the sides. */
-function shaftTexture() {
-  if (shaftTex) return shaftTex;
+const shaftTex = [];
+/** A soft vertical glow for an updraft: bright at the bottom, fading upward and at the sides. (`open`: it rises out of
+ * the open air, with no ground under it, and fades in from below too.) */
+function shaftTexture(open) {
+  const key = open ? 1 : 0;
+  if (shaftTex[key]) return shaftTex[key];
   const c = document.createElement("canvas");
   c.width = 32;
   c.height = 128;
   const g = c.getContext("2d");
   const v = g.createLinearGradient(0, 128, 0, 0);
-  v.addColorStop(0, "rgba(255,255,255,.7)");
+  v.addColorStop(0, open ? "rgba(255,255,255,0)" : "rgba(255,255,255,.7)");
+  if (open) v.addColorStop(0.22, "rgba(255,255,255,.6)");
   v.addColorStop(0.55, "rgba(255,255,255,.5)");
   v.addColorStop(1, "rgba(255,255,255,0)");
   g.fillStyle = v;
@@ -470,8 +473,7 @@ function shaftTexture() {
   h.addColorStop(1, "rgba(0,0,0,0)");
   g.fillStyle = h;
   g.fillRect(0, 0, 32, 128);
-  shaftTex = new GFX.Texture(c);
-  return keep(shaftTex);
+  return (shaftTex[key] = keep(new GFX.Texture(c)));
 }
 
 /** A folded paper boat carrying a glowing lantern: floats on the Lantern Pond's ink. */
@@ -622,8 +624,10 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
   };
   const dim = (hex, k) => "#" + new GFX.Color(hex).multiplyScalar(k).getHexString();
   // the open space under a rock roof has a back wall: a cave, not a gap with the hills showing through
-  const caves = findCaves(L, (x, y) => padCell(L, x, y));
-  const pits = findPits(L, (x, y) => padCell(L, x, y));
+  // (the tower has walls of boards, see house.js)
+  const inTower = (x) => !!G.tide && x >= G.tide.x0 && x < G.tide.x1;
+  const caves = findCaves(L, (x, y) => padCell(L, x, y), inTower);
+  const pits = findPits(L, (x, y) => padCell(L, x, y), inTower);
   const walled = (x, y) => caves.has(x, y) || pits.has(x, y);
   const groundGroups = [
     // (front to back, so that a pixel is painted once)
@@ -640,7 +644,7 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
     {
       test: (c, x, y) =>
         walled(x, y) ||
-        ("#RI".includes(c) && (walled(x, y - 1) || walled(x, y + 1) || walled(x - 1, y) || walled(x + 1, y))),
+        ("#RIC".includes(c) && (walled(x, y - 1) || walled(x, y + 1) || walled(x - 1, y) || walled(x + 1, y))),
       color: T.wall[0],
       side: T.wall[1],
       tex: "rock",
@@ -978,6 +982,21 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
     still(g);
   for (const g of caveTeeth({ caves, r, z: Z.back + 0.04, color: T.wall[1] })) still(g);
 
+  // a block of earth in the middle of a cave grows out of its back wall
+  for (const { x0, x1, y } of loneBlocks(L)) {
+    const m = (x0 + x1) / 2,
+      w = (x1 - x0) / 2;
+    [
+      [0.9, 1.5, 1],
+      [0.62, 2.9, 0.86],
+    ].forEach(([k, deep, light], i) => {
+      const foot = [[m - w * k, y + 0.2], [m + w * k, y + 0.2], [m + w * k * 0.72, y - deep * 0.55], [m + w * k * 0.25, y - deep], [m - w * k * 0.3, y - deep * 0.9], [m - w * k * 0.8, y - deep * 0.45]]; // prettier-ignore
+      const o = card(foot, dim(T.earth, 0.8 * light), { depth: 0.5, amp: 0.06, step: 0.5, seed: x0 + i, edge: false });
+      o.position.z = Z.back + (i ? 0 : 0.5);
+      still(o);
+    });
+  }
+
   // ---------- cracked paper: breakable runs ----------
   const cracks = [];
   for (let y = 0; y < L.h; y++)
@@ -1080,9 +1099,18 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
       snowCells.push({ x, y, k: y * L.w + x, g, s: 1, drop: 0 });
     }
   // Nothing hangs in the open air by itself: whatever Kit stands on up there has posts under it, down to the ground or into
-  // the ink, braced where they are tall. Only under a roof do things hang, on threads.
-  const threadMat = paperMat("#6a5540");
-  const threadGeo = keep(new GFX.CylinderGeometry(0.012, 0.012, 14, 3));
+  // the ink, braced where they are tall. Only under a roof do things hang, on ropes.
+  const threadMat = paperMat("#a98c5f");
+  const threadGeo = keep(new GFX.CylinderGeometry(0.03, 0.03, 1, 4));
+  /** How far up a rope from (px, y) reaches before it meets something to be tied to. */
+  const ropeTo = (px, y) => {
+    const cx = Math.floor(px);
+    let cy = Math.ceil(y - 0.01) + 1;
+    // (the tower is open above: there they are tied to its top beam, back at the wall)
+    if (inTower(cx)) return G.tide.to + 1 - y;
+    while (cy < L.h && !"#RICXY=".includes(cellAt(L, cx, cy))) cy++;
+    return cy - y + 0.3;
+  };
   const sails = (px) => G.platforms.some((p) => p.ferry && px > p.lo && px < p.hi);
   /** Two posts under a plank from x to x1 whose upper side is at `top`, drawn into `fine`. `bamboo`: poles, not timber. */
   function stilts(fine, x, x1, top, q, { bamboo = false, inset = 0.25 } = {}) {
@@ -1099,8 +1127,10 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
       (deep > 9 && indoors((x + x1) / 2, row))
     ) {
       for (const { px } of feet) {
-        const th = new GFX.Mesh(threadGeo, threadMat);
-        th.position.set(px, top + 7, -0.4);
+        const th = new GFX.Mesh(threadGeo, threadMat),
+          len = ropeTo(px, top);
+        th.scale.y = len;
+        th.position.set(px, top + len / 2 - 0.2, inTower(Math.floor(px)) ? Z.back + 0.1 : -0.4);
         still(th);
       }
       return;
@@ -1719,7 +1749,7 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
     const shaft = new GFX.Mesh(
       new GFX.PlaneGeometry(x1 - x + 0.6, y1 - y0 + 1),
       new GFX.UnlitMaterial({
-        map: shaftTexture(),
+        map: shaftTexture(!"#RICXw".includes(cellAt(L, Math.floor((x + x1) / 2), y0 - 1))),
         color: new GFX.Color(snow ? "#ffb870" : "#ffb060"),
         transparent: true,
         opacity: 0.5,
@@ -1824,7 +1854,7 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
           !indoors(x, y) &&
           !blocked(x, y) &&
           !onFloor(x, y, w) &&
-          !nearSign(x, y, 2.4 + w) &&
+          !nearSign(x, y, 2.4 + w * (w > 1.5 ? 1.5 : 1)) &&
           !nearKey(x, y, 1.8 + w) &&
           !nearGate(x, y, 1.5 + w) &&
           !underLedge(x, y),
@@ -2260,7 +2290,7 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
       ribbon.add(f.mesh());
     }
     ribbon.position.set(0.06, 2.3, 0.02);
-    g.add(ribbon);
+    g.add(hinge(ribbon)); // (crest and stripes turn with it)
     const gl = glow("#ffe3a8", 2.4, 0);
     gl.position.set(0.35, 1.9, 0.3);
     g.add(gl);
@@ -2336,7 +2366,8 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
       // (one that starts above the path is the bound part of a clump that grows behind it)
       let foot = y;
       while (foot > 0 && cellAt(L, x, foot - 1) === " ") foot--;
-      still(bambooWall({ x, y0: y, y1, z: Z.front, snow, foot }));
+      const shut = (cx) => "#RIY".includes(padCell(L, cx, y)) && "#RIY".includes(padCell(L, cx, y1 - 1));
+      still(bambooWall({ x, y0: y, y1, z: Z.front, back: Z.back, snow, foot, sides: [!shut(x - 1), !shut(x + 1)] }));
       y = y1;
     }
 
@@ -2426,38 +2457,39 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
     return o;
   });
 
-  // ---------- spring reeds: a bent reed on a knot of roots that flings whoever lands on it ----------
+  // ---------- springs: a paper umbrella stood open on its block, that flings whoever lands on it ----------
   const springs = G.springs.map((s) => {
     const g = new GFX.Group();
     const coil = new GFX.Group();
-    // two bent reeds, bowed like a bow, holding up a leaf to land on
-    for (const side of [-1, 1])
-      for (let i = 0; i < 2; i++) {
-        const bow = [];
-        for (let k = 0; k <= 6; k++) {
-          const a = k / 6;
-          bow.push([side * (0.15 + Math.sin(a * Math.PI) * (0.42 + i * 0.1)), a * 0.72]);
-        }
-        const back = bow.map(([x, y]) => [x - side * 0.09, y]).reverse();
-        const reed = sheet([...bow, ...back], i ? "#6f9a44" : "#9cc46a", { amp: 0, cast: false });
-        reed.position.z = 0.25 - i * 0.5;
-        coil.add(reed);
-      }
-    const pad = card(
-      [
-        [-0.7, 0.68],
-        [0.7, 0.68],
-        [0.55, 0.9],
-        [0, 0.96],
-        [-0.55, 0.9],
-      ],
-      "#b9d877",
-      { depth: 0.9, amp: 0.01 },
-    );
-    pad.position.z = -0.45;
-    coil.add(pad);
+    const f = new Snip(),
+      N = 10, // (its front half: nobody sees the other)
+      R = 0.98,
+      rim = (k, r = 1, dip = 0) => {
+        const a = Math.PI * (k / N);
+        return [-Math.cos(a) * R * r, 1.1 - 0.4 * r - dip, Math.sin(a) * R * 0.4 * r];
+      };
+    f.strip(0, 0.1, 0, 1.02, 0.085, "#8a5f35", 0.02);
+    // the struts that hold it open, and the shade under it
+    f.flat([[-0.9, 0.68], [0.9, 0.68], [0.3, 0.88], [-0.3, 0.88]], "#7a2a20", 0.01); // prettier-ignore
+    for (const x of [-0.72, -0.4, 0.4, 0.72]) f.strip(0, 0.38, x, 0.72, 0.035, "#c9a265", 0.03);
+    f.dot(0, 0.38, 0.075, "#5a3c22", 0.04, 0.05, 8);
+    for (let k = 0; k < N; k++) {
+      const c = k % 2 ? "#fff3dc" : SHU;
+      f.face([0, 1.1, 0], rim(k), rim(k + 1), c);
+      // (its paper sags a little between the ribs)
+      f.face(rim(k), rim(k + 1), rim(k + 0.5, 1.01, 0.09), shade(c, 0.86));
+    }
+    f.dot(0, 1.12, 0.08, SUMI, 0.05, 0.06, 8);
+    coil.add(f.mesh());
+    const shadow = card([[-0.9, 0.7], [0.9, 0.7], [0, 1.02]], SHU, { depth: 0.1, amp: 0 }); // prettier-ignore
+    shadow.position.z = -0.12;
+    coil.add(shadow);
     g.add(hinge(vivid(coil)));
-    g.add(card(rectPts(-0.3, 0, 0.6, 0.16), "#6b4a2e", { depth: 0.5, amp: 0.02 })).position.z = -0.25;
+    // (the block it stands in: a square of timber, darker at its foot)
+    const wood = new Snip();
+    wood.flat(rectPts(-0.26, 0, 0.52, 0.15), "#7d5836", 0.14);
+    wood.flat([[-0.26, 0.15], [0.26, 0.15], [0.22, 0.2], [-0.22, 0.2]], "#a47a4b", 0.13, 0, 0.8); // prettier-ignore
+    g.add(wood.mesh());
     g.position.set(s.x, s.y, Z.front - 0.6);
     still(g);
     const o = { s, g, coil, k: 0, v: 0 };
@@ -2583,7 +2615,7 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
       const wet = wetInk(w, H, cols[i % 3], q);
       wet.position.z = 0.055;
       m.add(wet);
-      g.add(m);
+      g.add(hinge(m)); // (each lets go by itself)
       strips.push(m);
     }
     // the warden's mark on it: a painted charm on a straw rope

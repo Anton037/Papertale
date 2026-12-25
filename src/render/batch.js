@@ -33,6 +33,14 @@ function normalsOf(m) {
   ];
 }
 
+/** The same paper with every triangle wound the other way round: a mirrored piece would show its back otherwise. */
+function rewound(geo) {
+  const n = geo.index ? geo.index.length : geo.attributes.position.count,
+    index = Array.from({ length: n }, (_, i) => (geo.index ? geo.index[i] : i));
+  for (let i = 0; i < n; i += 3) [index[i + 1], index[i + 2]] = [index[i + 2], index[i + 1]];
+  return { attributes: geo.attributes, groups: geo.groups, index };
+}
+
 export function createBatch(renderer) {
   const nodes = []; // the hinges
   const chunks = new Map();
@@ -53,7 +61,7 @@ export function createBatch(renderer) {
   /** Pour one mesh into the chunks, hung on `node`. False if its material has to stay on a mesh of its own. */
   function pourMesh(mesh, node, set, others, painted) {
     const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material],
-      geo = mesh.geometry;
+      geo = mesh.matrixWorld.determinant() < 0 ? rewound(mesh.geometry) : mesh.geometry;
     if (!geo.attributes.normal || !mats.every((m) => pourable(m, others))) return false;
     const slot = slotOf(node),
       reach = node.userData.reach;

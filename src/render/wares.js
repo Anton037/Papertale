@@ -4,6 +4,7 @@
 // the page and answer a blow like every other prop (levelView.js places them, touches.js says what they throw).
 import * as GFX from "../engine/index.js";
 import { AI, KIN, SHU, SHU_D, SNOW, SUMI, WASHI, crest, shide } from "./motifs.js";
+import { hinge } from "./batch.js";
 import { card, glow, paperMat } from "./paper.js";
 import { shade } from "./snip.js";
 
@@ -220,21 +221,22 @@ const WARES = {
 
   bamboo(s, g, q, snow, tip) {
     // the pipe that feeds it, the basin, and the one that fills and knocks (`tip` is drawn apart: it moves)
-    s.strip(-0.75, 0, -0.75, 1.02, 0.1, BAMBOO, 0);
-    s.strip(-0.84, 0.94, -0.3, 0.8, 0.09, shade(BAMBOO, 1.1), 0.01, 0.075);
-    s.dot(-0.3, 0.8, 0.028, "#4c5f2e", 0.014, 0.04, 8);
-    s.strip(-0.27, 0.77, -0.25, 0.55, 0.022, "#dff3fa", 0.012);
-    for (const x of [-0.12, 0.12]) s.strip(x, 0, x, 0.52, 0.06, shade(WOOD, 0.8), x > 0 ? 0.05 : 0);
+    s.strip(-0.75, 0, -0.75, 1.1, 0.14, BAMBOO, 0);
+    for (const y of [0.3, 0.72]) s.strip(-0.83, y, -0.67, y, 0.03, "#dfe3b4", 0.004);
+    s.strip(-0.86, 0.98, -0.32, 0.86, 0.12, shade(BAMBOO, 1.1), 0.01, 0.11);
+    s.dot(-0.32, 0.86, 0.035, "#4c5f2e", 0.014, 0.055, 8);
+    s.strip(-0.29, 0.82, -0.26, 0.55, 0.05, "#dff3fa", 0.012);
+    for (const x of [-0.12, 0.12]) s.strip(x, 0, x, 0.56, 0.09, shade(WOOD, 0.8), x > 0 ? 0.05 : 0);
     s.dot(0.55, 0.13, 0.36, STONE_D, 0.02, 0.2, 12);
     s.dot(0.52, 0.17, 0.31, STONE, 0.024, 0.17, 12);
     s.dot(0.53, 0.24, 0.23, "#6f9fae", 0.028, 0.07, 12);
     s.dot(-0.62, 0.06, 0.16, STONE, 0.02, 0.1, 8);
     s.blade(0.95, 0, 0.42, 0.2, 0.035, snow ? "#c9d9de" : "#6d9147", 0.01);
     s.blade(0.88, 0, 0.5, -0.1, 0.035, snow ? "#9fb6b0" : "#5d823d", 0.012);
-    tip.strip(-0.42, 0, 0.5, 0, 0.11, shade(BAMBOO, 1.05), 0.03, 0.1);
-    tip.strip(-0.42, -0.03, 0.5, -0.03, 0.04, shade(BAMBOO, 0.85), 0.032);
-    for (const x of [-0.12, 0.2]) tip.strip(x, -0.06, x, 0.06, 0.025, shade(BAMBOO, 0.72), 0.034);
-    tip.dot(-0.42, 0, 0.03, "#4c5f2e", 0.034, 0.05, 8);
+    tip.strip(-0.46, 0, 0.54, 0, 0.18, shade(BAMBOO, 1.05), 0.055, 0.17);
+    tip.strip(-0.46, -0.05, 0.54, -0.05, 0.07, shade(BAMBOO, 0.85), 0.057);
+    for (const x of [-0.12, 0.2]) tip.strip(x, -0.1, x, 0.1, 0.035, "#dfe3b4", 0.059);
+    tip.dot(-0.46, 0, 0.045, "#4c5f2e", 0.06, 0.085, 8);
   },
 
   blades(s, g, q, snow) {
@@ -468,7 +470,7 @@ export function drawWare(kind, s, g, q, snow, Snip) {
   const arm = new GFX.Group();
   arm.add(tip.mesh());
   arm.position.set(0, 0.5, 0);
-  g.add(arm);
+  g.add(hinge(arm));
   g.userData.tip = arm;
 }
 

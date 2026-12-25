@@ -312,7 +312,7 @@ export function iceBlock({ x0, x1, y0, y1, depth, z, mat, open, warm = false }) 
 
 // ---------- bamboo ----------
 /** A wall of bamboo one cell wide from y0 to y1, its canes lashed together with straw rope. */
-export function bambooWall({ x, y0, y1, z, snow, foot = y0 }) {
+export function bambooWall({ x, y0, y1, z, back = z - 1, snow, foot = y0, sides = [true, true] }) {
   const free = foot < y0;
   const q = rng(x * 2.9 + y0 * 13 + 1),
     s = new Snip(),
@@ -351,14 +351,37 @@ export function bambooWall({ x, y0, y1, z, snow, foot = y0 }) {
     s.flat(ellipsePts(cx, top, w, 0.06, 10, 0.25), "#e6e2b2", zi + 0.006);
     s.flat(ellipsePts(cx, top + 0.004, w * 0.62, 0.034, 8, 0.25), "#5d6636", zi + 0.008);
   }
+  // the canes along its sides, where they can be seen
+  for (const f of [0, 1]) {
+    if (!sides[f]) continue;
+    const n = Math.max(2, Math.round((z - back) / 0.27)),
+      d = (z - back) / n,
+      px = x + (f ? 1.03 : -0.03);
+    const band = (za, zb, ya, yb, c, out = 0) => {
+      const X = px + (f ? out : -out),
+        [p, q2] = f ? [zb, za] : [za, zb]; // (its face is turned away from the wall)
+      s.face([X, ya, p], [X, ya, q2], [X, yb, q2], c);
+      s.face([X, ya, p], [X, yb, q2], [X, yb, p], c);
+    };
+    for (let i = 0; i < n; i++) {
+      const za = back + i * d,
+        c = shade(greens[(i + f) % 3], 0.9),
+        top = y1 + 0.1 + ((i * 7) % 3) * 0.12;
+      band(za, za + d * 0.28, y0, top, shade(c, 0.66));
+      band(za + d * 0.28, za + d, y0, top, c);
+      for (let y = y0 + 0.5 + ((i * 5) % 4) * 0.27; y < top - 0.2; y += 1.25)
+        band(za, za + d, y, y + 0.05, "#dfe3b4", 0.006);
+    }
+    for (let ty = y0 + 0.75; ty < y1 - 0.2; ty += 2.2) band(back, z, ty - 0.05, ty + 0.2, "#c9a265", 0.012);
+  }
   // its stems: they come up out of the ground behind the path, and out over the top in leaf
   if (free)
     for (let i = 0; i < 5; i++) {
-      const cx = x - 0.12 + i * 0.3 + q() * 0.08,
-        bend = (q() - 0.5) * 0.5,
+      const cx = x + 0.02 + i * 0.24 + q() * 0.05,
+        bend = (q() - 0.5) * 0.3,
         zi = -1.25 + (i % 3) * 0.12,
-        c = shade(greens[i % 3], 0.78 + (i % 3) * 0.08),
-        w = 0.1 + q() * 0.03,
+        c = shade(greens[i % 3], 0.84 + (i % 3) * 0.06),
+        w = 0.12 + q() * 0.02,
         top = y0 + 0.9;
       for (let y = foot; y < top;) {
         const ye = Math.min(top, y + 0.7 + q() * 0.35),

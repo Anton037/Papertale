@@ -35,7 +35,9 @@ export function createWonders({ G, L, snow, still, root, anims }) {
         rise = 0.34;
       const roll = (pts, y0, y1, slant) => {
         const g = new GFX.Group();
-        lay(g, card(pts, STRAW[1], { depth: 1.5, amp: 0 }), -0.75);
+        const mat = card(pts, STRAW[1], { depth: 1.1, amp: 0 });
+        mat.material = [mat.material[0], paperMat(shade(STRAW[3], 0.86))]; // (straw all round)
+        lay(g, mat, -0.35);
         const s = new Snip();
         for (let i = 0; i < 9; i++) {
           const sx = -0.44 + i * 0.11,
