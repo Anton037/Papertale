@@ -677,7 +677,9 @@ async function boot() {
   }
   // a returning player is told once that the book was updated, so they know they are on the newest version
   const NEWS = {
-    19.9: "Papertale 19.9: new sound. Koto, shamisen, temple bells and taiko drums you can hear on a phone, a tune of its own for every page, and footsteps that tell you who is coming",
+    "19.10":
+      "Papertale 19.10: new sound. Koto, shamisen, temple bells and taiko drums you can hear on a phone, a tune of its own for every page, and footsteps that tell you who is coming",
+    19.9: "Papertale 19.9: crows wheel, dive again, bluff, throw feathers, steal glimmers and call the flock. Rollers dig under the snow, archers shoot from a leap, and a fallen icicle can be knocked at whoever deserves it",
     19.8: "Papertale 19.8: every page has a season and an hour of its own, and everything on it fits. Fireflies on a summer night, plums in the snow, a festival street, and hot springs without a flake of snow",
     19.7: "Papertale 19.7: under a roof the page answers too. Paper screens tear in a fight, the tower has a tiled roof that rattles, its floor chirps underfoot, and somebody is watching from behind the windows",
     19.6: "Papertale 19.6: the Guardians have kept something back. Late in the fight the Ink Heron leaps over you and writes strokes that cut the page, and the Frost Owl rings you with feathers and comes down to fight on foot",
@@ -725,11 +727,8 @@ async function boot() {
     10.1: "Papertale 10.1: Lantern Pond and Snow Ridge are six pages each now: spring reeds, reed walls, ink frogs, ice to dash through and crumbling snow bridges",
   };
   if (save.version !== __PT_VERSION__) {
-    if (save.seen.prologue)
-      note(
-        NEWS[__PT_VERSION__.slice(0, 4)] || `Papertale was updated to version ${__PT_VERSION__}`,
-        NEWS[__PT_VERSION__.slice(0, 4)] ? 8 : 6,
-      );
+    const news = NEWS[__PT_VERSION__.split(".", 2).join(".")]; // ("19.10" is not 19.1)
+    if (save.seen.prologue) note(news || `Papertale was updated to version ${__PT_VERSION__}`, news ? 8 : 6);
     save.version = __PT_VERSION__;
     writeSave(save);
   }

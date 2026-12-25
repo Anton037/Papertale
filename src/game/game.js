@@ -3,6 +3,7 @@
 import { parseLevel, cellAt, isSolid } from "./world.js";
 import { makeHero, updateHero, hurtHero, heroHits, C } from "./hero.js";
 import { makeFoe, foeChars, patrol, updateFoes, updateShots, hurtFoe } from "./foes.js";
+import { CROW } from "./crow.js";
 import { BOSSES } from "./bosses.js";
 import { curtainFor } from "./warden.js";
 import { makeTrials, resetTrials, beforeHero, updateTrials, sunk } from "./trials.js";
@@ -169,6 +170,9 @@ export function createGame(def, { unlocks = {}, arts = null, practice = false, s
         }),
       ),
     );
+    // the first crow of a page in the first chapter is a scout, and goes down sooner
+    const scout = def.chapter > 1 ? null : G.foes.filter((e) => e.kind === "crow").sort((a, b) => a.x - b.x)[0];
+    if (scout) scout.hp = scout.maxHp = CROW.hp.first;
     for (const e of G.foes) {
       if (e.kind !== "warden") continue;
       const c = G.curtains.find((c) => c.x > e.x);
@@ -199,8 +203,18 @@ export function createGame(def, { unlocks = {}, arts = null, practice = false, s
     G.stats.chain = 0;
     G.emit("die", { x: G.hero.x, y: G.hero.y });
   };
+  /** What a crow has snatched was found all the same: a fall or the end of the page gives it back. */
+  const settle = () => {
+    for (const e of G.foes) e.loot = null;
+    for (const g of G.glimmers) {
+      if (!g.found || g.taken) continue;
+      Object.assign(g, { taken: true, stolen: false });
+      G.stats.glimmers++;
+    }
+  };
   G.respawn = () => {
     const cp = G.checkpoint;
+    settle();
     G.hero = born(cp.x, cp.y);
     // a moment's grace so an ink creature back at the mark can't catch you before you've moved
     G.hero.inv = RESPAWN_INV;
@@ -306,7 +320,7 @@ export function createGame(def, { unlocks = {}, arts = null, practice = false, s
       w: L.w,
       mark,
       lamps: G.lanterns.flatMap((l, i) => (l.lit ? [i] : [])),
-      taken: G.glimmers.flatMap((g, i) => (g.taken ? [i] : [])),
+      taken: G.glimmers.flatMap((g, i) => (g.taken || g.found ? [i] : [])),
       page: !!G.page?.taken,
       time: s.time,
       deaths: s.deaths,
@@ -577,7 +591,7 @@ export function createGame(def, { unlocks = {}, arts = null, practice = false, s
       hy = h.y + h.h / 2;
     // a glimmer within reach (and in plain sight, not through a wall) flies to the hero: a near miss still counts
     for (const g of G.glimmers) {
-      if (g.taken) continue;
+      if (g.taken || g.stolen) continue;
       const dx = hx - g.x,
         dy = hy - g.y;
       if (!g.drawn && (Math.abs(dx) >= MAGNET || Math.abs(dy) >= MAGNET)) continue; // (most are nowhere near)
@@ -591,8 +605,10 @@ export function createGame(def, { unlocks = {}, arts = null, practice = false, s
       }
     }
     for (const g of G.glimmers)
-      if (!g.taken && Math.abs(g.x - hx) < 0.75 && Math.abs(g.y - hy) < 0.95) {
+      if (!g.taken && !g.stolen && Math.abs(g.x - hx) < 0.75 && Math.abs(g.y - hy) < 0.95) {
         g.taken = true;
+        g.found = true;
+        G.lastGlimmer = g;
         G.stats.glimmers++;
         G.emit("glimmer", { x: g.x, y: g.y, n: G.stats.glimmers });
       }
@@ -612,6 +628,7 @@ export function createGame(def, { unlocks = {}, arts = null, practice = false, s
     if (G.finish && Math.abs(G.finish.x - hx) < 0.9 && Math.abs(G.finish.y - h.y) < 2) {
       G.state = "done";
       G.stateT = 0;
+      settle();
       G.emit("finish", { x: G.finish.x, y: G.finish.y });
     }
   };

@@ -1,7 +1,6 @@
 // The Hush's creatures as folded ink-paper puppets (the crows and the ice; its fighters are in inkfolk.js), and every shot in
 // flight. Gold always means "parry me", violet always means "get out of the way".
 import { landOf } from "./lands.js";
-import { PACE } from "../game/foes.js";
 import { unfoldAt } from "./unfold.js";
 import * as GFX from "../engine/index.js";
 import { part, creatureMat, damp, clamp } from "./origami.js";
@@ -28,6 +27,8 @@ const SHOT_KINDS = [
   "arrowV",
   "beat",
   "beatV",
+  "quill",
+  "bird",
 ];
 
 const P2 = (...n) => Array.from({ length: n.length / 2 }, (_, i) => [n[i * 2], n[i * 2 + 1]]);
@@ -96,6 +97,248 @@ function buildCrow() {
   g.position.set(0.2, 0.35, 0.3);
   root.add(g);
   return { root, body, head, wn, wf, eyeM, glow: g, mat };
+}
+
+/** A heap of snow on the move: what there is to see of a roller that has dug itself in. */
+function buildMound() {
+  return part(
+    [
+      { p: P2(-0.95, -0.02, -0.7, 0.16, -0.3, 0.4, 0.12, 0.46, 0.5, 0.3, 0.95, -0.02), c: "#f4f8ff", d: 0.7 },
+      { p: P2(0.95, -0.02, 0.5, 0.3, 0.12, 0.46, 0.2, 0.2, 0.1, -0.02), c: "#cfdcee", d: 0.72 },
+      { p: P2(-1.25, -0.02, -1.0, 0.13, -0.72, -0.02), c: "#e2ebf6", d: 0.5, z: 0.12 },
+    ],
+    creatureMat({ rough: 0.9 }),
+  );
+}
+const SNOW_BITS = ["#ffffff", "#e6eef8", "#cdbdf0"];
+function poseMound(e, v, R, dt, t, fx) {
+  if (!e.dig) {
+    if (v.mound) v.mound.visible = false;
+    return;
+  }
+  if (!v.mound) {
+    v.mound = buildMound();
+    v.mound.add((v.lit = glow(VIOLET, 1.9, 0)));
+    v.lit.position.set(0, 0.35, 0.5);
+    R.parent.add(v.mound);
+  }
+  const k = e.digT;
+  let under = 0,
+    heap = 0;
+  if (e.dig === "in") {
+    // it winds itself into the snow like a screw
+    const q = clamp(k / 0.32, 0, 1);
+    under = q * q;
+    heap = q;
+    R.rotation.y = q * 9;
+    if (fx && Math.random() < dt * 50)
+      fx.scraps(e.x, e.y + 0.1, { n: 2, colors: SNOW_BITS, speed: 4, up: 2, size: 0.11, life: 0.45, grav: 9 });
+  } else if (e.dig === "out") {
+    const q = clamp(k / 0.42, 0, 1);
+    under = Math.max(0, 1 - q * 4);
+    heap = Math.max(0, 1 - q * 2.5);
+    R.position.y += Math.sin(q * Math.PI) * 0.75;
+    R.rotation.z = Math.sin(q * Math.PI) * 0.12 * -(e.face || 1);
+  } else {
+    under = heap = 1;
+    if (fx && e.dig === "run" && Math.random() < dt * 26)
+      fx.scraps(e.x - e.face * 0.7, e.y + 0.08, { n: 2, colors: SNOW_BITS, speed: 1.8, up: 1.3, size: 0.1, life: 0.4 });
+  }
+  R.visible = under < 0.97;
+  R.position.y -= under * 1.9;
+  const lit = e.dig === "lit" && !e.calm ? 0.35 + 0.65 * clamp(k / 0.5, 0, 1) : 0;
+  const m = v.mound;
+  m.visible = heap > 0.02;
+  m.position.set(e.rx ?? e.x, e.y, 0);
+  m.position.x += Math.sin(t * 70) * 0.05 * lit;
+  // (it rolls along in waves, and swells before it opens)
+  const wave = e.dig === "run" ? Math.sin(t * 19) * 0.12 : 0;
+  m.scale.set((e.face || 1) * (1 + wave * 0.5 + lit * 0.12), Math.max(0.02, heap * (1 + wave + lit * 0.4)), 1);
+  v.lit.material.opacity = lit * 0.5;
+}
+
+const BLACK_DOWN = ["#2b2633", "#4a4256", "#17131f"];
+const fold = (x) => x * x * (3 - 2 * x);
+
+/** A crow in every mood it has. `look`: where Kit is, seen from it (ahead is positive). */
+function poseCrow(e, v, R, dt, t, G, look, fx) {
+  if (v.mode !== e.mode) {
+    v.was = v.mode;
+    v.mode = e.mode;
+    v.since = 0;
+    // coming out of a dive it throws its wings wide to brake
+    if (v.was === "swoop" && e.mode !== "down") v.brake = 0.3;
+  }
+  v.since += dt;
+  v.brake = Math.max(0, (v.brake || 0) - dt);
+  const w = t * (e.wild ? 15 : 12.5) + e.id;
+  // (the way down is quicker than the way up, and the body rises on it while the head stays where it is)
+  let flap = Math.sin(w + Math.sin(w) * 0.45) * 0.9,
+    spread = 1,
+    tilt = clamp(e.vx * (e.face || 1) * -0.05, -0.35, 0.35),
+    lean = clamp(e.vy * 0.03, -0.25, 0.3),
+    bob = Math.cos(w) * 0.05,
+    nod = clamp(Math.atan2(look.y, Math.abs(look.x) + 0.5) * 0.45, -0.6, 0.4),
+    quick = 9,
+    squash = 0,
+    roll = 0;
+  const lit = e.lit || 0;
+  switch (e.mode) {
+    case "perch": {
+      // wings folded; it pecks at something, tips its head, hops, and looks up again
+      const beat = (t * 0.55 + e.id * 0.37) % 4;
+      flap = 1.95;
+      spread = 0.62;
+      tilt = 0.22;
+      lean = 0;
+      bob = -0.02;
+      if (beat < 0.5) {
+        const k = Math.abs(Math.sin(beat * Math.PI * 4));
+        tilt = 0.22 - 0.5 * k;
+        nod = -0.75 * k;
+      } else if (beat < 1.6) nod = 0.12;
+      else if (beat < 2.5) nod = -0.28;
+      else if (beat < 2.7) {
+        bob = Math.sin(((beat - 2.5) / 0.2) * Math.PI) * 0.16;
+        nod = 0.1;
+      } else nod = 0.2 + Math.sin(t * 1.3 + e.id) * 0.06;
+      // (now and then it settles its feathers)
+      if (beat > 3.5 && beat < 3.75) spread = 0.62 + Math.abs(Math.sin(t * 40)) * 0.1;
+      break;
+    }
+    case "aim":
+      R.position.x += Math.sin(t * 60) * 0.03 * lit;
+      flap = -0.75 + Math.sin(t * 24) * 0.35; // (both wings up and back, and shaking)
+      spread = 1 + 0.15 * lit;
+      tilt = 0.35 * lit;
+      quick = 14;
+      break;
+    case "swoop":
+      // wings folded back, and only their tips shiver
+      flap = 1.75 + Math.sin(t * 60) * 0.05;
+      spread = 0.72;
+      tilt = Math.atan2(e.vy, Math.abs(e.vx));
+      lean = nod = bob = 0;
+      quick = 26;
+      break;
+    case "bank":
+      // up on one wing
+      flap = -0.2;
+      spread = 1.2;
+      roll = Math.sin(clamp(v.since / 0.34, 0, 1) * Math.PI) * 1.1;
+      quick = 16;
+      break;
+    case "bluff":
+      flap = e.pull ? -0.5 + Math.sin(t * 40) * 0.2 : 1.3 + Math.sin(t * 50) * 0.08;
+      spread = e.pull ? 1.2 : 0.8;
+      tilt = clamp(Math.atan2(e.vy, Math.abs(e.vx)), -0.8, 0.9);
+      quick = 20;
+      break;
+    case "ruffle":
+      // every feather on end
+      flap = -0.55 + Math.sin(t * 46) * 0.1 * (0.4 + lit);
+      spread = 1 + 0.4 * fold(lit);
+      tilt = 0.45 * lit;
+      R.position.x += Math.sin(t * 55) * 0.035 * lit;
+      quick = 14;
+      break;
+    case "call": {
+      // it throws back its head for each caw
+      const k = e.called ? 0 : Math.max(0, 1 - (e.mt - (e.caws - 1) * 0.3) / 0.22);
+      tilt = 0.25 + 0.35 * k;
+      nod = 0.55 * k;
+      squash = -0.12 * k;
+      quick = 20;
+      break;
+    }
+    case "stall":
+      flap = -0.3 + Math.sin(t * 34) * 0.55;
+      spread = 1.2;
+      tilt = 0.6 + Math.sin(t * 17) * 0.12;
+      nod = -0.4;
+      quick = 16;
+      break;
+    case "down":
+      if (!e.landed) {
+        // end over end, one wing flung wide
+        v.body.rotation.z += dt * 13;
+        flap = 0.3 + Math.sin(t * 31) * 0.5;
+      } else {
+        // on its back foot: it beats the ground with its wings, tries to get up, and falls over again
+        const k = e.mt;
+        const again = Math.abs(Math.sin(k * 7));
+        squash = 0.34 * Math.exp(-k * 9) * Math.cos(k * 30);
+        flap = 2.3 + Math.sin(t * 27) * 0.55 * again;
+        spread = 0.95;
+        tilt = Math.sin(k * 7) * 0.34; // (it rocks from side to side, trying to turn over)
+        nod = Math.sin(t * 11) * 0.35;
+        bob = 0.06 + again * 0.09;
+        quick = 18;
+      }
+      break;
+    case "up":
+      flap = Math.sin(t * 38) * 1.15;
+      spread = 1.15;
+      tilt = 0.5;
+      quick = 18;
+      break;
+  }
+  if (v.brake > 0 && e.mode !== "down") {
+    flap = -0.35 + Math.sin(t * 40) * 0.12;
+    spread = 1.15;
+  }
+  // a blow it rolls over
+  const r = clamp((G.t - (e.rolled ?? -9)) / 0.34, 0, 1);
+  if (r < 1) roll = fold(r) * Math.PI * 2;
+  if (e.mode !== "down" || e.landed) {
+    // (the short way round, after however many turns it has fallen)
+    const turn = Math.PI * 2;
+    v.body.rotation.z = ((((v.body.rotation.z + Math.PI) % turn) + turn) % turn) - Math.PI;
+    v.body.rotation.z = damp(
+      v.body.rotation.z,
+      tilt + (e.mode === "stalk" || e.mode === "hover" ? lean : 0),
+      quick,
+      dt,
+    );
+  }
+  // fallen, it lies on its back with its feet in the air, and is the right way up again as soon as it is up
+  if (e.mode === "down" && e.landed) roll = Math.PI;
+  v.body.rotation.x = r < 1 ? roll : damp(v.body.rotation.x % (Math.PI * 2), roll, 18, dt);
+  R.position.y += bob;
+  const s = clamp(squash, -0.2, 0.34);
+  R.scale.x *= 1 + s * 0.7;
+  R.scale.y = 1 - s;
+  v.head.rotation.z = damp(v.head.rotation.z, nod - (e.mode === "swoop" ? 0 : v.body.rotation.z * 0.6), 20, dt);
+  v.head.position.y = 0.22 - bob * 0.7;
+  v.spread = damp(v.spread ?? 1, spread, 18, dt);
+  v.flap = e.mode === "stalk" || e.mode === "hover" || e.mode === "up" ? flap : damp(v.flap ?? flap, flap, 30, dt);
+  v.wn.scale.y = v.wf.scale.y = v.spread;
+  v.wn.rotation.z = -0.4 + v.flap * 0.6;
+  v.splay = damp(v.splay || 0, e.mode === "down" && e.landed ? 1 : 0, 16, dt);
+  v.wf.rotation.z = -0.4 + v.flap * 0.55 - v.splay * 2.6; // (on its back, one wing lies to each side)
+  v.wn.rotation.x = 0.5;
+  v.wf.rotation.x = -0.5;
+  // the ink washes out of it blow by blow: the paper bird it was shows through
+  const worn = e.maxHp ? 1 - e.hp / e.maxHp : 0;
+  v.pale = damp(v.pale ?? 0, worn, 5, dt);
+  const f = v.mat.emissive;
+  f.setRGB(Math.min(1, f.r + v.pale * 0.2), Math.min(1, f.g + v.pale * 0.18), Math.min(1, f.b + v.pale * 0.16));
+  // ...and a wild one loses a feather now and then
+  if (fx && e.wild && e.mode !== "perch" && Math.random() < dt * 1.6)
+    fx.scraps(e.x, e.y + 0.3, {
+      n: 1,
+      colors: BLACK_DOWN,
+      speed: 0.6,
+      up: 0.2,
+      size: 0.13,
+      life: 1.3,
+      grav: 1.2,
+      flutter: 1.6,
+    });
+  v.eyeM.emissive.set(e.wild && lit < 0.05 ? "#ff4a3a" : "#ffb21f");
+  v.eyeM.emissiveIntensity = (e.wild ? 1.1 : 0.4) + lit * 1.5;
+  v.glow.material.opacity = lit * 0.85;
+  v.glow.scale.setScalar(1.4 + Math.sin(t * 30) * 0.2);
 }
 
 /**
@@ -215,7 +458,8 @@ for (const kind of FIGHTERS) BUILD[kind] = (frost) => buildFighter(kind, frost);
 // ---------- shots ----------
 function buildShot(kind) {
   const g = new GFX.Group();
-  let core;
+  let core,
+    wings = null;
   if (kind === "feather" || kind === "featherV") {
     // (the violet one is darker and barbed: it has to be told from the gold ones at a glance)
     const violet = kind === "featherV";
@@ -272,6 +516,34 @@ function buildShot(kind) {
       creatureMat({ emissive: violet ? "#3a1a7a" : "#5a4210" }),
       { depth: 0.02 },
     );
+  } else if (kind === "quill") {
+    // a crow's: black, with the gold running along its shaft
+    core = part(
+      [
+        { p: P2(-0.5, 0, -0.3, 0.13, 0.22, 0.09, 0.5, 0, 0.22, -0.03, -0.26, -0.04), c: "#2c2539" },
+        { p: P2(-0.5, 0, -0.26, -0.04, 0.22, -0.03, 0.5, 0, 0.16, -0.1, -0.22, -0.12), c: "#17131f" },
+        { p: P2(-0.66, -0.02, 0.44, -0.015, 0.44, 0.015, -0.66, 0.02), c: "#ffc94d", z: 0.02 },
+      ],
+      creatureMat({ emissive: "#4a340c" }),
+      { depth: 0.025 },
+    );
+  } else if (kind === "bird") {
+    // one of the flock: a crow in three folds
+    const mat = creatureMat({ emissive: "#1a1208" });
+    core = part(
+      [
+        { p: P2(-0.62, 0.1, -0.2, -0.1, 0.24, -0.06, 0.34, 0.08, -0.1, 0.12), c: "#231d30" },
+        { p: P2(0.2, -0.06, 0.42, -0.02, 0.46, 0.1, 0.3, 0.16, 0.18, 0.08), c: "#322a45" },
+        { p: P2(0.44, 0.09, 0.66, 0.0, 0.42, 0.0), c: "#f0c25a" },
+      ],
+      mat,
+      { depth: 0.08 },
+    );
+    const wing = (c, pz) =>
+      part([{ p: P2(0.16, 0.04, -0.2, 0.04, -0.46, 0.62, -0.1, 0.44, 0.02, 0.5), c }], mat, { depth: 0.02, pz });
+    wings = [wing("#46406a", 0.08), wing("#17131f", -0.08)];
+    core.add(...wings);
+    core.scale.setScalar(1.15);
   } else if (kind === "counter") {
     // the gold ring, thrown: one stroke of the brush round, thick where it began and dry where it ends
     const band = (r0, r1, thin) => {
@@ -428,7 +700,7 @@ function buildShot(kind) {
     const s = glow(col, 0.7 - i * 0.12, 0.45 - i * 0.09);
     trail.push(s);
   }
-  return { g, core, halo, trail, kind, col: new GFX.Color(col), tint: null };
+  return { g, core, wings, halo, trail, kind, col: new GFX.Color(col), tint: null };
 }
 
 export function createFoesView(stage, fx = null) {
@@ -447,27 +719,31 @@ export function createFoesView(stage, fx = null) {
     shotPool[k] = [sv];
   }
   const shotKind = (s) =>
-    s.feather
-      ? s.kind === "violet"
-        ? "featherV"
-        : "feather"
-      : s.wave
-        ? "wave"
-        : s.beat
-          ? s.kind === "violet"
-            ? "beatV"
-            : "beat"
-          : s.arrow
+    s.bird
+      ? "bird"
+      : s.feather
+        ? s.kind === "violet"
+          ? "featherV"
+          : s.src?.kind === "crow"
+            ? "quill"
+            : "feather"
+        : s.wave
+          ? "wave"
+          : s.beat
             ? s.kind === "violet"
-              ? "arrowV"
-              : "arrow"
-            : s.shard
-              ? "shard"
-              : s.roll || s.ball
-                ? "snow"
-                : s.pellet
-                  ? "pellet"
-                  : s.kind;
+              ? "beatV"
+              : "beat"
+            : s.arrow
+              ? s.kind === "violet"
+                ? "arrowV"
+                : "arrow"
+              : s.shard
+                ? "shard"
+                : s.roll || s.ball
+                  ? "snow"
+                  : s.pellet
+                    ? "pellet"
+                    : s.kind;
 
   let warm = false; // (a page of hot springs: see lands.js)
   function bind(G) {
@@ -501,7 +777,7 @@ export function createFoesView(stage, fx = null) {
   }
   // a puppet no page needs any more: off the stage, and its own geometry and materials freed
   function drop(v) {
-    for (const g of [v.root, v.floor]) {
+    for (const g of [v.root, v.floor, v.mound]) {
       if (!g) continue;
       root.remove(g);
       disposeTree(g);
@@ -546,6 +822,7 @@ export function createFoesView(stage, fx = null) {
         ey = e.ry ?? e.y;
       // dying: a white blink as the blow lands, a squash, then the ink sinks into the page and spreads flat
       if (e.dead) {
+        if (v.mound) v.mound.visible = false;
         const fighter = !!v.torso;
         const k = clamp((G.t - e.deadT) / (fighter ? 1.05 : 0.45), 0, 1);
         R.visible = k < 1;
@@ -611,6 +888,7 @@ export function createFoesView(stage, fx = null) {
         case "shade":
         case "oni":
           poseFighter(e, v, R, dt, t, { x: lookX, y: lookY }, fx);
+          if (e.kind === "roller") poseMound(e, v, R, dt, t, fx);
           v.lies = e.mode === "tumble" || e.mode === "fallen";
           if (v.lies) {
             // over it goes, heels last, and lies where it lands until it rolls back onto its feet
@@ -623,54 +901,7 @@ export function createFoesView(stage, fx = null) {
           }
           break;
         case "crow": {
-          // (the way down is quicker than the way up, and the body rises on it while the head stays where it is)
-          const w = t * 13 + e.id;
-          let flap = Math.sin(w + Math.sin(w) * 0.45) * 0.9,
-            tilt = clamp(e.vx * (e.face || 1) * -0.05, -0.3, 0.3),
-            spread = 1;
-          const lift = Math.cos(w) * 0.05;
-          let glint = 0;
-          if (e.mode === "aim") {
-            glint = clamp(e.mt / (e.aimFor || PACE.crow.aim), 0, 1);
-            R.position.x += Math.sin(t * 60) * 0.03 * glint;
-            flap = Math.sin(t * 22) * 1.1;
-          } else if (e.mode === "swoop") {
-            // wings folded back, and only their tips shiver
-            flap = 1.75 + Math.sin(t * 60) * 0.05;
-            spread = 0.72;
-            glint = 1;
-            tilt = Math.atan2(e.vy, Math.abs(e.vx));
-            v.body.rotation.z = damp(v.body.rotation.z, tilt, 26, dt);
-          } else if (e.mode === "stunned") {
-            // it tumbles, one wing flung wide
-            v.body.rotation.z += dt * 12;
-            flap = 0.3 + Math.sin(t * 31) * 0.5;
-          } else {
-            v.body.rotation.z = damp(v.body.rotation.z % (Math.PI * 2), tilt, 8, dt);
-            R.position.y += lift;
-            // the head keeps its eye on Kit whatever the body does
-            v.head.rotation.z =
-              clamp(Math.atan2(lookY, Math.abs(lookX) + 0.5) * 0.45, -0.6, 0.4) - v.body.rotation.z * 0.7;
-            v.head.position.y = 0.22 - lift * 0.7;
-          }
-          if (e.mode === "swoop" || e.mode === "stunned") v.head.rotation.z = damp(v.head.rotation.z, 0, 14, dt);
-          // coming out of a dive it throws its wings wide to brake
-          if (v.was === "swoop" && e.mode !== "swoop") v.brake = 0.35;
-          v.was = e.mode;
-          v.brake = Math.max(0, (v.brake || 0) - dt);
-          if (v.brake > 0 && e.mode !== "stunned") {
-            flap = -0.35 + Math.sin(t * 40) * 0.12;
-            spread = 1.15;
-          }
-          v.spread = damp(v.spread ?? 1, spread, 18, dt);
-          v.wn.scale.y = v.wf.scale.y = v.spread;
-          v.wn.rotation.z = -0.4 + flap * 0.6;
-          v.wf.rotation.z = -0.4 + flap * 0.55;
-          v.wn.rotation.x = 0.5;
-          v.wf.rotation.x = -0.5;
-          v.eyeM.emissiveIntensity = 0.4 + glint * 1.5;
-          v.glow.material.opacity = glint * 0.85;
-          v.glow.scale.setScalar(1.4 + Math.sin(t * 30) * 0.2);
+          poseCrow(e, v, R, dt, t, G, { x: lookX, y: lookY }, fx);
           break;
         }
         case "icicle": {
@@ -682,6 +913,12 @@ export function createFoesView(stage, fx = null) {
             v.grow = Math.min(1, v.grow + dt * 2.5);
             R.scale.set(1, v.grow, 1);
             R.position.y = ey + 1.2 * (1 - v.grow);
+            if (e.mode === "stuck") {
+              // it stands in the ground by its point, humming until it is still
+              R.position.y = ey - 0.22;
+              R.rotation.z =
+                Math.sin(e.mt * 55) * 0.13 * Math.exp(-e.mt * 6) + (e.mt > 1.35 ? Math.sin(t * 70) * 0.03 : 0);
+            }
             if (e.mode === "shake") {
               R.position.x += Math.sin(t * 80) * 0.05;
               // a shaking icicle sheds a little frost from where it hangs
@@ -734,6 +971,7 @@ export function createFoesView(stage, fx = null) {
       const reflected = s.owner === "hero" && !s.wave;
       if (
         sv.kind.startsWith("feather") ||
+        sv.kind === "quill" ||
         sv.kind === "shard" ||
         sv.kind === "wave" ||
         sv.kind.startsWith("arrow") ||
@@ -742,7 +980,19 @@ export function createFoesView(stage, fx = null) {
       )
         // (a feather hanging in the air already points where it will go)
         sv.g.rotation.z = s.hold ? Math.atan2(hy - sy, hx - sx) : Math.atan2(s.vy, s.vx);
-      if (sv.kind === "counter")
+      if (sv.kind === "bird") {
+        // (it flies upright, whichever way it is going)
+        const dir = (s.hold ? hx - sx : s.vx) < 0 ? -1 : 1;
+        sv.g.scale.x = dir;
+        sv.g.rotation.z = s.hold ? 0 : Math.atan2(s.vy, Math.abs(s.vx)) * dir;
+        if (s.hold) sv.g.position.y += Math.sin(t * 5 + s.n * 1.4) * 0.12;
+        const f = Math.sin(t * (s.hold ? 17 : 26) + s.n * 2);
+        sv.wings[0].rotation.set(0.5, 0, -0.2 + f * 0.8);
+        sv.wings[1].rotation.set(-0.5, 0, -0.2 + f * 0.7);
+      } else if (sv.kind === "quill") {
+        // held up, it trembles; let go, it spins about its own shaft
+        sv.core.rotation.set(s.hold ? 0 : t * 11, 0, s.hold ? Math.sin(t * 50 + s.born) * 0.05 : 0);
+      } else if (sv.kind === "counter")
         sv.core.rotation.z = -t * 20; // the ring rolls as it flies
       else if (sv.kind.startsWith("arrow")) sv.core.rotation.x = t * 9;
       else if (sv.kind.startsWith("beat")) sv.core.scale.setScalar(1 + Math.sin((G.t - s.born) * 22) * 0.12);
@@ -754,6 +1004,9 @@ export function createFoesView(stage, fx = null) {
         (sv.kind === "counter" ? 3.2 : reflected ? 2.4 : sv.kind === "pellet" ? 0.9 : s.hold && s.lit ? 2.9 : 1.5) *
           pulse,
       );
+      // (what a crow sends out only burns gold as its own turn comes)
+      if (sv.kind === "bird" || sv.kind === "quill")
+        sv.halo.material.opacity = 0.75 * (s.hold ? clamp(1 - (s.hold - G.t - 0.05) / 0.32, 0.12, 1) : 1);
       // the trail keeps the last 12 drawn points (recycled pairs, no garbage per frame)
       const old = sv.hist.length >= 12 ? sv.hist.pop() : [0, 0];
       old[0] = sx;
