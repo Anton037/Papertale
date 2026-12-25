@@ -111,10 +111,23 @@ https://opengameart.org/content/shinrin-yoku
 https://opengameart.org/content/kawarayu
 "Taiko drums" by jobro (audio/music-festival.mp3), CC BY 3.0,
 https://opengameart.org/content/taiko-drums-seamless-loop
+"Samurai" by TAD (audio/music-samurai.mp3), CC BY 4.0,
+https://opengameart.org/content/samurai
+"Samurai Nights" by Majadroid (audio/music-nights.mp3), CC BY 4.0,
+https://opengameart.org/content/samurai-nights
+"KB - Lonely Light in the desert" by kbmsfx (audio/music-lonely.mp3), OGA-BY 3.0,
+https://opengameart.org/content/kb-lonely-light-in-the-desert
+"Liyan" by elerya (audio/music-liyan.mp3), CC BY 3.0,
+https://opengameart.org/content/liyan
+"Drums of Dawn" by Magnesus (audio/music-dawn.mp3), CC BY 3.0,
+https://opengameart.org/content/drums-of-dawn
+"Ritual" by brainiac256 (audio/music-ritual.mp3), CC BY 3.0,
+https://opengameart.org/content/ritual
 "Hot Springs Town" by Kistol (audio/music-hotspring.mp3), CC0.
-Licenses: https://creativecommons.org/licenses/by/4.0/ and
-https://creativecommons.org/licenses/by/3.0/.
-Changes: cut, evened out and set to one loudness.
+Licenses: https://creativecommons.org/licenses/by/4.0/,
+https://creativecommons.org/licenses/by/3.0/ and
+https://static.opengameart.org/OGA-BY-3.0.txt.
+Changes: cut, some with less bass, evened out and set to one loudness.
 
 ===============================================================================
 All other music (audio/music-*.mp3) and five bird calls (in audio/ambience.mp3) from

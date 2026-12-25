@@ -5,7 +5,7 @@ Papertale ships four offline-cached sound banks for its effects and the lands' a
 - Nine of the **music** recordings and five of the **bird calls** are from **0 A.D.** by Wildfire Games, under the
   Creative Commons Attribution-ShareAlike 3.0 licence (https://creativecommons.org/licenses/by-sa/3.0/): see sections 4
   and 5. Their edited files here (those `music-*.mp3` and `ambience.mp3`) stay under that licence.
-- The other four **music** recordings are from OpenGameArt.org: see section 5 for who made them and their licences.
+- The other ten **music** recordings are from OpenGameArt.org: see section 5 for who made them and their licences.
 - Everything else is CC0 1.0 Universal (https://creativecommons.org/publicdomain/zero/1.0/), except the Earshot sounds in
   the paper bank, which are MIT (their notice is in `public/THIRD-PARTY-NOTICES.txt`).
 
@@ -68,11 +68,17 @@ The lands also borrow a frog, an owl, a crow, drips, ice and twigs from the pape
 
 ## 5. Music (`public/audio/music-*.mp3`)
 
-Four recordings from OpenGameArt.org, since 15.0:
+Ten recordings from OpenGameArt.org:
 
 | File (`music-...`) | Recording | Made by | Licence | Plays on |
 | --- | --- | --- | --- | --- |
-| `shinrin` | Shinrin-Yoku (https://opengameart.org/content/shinrin-yoku) | Varon Kein | CC BY 4.0 | the title |
+| `shinrin` | Shinrin-Yoku (https://opengameart.org/content/shinrin-yoku) | Varon Kein | CC BY 4.0 | the story cards |
+| `samurai` | Samurai (https://opengameart.org/content/samurai) | TAD | CC BY 4.0 | the title |
+| `lonely` | KB - Lonely Light in the desert (https://opengameart.org/content/kb-lonely-light-in-the-desert) | kbmsfx | OGA-BY 3.0 | the title, in turns |
+| `liyan` | Liyan (https://opengameart.org/content/liyan) | elerya | CC BY 3.0 | caves, in turns |
+| `dawn` | Drums of Dawn (https://opengameart.org/content/drums-of-dawn) | Magnesus | CC BY 3.0 | duel grounds and elite fighters |
+| `nights` | Samurai Nights (https://opengameart.org/content/samurai-nights) | Majadroid | CC BY 4.0 | the wardens |
+| `ritual` | Ritual (https://opengameart.org/content/ritual) | brainiac256 | CC BY 3.0 | the ink climbing the tower, avalanches |
 | `hotspring` | Hot Springs Town (https://opengameart.org/content/hot-springs-town) | Kistol | CC0 | Lantern Pond |
 | `kawarayu` | Kawarayu (https://opengameart.org/content/kawarayu) | Yubatake | CC BY 4.0 | Crow Marsh, Maple Hollow |
 | `festival` | Taiko drums (https://opengameart.org/content/taiko-drums-seamless-loop) | jobro | CC BY 3.0 | the Ink Heron |
@@ -80,7 +86,8 @@ Four recordings from OpenGameArt.org, since 15.0:
 Nine recordings from the soundtrack of **0 A.D.** (https://play0ad.com/), Copyright Wildfire Games
 (https://www.wildfiregames.com/), licensed under CC BY-SA 3.0 (https://creativecommons.org/licenses/by-sa/3.0/). Composed
 by Omri Lahav with Allan Brown, Sam Gossner, Boris Hansen, Jeff Willet, Mike Skalandunas and Shlomi Nogay; the
-players are named in 0 A.D.'s own credits. Changes made for Papertale, to all thirteen: cut shorter with a fade, evened out a little and set to one loudness.
+players are named in 0 A.D.'s own credits. Changes made for Papertale, to all of them: cut shorter with a fade, evened out a little and set to one loudness; the
+drums and `lonely` also have less bass.
 
 | File (`music-...`) | Recording | Plays on |
 | --- | --- | --- |
@@ -88,7 +95,7 @@ players are named in 0 A.D.'s own credits. Changes made for Papertale, to all th
 | `waters` | Water's Edge | the pond at dusk |
 | `midwinter` | Midwinter | Snow Ridge |
 | `solstice` | Solstice Festival | Snow Ridge, in turns |
-| `mirage` | Mirage | the Steam Caves |
+| `mirage` | Mirage | the Steam Caves, and every longer cave on the other pages |
 | `highland` | Highland Mist | the summit |
 | `taiko1` | Taiko 1 | the Ink Heron's second half |
 | `karmic` | Karmic Confluence | the Frost Owl |

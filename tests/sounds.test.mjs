@@ -9,6 +9,12 @@ import { AIR_CLIPS } from "../src/audio/ambience-bank.js";
 import { Music, chordOf } from "../src/audio/music.js";
 import { SONGS } from "../src/audio/songs.js";
 import { TRACKS } from "../src/audio/tracks.js";
+import { followPlaces, hushOf, placeOf, placesOn } from "../src/audio/places.js";
+import { createGame } from "../src/game/game.js";
+import { cellAt } from "../src/game/world.js";
+import { findCaves } from "../src/render/earth.js";
+import { CHAPTER1 } from "../src/levels/ch1.js";
+import { CHAPTER2 } from "../src/levels/ch2.js";
 import { PAPER_CLIPS } from "../src/audio/paper-bank.js";
 import { INSTRUMENT_CLIPS, PERCUSSION_CLIPS } from "../src/audio/instrument-bank.js";
 import { unfoldFrom, unfoldTick } from "../src/render/unfold.js";
@@ -118,6 +124,7 @@ function stage() {
   const started = [];
   const ctx = {
     currentTime: 0,
+    createBiquadFilter: () => ({ frequency: param(), connect: (n) => n, disconnect() {} }),
     createGain: () => ({ gain: param(), connect: (n) => n, disconnect() {} }),
     createBufferSource: () => {
       const s = { connect: (n) => n, stop() {}, start: (t, at) => started.push([s.buffer.name, at, s]) };
@@ -180,4 +187,143 @@ test("a song asked for while another still loads is the one that plays", async (
     ["mirage"],
   );
   music.stop();
+});
+
+test("the music melts into a cave's and back to where the page's was, and a fight's drums come in over either", async () => {
+  const { ctx, music, started } = stage();
+  music.play("snow");
+  await settle();
+  ctx.currentTime = 20;
+  for (const at of ["cave", "cave", null, "cave"]) music.visit(at); // (back and forth while it loads)
+  await settle();
+  ctx.currentTime = 50;
+  music.visit("duel");
+  await settle();
+  ctx.currentTime = 60;
+  music.visit("cave");
+  await settle();
+  music.visit(null);
+  await settle();
+  assert.deepEqual(
+    started.map(([n, at]) => [n, Math.round(at)]),
+    [
+      ["midwinter", 0],
+      ["mirage", 0],
+      ["dawn", 0],
+      ["mirage", 30],
+      ["midwinter", 20],
+    ],
+  );
+  // a page that is all cave has that music already, and a Guardian's fight and the menu listen to no place
+  for (const [song, place] of [
+    ["cave", "cave"],
+    ["boss_owl", "cave"],
+    ["title", "duel"],
+  ]) {
+    // prettier-ignore
+    music.play(song);
+    await settle();
+    const n = started.length;
+    music.visit(place);
+    await settle();
+    assert.equal(started.length, n, song);
+  }
+  music.stop();
+});
+
+test("a place whose recording can't be had leaves the page's music playing", async () => {
+  const { music, started } = stage();
+  music.play("snow");
+  await settle();
+  music.decode = async () => null;
+  music.visit("cave");
+  await settle();
+  assert.equal(music.current.id, "snow");
+  assert.equal(started.length, 1);
+  music.stop();
+});
+
+const PAGES = [...CHAPTER1.levels, ...CHAPTER2.levels];
+/** A page with Kit put down somewhere on it. */
+function pageOf(id) {
+  const G = createGame(PAGES.find((d) => d.id === id));
+  const cell = (x, y) => (y >= G.L.h ? " " : cellAt(G.L, Math.max(0, Math.min(G.L.w - 1, x)), Math.max(0, y)));
+  const caves = findCaves(G.L, cell);
+  return { G, caves, at: (x, y) => (Object.assign(G.hero, { x, y }), placeOf(G, caves)) };
+}
+
+test("every place has its music: caves, duel grounds, wardens, the climbing ink and the falling slope", () => {
+  const { G: g12, at: at12 } = pageOf("1-2");
+  assert.equal(at12(65, 3), "cave", "the cellar under the square");
+  assert.equal(at12(65, 8), null, "the square over it");
+  const warden = g12.foes.find((f) => f.kind === "warden");
+  warden.mode = "stalk";
+  assert.equal(at12(100, 8), "warden");
+  warden.dead = true;
+  assert.equal(at12(100, 8), null);
+
+  const { G: g11, at: at11 } = pageOf("1-1");
+  assert.equal(at11(160, 5), null);
+  g11.rings[0].state = "on";
+  assert.equal(at11(160, 5), "duel");
+
+  const { G: g16, at: at16 } = pageOf("1-6");
+  g16.tide.y = 2;
+  assert.equal(at16(80, 9), "chase");
+  g16.tide.over = true;
+  assert.equal(at16(80, 9), null);
+
+  const { G: g24, at: at24 } = pageOf("2-4");
+  g24.slide.x = 40;
+  assert.equal(at24(60, 6), "chase");
+
+  const { at: at25 } = pageOf("2-5");
+  for (const [x, y] of [[5, 5], [80, 19], [200, 20], [300, 14]]) assert.equal(at25(x, y), "cave"); // prettier-ignore
+  assert.equal(pageOf("2-2").at(303, 7), null, "ten steps under an arch change nothing");
+});
+
+test("each page fetches the music of its places, and no more", () => {
+  const of = Object.fromEntries(PAGES.map((d) => [d.id, pageOf(d.id)]));
+  const list = (id) => placesOn(of[id].G, of[id].caves).join(" ");
+  assert.equal(list("1-1"), "duel");
+  assert.equal(list("1-2"), "cave warden");
+  assert.equal(list("1-6"), "warden chase");
+  assert.equal(list("2-4"), "cave warden chase");
+  assert.equal(list("1-B"), "");
+  for (const d of PAGES) for (const s of list(d.id).split(" ").filter(Boolean)) assert.ok(SONGS[s], s);
+});
+
+test("the tune doesn't flicker at a cave's mouth or between two tries", () => {
+  const { G, caves } = pageOf("1-2");
+  const follow = followPlaces(G, caves);
+  const hold = (x, sec, state = "play") => {
+    Object.assign(G.hero, { x, y: 3 });
+    G.state = state;
+    let last;
+    for (let t = 0; t < sec; t += 1 / 60) last = follow(1 / 60);
+    return last;
+  };
+  assert.equal(hold(40, 1), null);
+  for (let i = 0; i < 6; i++) assert.equal(hold(i % 2 ? 40 : 57, 0.2), null, "in and out");
+  assert.equal(hold(60, 0.6), "cave");
+  assert.equal(hold(40, 0.6), "cave", "it lingers");
+  assert.equal(hold(40, 3, "dead"), "cave", "nothing changes while Kit is down");
+  assert.equal(hold(40, 1.5), null);
+  G.hero.x = 65;
+  assert.equal(followPlaces(G, caves)(1 / 60), "cave", "a page opened in there starts on its music");
+});
+
+test("the music holds its breath by a hidden shrine and before a still master", () => {
+  const { G } = pageOf("1-3");
+  const [s] = G.shrines;
+  Object.assign(G.hero, { x: s.x - 20, y: s.y });
+  assert.equal(hushOf(G), 0);
+  G.hero.x = s.x - 1;
+  assert.equal(hushOf(G), 1);
+  s.found = true;
+  assert.equal(hushOf(G), 0);
+  const tower = pageOf("1-6").G,
+    still = tower.foes.find((f) => f.kind === "still");
+  Object.assign(tower.hero, { x: still.x - 5, y: still.y });
+  assert.equal(hushOf(tower), 1);
 });

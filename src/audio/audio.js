@@ -194,6 +194,9 @@ export class Audio {
       this.caveSend = c.createGain();
       this.caveSend.gain.value = 0;
       this.sfx.connect(this.caveSend).connect(this.verb);
+      this.caveMusic = c.createGain(); // (and the music hangs in the air of it)
+      this.caveMusic.gain.value = 0;
+      this.music.connect(this.caveMusic).connect(this.verb);
       this.sfxIn.connect(send);
       for (const bus of [this.music, this.amb]) {
         bus.connect(this.master);
@@ -630,6 +633,7 @@ export class Audio {
     this.cave = k < 0.02 ? 0 : k;
     const t = this.ctx.currentTime;
     this.caveSend.gain.setTargetAtTime(0.32 * this.cave, t, 0.2);
+    this.caveMusic.gain.setTargetAtTime(0.25 * this.cave, t, 0.4);
     this.ambTone.frequency.setTargetAtTime(18000 * (700 / 18000) ** this.cave, t, 0.2);
   }
   /** The land's air: a bird, a drip or creaking ice now and then, with quiet between. At dusk the pond's birds are
