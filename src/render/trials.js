@@ -7,6 +7,7 @@ import { KIN, SHU, SHU_D, SUMI, WASHI, crest } from "./motifs.js";
 import { into } from "./props.js";
 import { Snip } from "./snip.js";
 import { clamp } from "./origami.js";
+import { STOREY, WALL, windowsOf } from "./house.js";
 
 const smooth = (k) => k * k * (3 - 2 * k);
 /** The drum's two paints: how each looks awake, what is left of it asleep, and its mark (told apart without colour). */
@@ -145,15 +146,14 @@ export function createTrials({ G, L, snow, still, root, anims, front }) {
     });
   }
 
-  // ---------- the tower from inside: posts, floor beams and paper windows, some with a lamp and somebody's shadow ----------
+  // ---------- the tower from inside: posts, floor beams and paper windows (who is behind them: house.js) ----------
   function tower(s) {
-    const q = rng(57),
-      foot = Math.floor(s.start.y),
+    const foot = Math.floor(s.start.y),
       top = s.to + 1,
       w = s.x1 - s.x0,
-      storey = 7,
+      storey = STOREY,
       bay = w / 5,
-      z = -4.4;
+      z = WALL;
     const wall = card(rectPts(s.x0 - 1, foot - 1, w + 2, top - foot + 1), "#5a3f5c", {
       depth: 0.1,
       amp: 0,
@@ -161,29 +161,19 @@ export function createTrials({ G, L, snow, still, root, anims, front }) {
     });
     wall.position.z = z - 0.2;
     still(wall);
-    for (let y = foot, n = 0; y < top - 2; y += storey, n++) {
+    for (let y = foot; y < top - 2; y += storey) {
       const c = new Snip(),
         h = Math.min(storey, top - y);
       for (let i = 0; i < 5; i++) {
-        const x = s.x0 + i * bay,
-          a = x + 1.5,
-          b = x + bay - 1.5,
-          lit = q() < 0.45;
         // boards behind, and a lattice window in every bay
-        for (let k = 1; k < 4; k++) c.flat(rectPts(x + (k * bay) / 4, y, 0.06, h), "#4b334e", z + 0.02);
-        if (h < storey) continue;
-        c.flat(rectPts(a - 0.2, y + 1.7, b - a + 0.4, 3.4), "#2c1c33", z + 0.04);
-        c.flat(rectPts(a, y + 1.9, b - a, 3), lit ? "#f2bd72" : "#8d7391", z + 0.06);
-        if (lit && (i + n) % 2) {
-          // whoever is up there keeps an eye on the page
-          const m = (a + b) / 2 + (q() - 0.5);
-          c.flat([[m - 0.75, y + 1.9], [m + 0.75, y + 1.9], [m + 0.5, y + 3], [m - 0.5, y + 3]], "#a8683f", z + 0.07); // prettier-ignore
-          c.dot(m, y + 3.35, 0.38, "#a8683f", z + 0.07, 0.42, 10);
-          c.flat([[m - 0.85, y + 3.5], [m + 0.85, y + 3.5], [m, y + 4.15]], "#a8683f", z + 0.075); // prettier-ignore
-        }
-        for (let k = 1; k < 4; k++)
-          c.flat(rectPts(a + (k * (b - a)) / 4 - 0.04, y + 1.9, 0.08, 3), "#2c1c33", z + 0.09);
-        for (const u of [2.85, 3.85]) c.flat(rectPts(a, y + u, b - a, 0.08), "#2c1c33", z + 0.09);
+        for (let k = 1; k < 4; k++) c.flat(rectPts(s.x0 + i * bay + (k * bay) / 4, y, 0.06, h), "#4b334e", z + 0.02);
+      }
+      for (const { x0: a, x1: b, y: u, lit } of windowsOf(s)) {
+        if (u < y || u > y + storey) continue;
+        c.flat(rectPts(a - 0.2, u - 0.2, b - a + 0.4, 3.4), "#2c1c33", z + 0.04);
+        c.flat(rectPts(a, u, b - a, 3), lit ? "#f2bd72" : "#8d7391", z + 0.06);
+        for (let k = 1; k < 4; k++) c.flat(rectPts(a + (k * (b - a)) / 4 - 0.04, u, 0.08, 3), "#2c1c33", z + 0.09);
+        for (const v of [0.95, 1.95]) c.flat(rectPts(a, u + v, b - a, 0.08), "#2c1c33", z + 0.09);
       }
       // the floor's beam with its brackets, and the posts that carry it
       c.flat(rectPts(s.x0 - 1, y - 0.4, w + 2, 0.55), "#38233d", z + 0.14);
@@ -197,27 +187,9 @@ export function createTrials({ G, L, snow, still, root, anims, front }) {
       }
       still(c.mesh());
     }
-    floor(s, foot);
     // its two walls, seen from the side: timber over the earth they are built on, a beam at every storey
     walls(s.x0 - 3, 3, L.h);
     walls(s.x1, 3, s.to + 1);
-  }
-  /** The tower's ground floor: boards laid from wall to wall, over what would be grass anywhere else. */
-  function floor(s, y) {
-    const c = new Snip(),
-      q = rng(23),
-      z = front + 0.2;
-    const top = card(rectPts(s.x0, y - 0.5, s.x1 - s.x0, 0.63), "#8a5a3c", { depth: front + 2.4, amp: 0, cast: false });
-    top.position.z = -2.2;
-    still(top);
-    for (let x = s.x0; x < s.x1; x += 2.5) {
-      c.flat(rectPts(x + 2.42, y - 0.5, 0.08, 0.5), "#4a2c25", z + 0.02);
-      c.strip(x + 0.3, y - 0.18, x + 1 + q(), y - 0.17, 0.03, "#6d4430", z + 0.02);
-      c.strip(x + 0.9, y - 0.34, x + 1.9 + q() * 0.3, y - 0.35, 0.03, "#6d4430", z + 0.02);
-      for (const e of [0.14, 2.28]) c.dot(x + e, y - 0.12, 0.045, "#d9a55c", z + 0.025, 0.045, 7);
-    }
-    c.flat(rectPts(s.x0, y - 0.62, s.x1 - s.x0, 0.14), "#38233d", z + 0.03);
-    still(c.mesh());
   }
   function walls(x, w, top) {
     const q = rng(x + 9),

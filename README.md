@@ -11,6 +11,20 @@ offline after the first load. Nothing is ever sent anywhere: progress stays on t
 
 [Play Papertale](https://anton037.github.io/Papertale/)
 
+## Version 19.7
+
+**Under a roof, the page answers too.** Lantern Night's tower and the temple floors of the two warrior monks react to the fight.
+
+- **Paper screens tear.** Folding screens with brushed pictures stand on the tower's landings and behind the monks. A blow,
+  Kit's or theirs, rips the panes it goes through, and the torn paper lifts as Kit runs by. The draw cut takes a whole
+  screen in two, and its upper half slides off.
+- **Roof tiles rattle.** The top of the tower is a real tiled roof now instead of a meadow, on a house front with lit
+  windows. Tiles click underfoot, jump in a wave when something heavy lands, and a loose one slips over the eave.
+- **Somebody is watching.** The people behind the tower's lit windows follow Kit with their eyes, duck out of a fight, flee
+  from the rising ink and jump for joy when a lantern drives it back. Stray blows leave holes in their windows.
+- **Small things:** the tower's floorboards give and chirp underfoot like a nightingale floor, and strings of folded cranes
+  swing out of the way. Rocks, grass and tea umbrellas no longer stand indoors.
+
 ## Version 19.5
 
 **Everything belongs in the same world.** The whole book was checked for things that don't fit a paper samurai's.

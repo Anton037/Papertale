@@ -28,6 +28,7 @@ import { WARE_WIDE, layWares } from "./wares.js";
 import { AI, SHU, SHU_D, SUMI, chochinPts, crest, floraOf, shide, torii } from "./motifs.js";
 import { Snip, lobes, shade } from "./snip.js";
 import { bambooWall, crackedRun, iceBlock, wardenSeal, wetInk } from "./breakables.js";
+import { createHouse, isRoof } from "./house.js";
 import { createCaveLife, layCaves } from "./caveLife.js";
 import { buryThings, caveTeeth, findCaves } from "./earth.js";
 import { createWonders } from "./wonders.js";
@@ -627,9 +628,17 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
       }
     }
   }
+  // (the tower's top is a tiled roof, and inside it nothing grows: it has a floor of boards, see house.js)
+  const roof = tops.find((t) => isRoof(G.tide, t)) || null;
+  const indoors = (x, y) =>
+    (!!roof && x > roof.x0 && x < roof.x1 && y === roof.y) ||
+    (!!G.tide && x > G.tide.x0 - 0.5 && x < G.tide.x1 + 0.5 && y < G.tide.to);
   // (as the page opens, a cap is cut at the strips' edges too: a piece of each strip, see unfold)
   const capRuns = [];
-  for (const t of tops) {
+  for (const top of tops) {
+    // (nor does the grass outside run on under the tower's boards)
+    const t = indoors(top.x1 - 1, top.y) ? { ...top, x1: Math.min(top.x1, G.tide.x0) } : top;
+    if (top === roof || t.x1 <= t.x0) continue;
     capRuns.push({ ...t, whole: true });
     if (unfold)
       for (let x = Math.floor(t.x0 / STRIP) * STRIP; x < t.x1; x += STRIP)
@@ -666,8 +675,6 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
 
   // the turf's fine work: blades hanging over the edge and tufts standing on it, or drifts and drips of snow. One
   // piece for every strip of the page, so it stands up with the ground it grows on.
-  // (inside the tower nothing grows: it has a floor of boards, see trials.js)
-  const indoors = (x, y) => !!G.tide && x > G.tide.x0 - 0.5 && x < G.tide.x1 + 0.5 && y < G.tide.to;
   for (const t of tops) {
     const q = rng(t.x0 * 3.7 + t.y * 11.3 + 50),
       zf = Z.front + 0.082; // just before the cap's face
@@ -810,7 +817,15 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
     }
   }
 
-  for (const g of buryThings({ L, tops, r, snow, z: Z.front + 0.105, cell: (x, y) => padCell(L, x, y), anims }))
+  for (const g of buryThings({
+    L,
+    tops: tops.filter((t) => t !== roof),
+    r,
+    snow,
+    z: Z.front + 0.105,
+    cell: (x, y) => padCell(L, x, y),
+    anims,
+  }))
     still(g);
   for (const g of caveTeeth({ caves, r, z: Z.back + 0.04 })) still(g);
 
@@ -1331,7 +1346,7 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
             0.004,
           );
         }
-        for (let k = 0; k < (x1 - x) * 1.4; k++) {
+        for (let k = 0; k < (indoors(x, y) ? 0 : (x1 - x) * 1.4); k++) {
           const w = 0.14 + q() * 0.24,
             mx = Math.max(w0 + w, Math.min(w1 - w, x + q() * (x1 - x)));
           const drop = [[mx + w, y + 1.0]];
@@ -1588,8 +1603,11 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
     return false;
   };
   // (in the open; on a page that is all caves, on a cave's wall)
-  const open = (x, y) => !caves.has(Math.floor(x), y) && !underLedge(x, y);
-  const hung = A || scenery ? null : scrollSpot(G, tops, open) || scrollSpot(G, tops, (x, y) => !underLedge(x, y + 1));
+  const open = (x, y) => !caves.has(Math.floor(x), y) && !underLedge(x, y) && !indoors(x, y);
+  const hung =
+    A || scenery
+      ? null
+      : scrollSpot(G, tops, open) || scrollSpot(G, tops, (x, y) => !underLedge(x, y + 1) && !indoors(x, y));
   const posts = G.rings.flatMap((r) => [r.x0 + 0.5, r.x1 - 0.5].map((x) => ({ x, y: r.y })));
   const keys = [G.finish, ...G.marks, ...G.bells, ...G.shrines, ...posts, hung].filter(Boolean);
   const nearKey = (x, y, d) => keys.some((e) => Math.abs(e.x - x) < d && Math.abs(e.y - y) < 3);
@@ -1610,6 +1628,7 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
         tops,
         (x, y, w) =>
           !caves.has(Math.floor(x), y) &&
+          !indoors(x, y) &&
           !blocked(x, y) &&
           !onFloor(x, y, w) &&
           !nearSign(x, y, 2.4 + w) &&
@@ -1676,7 +1695,7 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
       if ((k === "tree" || k === "pine") && (t.x1 - t.x0 < 4 || r() < 0.4 || nearSign(x, t.y, 4) || inArena(x)))
         continue;
       if ((k === "tree" || k === "pine") && (nearKey(x, t.y, 4) || nearGate(x, t.y, 3) || underLedge(x, t.y))) continue;
-      if (!cave && k !== "rock" && indoors(x, t.y)) continue;
+      if (!cave && indoors(x, t.y)) continue;
       if (k === "bush" && (nearKey(x, t.y, 2) || nearGate(x, t.y, 1.8))) continue;
       if ((k === "reeds" || k === "cattails") && (nearKey(x, t.y, 1.2) || nearGate(x, t.y, 1.2))) continue;
       placeProp(k, x, t.y, Z.back + 0.3 + r() * 0.5, k === "tree" || k === "pine" ? 1 : 0.9 + r() * 0.3);
@@ -1762,6 +1781,7 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
     }
   }
   createCaveLife({ spots: caveSpots, G, back: Z.back, still, move: (o) => root.add(hinge(o)), anims });
+  const house = createHouse({ G, still, root, anims, front: Z.front, roof, temples: scenery ? [] : swept });
   const scroll = hung && createScroll({ G, at: hung, z: Z.back + 0.35, still, root, anims });
   // ---------- signs ----------
   const touchUI = matchMedia("(pointer: coarse)").matches;
@@ -2575,6 +2595,7 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
    * the sound), each thing at most every 0.35 s, so a flurry of blows doesn't bury the page in leaves.
    */
   function strike(x0, x1, y) {
+    house.strike(x0, x1, y);
     for (const p of pops) {
       const tall = TALL[p.kind];
       if (!tall || p.x < x0 - 0.2 || p.x > x1 + 0.2 || p.p < 0.5) continue;
@@ -2658,6 +2679,7 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
     scroll,
     caves,
     caveSpots,
+    house,
     roadside,
     cracks,
     pools,
