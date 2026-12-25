@@ -479,33 +479,50 @@ const S = {
     tree(-2.4, 0.85, -1);
     tree(2.2, 1.15, 1);
   },
-  /** A lotus as wide as a pond. */
-  lotus(o, x, y, s) {
+  /** A tea house standing in the water on its stilts, a covered walk leading out to it, lotus all round. */
+  pavilion(o, x, y, s) {
     const P = put(x, y, s);
     const add = (pts, c, z) => o.cut.add(P(pts), c, z);
-    const petal = (a, len, w, c, z) => {
-      const dx = Math.cos(a),
-        dy = Math.sin(a);
-      const at = (u, v) => [dx * u - dy * v, dy * u + dx * v];
-      add(
-        [
-          at(0, 0),
-          at(len * 0.35, w),
-          at(len * 0.75, w * 0.75),
-          at(len, 0),
-          at(len * 0.75, -w * 0.75),
-          at(len * 0.35, -w),
-        ],
-        c,
-        z,
-      );
-    };
-    add(ellipsePts(0, -0.35, 6.2, 0.9, 24), "#7fa06a", 0);
-    for (const a of [0.2, 0.5, Math.PI - 0.5, Math.PI - 0.2]) petal(a, 4.6, 0.8, "#e8a9b8", 0.02);
-    for (const a of [0.75, 1.1, Math.PI - 1.1, Math.PI - 0.75]) petal(a, 4.9, 0.95, "#f1bfca", 0.03);
-    for (const a of [1.57, 1.28, Math.PI - 1.28]) petal(a, 4.6, 0.95, "#f8d6da", 0.04);
-    for (const a of [1.0, Math.PI - 1.0]) petal(a, 3, 0.8, "#fbe6e4", 0.06);
-    lamp(o, P, ellipsePts(0, 1.1, 0.75, 0.6, 12), 2.6);
+    add(ellipsePts(0, -0.7, 8.4, 0.8, 26), "#8fc4c6", 0);
+    add(ellipsePts(-0.6, -0.62, 6.6, 0.42, 22), "#aed8d4", 0.004);
+    for (const [px, w] of [[-6.4, 0.9], [-4.4, 0.6], [3.6, 0.8], [6.3, 1], [1, 0.6]]) add(ellipsePts(px, -0.75, w, 0.17, 12), "#6fa062", 0.06); // prettier-ignore
+    // the walk out from the shore
+    for (let i = 0; i < 6; i++) add(rectPts(3 + i * 0.95, -0.9, 0.12, 1.5), "#7a5638", 0.01);
+    add(rectPts(2.6, 0.5, 5.7, 0.2), "#9a7348", 0.02);
+    for (let i = 0; i < 7; i++) add(rectPts(2.8 + i * 0.88, 0.7, 0.08, 0.6), SHU_D, 0.022);
+    add(rectPts(2.6, 1.22, 5.7, 0.1), SHU, 0.024);
+    // the house: open to the water, blinds half down, two roofs
+    for (const px of [-2.4, -1.2, 0, 1.2, 2.3]) add(rectPts(px - 0.08, -1, 0.18, 2), "#6b4a30", 0.01);
+    add(rectPts(-3.1, 0.85, 6.2, 0.24), "#9a7348", 0.03);
+    add(rectPts(-3.1, 1.09, 6.2, 0.08), "#c79a62", 0.031);
+    add(rectPts(-2.4, 1.1, 4.8, 2.2), "#f3ead6", 0.026);
+    lamp(o, P, rectPts(-1.05, 1.25, 2.1, 1.5), 1.5);
+    for (const px of [-2.42, -1.2, 1.06, 2.28]) add(rectPts(px, 1.1, 0.15, 2.25), "#5d4030", 0.04);
+    for (const px of [-1.75, 1.72]) add(rectPts(px - 0.55, 2.2, 1.1, 1.1), "#a9b06a", 0.036);
+    for (const f of [-1, 1]) add(rectPts(f * 2.95 - 0.05, 1.1, 0.1, 0.62), SHU_D, 0.05);
+    add(rectPts(-3, 1.66, 1.6, 0.09), SHU, 0.052);
+    add(rectPts(1.4, 1.66, 1.6, 0.09), SHU, 0.052);
+    const top = (pts, c, z) => o.cut.add(P(pts), c, z, 0);
+    roof(top, 0, 3.2, 3.9, 1.2, { color: AI, z: 0.06, top: 0.55 });
+    add(rectPts(-1.35, 4.35, 2.7, 0.8), "#f3ead6", 0.056);
+    lamp(o, P, rectPts(-0.5, 4.5, 1, 0.42), 0.7);
+    roof(top, 0, 5.05, 2.3, 1.5, { color: AI, z: 0.08, top: 0.1, ribs: 3 });
+    add(ellipsePts(0, 6.7, 0.16, 0.24, 8), KIN, 0.09);
+    hung(o, P, -3.3, 2.2, 2.85, 0.24, 0.6, 0.09);
+    hung(o, P, 3.3, 2.2, 2.85, 0.24, 0.6, 0.09);
+    // lotus between the pads
+    for (const [cx, k] of [
+      [-5.6, 1],
+      [-3.7, 0.7],
+      [4.6, 0.75],
+      [6.9, 0.95],
+    ])
+      // prettier-ignore
+      for (const [a, c, z] of [[0.35, "#e8a9b8", 0.062], [2.8, "#e8a9b8", 0.062], [0.95, "#f1bfca", 0.066], [2.2, "#f1bfca", 0.066], [1.57, "#fbe0e4", 0.07]]) { // prettier-ignore
+        const dx = Math.cos(a) * k,
+          dy = Math.sin(a) * k;
+        add([[cx, -0.65], [cx + dx * 0.5 - dy * 0.24, -0.65 + dy * 0.5 + dx * 0.24], [cx + dx, -0.65 + dy], [cx + dx * 0.5 + dy * 0.24, -0.65 + dy * 0.5 - dx * 0.24]], c, z); // prettier-ignore
+      }
   },
   /** The Frog Lord: a mossy statue on a plinth, in the helmet of the old wars. */
   frogLord(o, x, y, s) {
@@ -704,40 +721,48 @@ const S = {
       );
     add(ellipsePts(0, -1, 3, 0.7, 16), "#e2f3fb", 0.04);
   },
-  /** Spires of blue ice. */
-  spires(o, x, y, s, r) {
+  /** A temple built out over the drop: a hall on a tall frame of red timber, leaning against its cliff. */
+  cliffTemple(o, x, y, s) {
     const P = put(x, y, s);
     const add = (pts, c, z) => o.cut.add(P(pts), c, z);
-    [
-      [-3.6, 5, 0.9, -0.5],
-      [-1.9, 7.8, 1.1, -0.2],
-      [0.4, 10, 1.4, 0.2],
-      [2.6, 6.6, 1, 0.5],
-      [4.2, 4, 0.8, 0.9],
-    ].forEach(([cx, h, w, l], i) => {
-      add(
-        [
-          [cx - w, -1.5],
-          [cx + w, -1.5],
-          [cx + w * 0.7 + l * 0.7, h * 0.72],
-          [cx + l, h],
-          [cx - w * 0.6 + l * 0.7, h * 0.66],
-        ],
-        i % 2 ? "#a7d3ea" : "#bfe2f2",
-        i * 0.01,
-      );
-      add(
-        [
-          [cx + w * 0.1, -1.5],
-          [cx + w, -1.5],
-          [cx + w * 0.7 + l * 0.7, h * 0.72],
-          [cx + l, h],
-        ],
-        i % 2 ? "#84b6d6" : "#97c6e0",
-        i * 0.01 + 0.005,
-      );
-    });
-    lamp(o, P, tri(0.35, 1, 0.3, 1.2), 2.2);
+    const flat = (pts, c, z) => o.cut.add(P(pts), c, z, 0);
+    // the cliff, and snow on its steps
+    add([[-6.6, -3], [6.4, -3], [6, 0.6], [5.1, 3.4], [5.6, 6.8], [4.2, 10.4], [2.6, 11.2], [1.9, 9], [0.4, 6.2], [-1.2, 4], [-3.6, 1.9], [-5.2, 0.8]], "#8d9bb4", 0); // prettier-ignore
+    add([[2.4, -3], [6.4, -3], [6, 0.6], [5.1, 3.4], [5.6, 6.8], [4.2, 10.4], [3.6, 8], [4, 5], [3, 2]], "#74829d", 0.004); // prettier-ignore
+    for (const [cx, cy, w] of [[3.4, 10.6, 1.4], [5.1, 6.9, 0.9], [-4.7, 0.95, 1.3], [5.5, 0.9, 0.8]]) add(lobes(cx, cy, w, 0.32, 7, 0.16, () => 0.5), SNOW, 0.012); // prettier-ignore
+    // the frame: posts down the face, and rails through them
+    const foot = [0.9, 1.7, 2.6, 3.4, 4.2, 4.6];
+    for (let i = 0; i < 6; i++) {
+      const px = -3.6 + i * 1.12,
+        y0 = i < 2 ? 0.6 + i * 1 : foot[i] - 0.5;
+      flat(rectPts(px, y0, 0.2, 5.1 - y0), i % 2 ? SHU_D : SHU, 0.02);
+    }
+    for (const [cy, x0, x1] of [
+      [2.1, -3.8, -1.5],
+      [3.1, -3.8, -0.3],
+      [4.1, -3.8, 1.1],
+    ]) {
+      // prettier-ignore
+      flat(rectPts(x0, cy, x1 - x0, 0.15), "#8f2c22", 0.024);
+      flat(rectPts(x0, cy + 0.15, x1 - x0, 0.06), SNOW, 0.026);
+    }
+    // the stage they carry, with its railing
+    flat(rectPts(-4.6, 5, 7.6, 0.3), "#7a5638", 0.03);
+    flat(rectPts(-4.6, 5.3, 7.6, 0.1), SNOW, 0.032);
+    for (let i = 0; i < 7; i++) flat(rectPts(-4.5 + i * 0.6, 5.4, 0.09, 0.6), SHU_D, 0.05);
+    flat(rectPts(-4.7, 5.92, 3.95, 0.11), SHU, 0.052);
+    flat(rectPts(-4.7, 6.03, 3.95, 0.05), SNOW, 0.053);
+    // the hall
+    add(rectPts(-3, 5.3, 5.4, 2.4), "#f2e8d8", 0.036);
+    for (const px of [-3, -1.7, -0.36, 0.98, 2.24]) flat(rectPts(px, 5.3, 0.17, 2.4), SHU_D, 0.044);
+    lamp(o, P, rectPts(-1.45, 5.45, 1, 1.5), 1.4);
+    lamp(o, P, rectPts(-0.1, 5.45, 1, 1.5), 1.4);
+    flat(rectPts(-3, 7.15, 5.4, 0.12), SHU_D, 0.045);
+    roof(flat, -0.3, 7.6, 4.3, 2.3, { color: AI, z: 0.06, snow: true, top: 0.42, ribs: 5 });
+    flat(tri(-0.3, 7.75, 1.5, 1.2), SNOW, 0.09);
+    flat(tri(-0.3, 7.75, 1.15, 0.85), "#54607f", 0.092);
+    hung(o, P, -3.9, 6.5, 7.15, 0.25, 0.7, 0.07);
+    hung(o, P, 3.2, 6.5, 7.15, 0.25, 0.7, 0.07);
   },
   /** Two crags and the rope bridge between them, lamps along it. */
   ropeBridge(o, x, y, s) {
@@ -951,10 +976,10 @@ export const SIGHTS = {
   ],
   "1-4": [
     ["boat", 0.08, 1, 1.05],
-    ["lotus", 0.32, 1, 0.9],
+    ["pavilion", 0.32, 1, 0.9],
     ["boat", 0.56, 0, 0.75],
     ["bridge", 0.76, 2, 1.7],
-    ["lotus", 0.95, 0, 0.6],
+    ["pavilion", 0.95, 0, 0.6],
   ],
   "1-5": [
     ["frogLord", 0.08, 1, 1.05],
@@ -990,9 +1015,9 @@ export const SIGHTS = {
     ["gate", 0.97, 1, 0.9],
   ],
   "2-3": [
-    ["spires", 0.05, 1, 1],
+    ["cliffTemple", 0.05, 1, 1],
     ["ropeBridge", 0.42, 1, 0.95],
-    ["spires", 0.72, 2, 1.8],
+    ["cliffTemple", 0.72, 2, 1.8],
     ["ropeBridge", 0.9, 1, 0.9],
   ],
   "2-4": [
@@ -1005,7 +1030,7 @@ export const SIGHTS = {
   "2-5": [
     ["icefall", 0.2, 1, 1.1],
     ["pagoda", 0.54, 1, 0.9],
-    ["spires", 0.6, 0, 0.7],
+    ["cliffTemple", 0.6, 0, 0.6],
   ],
   "2-6": [
     ["snowKeep", 0.08, 1, 1.05],
