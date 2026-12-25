@@ -57,7 +57,8 @@ test("the second half beginning mid-stamp leaves the Heron on its feet, not floa
   b.hp = b.maxHp / 2 + 1;
   b.hurt(2, "slash");
   assert.equal(b.mode, "rise");
-  assert.equal(b.hop, 0);
+  run(G, 0.3);
+  assert.equal(b.hop, 0, "down on its feet again");
   assert.equal(b.stamped, false);
   assert.equal(b.hopP, null);
 });

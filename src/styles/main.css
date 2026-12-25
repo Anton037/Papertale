@@ -181,6 +181,7 @@ body.touch-play #toast { top: calc(8px + var(--safe-t)); max-width: 52vw; paddin
 /* (under the page's name while that is still up) */
 body.touch-play #hud:has(#pageTitle:not(.hidden)) #toast, body.touch-play:has(#pageTitle:not(.hidden)) #toast { top: calc(64px + var(--safe-t)); }
 #hud #toast.low, body.touch-play #hud #toast.low { top: 66%; }
+#hud #toast.high { top: calc(8px + var(--safe-t)); }
 #hud:has(#toast.low:not(.hidden)) #bossBar { visibility: hidden; }
 
 /* ---------- screens: paper cards over the book ---------- */

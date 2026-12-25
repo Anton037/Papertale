@@ -11,6 +11,21 @@ offline after the first load. Nothing is ever sent anywhere: progress stays on t
 
 [Play Papertale](https://anton037.github.io/Papertale/)
 
+## Version 19.6
+
+**The Guardians keep something back.** Each has two new acts late in the fight, and both have a little more ink to lose.
+
+- **The Ink Heron leaps** from its second half on: over Kit's head and back, stabbing down as it passes (gold: parry it)
+  and landing with a wave to each side (violet: jump). Send back the last stab and it falls out of the air.
+- **It writes** once little of its ink is left. Strokes laid across the page do nothing at first, then cut one after another
+  in the order they were written: step out from under one, jump the next, stay down for a high one. The last is gold and runs
+  at Kit from its beak.
+- **The Frost Owl's ring** of feathers hangs round Kit and goes where Kit goes. They come one by one from any side, each lit
+  just before. Near the end two of them are violet.
+- **It comes down** in the last third and fights on foot, wing after wing, with a slam that sends rime both ways. Answer
+  the whole string and it lies there open; let one cut through and it is back on its perch.
+- **Fixed:** the Heron no longer hurts Kit by touch while it reels from a parry.
+
 ## Version 19.5
 
 **Everything belongs in the same world.** The whole book was checked for things that don't fit a paper samurai's.
