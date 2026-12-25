@@ -679,7 +679,7 @@ test("small animals speak up, take offence and cheer; fighters talk back; heaps 
       out.burst = heap.left;
     }
     // a plant is cut, stands short, and grows back to what it was
-    const p = level.pops.find((q) => q.kind === "tuft" || q.kind === "reeds" || q.kind === "cattails");
+    const p = level.pops.find((q) => q.x > 1 && (q.kind === "tuft" || q.kind === "reeds" || q.kind === "cattails"));
     put(p.x - 1, p.y, 1);
     const tall = p.obj.scale.y;
     level.strike(p.x - 0.1, p.x + 0.1, p.y + 0.2);
