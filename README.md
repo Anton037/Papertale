@@ -11,7 +11,7 @@ offline after the first load. Nothing is ever sent anywhere: progress stays on t
 
 [Play Papertale](https://anton037.github.io/Papertale/)
 
-## Version 19.9
+## Version 20.1
 
 **Kit has a life of its own.** Put the controls down for a moment and watch.
 
@@ -25,6 +25,24 @@ offline after the first load. Nothing is ever sent anywhere: progress stays on t
   itself, and on its last heart it is out of breath.
 - **On the move** it rolls head over heels at the top of a full great leap, and backwards off a bamboo wall.
 - **On the title page** it wags its tail, flicks its ears and winks.
+
+## Version 19.9
+
+**Crows are a fight now, and so are the others who only ever did one thing.**
+
+- **Crows wheel round Kit instead of throwing themselves at it.** They dive and come round for another pass, bluff (a bluff
+  never burns gold), roll over a blow swung at them, and throw a fan of feathers that can be sent back. A parry brings one
+  down onto its back for two blows, then it is up again. Over ink it falls in and is gone.
+- **They steal.** A dive that strikes home takes the last glimmer Kit found. It is carried in plain sight, and always comes
+  back.
+- **A crow that is losing calls the flock:** three or four birds, one after the other in a steady beat. Parry them all, and
+  the last one brings down the crow that called.
+- **The ink washes out of them** blow by blow, until the pale paper bird shows. With nobody about, they sit and peck.
+- **Snowball rollers dig themselves in,** run along under the snow and burst out at Kit's feet. Jump or slip when the mound
+  shivers violet.
+- **Archers spring up** and let two arrows go from the air. Send one back and they fall. They also take a little more ink.
+- **Icicles take no sides.** They strike whoever stands under them, stand in the ground for a moment, and a blow sends them
+  off as a shard.
 
 ## Version 19.8
 
