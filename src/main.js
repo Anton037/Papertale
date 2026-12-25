@@ -436,6 +436,7 @@ async function boot() {
     if (mode !== "play" || busy) return;
     mode = "paused";
     audio.muffle(true);
+    sfx.play("pauseOn");
     touch.show(false);
     for (;;) {
       const v = await screens.pause(pauseInfo());
@@ -445,6 +446,7 @@ async function boot() {
       }
       audio.muffle(false);
       if (v === "resume") {
+        sfx.play("pauseOff");
         mode = "play";
         touch.show(touchUI);
         input.clear();

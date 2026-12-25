@@ -6,7 +6,8 @@ import { createDoodles } from "./render/doodles.js";
 import { REST } from "./render/idle.js";
 import { KIT, STROKES } from "./game/hero.js";
 import { followPlaces, hushOf, placesOn } from "./audio/places.js";
-import { followFeet } from "./audio/footfalls.js";
+import { followFeet, followGuardian } from "./audio/footfalls.js";
+import { actorOf } from "./audio/arms.js";
 import { cellAt } from "./game/world.js";
 import { FREED_LIFT } from "./render/bosses.js";
 import { createGame, STEP } from "./game/game.js";
@@ -487,7 +488,8 @@ export function createPlay(
       Math.max(Math.abs(x - stage.view.x) / hw, Number.isFinite(y) ? Math.abs(y - stage.view.y) / hw : 0) - 1.05;
     return clamp(1 - past * 0.75, 0.25, 1);
   };
-  const footfalls = backdrop ? null : followFeet(G);
+  const footfalls = backdrop ? null : followFeet(G),
+    guardian = backdrop ? null : followGuardian(G);
   // Old Moth's reminders when the player seems stuck on what a sign taught
   const coach = backdrop ? null : createCoach(G.signs, touchPlay);
   const wonders = backdrop
@@ -533,6 +535,7 @@ export function createPlay(
       pan: panAt(e.x ?? (e.x0 + e.x1) / 2),
       warm: T.warm,
       near: CARRIES.has(e.type) ? 1 : nearAt(e.x, e.y),
+      ...actorOf(G, e),
       ...(e.type === "land" && e.kind === "#" ? { kind: underfoot(e.x, e.y, "#") } : null),
     });
     if (birds && NOISE[e.type]) birds.alarm(e.x ?? (e.x0 + e.x1) / 2, e.y ?? e.y0, NOISE[e.type]);
@@ -2106,6 +2109,7 @@ export function createPlay(
     for (const s of G.shots) lerpBody(s, k);
     if (G.boss) lerpBody(G.boss, k);
   }
+  let slideT = 0;
   /** What the steps have done: sounds, dust, words, the music. */
   function feel(dt) {
     const h = G.hero;
@@ -2126,7 +2130,7 @@ export function createPlay(
           dir: h.vx > 0 ? 0 : Math.PI, // sprayed on the way it was skidding
           spread: 0.9,
         });
-        sfx.step(underfoot(h.x, h.y, h.ground), panAt(h.x));
+        sfx.play("skid", { kind: underfoot(h.x, h.y, h.ground), pan: panAt(h.x) });
       }
       lastFace = h.face;
     }
@@ -2158,6 +2162,13 @@ export function createPlay(
           pan: panAt(f.x),
           near: nearAt(f.x, f.y) ** 2,
         });
+    if (guardian) for (const b of guardian(dt)) sfx.play("guardianMoves", { how: b.how, pan: panAt(b.x) });
+    // sliding down reeds
+    slideT = h.cling && h.vy < -1 && G.state === "play" ? slideT - dt : 0.12;
+    if (slideT <= 0) {
+      slideT = 0.13 + Math.random() * 0.06;
+      sfx.play("slideReeds", { pan: panAt(h.x) });
+    }
     // a stamp of the tail lands: a blot of ink on the ground ahead, and the ground feels it
     if (blotT > 0 && (blotT -= dt) <= 0 && h.atk?.move === "blot") {
       const x = h.x + h.face * 1.45;

@@ -10,7 +10,8 @@ import { Music, chordOf } from "../src/audio/music.js";
 import { airOf, pick, voices } from "../src/audio/air.js";
 import { DAWN, PAGE_SONG, SONGS } from "../src/audio/songs.js";
 import { TRACKS } from "../src/audio/tracks.js";
-import { followFeet } from "../src/audio/footfalls.js";
+import { followFeet, followGuardian } from "../src/audio/footfalls.js";
+import { actorOf, armOf } from "../src/audio/arms.js";
 import { followPlaces, hushOf, placeOf, placesOn } from "../src/audio/places.js";
 import { createGame } from "../src/game/game.js";
 import { cellAt } from "../src/game/world.js";
@@ -454,4 +455,41 @@ test("fighters are heard walking, a stride at a time, and the shade never is", (
   G.foes[0].vx = 20;
   G.foes[0].x += 5;
   assert.equal(next().length, 0, "a dash is not a walk");
+});
+
+test("a blow sounds like the weapon of whoever strikes it", () => {
+  const oni = { kind: "oni", x: 10, y: 1, h: 2 },
+    monk = { kind: "warden", style: "monk", x: 14, y: 1, h: 2 };
+  const G = { foes: [oni, monk], boss: null };
+  assert.deepEqual(actorOf(G, { type: "slashFoe", x: 10.4, y: 2 }), { who: "oni", arm: "club" });
+  assert.deepEqual(actorOf(G, { type: "clash", x: 13.6, y: 2 }), { who: "warden", arm: "staff" });
+  assert.equal(actorOf(G, { type: "slashFoe", x: 40, y: 2 }), null, "nobody near");
+  assert.equal(actorOf(G, { type: "jump", x: 10, y: 1 }), null, "Kit's own");
+  oni.dead = true;
+  assert.equal(actorOf(G, { type: "foeDown", kind: "oni", x: 10, y: 2 }).arm, "club", "its own fall");
+  assert.notEqual(actorOf(G, { type: "clash", x: 11, y: 2 })?.who, "oni", "the dead don't strike");
+  const owl = { foes: [], boss: { id: "owl", x: 5, y: 5 } };
+  assert.equal(actorOf(owl, { type: "lunge", x: 5, y: 5 }).who, "owl");
+  for (const kind of ["footman", "shield", "blade", "lancer", "master", "still", "shade", "oni"])
+    assert.ok(armOf({ kind }), `${kind} carries something`);
+});
+
+test("the Guardians are heard moving: the Heron by the stride, the Owl by the wing beat", () => {
+  const G = { state: "play", boss: { id: "heron", state: "fight", mode: "idle", x: 0, y: 0 } };
+  const run = (vx, secs) => {
+    const next = followGuardian(G);
+    let n = 0;
+    for (let t = 0; t < secs; t += 1 / 60) {
+      G.boss.x += vx / 60;
+      n += next(1 / 60).length;
+    }
+    return n;
+  };
+  assert.ok(run(2.2, 3) >= 5, "wading");
+  assert.equal(run(0, 3), 0, "standing");
+  Object.assign(G.boss, { id: "owl", mode: "hopBack" });
+  const beats = run(10, 2);
+  assert.ok(beats >= 5 && beats <= 6, `${beats} beats`);
+  G.boss.mode = "idle";
+  assert.equal(run(0, 2), 0, "an owl hanging in the air makes no sound");
 });
