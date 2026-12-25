@@ -25,6 +25,7 @@ export const WORD = {
   warden: 0.3,
   boss: 0.1,
 };
+const NOT_KITS = new Set(["parry", "fall", "ink", "ice", "slip", "word"]);
 const ELITE = new Set(["master", "still", "shade", "oni"]);
 const { max, min, abs, sign, floor } = Math;
 
@@ -41,7 +42,7 @@ function gain(G, n) {
 export const wordParry = (G) => gain(G, WORD.parry);
 /** A blow has landed. (A parry's own blow has been counted, a fall is nobody's, and a slip only brushes past.) */
 export function wordBlow(G, how, scratch = false) {
-  if (how === "parry" || how === "fall" || how === "slip" || how === "word") return;
+  if (NOT_KITS.has(how)) return;
   const move = how === "slash" ? G.hero.atk?.move || how : how,
     w = G.brush;
   gain(G, scratch ? WORD.scratch : move === w.move ? WORD.same : WORD.blow);

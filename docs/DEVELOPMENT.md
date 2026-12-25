@@ -13,9 +13,9 @@ The code is layered so the game can be played without a browser:
   one page: the hero, the inkfolk, shots, glimmers, page marks, moving pads, the boss and the events the picture
   and the sound read (`G.events`, drained every frame). `world.js` is the level grid and the box-against-grid
   collision every body uses; `hero.js` Kit's moves (`C` holds every movement and timing constant) and its ink arts (`knows(G, art)`),
-  the ring parry, the slip, attacks (`STROKES`: reach, damage and timing of each; `strokeFor` picks one) and `heroHits` (what the hero's strikes hit); `foes.js` the archers, shinobi, rollers, crows and icicles, `shoot`,
+  the ring parry, the slip, attacks (`STROKES`: reach, damage and timing of each; `strokeFor` picks one) and `heroHits` (what the hero's strikes hit); `foes.js` the archers, shinobi, rollers and icicles, `shoot`,
   shots and `tryParry`; `duelist.js` everyone who duels (footmen, shield bearers, samurai, spearmen and the elites: their
-  strings, guards, tempers and dodges, with the promise that a feint never flashes and every real blow does); `warden.js`
+  strings, guards, tempers and dodges, with the promise that a feint never flashes and every real blow does); `crow.js` the crows (a state machine of their own, tuned in `CROW`); `throwers.js` the roller's digging and the archer's leap (`TRICKS`); `warden.js`
   what all wardens share and the swordsman's moves, `kits.js` the other kinds (`warden:` on a page picks one); `bosses.js` the Ink Heron and the Frost Owl, each a small state machine of moves (`b.mode`), and `lateActs.js` what they keep back for the second half and the last third (`halfAct`, `lateAct`; every timing is in `LATE`)
   with its tells (`b.glint` gold or violet), creases and the fold-over. Nothing here touches the engine or the DOM, so
   `tools/reach.mjs`, `tools/bossbot.mjs` and the unit tests play the real game in Node.

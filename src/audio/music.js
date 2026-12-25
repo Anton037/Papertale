@@ -74,7 +74,9 @@ export class Music {
    *  until the other is ready, so a slow download leaves no hole. */
   async visit(place) {
     const own = SONGS[this.base];
-    if (!this.audio.ctx || !own || own.phase2 || own.book || place === this.place) return;
+    if (!this.audio.ctx || !own || own.phase2 || own.book) return;
+    if (own.under && place === "cave") place = null; // (a page whose own tune belongs under the rock)
+    if (place === this.place) return;
     this.place = place;
     const id = place || this.base;
     if (this.current?.id === id) return;
@@ -173,7 +175,7 @@ export class Music {
     g.gain.setTargetAtTime(1, t, (at > 0 ? Math.max(0.8, fadeIn) : fadeIn) / 3 + 0.005);
     src.connect(g).connect(cur.out);
     if (cur.voice) this.fade(cur.voice, 0.3);
-    src.start(t, at);
+    src.start(t, Math.max(0, at)); // (left within its first moment, a piece hasn't quite begun)
     src.onended = () => {
       if (this.current !== cur) return;
       cur.voice = null;

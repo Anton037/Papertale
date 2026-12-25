@@ -31,7 +31,7 @@ function meta() {
     build = pkg.papertale && pkg.papertale.build;
   if (!/^\d+\.\d+\.\d+$/.test(version)) throw new Error(`package.json version "${version}" is not x.y.z`);
   // the version digits run together: r8000 for 8.0.0, r8100 for 8.10.0
-  if (!/^r\d{3,4}a\d{4}[a-z]-r\d+$/.test(build || ""))
+  if (!/^r\d{3,6}a\d{4}[a-z]-r\d+$/.test(build || ""))
     throw new Error(`package.json papertale.build "${build}" does not look like r8000a1212a-r1`);
   return { version, build, dashed: version.replace(/\./g, "-") };
 }

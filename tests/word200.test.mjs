@@ -197,3 +197,22 @@ test("every line fits on a phone, and none comes twice in a row", () => {
     }
   }
 });
+
+test("a crow that is cut down lets go of the glimmer it stole", () => {
+  const { G, e } = duel("r", { dx: 2 });
+  assert.equal(e.kind, "crow");
+  const g = { x: e.x, y: e.y, stolen: true, taken: false };
+  G.glimmers.push(g);
+  Object.assign(e, { loot: g, mode: "stalk" });
+  speak(G);
+  assert.ok(e.dead && e.worded);
+  assert.equal(e.loot, null);
+  assert.equal(g.stolen, false);
+});
+
+test("what ice and ink do to an enemy is not Kit's own blow", () => {
+  const { G } = duel("b");
+  wordBlow(G, "ice");
+  wordBlow(G, "ink");
+  assert.equal(G.brush.ink, 0);
+});

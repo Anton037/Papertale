@@ -2,6 +2,8 @@
 // sound, shake, vibration and the HUD).
 import { KIT, STROKES } from "./game/hero.js";
 import { followPlaces, hushOf, placesOn } from "./audio/places.js";
+import { followFeet } from "./audio/footfalls.js";
+import { cellAt } from "./game/world.js";
 import { FREED_LIFT } from "./render/bosses.js";
 import { createGame, STEP } from "./game/game.js";
 import { wordFull } from "./game/lastWord.js";
@@ -58,6 +60,12 @@ const AIR = {
 };
 // fighters who take some beating: the seal goes down when one falls
 const WORTHY = new Set(["blade", "lancer", "master", "warden", "still", "shade", "oni"]);
+// what is heard all over the page, wherever it happens
+const CARRIES = new Set(
+  "avalanche slideOver tideRise tideFalls tideOver ringShut ringWon wave bell bellFades drumSoon drumTurn gate"
+    .concat(" bossStart bossFight bossPhase bossRage bossDown lostPage finish")
+    .split(" "),
+);
 const INK_BITS = ["#2b2140", "#3a2d57", "#160f26", "#5b4a86"];
 
 export function createPlay(
@@ -204,6 +212,16 @@ export function createPlay(
     level.strike(Math.min(a, b), Math.max(a, b), h.y + 0.4);
   };
   // ground dust: one light and one dark tone, so a puff always reads against the cap it was kicked from
+  /** A crow's down: black, light, and slow to come to the ground. */
+  const DOWN = {
+    colors: ["#2b2633", "#4a4256", "#17131f"],
+    speed: 1.6,
+    up: 1,
+    size: 0.15,
+    life: 1.1,
+    grav: 2,
+    flutter: 1.5,
+  };
   const SNOWBALL = ["#ffffff", "#e6eef8", "#cdbdf0"];
   const DUST = [white ? "#8c9bb3" : "#f3e3c4", T.capDark];
   // flat shock rings on the ground: pale on the pond's grass, slate on snow
@@ -314,6 +332,15 @@ export function createPlay(
     lastSlipWord = -9;
   // sounds sit a little left or right by where they happen on screen (never further than 0.6 of the way out)
   const panAt = (x) => (Number.isFinite(x) ? clamp((x - stage.view.x) / stage.halfW(), -1, 1) * 0.6 : 0);
+  /** How near something is for the ear: 1 on the screen, fading to a quarter a screen and a half away. */
+  const nearAt = (x, y) => {
+    if (!Number.isFinite(x)) return 1;
+    const hw = stage.halfW();
+    const past =
+      Math.max(Math.abs(x - stage.view.x) / hw, Number.isFinite(y) ? Math.abs(y - stage.view.y) / hw : 0) - 1.05;
+    return clamp(1 - past * 0.75, 0.25, 1);
+  };
+  const footfalls = backdrop ? null : followFeet(G);
   // Old Moth's reminders when the player seems stuck on what a sign taught
   const coach = backdrop ? null : createCoach(G.signs, touchPlay);
   const wonders = backdrop
@@ -352,6 +379,8 @@ export function createPlay(
     sfx.play(e.type, {
       ...e,
       pan: panAt(e.x ?? (e.x0 + e.x1) / 2),
+      warm: T.warm,
+      near: CARRIES.has(e.type) ? 1 : nearAt(e.x, e.y),
       ...(e.type === "land" && e.kind === "#" ? { kind: underfoot(e.x, e.y, "#") } : null),
     });
     if (birds && NOISE[e.type]) birds.alarm(e.x ?? (e.x0 + e.x1) / 2, e.y ?? e.y0, NOISE[e.type]);
@@ -934,6 +963,76 @@ export function createPlay(
           flutter: 1.2,
         });
         break;
+      case "crowFlit":
+        // a blow at a crow on the wing finds two feathers
+        fx.scraps(e.x, e.y + 0.3, { ...DOWN, n: 3 });
+        break;
+      case "crowRoll":
+        fx.scraps(e.x, e.y + 0.3, { ...DOWN, n: 4, speed: 2.5 });
+        fx.ring(e.x, e.y + 0.35, { color: "#fff6dc", r0: 0.3, r1: 0.95, life: 0.18, opacity: 0.6 });
+        break;
+      case "crowTakeoff":
+        fx.scraps(e.x, e.y + 0.1, { n: 6, colors: DUST, speed: 2.2, up: 1, size: 0.09, life: 0.4 });
+        fx.scraps(e.x, e.y + 0.4, { ...DOWN, n: 2 });
+        level.nudge(e.x, e.y, 1.4, 0.5);
+        break;
+      case "crowGlint":
+        // round again: a wink of gold, and it comes
+        fx.burst(e.x, e.y + 0.4, { color: "#ffd76a", size: 1.1, life: 0.16 });
+        break;
+      case "crowFan":
+        fx.ring(e.x, e.y + 0.3, { color: "#ffd76a", r0: 0.3, r1: 1.5, life: 0.22, opacity: 0.8 });
+        fx.scraps(e.x, e.y + 0.3, { ...DOWN, n: 6, speed: 3 });
+        break;
+      case "crowCall":
+        // each caw goes out over the marsh
+        fx.ring(e.x + e.face * 0.5, e.y + 0.2, {
+          color: "#2b2633",
+          r0: 0.2,
+          r1: 0.9 + e.n * 0.6,
+          life: 0.36,
+          blend: "normal",
+        });
+        if (e.n === 3) fx.word(e.x, e.y + 0.9, "The flock!", "gold");
+        shake(0.08);
+        break;
+      case "flock":
+        fx.scraps(e.x, e.y, { ...DOWN, n: 8, speed: 3 });
+        break;
+      case "birdBurst":
+        // one of the flock, met in the beat: nothing left of it but feathers, still going the way it went
+        fx.scraps(e.x, e.y, { ...DOWN, n: 12, speed: 5, dir: Math.atan2(e.vy, e.vx), spread: 1.3 });
+        break;
+      case "crowWild":
+        fx.ring(e.x, e.y, { color: "#e2553a", r0: 0.2, r1: 1.5, life: 0.3, opacity: 0.8 });
+        fx.scraps(e.x, e.y, { ...DOWN, n: 9, speed: 4 });
+        break;
+      case "crowFall":
+        fx.scraps(e.x, e.y + 0.3, { ...DOWN, n: 9, speed: 3.5 });
+        break;
+      case "crowLand":
+        fx.scraps(e.x, e.y + 0.06, { n: 9, colors: DUST, speed: 3.4, up: 1, size: 0.1, life: 0.45 });
+        fx.scraps(e.x, e.y + 0.3, { ...DOWN, n: 5 });
+        level.nudge(e.x, e.y, 1.6, 0.8);
+        shake(0.12);
+        break;
+      case "crowUp":
+        fx.ring(e.x, e.y + 0.3, { color: "#fff6dc", r0: 0.3, r1: 1.5, life: 0.2, opacity: 0.7 });
+        fx.scraps(e.x, e.y + 0.2, { ...DOWN, n: 7, speed: 4 });
+        break;
+      case "crowSplash":
+        // into the ink with it
+        fx.scraps(e.x, e.y, { n: 16, colors: INK_BITS, speed: 5, up: 5, size: 0.14, life: 0.7, grav: 14 });
+        fx.scraps(e.x, e.y + 0.3, { ...DOWN, n: 6, speed: 3 });
+        break;
+      case "snatch":
+        fx.word(e.x, e.y + 1, "Thief!", "gold");
+        fx.burst(e.x, e.y + 0.3, { color: "#ffd76a", size: 1.8, life: 0.2 });
+        hud.glimmers(G, true);
+        break;
+      case "lootDrop":
+        fx.burst(e.x, e.y, { color: "#ffd76a", size: 1.6, life: 0.22 });
+        break;
       case "ballBurst":
         // Kit's blow goes into the snowball: it bursts, and holds
         fx.burst(e.x, e.y, { color: "#ffffff", size: 1.5, life: 0.12 });
@@ -957,6 +1056,41 @@ export function createPlay(
           });
         shake(0.3);
         vibrate(20);
+        break;
+      case "rollerDig":
+        fx.scraps(e.x, e.y + 0.1, { n: 12, colors: SNOWBALL, speed: 5, up: 3, size: 0.12, life: 0.55, grav: 9 });
+        shake(0.1);
+        break;
+      case "rollerLit":
+        fx.ring(e.x, e.y + 0.1, { color: "#b48cff", r0: 1.7, r1: 0.4, life: 0.45, outline: true });
+        break;
+      case "rollerBurst":
+        // the snow opens, as wide as it hurts
+        if (!e.calm) fx.ring(e.x, e.y + 0.2, { color: "#b48cff", r0: 0.3, r1: e.r, life: 0.26, outline: true });
+        fx.scraps(e.x, e.y + 0.2, { n: 22, colors: SNOWBALL, speed: 8, up: 6, size: 0.15, life: 0.75, grav: 13 });
+        level.nudge(e.x, e.y, 2, 1);
+        shake(0.35);
+        vibrate(25);
+        break;
+      case "archerSpring":
+        fx.scraps(e.x, e.y + 0.06, { n: 8, colors: DUST, speed: 3, up: 0.8, size: 0.1, life: 0.4 });
+        break;
+      case "icicleStick":
+        fx.scraps(e.x, e.y + 0.1, {
+          n: 8,
+          colors: T.warm ? ["#f0dcb4", "#d8bb88"] : ["#ffffff", "#cfeefc"],
+          speed: 3.4,
+          up: 2,
+          size: 0.09,
+          life: 0.5,
+          grav: 9,
+        });
+        shake(0.12);
+        break;
+      case "iceShard":
+        fx.burst(e.x, e.y, { color: "#e9fbff", size: 1.6, life: 0.14 });
+        fx.sparks(e.x, e.y, { n: 8, speed: 9 });
+        shake(0.16);
         break;
       case "rollerThrow":
         fx.scraps(e.x, e.y + 0.5, {
@@ -1669,6 +1803,14 @@ export function createPlay(
           });
       }
     }
+    if (footfalls)
+      for (const f of footfalls())
+        sfx.play("foeStep", {
+          kind: underfoot(f.x, f.y, cellAt(G.L, Math.floor(f.x), Math.floor(f.y - 0.5))),
+          weight: f.weight,
+          pan: panAt(f.x),
+          near: nearAt(f.x, f.y) ** 2,
+        });
     // a stamp of the tail lands: a blot of ink on the ground ahead, and the ground feels it
     if (blotT > 0 && (blotT -= dt) <= 0 && h.atk?.move === "blot") {
       const x = h.x + h.face * 1.45;
