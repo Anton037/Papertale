@@ -262,11 +262,16 @@ body.touch-play #hud:has(#pageTitle:not(.hidden)) #toast, body.touch-play:has(#p
 .pages .lv { position: relative; display: flex; flex-direction: column; justify-content: flex-end; align-items: stretch; gap: 0; margin: 0; padding: 0; height: clamp(74px, 17vh, 142px); min-width: 0; overflow: hidden; border-radius: 6px; background: #d8c7a2; box-shadow: 0 0 0 2px #fffaf0, 0 3px 7px 1px rgba(70,40,25,.45); }
 .pages .lv .pic { position: absolute; inset: 0; }
 .art { display: block; width: 100%; height: 100%; }
-/* (a page is a painting in grey ink until Kit has been through it, as it is when it is played) */
-.pages .lv .art { filter: grayscale(.92) sepia(.16) brightness(1.04); transition: transform .3s; }
-.pages .lv.done .art { filter: none; }
+/* the ink took the book's colour, and the Guardians hold it (colour.js): pictures are grey until theirs is beaten.
+   In the book a page is a pale sketch at first, full grey ink once Kit has been through it, then in colour */
+.pic.grey .art, .pages .done .art { filter: grayscale(1) sepia(.14); }
+.pages .lv .art { transition: transform .3s; }
+.chapter:not(.won) .lv:not(.done) .art { filter: grayscale(1) sepia(.14) contrast(.55) brightness(1.28); }
+.chapter.won .lv:not(:disabled) .art { filter: none; }
+.pages .pic { isolation: isolate; overflow: hidden; }
+.chapter:not(.won) .chead .seal { background: #6d6470; }
 .pages .lv:disabled { opacity: 1; }
-.pages .lv:disabled .art { filter: grayscale(1) brightness(.42) contrast(.8); }
+.chapter .lv:disabled .art { filter: grayscale(1) brightness(.42) contrast(.8); }
 .pages .lv:disabled::after { content: ""; position: absolute; inset: 0; background: linear-gradient(rgba(43,33,64,.25), rgba(43,33,64,.7)); }
 .pages .lv:disabled .nm, .pages .lv:disabled .meta { background: none; color: #d9cfe6; opacity: .85; z-index: 1; }
 .pages .lv .nm, .pages .lv .meta { position: relative; background: rgba(251,243,223,.94); padding: 3px 8px 0; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -385,9 +390,12 @@ body.touch-play #hud:has(#pageTitle:not(.hidden)) #toast, body.touch-play:has(#p
 #pageTurn .runhead { font-size: clamp(26px, 4.4vw, 46px); }
 #pageTurn .folio { font-size: 17px; opacity: .7; }
 
-/* a picture that paints itself: the brush draws the bare paper off it, and then the grey */
-.pic .wash, .pic .bare { position: absolute; inset: -6% -40%; background: var(--stroke-paper) center / 100% 100% no-repeat; pointer-events: none; animation: paintOff 1s .15s cubic-bezier(.45,.05,.5,1) both; }
-.pic .wash { background-image: var(--stroke-grey); mix-blend-mode: saturation; animation-duration: 1.3s; animation-delay: .75s; }
+/* a picture that is painted as it is shown: the brush draws the bare paper off it */
+.pic .bare { position: absolute; inset: -6% -40%; background: var(--stroke-paper) center / 100% 100% no-repeat; pointer-events: none; animation: paintOff 1s .15s cubic-bezier(.45,.05,.5,1) both; }
+/* the colour floods back out of one point: a sheet that takes all colour, and the hole in it that grows */
+@property --hole { syntax: "<percentage>"; inherits: false; initial-value: 0%; }
+.pic .flood { position: absolute; inset: 0; pointer-events: none; mix-blend-mode: saturation; background: radial-gradient(farthest-corner at var(--at), transparent calc(var(--hole) - 14%), #808080 var(--hole)); animation: flood 1.5s cubic-bezier(.5,0,.7,.6) both; }
+@keyframes flood { from { --hole: 0%; } 96% { opacity: 1; } to { --hole: 116%; opacity: 0; } }
 @keyframes paintOff { from { transform: none; } to { transform: translateX(118%) rotate(-1deg); } }
 .spread .pic { overflow: hidden; isolation: isolate; }
 /* a ring drawn in one breath: it closes as far as the page's glimmers were found */
@@ -424,6 +432,10 @@ body.touch-play #hud:has(#pageTitle:not(.hidden)) #toast, body.touch-play:has(#p
   #screens .screen > .version { font-size: 11px; right: calc(8px + var(--safe-r)); }
   .pages { gap: 6px; margin-top: 6px; }
   .pages .lv .tm { display: none; }
+  /* (the three feat seals fit beside the glimmers: they were cut off) */
+  .pages .lv .seals { gap: 2px; margin-left: 3px; }
+  .pages .lv .seals i { width: 7px; height: 7px; border-width: 1px; }
+  .pages .lv .lpg { margin-left: 3px; }
   .pages .lv { height: calc((100dvh - 168px) / 3); min-height: 62px; }
   .pages .lv .nm { font-size: 10.9px; padding: 2px 4px 0; letter-spacing: -.25px; }
   .pages .lv .meta { font-size: 10.5px; padding: 0 5px 2px; }

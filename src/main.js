@@ -21,6 +21,7 @@ import { createClock } from "./clock.js";
 import { cellAt, isSolid } from "./game/world.js";
 import { asideSave, bringBack, grade, loadSave, openUpTo, record, startOver, writeSave } from "./save.js";
 import { earnFeats, featsNow, featsOf } from "./feats.js";
+import { backdropPage, isWon, newlyWon } from "./colour.js";
 import { newPapers, paperOf, treasure } from "./papers.js";
 import { setKit } from "./ui/art.js";
 import { KANJI } from "./kanji.js";
@@ -101,7 +102,7 @@ async function boot() {
     menuTy = null,
     menuGround = 3,
     lastCp = null,
-    restored = null; // the page just finished: the book shows it taking its colour
+    restored = null; // the page just finished: the book shows it being painted
   const idle = () => ({
     x: 0,
     down: false,
@@ -123,13 +124,14 @@ async function boot() {
       resume,
       touch: touchUI,
       shrines: save.shrines,
+      won: isWon(save, def.id),
     });
     dress();
     lastCp = play.G.checkpoint;
     stage.setMood(def.id);
     app.hud.reset(play.G);
     if (backdrop) {
-      // the book's backdrop: a page of the newest chapter, drifting past
+      // the book's backdrop: a page drifting past
       play.G.hero.x = -50;
       stage.view.bounds = null;
       pan = 30;
@@ -169,8 +171,7 @@ async function boot() {
     }
   }
   function backdrop() {
-    const newest = LEVELS.filter((l) => save.unlocked.includes(l.id) && !l.boss).pop() || LEVELS[0];
-    open(newest, { backdrop: true });
+    open(backdropPage(save, CHAPTERS), { backdrop: true });
     mode = "menu";
     app.hud.show(false);
     touch.show(false);
@@ -178,9 +179,9 @@ async function boot() {
     music.play("title");
   }
   /** A tale is told over its own quiet music. */
-  function tell(...tale) {
+  function tell(cards, how) {
     music.play("story");
-    return screens.story(...tale);
+    return screens.story(cards, save, how);
   }
 
   app.onBossStart = (G) => {
@@ -301,7 +302,12 @@ async function boot() {
     } else backdrop();
     if (updateReady) newVersionReady();
     for (;;) {
-      const v = await screens.book(CHAPTERS, save, device, restored);
+      const won = newlyWon(save, CHAPTERS);
+      if (won.length) {
+        writeSave(save);
+        sfx.play("restore");
+      }
+      const v = await screens.book(CHAPTERS, save, device, { restored, won });
       restored = null;
       if (v === "settings") await settings();
       else if (v === "install") await device.install();
@@ -417,7 +423,8 @@ async function boot() {
       foes: s.foes,
     };
     const before = treasure(save, LEVELS),
-      hadPage = !!save.best[def.id]?.page;
+      hadPage = !!save.best[def.id]?.page,
+      first = !save.best[def.id];
     if (def.boss) r.grade = grade({ hits: s.hits, deaths: s.deaths, time: s.time, par: BOSS_PAR[def.boss] });
     const i = LEVELS.indexOf(def);
     const next = LEVELS[i + 1];
@@ -454,7 +461,8 @@ async function boot() {
         to = def.theme === "snow" ? "snowDay" : "pondDay";
       await tween(3, (k) => stage.blendMood(from, to, k));
       music.play(landSong(def));
-      if (!practice) await screens.story(def.boss === "heron" ? STORY.heronFreed : STORY.owlFreed);
+      if (!practice)
+        await screens.story(def.boss === "heron" ? STORY.heronFreed : STORY.owlFreed, save, { freed: first });
     } else await wait(1.9); // (the lanterns go up from the finish)
     app.hud.show(false);
     touch.show(false);
@@ -467,6 +475,7 @@ async function boot() {
       const v = await screens.results(def, r, fresh, {
         last: !next,
         practice,
+        won: isWon(save, def.id),
         feats: row,
         papers: practice ? [] : newPapers(before, treasure(save, LEVELS)),
         tale: !practice && r.page && !hadPage,
@@ -679,6 +688,7 @@ async function boot() {
   // a returning player is told once that the book was updated, so they know they are on the newest version
   const NEWS = {
     19.4: "Papertale 19.4: the music goes where you go. It sinks into the rock as you enter a cave, drums strike up when a duel ground shuts, wardens and avalanches have tunes of their own, and the menu has a new one",
+    19.3: "Papertale 19.3: the story is told in grey ink now, and only beating a Guardian brings its chapter back to colour",
     19.2: "Papertale 19.2: archers and rollers fight back up close. An archer swings its bow (gold: parry it), a roller slams its snowball into the ground (violet: jump or slip), and rushing at them only gets you thrown back",
     19.1: "Papertale 19.1: twelve new levels, each with an idea of its own, and duel grounds that shut behind you. The hills reach all the way up the tall pages now, the avalanche follows the slope, and the whole book is written in one hand",
     18.7: "Papertale 18.7: fights are really hard now. A parry buys you a blow or two and then they break free, the great stroke gets parried, and whoever is nearly beaten gets a second wind",

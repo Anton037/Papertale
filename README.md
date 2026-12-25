@@ -23,6 +23,19 @@ offline after the first load. Nothing is ever sent anywhere: progress stays on t
 - **Quiet.** The music holds its breath near a hidden fox shrine, and while a still master waits for its one cut.
 - **A new tune for the menu:** koto over wood blocks and drums. The old one is told under the story cards now.
 
+## Version 19.3
+
+**Win the colour back.** The story used to turn colourful by itself after a second. Now nothing does.
+
+- **Grey until it is earned.** Old Moth's story, the lost pages, the pictures in the book and the page behind the title
+  are grey ink, because each Guardian holds the colour of its chapter. The book says so on the Guardian's page.
+- **Beating a Guardian brings its part back.** The colour floods out of the freed Guardian on its story card, and then
+  through all seven pictures of its chapter in the book. Part of the opening story returns with each of the two. Whoever
+  beat one before this version sees the flood the next time the book opens.
+- **They fly again.** On every page of a chapter that is won back, the freed Heron or Owl crosses the sky now and then: ahead
+  of the cranes and geese by day, alone at night. The picture behind the title comes from the last chapter won back.
+- **Fixed:** on phones the three feat seals of a page were cut off in the book.
+
 ## Version 19.2
 
 **Archers and rollers fight back.** One rushing jump and dash beat them every time without a scratch.

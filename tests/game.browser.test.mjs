@@ -343,6 +343,37 @@ test("a page left at a page mark carries on from there, and Settings show a save
   await context.close();
 });
 
+test("the book is grey until a Guardian is beaten, then its colour floods back in, once", async () => {
+  const context = await browser.newContext({ viewport: { width: 780, height: 390 } });
+  await context.addInitScript(() => {
+    if (!localStorage.getItem("papertale.save.v1"))
+      localStorage.setItem(
+        "papertale.save.v1",
+        JSON.stringify({ layout: 12, settings: { music: 0, sfx: 0 }, best: { "1-B": { time: 100 } } }),
+      );
+  });
+  const { page, errors } = await open(context, "?skip&unlock=all");
+  await page.locator(".title h1").waitFor({ timeout: 60000 });
+  await page.waitForTimeout(400);
+  await page.keyboard.press("Enter");
+  await page.locator(".shelf").waitFor({ timeout: 60000 });
+  const look = () =>
+    game(page, () => ({
+      won: [...document.querySelectorAll(".shelf .chapter")].map((c) => c.classList.contains("won")),
+      floods: document.querySelectorAll(".shelf .flood").length,
+      grey: [...document.querySelectorAll(".shelf .chapter")].map((c) =>
+        getComputedStyle(c.querySelector(".lv.boss .art")).filter.includes("grayscale(1)"),
+      ),
+    }));
+  assert.deepEqual(await look(), { won: [true, false], floods: 7, grey: [false, true] });
+  await press(page, "settings");
+  await press(page, "back");
+  await page.waitForFunction(() => document.querySelectorAll(".shelf").length === 1);
+  assert.equal((await look()).floods, 0, "it is seen once");
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
 test("Start over in the settings opens the game as if it had never been played, and can be taken back", async () => {
   const context = await browser.newContext({ viewport: { width: 780, height: 390 } });
   const { page, errors } = await open(context, "?skip&unlock=all");
