@@ -72,6 +72,7 @@ const LIST = [
     "gather",
     "feint",
     "slam",
+    ...["yawn", "sneeze", "scratch", "snap", "doodle", "doodleGo", "bubblePop"],
     "dart",
     "breakOut",
     "fury",

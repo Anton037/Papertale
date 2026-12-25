@@ -1683,7 +1683,32 @@ const FIDGET = {
   master: (k) => at(-1.3, -2.6, -1.2 + 2.6 * k, 0.05 * k, 0, 0, 0, 0.12 * k), // it strokes its beard
   shade: (k, s) => at(-1.2, -2.9 + s * 0.4, -1.4, -0.12, 0.08, 0.2, -0.2, 0.1 * s),
 };
+// ...and what anybody does by night, or in the cold
+let hour = "";
+/** The page's hour: "night", "cold" or neither. */
+export const setHour = (h) => void (hour = h);
+const YAWN = 3.4; // seconds
+const OF_HOUR = {
+  // the head sinks, lower and lower, and comes up with a start
+  night: (S, u) => {
+    const k = Math.min(1, u / 0.72) ** 1.6,
+      up = u > 0.72 ? 1 : 0,
+      jolt = up * Math.exp(-(u - 0.72) * 14);
+    return { ...S.idle, nod: up ? 0.22 * jolt : -0.5 * k, lean: S.idle.lean - (up ? -0.07 * jolt : 0.09 * k), dip: up ? 0 : 0.07 * k };
+  },
+  // the free hand is breathed on, and both feet stamp
+  cold: (S, u, t) => {
+    const k = Math.sin(Math.min(1, u * 1.15) * Math.PI) ** 0.5 || 0,
+      s = Math.sin(t * 15) * k;
+    return { ...S.idle, off: S.idle.off + (1.5 - S.idle.off) * k * 0.9 + s * 0.08, nod: -0.2 * k, lean: S.idle.lean - 0.05 * k, dip: 0.05 * k + Math.abs(s) * 0.03 };
+  },
+}; // prettier-ignore
 function idling(e, v, t, S) {
+  // (in turns with its own habit; whoever has something to say is awake)
+  if (e.says) return S.idle;
+  const turn = (t + e.id * 3.71) / 7.3,
+    into = (turn % 1) * 7.3;
+  if (OF_HOUR[hour] && Math.floor(turn) % 2 && into < YAWN) return OF_HOUR[hour](S, into / YAWN, t);
   const F = FIDGET[v.pose];
   // (each has its own rhythm: about once in six seconds, for a second and a half)
   const at0 = (t + e.id * 2.37) % (5.2 + (e.id % 4) * 0.7);

@@ -9,6 +9,7 @@ import { cellAt } from "../game/world.js";
 import { makeDizzy } from "./bosses.js";
 import { createHeroInk } from "./heroInk.js";
 import { createHeroPose } from "./heroPose.js";
+import { createIdle, REST } from "./idle.js";
 import { SHU, SHU_D, SUMI, KIN } from "./motifs.js";
 
 const TAU = Math.PI * 2;
@@ -462,6 +463,18 @@ function buildFox(mat) {
     { pz: -0.05 },
   );
   head.add(earN, earF);
+  // the lower jaw, behind the muzzle until it opens: the dark of the mouth comes down with it, and a tongue
+  const jaw = part(
+    [
+      { p: [[0, 0.01], [0.12, 0.15], [0.225, 0.115]], c: "#6b2430" },
+      { p: [[0.03, 0.02], [0.17, 0.105], [0.185, 0.15], [0.05, 0.06]], c: "#e88a8a" },
+      { p: [[-0.03, 0.02], [0.225, 0.115], [0.2, 0.075], [0.02, -0.035]], c: P.creamD },
+    ],
+    mat,
+    { px: 0.17, py: -0.045, pz: -0.03, depth: 0.02 },
+  ); // prettier-ignore
+  jaw.visible = false;
+  head.add(jaw);
   const eye = new GFX.Mesh(new GFX.CircleGeometry(0.042, 10), paperMat(P.ink));
   eye.scale.y = 1.25;
   eye.position.set(0.12, 0.17, 0.06);
@@ -471,7 +484,22 @@ function buildFox(mat) {
   head.add(shine);
   const flap = scarf(P, mat, body, 0.06, 0.43, 1.25);
   const tails = knot(P, mat, head, -0.25, 0.235);
-  return { root, body, head, tail, tip, brush, legs, eye, ears: [earN, earF], spark: [0.18, 0.5], scarf: flap, tails };
+  return {
+    root,
+    body,
+    head,
+    jaw,
+    shine,
+    tail,
+    tip,
+    brush,
+    legs,
+    eye,
+    ears: [earN, earF],
+    spark: [0.18, 0.5],
+    scarf: flap,
+    tails,
+  };
 }
 
 /**
@@ -496,6 +524,16 @@ export function createHeroView(stage) {
   lean.add(spark);
   const ink = createHeroInk(lean);
   const pose = createHeroPose();
+  const idle = createIdle();
+  // a sleeper's bubble at the nose: it swells and shrinks with each breath, and bursts when Kit gets up
+  const bubble = new GFX.Mesh(
+    new GFX.CircleGeometry(0.5, 24),
+    new GFX.UnlitMaterial({ color: "#cfeaff", transparent: true, opacity: 0.55, depthWrite: false }),
+  );
+  const glint = new GFX.Mesh(new GFX.CircleGeometry(0.09, 10), paperMat("#ffffff"));
+  glint.position.set(0.18, 0.2, 0.01);
+  bubble.add(glint);
+  bubble.visible = false;
   // light on the wet tip of the tail: gold once the great stroke is ready, violet while foe ink is on it
   const gleam = glow("#ffd76a", 1.1, 0);
   gleam.visible = false;
@@ -563,6 +601,7 @@ export function createHeroView(stage) {
     spark.position.set(R.spark[0], R.spark[1], 0.09);
     R.head.add(crown);
     crown.position.set(-0.06, 0.35, 0.05);
+    R.head.add(bubble);
   }
   fold();
   let ghostT = 0,
@@ -595,7 +634,6 @@ export function createHeroView(stage) {
     turn: 0,
     bob: 0,
     blink: 2,
-    idle: 0,
     tilt: 0,
     cling: 0,
     sq: 1,
@@ -621,7 +659,18 @@ export function createHeroView(stage) {
     still: 0, // how long it has stood
     shake: 0,
     read: 0, // standing by a sign: the head tips up to read it
+    idle, // what it does when left alone
+    back: 0, // the head turned to look over the shoulder (an angle, like `turn`)
+    asleep: 0,
+    flip: 0, // a somersault under way: how far round
+    flipDir: 0,
   };
+
+  // a card seen edge-on still has its thickness
+  const roundTo = (k) => Math.sign(k || 1) * Math.max(0.06, Math.abs(k));
+  const spot = new GFX.Vector3();
+  /** Where a piece of the puppet is on the page. */
+  const at = (o) => (o.getWorldPosition(spot), [spot.x, spot.y]);
 
   function floorY(G, x, y) {
     const L = G.L;
@@ -636,7 +685,7 @@ export function createHeroView(stage) {
   function update(G, dt, t) {
     const h = G.hero;
     lastHero = h;
-    st.snow = G.def?.theme === "snow";
+    st.snow = !!view.place.cold;
     const dead = G.state === "dead";
     // facing: turn like a card on its hinge
     st.face = h.face;
@@ -746,6 +795,18 @@ export function createHeroView(stage) {
     let spin = st.spinRest;
     const round = h.atk?.move === "ring" || h.atk?.move === "wheel";
     if (round) spin += -Math.min(1, h.atk.t / 0.22) * TAU;
+    // a somersault over the top of a great leap or off a wall, for as long as nothing else is asked of it
+    if (st.flipDir) {
+      const free = !h.ground && !h.atk && !h.gliding && !h.dive && !h.stomp && !h.dash && !h.cling && !h.dodge;
+      if (st.flipT > 0) st.flipT -= dt;
+      else st.flip = Math.min(1, st.flip + dt / 0.42);
+      const a = st.flipDir * (st.flip * st.flip * (3 - 2 * st.flip)) * TAU;
+      if (!free || h.parry || h.hurtT > 0 || dead || st.flip >= 1) {
+        // (cut short, it goes on to upright the shorter way)
+        st.spinRest = Math.atan2(Math.sin(a), Math.cos(a));
+        st.flipDir = 0;
+      } else spin += a;
+    }
     if (Math.abs(spin) > 1e-4) {
       const c = (h.h || 0.9) * 0.5 * lean.scale.y;
       lean.rotation.z += spin;
@@ -754,8 +815,9 @@ export function createHeroView(stage) {
     }
 
     // standing about in the snow, Kit shivers now and then (until it settles down and tucks in)
-    const idle = h.idleT || 0;
-    if (st.snow && idle > 1.2 && idle < 4 && t % 3.1 < 0.45) lean.position.x += Math.sin(t * 70) * 0.014;
+    const rest = h.idleT || 0;
+    if (st.snow && rest > 1.2 && !idle.act && rest < REST.sit && t % 3.1 < 0.45)
+      lean.position.x += Math.sin(t * 70) * 0.014;
 
     // out of the ink and standing still for a moment, Kit shakes itself dry, from the nose down
     st.still = h.ground && Math.abs(h.vx) < 0.3 && !h.atk && !h.dodge && !h.parry && st.popIn <= 0 ? st.still + dt : 0;
@@ -798,19 +860,49 @@ export function createHeroView(stage) {
       !(!G.word && st.hurtInv > 0 && h.inv > 0 && !h.dodge && Math.floor(t * 20) % 2 === 0 && h.hurtT <= 0) || dead;
 
     // left alone, Kit settles down (sits, tucks in, loafs) and after a while dozes off
-    const settleK = clamp(((h.idleT || 0) - 4) / 0.6, 0, 1);
-    const sit = settleK * settleK * (3 - 2 * settleK);
-    const doze = clamp(((h.idleT || 0) - 11) / 1.2, 0, 1);
+    const settleK = clamp((rest - REST.sit) / 0.6, 0, 1);
+    const sit = settleK * settleK * (3 - 2 * settleK) * (1 - (st.wary || 0));
+    const doze = clamp((rest - REST.doze) / 1.4, 0, 1) * (1 - (st.wary || 0));
+    idle.step(dt, t, {
+      rest,
+      busy: G.state !== "play" || dead || st.wary > 0.3 || st.teeter > 0.3 || st.shake > 0 || !!G.word || !!G.gaze || (st.read > 0.5 && rest < 5), // prettier-ignore
+      low: h.hp <= 1 && h.maxHp > 1,
+      place: view.place,
+      guest: view.company,
+    });
+    // woken: the bubble bursts and the ears fly up
+    if (st.asleep > 0.5 && doze === 0) {
+      pose.start();
+      if (bubble.visible) view.onIdle?.("bubblePop", ...at(bubble));
+    }
+    st.asleep = doze;
     st.sit = damp(st.sit, sit, sit > st.sit ? 6 : 22, dt);
     // breathing, blinking
     st.blink -= dt;
     if (st.blink < 0) st.blink = 2 + Math.random() * 3;
-    R.eye.scale.y = (st.blink < 0.12 || doze > 0.5 ? 0.15 : 1 - st.sit * 0.25) * 1.25;
+
     const breathe = Math.sin(t * (2.6 - doze * 1.3)) * (0.012 + doze * 0.01);
 
     // ---- the pose ----
     const atk = h.atk;
     pose.update(R, G, dt, t, st, ink, { dead, hurt: hq, doze, breathe });
+    // (what only a Kit at rest does: a hop, a whirl after its own tail, a yawn, eyes shut in bliss)
+    const E = idle.E;
+    R.eye.scale.y = (st.blink < 0.12 || doze > 0.5 ? 0.15 : Math.max(0.15, (1 - st.sit * 0.25) * E.eye)) * 1.25;
+    R.shine.visible = R.eye.scale.y > 0.5;
+    lean.position.y += E.lift;
+    if (E.spin) flip.scale.x = roundTo(Math.cos(st.turn + E.spin));
+    st.jaw = damp(st.jaw || 0, E.jaw, 30, dt);
+    R.jaw.visible = st.jaw > 0.03;
+    R.jaw.rotation.z = -st.jaw * 0.85;
+    // each breath of a sleeper fills the bubble a little more, until one is too many
+    const breath = 0.5 - 0.5 * Math.cos(t * 1.5);
+    bubble.visible = doze >= 1;
+    if (bubble.visible) {
+      const s = 0.09 + breath * 0.24;
+      bubble.scale.set(s * (1 + Math.sin(t * 5) * 0.03), s, 1);
+      bubble.position.set(0.44 + s * 0.42, 0.1 + s * 0.2, 0.08);
+    }
     // the wet tip: full and heavy between blows, thinner as the wings use its ink up; a blow draws it out into the lash
     st.brush = damp(st.brush ?? 1, atk || h.draw ? 0.7 : 0.35 + 0.85 * (h.wingInk ?? 1), 14, dt);
     R.brush.scale.setScalar(st.brush);
@@ -818,7 +910,8 @@ export function createHeroView(stage) {
     // head towards it, and the chest spark warms, a quiet hint that something is hidden close by
     let cur = 0,
       lookA = 0,
-      wary = 0;
+      wary = 0,
+      eye = null; // what it looks at, wherever that is
     if (G.state === "play" && !dead) {
       const hy = h.y + 0.6;
       const near = (o, range, w) => {
@@ -830,11 +923,25 @@ export function createHeroView(stage) {
         if (k <= cur) return;
         cur = k;
         // only a thing ahead of the hero turns its head; one behind just warms the spark
-        lookA = dx * h.face > -0.3 ? clamp(Math.atan2(dy, Math.abs(dx) + 0.6), -0.3, 0.45) : 0;
+        // (left alone, it looks over its shoulder too)
+        if (rest > 0.5) eye = o;
+        lookA = dx * h.face > -0.3 || rest > 0.5 ? clamp(Math.atan2(dy, Math.abs(dx) + 0.6), -0.3, 0.45) : 0;
       };
       for (const g of G.glimmers) near(g, 4.5, 0.8);
       near(G.page, 7, 1);
-      for (const f of G.foes) if (!f.dead && Math.abs(f.x - h.x) < 5 && Math.abs(f.y - h.y) < 3) wary = 1;
+      let close = 5;
+      for (const f of G.foes) {
+        const d = Math.abs(f.x - h.x);
+        if (f.dead || d >= close || Math.abs(f.y - h.y) >= 3) continue;
+        close = d;
+        wary = 1;
+        eye = f;
+      }
+      if (!wary && G.gaze) {
+        eye = G.gaze;
+        cur = 0.7;
+        lookA = clamp(Math.atan2(eye.y - hy, Math.abs(eye.x - h.x) + 0.6), -0.3, 0.45);
+      }
     }
     // standing still by a sign, Kit looks up at it as if reading
     let read = 0;
@@ -847,6 +954,16 @@ export function createHeroView(stage) {
     st.curious = damp(st.curious || 0, Math.min(1, cur * 1.6), 4, dt);
     st.lookA = damp(st.lookA || 0, lookA, 6, dt);
     if (!atk && !h.dive && !h.gliding) R.head.rotation.z += st.curious * st.lookA + st.read * 0.32 * (1 - st.curious);
+    // the head turns on the neck like a card too: it looks back over the shoulder, blinking as it goes round
+    const calm = st.still > 0 && !dead && !(h.charge > 0.04) && !(h.hold > C.drawFrom);
+    const behind = calm && (idle.act ? E.turn < 0 : !!eye && (eye.x - h.x) * h.face < -0.6);
+    st.back = damp(st.back, behind ? Math.PI : 0, calm ? 15 : 40, dt);
+    const nk = Math.cos(st.back);
+    R.head.scale.x = roundTo(nk);
+    R.head.position.x = 0.06 - 0.045 * (1 - nk);
+    if (Math.abs(nk) < 0.6) R.eye.scale.y = 0.19;
+    // (its tilt was meant for a head that looks ahead)
+    if (nk < 0) R.head.rotation.z = -R.head.rotation.z - R.body.rotation.z * 0.6;
 
     // the spark glows brighter as hearts run low
     const low = h.hp <= 1 ? 1 : h.hp <= 2 ? 0.5 : 0;
@@ -982,6 +1099,13 @@ export function createHeroView(stage) {
 
   let lastHero = null;
   function onEvent(e) {
+    if (e.type === "foeDown") idle.won();
+    if ((e.type === "bigJump" && e.k > 0.45) || e.type === "wallJump") {
+      st.flip = 0;
+      // (forward over the top of a leap; off a wall at once, and backwards)
+      st.flipDir = e.type === "wallJump" ? 1 : -1;
+      st.flipT = e.type === "wallJump" ? 0.03 : 0.16;
+    }
     const h = lastHero;
     if (e.type === "hurt") {
       st.flash = 1;
@@ -1028,6 +1152,20 @@ export function createHeroView(stage) {
     pose.flick();
     return { x: root.position.x + INK_AT.tx * st.face, y: root.position.y + INK_AT.ty };
   };
-  const view = { root, flick, update, onEvent, ink, setLook, crown, onShake: null };
+  const view = {
+    root,
+    flick,
+    update,
+    onEvent,
+    ink,
+    setLook,
+    crown,
+    idle,
+    company: false,
+    place: {},
+    onShake: null,
+    onIdle: null,
+  };
+  idle.onCue = (name) => view.onIdle?.(name, ...at(R.head));
   return view;
 }
