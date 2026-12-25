@@ -80,5 +80,9 @@ test("words give way to a blow that is on its way", () => {
   for (const mode of ["hold", "flash", "strike", "lunge", "whirl"]) assert.ok(busy({ mode }), mode);
   assert.ok(busy({ glint: "gold", mode: "guard" }));
   assert.ok(busy({ wind: 0.2 }));
+  for (const mode of ["aim", "swoop", "ruffle", "call", "bank"])
+    assert.ok(busy({ kind: "crow", mode }), `crow: ${mode}`);
+  assert.ok(!busy({ kind: "crow", mode: "perch" }));
+  assert.ok(busy({ kind: "roller", hidden: true }), "nothing is said from under the snow");
   for (const mode of ["guard", "stalk", "idle", "open"]) assert.ok(!busy({ mode }), mode);
 });

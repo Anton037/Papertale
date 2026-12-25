@@ -98,10 +98,36 @@ License: CC0 1.0 Universal (https://creativecommons.org/publicdomain/zero/1.0/).
 
 ===============================================================================
 Sword sounds by StarNinjas ("20 Sword Sound Effects") and artisticdude ("RPG
-Sound Pack"), in audio/paper.mp3, and a songbird and crickets in
+Sound Pack", "Swishes Sound Pack"), in audio/paper.mp3, and a songbird and crickets in
 audio/ambience.mp3, all sourced from OpenGameArt.org and edited.
 Source: https://opengameart.org/
 License: CC0 1.0 Universal (https://creativecommons.org/publicdomain/zero/1.0/).
+
+===============================================================================
+Koto, shamisen, shakuhachi, taiko, horn and bell notes from the Fluid (R3)
+General MIDI SoundFont, edited and included in audio/instruments.mp3.
+Copyright (c) 2000-2002, 2008 Frank Wen <getfrank@gmail.com>
+
+Permission is hereby granted, free of charge, to any person
+obtaining a copy of this software and associated documentation
+files (the "Software"), to deal in the Software without
+restriction, including without limitation the rights to use,
+copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the
+Software is furnished to do so, subject to the following
+conditions:
+
+The above copyright notice and this permission notice shall be
+included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES
+OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
+NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT
+HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR
+OTHER DEALINGS IN THE SOFTWARE.
 
 ===============================================================================
 Music from OpenGameArt.org:
@@ -111,6 +137,10 @@ https://opengameart.org/content/shinrin-yoku
 https://opengameart.org/content/kawarayu
 "Taiko drums" by jobro (audio/music-festival.mp3), CC BY 3.0,
 https://opengameart.org/content/taiko-drums-seamless-loop
+"Arukas Bloom" by TAD (audio/music-arukas.mp3), CC BY 4.0,
+https://opengameart.org/content/arukas-bloom
+"Tyhosi Garden 3" and "Jaoan" by Tozan (audio/music-tyhosi.mp3,
+audio/music-jaoan.mp3), CC0.
 "Samurai" by TAD (audio/music-samurai.mp3), CC BY 4.0,
 https://opengameart.org/content/samurai
 "Samurai Nights" by Majadroid (audio/music-nights.mp3), CC BY 4.0,

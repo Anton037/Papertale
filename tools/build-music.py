@@ -6,7 +6,8 @@
 Tracks whose recording is not in the folder are left as they are. The recordings are not kept in this repository.
 From https://opengameart.org/content/...: samurai (TAD, CC BY 4.0), kb-lonely-light-in-the-desert (kbmsfx, OGA-BY 3.0),
 liyan (elerya, CC BY 3.0), drums-of-dawn (Magnesus, CC BY 3.0), samurai-nights (Majadroid, CC BY 4.0), ritual
-(brainiac256, CC BY 3.0), shinrin-yoku (Varon Kein, CC BY 4.0), kawarayu (Yubatake, CC BY 4.0),
+(brainiac256, CC BY 3.0), shinrin-yoku (Varon Kein, CC BY 4.0), arukas-bloom (TAD, CC BY 4.0),
+tyhosi-garden-3 and jaoan (Tozan, CC0), kawarayu (Yubatake, CC BY 4.0),
 hot-springs-town (Kistol, CC0), taiko-drums-seamless-loop (jobro, CC BY 3.0). The rest are 0 A.D.'s (Wildfire Games,
 CC BY-SA 3.0): the `public.zip` of Ubuntu's `0ad-data` package, audio/music/. Each track is cut at a quiet moment so it stays
 short enough to hold decoded on a phone, evened out a little for a phone's speaker, and brought to one loudness.
@@ -28,6 +29,9 @@ TRACKS = {
     "dawn": ("magorynet-tkucza-drumsofdawn.mp3", False, {"from": 7.6, "eq": ["lowshelf=f=200:g=-9"]}),
     "nights": ("Samurai-Nights-Demo.mp3", True, {"from": 20.57, "to": 61.7, "eq": ["lowshelf=f=220:g=-15"]}),
     "ritual": ("ritual-norm_0.ogg", True, {"from": 59.8, "to": 118, "eq": ["lowshelf=f=150:g=-4"]}),
+    "arukas": ("arukas_bloom_0.mp3", True, {"eq": ["lowshelf=f=180:g=-3"]}),
+    "tyhosi": ("tyhosigarden3_0.ogg", True),
+    "jaoan": ("Jaoan.ogg", True, {"eq": ["lowshelf=f=180:g=-3"]}),
     "shinrin": ("Shinrin-Yoku_0.ogg", True),
     "kawarayu": ("Kawarayu.ogg", True),
     "hotspring": ("hot_spring_town.mp3", True),
@@ -35,7 +39,6 @@ TRACKS = {
     "fledgling": ("The_Fledgling_Kingdom.ogg", True),
     "waters": ("Water's_Edge.ogg", True),
     "midwinter": ("Midwinter.ogg", True),
-    "solstice": ("Solstice_Festival.ogg", True),
     "mirage": ("Mirage.ogg", True),
     "highland": ("Highland_Mist.ogg", True),
     "karmic": ("Karmic_Confluence.ogg", True),

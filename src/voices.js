@@ -141,6 +141,7 @@ export const TAUNTS = {
     flee: ["Far is where I like you."],
     ally: ["You were in my way."],
     win: ["One arrow left over."],
+    spring: ["Not that close!", "Nice view up here."],
     down: ["Out... of arrows."],
   },
   roller: {
@@ -151,6 +152,7 @@ export const TAUNTS = {
     flee: ["Come back! I've got more!"],
     ally: ["Snow on his grave."],
     win: ["I'll build a fox out of you."],
+    burst: ["Boo!", "Surprise!"],
     down: ["I'm... melting."],
   },
   shinobi: {
@@ -230,7 +232,15 @@ export const TAUNTS = {
     win: ["ONI WINS! ONI ALWAYS WINS!"],
     down: ["ONI... SLEEPY."],
   },
-  crow: { spot: ["Caw! Fox! Caw!"], hit: ["Haw! Haw! Haw!"], flee: ["Caw-ward!"], win: ["Dinner! Dinner!"] },
+  crow: {
+    spot: ["Caw! Fox! Caw!"],
+    hit: ["Haw! Haw! Haw!"],
+    flee: ["Caw-ward!"],
+    win: ["Dinner! Dinner!"],
+    snatch: ["Mine! Shiny! Mine!", "Finders, keepers!"],
+    bluff: ["Made you look!", "Haw! It flinched!"],
+    up: ["My feathers!", "That was rude!"],
+  },
   warden: {
     spot: ["No further."],
     wait: ["This gate has stood longer than you.", "Well? The gate is here."],
@@ -349,6 +359,10 @@ const CHANCE = {
   ally: 0.6,
   last: 0.8,
   down: 0.3,
+  bluff: 0.6,
+  up: 0.5,
+  burst: 0.4,
+  spring: 0.35,
 };
 // what is always said, and cuts another line short
 const LOUD = new Set(["win", "phase", "fury", "wake"]);

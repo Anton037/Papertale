@@ -8,12 +8,19 @@ import { clamp } from "./origami.js";
 const AWAKE = 9, // who hasn't been met yet speaks up from here
   GONE = 8.5, // Kit has backed off this far from whoever it was fighting
   STAND = 3.4; // seconds of circling before somebody loses patience
+const TRICKS = { snatch: "snatch", crowBluff: "bluff", crowUp: "up", rollerBurst: "burst", archerSpring: "spring" };
 const QUIET_KINDS = new Set(["icicle"]);
 const CALM = new Set(["guard", "stalk", "wait", "idle", "draw", "rest", "open", "dart", "skip", "hop", "shoved", "tumble", "fallen", "vault", "swap", undefined]); // prettier-ignore
+// a crow is calm only while it sits or struts, or makes off with something: all else it does is a warning
+const CROW_CALM = new Set(["perch", "stalk"]);
 const HOLDS = 1.6; // how long somebody waits with a line for a moment without a blow in it
 
 /** Is a blow on its way? Then nothing may stand between Kit's eye and it. */
-export const busy = (e) => !!(e.aimH ? e.glint : e.glint || e.wind > 0 || e.butt > 0 || !CALM.has(e.mode));
+export const busy = (e) =>
+  !!e.hidden ||
+  (e.kind === "crow"
+    ? !CROW_CALM.has(e.mode)
+    : !!(e.aimH ? e.glint : e.glint || e.wind > 0 || e.butt > 0 || !CALM.has(e.mode)));
 
 /** `speak(who, x)` lets a fighter be heard. */
 export function createTaunts(G, stage, layer, { speak, rand } = {}) {
@@ -58,7 +65,7 @@ export function createTaunts(G, stage, layer, { speak, rand } = {}) {
   }
   const plan = (e, what, wait = 0.3, force = false) => {
     if (!e || (next?.force && !force)) return;
-    next = { e, what, wait, force, late: HOLDS };
+    next = { e, what, wait, force, late: what === "snatch" ? 5 : HOLDS };
   };
 
   function onEvent(e) {
@@ -116,6 +123,14 @@ export function createTaunts(G, stage, layer, { speak, rand } = {}) {
         }
         break;
       }
+      // what the crows, the rollers and the archers get up to
+      case "snatch":
+      case "crowBluff":
+      case "crowUp":
+      case "rollerBurst":
+      case "archerSpring":
+        plan(nearest(e.x, e.y, 2.5), TRICKS[e.type], 0.5);
+        break;
       case "die": {
         const f = boss || nearest(e.x, e.y, 12);
         if (!f) break;
@@ -164,9 +179,10 @@ export function createTaunts(G, stage, layer, { speak, rand } = {}) {
     if (G.state === "play" && !G.word) watch(dt);
     if (next && (next.wait -= dt) <= 0) {
       const { e, what, force } = next;
+      const shy = !e.dead && busy(e) && (e.hidden || e.kind === "crow"); // (nothing at all over these)
       const waits = !e.dead && !isBoss(e) && busy(e) && (next.late -= dt) > 0;
       if (!waits) next = null;
-      if (!waits && live && (!now || force) && (!e.dead || what === "down")) {
+      if (!waits && !shy && live && (!now || force) && (!e.dead || what === "down")) {
         const v = who(e),
           text = voices.line(v, what, force);
         if (text) {
@@ -209,7 +225,7 @@ export function createTaunts(G, stage, layer, { speak, rand } = {}) {
       return;
     }
     if (e && !e.dead) now.last = at(e);
-    ghost += ((e && busy(e) ? 0.22 : 1) - ghost) * (1 - Math.exp(-16 * dt));
+    ghost += ((e && busy(e) ? (e.hidden || e.kind === "crow" ? 0 : 0.22) : 1) - ghost) * (1 - Math.exp(-16 * dt));
     const p = stage.project(now.last.x, now.last.y);
     // (near the edge of the screen it slides in, and its tail still points at the speaker)
     const x = clamp(p.x, half + 10, innerWidth - half - 10),

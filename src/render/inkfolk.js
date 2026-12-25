@@ -1661,6 +1661,9 @@ function simplePose(e, v, look) {
   }
   // the bow follows whoever it is for, and the string hand draws back
   const aim = clamp(Math.atan2(look.y - 0.3, Math.max(0.4, look.x)), -0.8, 1.1);
+  // about to spring: down on its haunches; in the air the knees come up
+  if (e.spring)
+    return e.spring.up ? at(aim, aim, aim + 0.12, 0.1, -0.05, 0.95, 0.35) : at(aim, aim, aim, -0.2, 0.42, 0.75, -0.8);
   if (w) return at(aim, aim, aim + 0.12, 0.02 + aim * 0.12, 0.05, 0.3, -0.35);
   return Math.abs(look.x) < 12 ? at(aim * 0.5 - 0.3, aim * 0.5 - 0.2, -0.7, 0.02, 0.03, 0.2, -0.25) : S.idle;
 }

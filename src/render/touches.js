@@ -54,8 +54,8 @@ const THROWS = {
   // lights: wax and sparks, or packed snow
   candles: { h: 0.5, n: 5, colors: ["#ffe2a0", "#f4ead2", "#c8402f"], size: 0.06, how: chips, sound: "knock" },
   snowlamp: { h: 0.4, n: 9, colors: [...SNOW, "#ffe2a0"], size: 0.09, how: chips, sound: "down" },
-  brazier: { h: 1.4, n: 12, colors: ["#ffdc88", "#ff9a3c", "#e8602c"], size: 0.06, how: { ...drift, speed: 2.4, up: 2.6, grav: 0.6, life: 1.3 }, sound: "chink" }, // prettier-ignore
-  lampstring: { h: 1.8, n: 6, colors: ["#ffe2a0", "#e8604a", "#fff4d8"], size: 0.08, how: drift, sound: "knock" },
+  brazier: { h: 1.4, n: 12, colors: ["#ffdc88", "#ff9a3c", "#e8602c"], size: 0.06, how: { ...drift, speed: 2.4, up: 2.6, grav: 0.6, life: 1.3 }, sound: "flame" }, // prettier-ignore
+  lampstring: { h: 1.8, n: 6, colors: ["#ffe2a0", "#e8604a", "#fff4d8"], size: 0.08, how: drift, sound: "paperLamp" },
   stall: { h: 1.1, n: 8, colors: ["#c8402f", "#f7ecd6", "#f0b93c"], size: 0.1, how: chips, sound: "knock" },
   pails: { h: 0.4, n: 6, colors: ["#c79a5e", "#a67a44", "#f8f4ea"], size: 0.09, how: chips, sound: "knock" },
   // the caps puff out their glowing dust
@@ -80,7 +80,7 @@ const THROWS = {
   // what people left along the path (wares.js)
   jizo: { h: 0.8, n: 4, colors: ["#b9b0a4", "#8d857b"], size: 0.06, how: chips, sound: "chink" },
   cairn: { h: 0.6, n: 5, colors: ["#b9b0a4", "#8d857b"], size: 0.08, how: chips, sound: "chink" },
-  umbrella: { h: 1.5, n: 7, colors: ["#c8402f", "#f7ecd6", "#d9a53a"], size: 0.12, how: drift, sound: "knock" },
+  umbrella: { h: 1.5, n: 7, colors: ["#c8402f", "#f7ecd6", "#d9a53a"], size: 0.12, how: drift, sound: "paperLamp" },
   barrels: { h: 0.7, n: 8, colors: ["#f0e3bd", "#a98a4e", "#c8402f"], size: 0.1, how: chips, sound: "knock" },
   drum: { h: 0.9, n: 5, colors: ["#f7ecd6", "#d9a53a"], size: 0.06, how: chips, sound: "drum" },
   windbell: { h: 1.5, n: 2, colors: ["#eefaff", "#a9d8d8"], size: 0.05, how: chips, sound: "bellring" },
@@ -108,11 +108,12 @@ export function createTouches({ fx, sfx, level, snow, panAt }) {
   }
   let chimes = 0;
   const chime = (p) => sfx.play("windbell", { n: chimes++, pan: panAt(p.x) });
-  // flames say nothing when Kit runs by: they only flare, and a spark or two goes up
+  // flames flare with a breath when Kit runs by, and a spark or two goes up
   const FLAMES = new Set(["candles", "snowlamp", "brazier", "lampstring"]);
   level.onRing = (p) => {
     if (FLAMES.has(p.kind)) {
       const w = THROWS[p.kind];
+      if (p.kind !== "lampstring") sfx.play("flame", { k: p.kind === "brazier" ? 0.5 : 0.15, pan: panAt(p.x) });
       return fx.scraps(p.x, p.y + w.h, { ...THROWS.brazier.how, n: 2, colors: THROWS.brazier.colors, size: 0.04 });
     }
     if (p.kind === "windbell") {
@@ -167,7 +168,7 @@ export function createTouches({ fx, sfx, level, snow, panAt }) {
     if (clock !== heardT) (heard.clear(), (heardT = clock));
     if (heard.has(w.sound)) return;
     heard.add(w.sound);
-    sfx.play(w.sound, { snow, pan: panAt(p.x) });
+    sfx.play(w.sound, { snow, k: 1, pan: panAt(p.x) });
   };
   return { update: (dt) => (clock += dt) };
 }

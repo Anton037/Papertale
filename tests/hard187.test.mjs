@@ -49,7 +49,8 @@ test("throwers and shinobi are out from under the third blow", () => {
     hurtFoe(G, e, 1, "slip");
     hurtFoe(G, e, 1, "slip");
     run(G, 0.25);
-    assert.ok(names(G).includes("breakOut") && Math.abs(e.x - x) > 2, `${char} moved ${(e.x - x).toFixed(1)}`);
+    if (char === "n") assert.ok(e.dig && e.hidden, "a roller goes under the snow");
+    else assert.ok(names(G).includes("breakOut") && Math.abs(e.x - x) > 2, `${char} moved ${(e.x - x).toFixed(1)}`);
   }
 });
 

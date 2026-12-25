@@ -33,8 +33,9 @@ test("a rush, a great stroke or a stomp is caught, and the answer comes", () => 
   for (const char of ["s", "v", "n"])
     for (const how of ["dash", "draw", "stomp", "bounce"]) {
       const { G, e, h } = facing(char);
+      const hp = e.hp;
       hurtFoe(G, e, 4, how);
-      assert.equal(e.hp, 9, `${char} ${how}`);
+      assert.equal(e.hp, hp, `${char} ${how}`);
       assert.ok(e.butt > 0, "its own blow is raised");
       Object.assign(h, { x: e.x - 1.2, vx: 0, vy: 0 });
       run(G, PACE.butt.met + 0.1);
