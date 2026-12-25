@@ -43,6 +43,8 @@ three machines that share out the page search and the bug sweep, the browser tes
   found by `tools/reach.mjs` (a search over standing spots that tries walks, jumps, glides, charged leaps,
   plunges, pounds and dashes through the real physics); every page has one start, one finish lantern or
   an arena with its gate, and an even grid.
+- **Secrets** (`tests/secrets198.test.mjs`): every lost page lies in a hollow of its own, the paper over it opens once and
+  stays open, each has its riddle, snow passes over a hollow, and no wall of bamboo or stone hangs in the air.
 - **11.1 fixes** (`tests/fixes111.test.mjs`): every icicle hangs low enough over the way to be seen on a phone (and so
   to fall), nothing covers a sign's words, a page mark never moves the checkpoint back, snowballs fall through warm
   air, a fall never puts the hero back on shattered ice, and a crow can be bounced on.

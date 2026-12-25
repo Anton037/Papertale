@@ -11,6 +11,23 @@ offline after the first load. Nothing is ever sent anywhere: progress stays on t
 
 [Play Papertale](https://anton037.github.io/Papertale/)
 
+## Version 19.10
+
+**Lost pages are secrets now, and nothing on a page hangs in the air for no reason.**
+
+- **All twelve lost pages have a hiding place of their own.** No more page on a ledge that says "jump here". Each lies in a
+  hollow behind earth, rock or a house front that looks like any other: behind an archer, up a chimney, under a slope the
+  snow comes down, in the attic of the tower.
+- **The paper rolls up when Kit finds one.** Strip after strip swings open onto a small room with a mat, a candle and the
+  prints of whoever lived there.
+- **Whoever looks closely has a chance.** A corner of the paper is turned up, now and then a strip stirs and lets a little
+  dust fall, and the animal from the painted scroll only gets as far as somewhere near. Finish a page without its lost
+  page, and the book has a riddle about it.
+- **Everything stands on something.** Bamboo grows out of the ground, landings and drum planks stand on posts and braced
+  watchtowers, boulders are crags instead of boxes, and shafts and cellars have a back wall. Many stretches were rebuilt
+  for it: the bank on the Reed Path, the split rock in Crow Marsh, the cliffs of the Ink Pond, the tower of Lantern Night.
+- **An avalanche passes over** whoever sits in a hollow under it.
+
 ## Version 19.9
 
 **Crows are a fight now, and so are the others who only ever did one thing.**
@@ -615,8 +632,10 @@ page 1-4 now). Snow Ridge got the same treatment in 10.1.
   Steam Caves, Summit Night and the Owl's Summit), each with its own fighters, music, ambience and light. Every page but
   the Guardians' hides glimmers and one lost page, and four of them a **fox shrine**: every second one is a heart for good.
 - **Painted pages.** Round every fighter the page is drained to grey ink, and the colour bursts back when it is beaten. A
-  scroll hangs on every page but the Guardians': walk past, and the animal painted on it comes alive and leads the way to the lost page.
-- **Lost pages and papers.** The lost pages are a diary to read from the book. Glimmers kept (the best of every page
+  scroll hangs on every page but the Guardians': walk past, and the animal painted on it comes alive and shows roughly
+  where the lost page is.
+- **Lost pages and papers.** The lost pages lie in hidden hollows behind the paper, and are a diary to read from the book.
+  A finished page that still keeps its own gives a riddle there. Glimmers kept (the best of every page
   added up) open papers Kit can be folded from; one more asks for all twelve lost pages. They only change the look.
 - **Grades.** Pages keep your best time, glimmers and lost page. A Guardian fight is graded Perfect Fold, Crisp Edge,
   Creased or Crumpled from the hits you took, your deaths and your time, and you can save a paper postcard of it to
