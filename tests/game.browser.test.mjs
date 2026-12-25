@@ -709,6 +709,94 @@ test("nothing is made in the middle of play, and only a slow picture lowers the 
   await context.close();
 });
 
+test("the title and the book cost a phone no more than a page: nothing is moved by CSS, nothing is built twice", async () => {
+  const context = await browser.newContext({ viewport: { width: 780, height: 390 }, hasTouch: true, isMobile: true });
+  const { page, errors } = await open(context, "?skip");
+  await page.waitForFunction(() => window.__papertale?.mode === "menu" && document.querySelector(".title"), null, {
+    timeout: 60000,
+  });
+  // what never stops moving over the moving scene (Firefox put everything round it together twice in each frame)
+  const endless = () =>
+    game(page, () =>
+      document
+        .getAnimations()
+        .filter((a) => a.effect.getTiming().iterations === Infinity)
+        .map((a) => a.animationName),
+    );
+  assert.deepEqual(await endless(), []);
+  // Kit's portrait moves all the same, and the line to press can still be read out
+  const portrait = () => game(page, () => document.querySelector(".title .kit canvas").toDataURL());
+  const first = await portrait();
+  assert.ok(first.length > 3000, "Kit is on the title");
+  await page.waitForFunction((was) => document.querySelector(".title .kit canvas").toDataURL() !== was, first);
+  assert.match(await page.locator(".title .press").textContent(), /to open the book/);
+  // opening the book keeps the page that drifts past behind it
+  await game(page, () => (window.__was = window.__papertale.play));
+  await page.mouse.click(390, 300);
+  await page.locator(".book").waitFor();
+  const book = await game(page, async () => {
+    const R = window.__papertale.app.stage.renderer,
+      draw = R.render;
+    let drawn = 0;
+    R.render = function (...a) {
+      drawn++;
+      return draw.apply(this, a);
+    };
+    await new Promise((r) => setTimeout(r, 1500));
+    R.render = draw;
+    return {
+      same: window.__was === window.__papertale.play,
+      drawn,
+      pictures: [...document.querySelectorAll(".book .art")].filter((i) => i.complete && i.naturalWidth > 0).length,
+      pages: window.__papertale.LEVELS.length,
+      pieces: document.querySelectorAll(".book *").length,
+    };
+  });
+  assert.ok(book.same, "the page behind the book was built again");
+  assert.ok(book.drawn > 0 && book.drawn <= 54, `${book.drawn} pictures of it in a second and a half`);
+  assert.equal(book.pictures, book.pages, "every page has its picture");
+  assert.ok(book.pieces < 400, `${book.pieces} pieces in the book`);
+  assert.deepEqual(await endless(), []);
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+test("on the last heart the edges of the screen beat, and a hit flashes on its side", async () => {
+  const context = await browser.newContext({ viewport: { width: 780, height: 390 }, hasTouch: true, isMobile: true });
+  const { page, errors } = await open(context, "?lv=1-1&skip&unlock=all");
+  await page.waitForFunction(() => window.__papertale?.mode === "play", null, { timeout: 60000 });
+  await game(page, () => (window.__hold = true));
+  // how strong the colour is at the middle of the left edge and in a corner
+  const seen = () =>
+    game(page, () => {
+      const c = document.getElementById("edge"),
+        at = (x, y) => c.getContext("2d").getImageData(x, y, 1, 1).data[3];
+      return c.classList.contains("hidden") ? null : { left: at(0, c.height >> 1), corner: at(c.width - 1, 0) };
+    });
+  assert.equal(await seen(), null);
+  await game(page, () => window.__papertale.app.hud.hitFrom("left"));
+  await page.waitForFunction(() => !document.getElementById("edge").classList.contains("hidden"));
+  assert.ok((await seen()).corner < 5);
+  await page.waitForFunction(() => document.getElementById("edge").classList.contains("hidden"));
+  const hearts = (n) =>
+    game(
+      page,
+      (n) => {
+        const P = window.__papertale;
+        P.play.G.hero.hp = n;
+        P.app.hud.hearts(P.play.G);
+      },
+      n,
+    );
+  await hearts(1);
+  await page.waitForTimeout(1200);
+  assert.ok((await seen()).corner > 20);
+  await hearts(3);
+  await page.waitForFunction(() => document.getElementById("edge").classList.contains("hidden"));
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
 test("the tower answers Kit: screens tear and are cut in two, tiles rattle and settle, boards give, watchers duck", async () => {
   const context = await browser.newContext({ viewport: VIEW });
   const { page, errors } = await open(context, "?lv=1-6&skip&unlock=all");

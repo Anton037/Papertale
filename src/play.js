@@ -1,5 +1,6 @@
 // One page being played: the game, its diorama, the camera, and the feedback every game event gets (effects,
 // sound, shake, vibration and the HUD).
+import { createGlow } from "./ui/glow.js";
 import { hidingPage } from "./game/secrets.js";
 import { createDoodles } from "./render/doodles.js";
 import { REST } from "./render/idle.js";
@@ -1894,7 +1895,10 @@ export function createPlay(
   }
 
   const actBtn = document.getElementById("tAct"),
-    parryBtn = document.getElementById("tParry");
+    parryBtn = document.getElementById("tParry"),
+    actGold = createGlow(actBtn?.querySelector(".glow"), "255,200,90"),
+    actWhite = createGlow(actBtn?.querySelector(".glow"), "255,248,232"),
+    parryGold = createGlow(parryBtn?.querySelector(".glow"), "255,200,90");
   let tension = 0,
     drawn = 0, // seconds until the tail shakes the last ink off
     blotT = 0; // until a stamp of it lands
@@ -2170,8 +2174,13 @@ export function createPlay(
     // a charged Counter-fold lights the Strike button gold (touch), and locked blades the Parry button: that is the way out
     const charged = G.hero.counter > 0 && G.state === "play";
     const full = wordFull(G) && G.state === "play" && !G.word;
+    if (full !== wasFull || charged !== wasCharged) {
+      actWhite(full ? 1.4 : 0);
+      actGold(charged && !full ? 1 : 0);
+    }
     if (full !== wasFull) actBtn?.classList.toggle("full", (wasFull = full));
     const caught = G.hero.locked && G.state === "play";
+    if (caught !== wasCaught) parryGold(caught ? 1 : 0);
     if (caught !== wasCaught) parryBtn?.classList.toggle("charged", (wasCaught = caught));
     if (charged !== wasCharged) actBtn?.classList.toggle("charged", (wasCharged = charged));
   }
@@ -2202,6 +2211,7 @@ export function createPlay(
     inkFade.style.opacity = "0";
     actBtn?.classList.remove("charged", "full");
     parryBtn?.classList.remove("charged");
+    for (const off of [actGold, actWhite, parryGold]) off(0);
     lastWord?.dispose();
     for (const c of coverEls) c.el.classList.remove("under");
     tellers?.dispose();

@@ -5,6 +5,8 @@ import { featsOf, featTally } from "../feats.js";
 import { copyText } from "../report.js";
 import { keptSave, saveCode, readCode } from "../save.js";
 import { foxArt, pageArt, storyArt } from "./art.js";
+import { pagePicture } from "./pictures.js";
+import { breathe, livePortrait } from "./portrait.js";
 import { HIGHLIGHTS, newSince } from "../news.js";
 import { PAPERS, paperOf, paperState, treasure } from "../papers.js";
 import { STORY, WHISPERS } from "../story.js";
@@ -137,6 +139,9 @@ const painted = (art) => `${art}<i class="bare"></i>`;
 const flooded = (art, x, y, wait) =>
   `${art}<i class="flood" style="--at:${x}% ${y}%;animation-delay:${wait.toFixed(2)}s"></i>`;
 
+/** A card lies over the scene, which hardly shows round it. */
+export const covered = () => !!root().querySelector(".screen.dim");
+
 export function createScreens(sfx) {
   const css = document.documentElement.style;
   css.setProperty("--stroke-ink", strokeImage("#1b1424", 4));
@@ -147,9 +152,11 @@ export function createScreens(sfx) {
   return {
     title() {
       const el = mount(
-        `<div class="title${isNight() ? " late" : ""}">${foxArt()}<div class="name"><h1>Papertale</h1>${seal(KANJI.title, "tall")}</div><div class="sub">the way of the paper samurai</div><div class="press">${matchMedia("(pointer: coarse)").matches ? "Tap" : "Press any key"} to open the book</div></div><div class="version">Version ${__PT_VERSION__}</div>`,
+        `<div class="title"><div class="kit" aria-hidden="true"></div><div class="name"><h1>Papertale</h1>${seal(KANJI.title, "tall")}</div><div class="sub">the way of the paper samurai</div><div class="press">${matchMedia("(pointer: coarse)").matches ? "Tap" : "Press any key"} to open the book</div></div><div class="version">Version ${__PT_VERSION__}</div>`,
         "",
       );
+      livePortrait(el.querySelector(".kit"), isNight());
+      breathe(el.querySelector(".press"));
       return new Promise((resolve) => {
         const go = (e) => {
           if (e.type === "keydown") {
@@ -228,7 +235,7 @@ export function createScreens(sfx) {
               // its picture: under the ink while it is locked, pale until Kit has been through it, then in full grey
               // ink, and in colour once the chapter's Guardian is beaten
               const n = ch.levels.length - 1 - i,
-                art = pageArt(l.id);
+                art = pagePicture(l.id);
               const pic =
                 floods >= 0
                   ? flooded(art, 50, l.boss ? 50 : 110, 0.6 + floods * 1.2 + n * 0.13)
