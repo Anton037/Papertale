@@ -639,20 +639,20 @@ export function createBackdrop({ root, stage, G, snow, r, anims, id, yref, won =
   const fall = { wait: 6, t: 1, x: 0, y: 0, dir: 1 };
   function fallingStar(dt, v, hw) {
     if (fall.t < 1) {
-      fall.t += dt / 0.85;
+      fall.t += dt / 1.1;
       const k = Math.min(1, fall.t),
-        a = -0.42;
+        a = -0.3;
       falling.visible = k < 1;
-      falling.position.set(v.x + (fall.x + fall.dir * k * 0.55) * hw, v.y + fall.y - k * 0.55 * hw * Math.tan(-a), -77);
+      falling.position.set(v.x + (fall.x + fall.dir * k * 0.45) * hw, v.y + fall.y - k * 0.45 * hw * Math.tan(-a), -77);
       falling.rotation.z = a * fall.dir;
-      falling.scale.set(9 * Math.sin(k * Math.PI) + 0.5, 0.42, 1);
-      fallMat.opacity = Math.sin(k * Math.PI) * starMat.opacity;
+      falling.scale.set(15 * Math.sin(k * Math.PI) + 0.5, 1, 1);
+      fallMat.opacity = Math.min(1, 2.2 * Math.sin(k * Math.PI)) * starMat.opacity;
     } else if (stars.visible && !G.def?.arena && (fall.wait -= dt) < 0) {
       fall.wait = 9 + Math.random() * 14;
       fall.t = 0;
       fall.dir = Math.random() < 0.5 ? 1 : -1;
       fall.x = -fall.dir * (0.1 + Math.random() * 0.6);
-      fall.y = HH * (1 + 77 / D) * (0.55 + Math.random() * 0.35);
+      fall.y = HH * (1 + 77 / D) * (0.5 + Math.random() * 0.16);
     }
   }
 

@@ -33,7 +33,7 @@ function vault(G, e, x, vy = 20, time = 0.55) {
   e.vy = vy;
   e.glint = null;
   set(e, "vault");
-  G.emit("frogLeap", { x: e.x, y: e.y });
+  G.emit("vault", { x: e.x, y: e.y });
 }
 const vaulting = ({ e }) => {
   if (e.mt > 0.1 && e.landed) {

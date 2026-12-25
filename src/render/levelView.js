@@ -160,7 +160,7 @@ const TALL = {
 // what answers Kit just running by
 const RINGS = new Set(["shroom", "candles", "snowlamp", "brazier", "lampstring", "bell", "mark", "windbell"]);
 // where the light of what gives light is, over its foot: what flies at night goes round it
-const LAMP_AT = { lantern: 1.95, lampstring: 2, stall: 1.6 };
+const LAMP_AT = { lantern: [[0, 1.95]], lampstring: [[0, 2]], stall: [[-1.13, 1.4], [1.13, 1.4]] }; // prettier-ignore
 // small props cast no shadow (it would be a smudge under them anyway): fewer draws in the shadow pass
 const NO_SHADOW = new Set(["flowers", "tuft", "reeds", "cattails", "sasa", "fern", "bell", "susuki", "lily", "iris"]);
 
@@ -2824,7 +2824,7 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
     signBoards,
     lamps,
     fires: pops.filter((p) => p.kind === "brazier" || p.kind === "candles"),
-    lit: pops.filter((p) => LAMP_AT[p.kind]).map((p) => ({ x: p.x, y: p.y + LAMP_AT[p.kind] })),
+    lit: pops.flatMap((p) => (LAMP_AT[p.kind] || []).map(([x, y]) => ({ x: p.x + x, y: p.y + y }))),
     springs,
     onSpring,
   };

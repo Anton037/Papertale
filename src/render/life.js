@@ -369,7 +369,7 @@ export function createLife(root, def) {
       const near = api.lit.filter((l) => Math.abs(l.x - view.x) < halfW + 3);
       moths.forEach((m, i) => {
         const own = i === 0 && rest > REST.sit,
-          at = own ? null : near[i % Math.max(1, near.length)];
+          at = own || i >= near.length * 2 ? null : near[i % near.length]; // (two to a lamp)
         m.k += ((own || at ? 1 : 0) - m.k) * Math.min(1, dt * 1.5);
         const hx = own ? G.hero.x + G.hero.face * 0.2 : at?.x,
           hy = own ? G.hero.y + 0.55 : at?.y;

@@ -1,6 +1,6 @@
 // How loud every sound effect is: renders each recipe of src/audio/sfx.js offline (faster than real time) through the
 // game's own mix (room, compressor, limiter), a few times each since takes and pitches vary, and prints its loudest
-// 400 ms in LUFS and its peak. This is what the MIX table in sfx.js is set from. Reports only.
+// 400 ms in LUFS, the same on a phone's speaker (nothing under 350 Hz) and its peak. This is what the MIX table in sfx.js is set from. Reports only.
 //   node tools/loudness.mjs [--reps 4] [-- jump land]   (build first: node build.js --test)
 import fs from "node:fs";
 import path from "node:path";
@@ -15,7 +15,11 @@ const only = args.includes("--") ? args.slice(args.indexOf("--") + 1) : null;
 const reps = Number(opt("--reps", 4));
 
 // [what to print, the recipe, its data]
-const S = (name, data = {}, label = name) => [label, name, data];
+const NAMED = new Set();
+const S = (name, data = {}, label = name) => (NAMED.add(name), [label, name, data]);
+const RECIPES = [...fs.readFileSync("src/audio/sfx.js", "utf8").matchAll(/^ {4}(\w+)(?:: \(|\(kind\) \{)/gm)].map(
+  (m) => m[1],
+);
 const LIST = [
   ...["#", "snow", "R", "=", "?", "water"].map((kind) => S("step", { kind }, `step ${kind}`)),
   S("jump"),
@@ -93,6 +97,7 @@ const LIST = [
   ...["footman", "crow", "icicle", "roller", "shield"].map((kind) => S("hitFoe", { kind }, `hitFoe ${kind}`)),
   S("hitBoss", { how: "slash" }),
   S("bossLand"),
+  ...[0.35, 0.85].map((weight) => S("foeStep", { kind: "#", weight }, `foeStep ${weight}`)),
   ..."drawStance drawReady drawCut cutShot strawCut soak inkWave bell bellFades ferry avalanche slideOver buried shrine"
     .concat(" shadowStops tide eyes lastStroke lastFlash lastCut lastMissed")
     .split(" ")
@@ -104,14 +109,17 @@ const LIST = [
     .concat(
       " slip slipPast hurt die respawn pit glimmer allGlimmers lostPage mark finish unfold brush scrollWake heartbeat glide",
     )
-    .concat(" chargeFull spot crowCaw swoop icicleShake shatter icicleGrow rollerThrow splat foldOver bossStart")
+    .concat(" chargeFull crowCaw swoop icicleShake shatter icicleGrow rollerThrow splat foldOver bossStart")
     .concat(" bossFight bossPhase bossDown rain feathers gustSlow gustFast owlScreech page build restore lamp")
     .split(" ")
     .map((n) => S(n)),
   S("drumTurn", { turn: "p" }),
   S("wave", { n: 2 }),
   ..."drumSoon ventBlow bloom ringShut foeRise ringWon tideRise tideFalls tideOver".split(" ").map((n) => S(n)),
-].filter(([label, name]) => !only || only.includes(name) || only.includes(label));
+]
+  // (and every recipe not named above, as it is)
+  .concat([...new Set(RECIPES)].filter((n) => !NAMED.has(n)).map((n) => S(n)))
+  .filter(([label, name]) => !only || only.includes(name) || only.includes(label));
 const SLOT = 3.2; // seconds each one gets
 
 const { server, url } = await serve(path.resolve("work/test-dist"), 0, { base: "/p/" });
@@ -167,6 +175,19 @@ async function measure(list) {
       src.connect(shelf).connect(hp).connect(k.destination);
       src.start();
       const w = await k.startRendering();
+      // what a phone's small speaker leaves of it
+      const small = new OfflineAudioContext(2, out.length, 44100);
+      let node = small.createBufferSource();
+      node.buffer = w;
+      node.start();
+      for (const Q of [0.54, 1.31]) {
+        const cut = small.createBiquadFilter();
+        Object.assign(cut, { type: "highpass" }).frequency.value = 350;
+        cut.Q.value = 20 * Math.log10(Q);
+        node = node.connect(cut);
+      }
+      node.connect(small.destination);
+      const P = (await small.startRendering()).getChannelData(0);
       const L = w.getChannelData(0),
         R = w.getChannelData(1),
         l = out.getChannelData(0),
@@ -175,19 +196,26 @@ async function measure(list) {
         n = Math.round(slot * 44100);
       const res = items.map(([label], i) => {
         const a = Math.round((i * slot + 0.1) * 44100),
-          e = [];
+          e = [],
+          p = [];
         let peak = 0;
         for (let j = a; j + hop <= a + n - 4410; j += hop) {
-          let s = 0;
+          let s = 0,
+            sp = 0;
           for (let q = j; q < j + hop; q++) {
+            sp += 2 * P[q] * P[q];
             s += L[q] * L[q] + R[q] * R[q];
             peak = Math.max(peak, Math.abs(l[q]), Math.abs(r[q]));
           }
           e.push(s / hop);
+          p.push(sp / hop);
         }
-        let best = 0;
-        for (let j = 0; j + 8 <= e.length; j++) best = Math.max(best, e.slice(j, j + 8).reduce((x, y) => x + y) / 8);
-        return [label, -0.691 + 10 * Math.log10(best + 1e-12), 20 * Math.log10(peak + 1e-9)];
+        const lufs = (e) => {
+          let best = 0;
+          for (let j = 0; j + 8 <= e.length; j++) best = Math.max(best, e.slice(j, j + 8).reduce((x, y) => x + y) / 8);
+          return -0.691 + 10 * Math.log10(best + 1e-12);
+        };
+        return [label, lufs(e), 20 * Math.log10(peak + 1e-9), lufs(p)];
       });
       return res;
     },
@@ -211,9 +239,17 @@ LIST.forEach(([label], i) => {
   const got = jobs.map((j) => j[i]);
   report[label] = {
     lufs: +avg(got.map((g) => g[1])).toFixed(1),
+    phone: +avg(got.map((g) => g[3])).toFixed(1),
     peakDb: +Math.max(...got.map((g) => g[2])).toFixed(1),
   };
-  console.log(label.padEnd(18), String(report[label].lufs).padStart(6), "LUFS  peak", report[label].peakDb);
+  console.log(
+    label.padEnd(18),
+    String(report[label].lufs).padStart(6),
+    "LUFS  on a phone",
+    String(report[label].phone).padStart(6),
+    " peak",
+    report[label].peakDb,
+  );
 });
 fs.mkdirSync("work", { recursive: true });
 fs.writeFileSync("work/loudness.json", JSON.stringify(report, null, 1));

@@ -236,7 +236,7 @@ export function updateWarden(G, e, dt, { hc, hb, resting, seen, hurtFoe }) {
         e.vx = (to - e.x) / W.slamAir;
         e.vy = (C.G * W.slamAir) / 2;
         set(e, "leap");
-        G.emit("frogLeap", { x: e.x, y: e.y });
+        G.emit("vault", { x: e.x, y: e.y });
       }
       break;
     case "leap":
