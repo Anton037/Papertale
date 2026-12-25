@@ -68,7 +68,9 @@ function windySteps() {
     [
       38,
       (p) => {
-        p.ground(0, 38, 9).at(2, 9, "K").sign(6, 9, ["No blow stops an oni.", "Leap its club and it sticks fast."]);
+        p.ground(0, 38, 9)
+          .at(2, 9, "K")
+          .sign(6, 9, ["An oni swings high and swings low.", "Jump its club, parry its fists."]);
         p.ring(11, 36, 9, [
           [["O", 16]],
           [

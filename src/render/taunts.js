@@ -10,7 +10,7 @@ const AWAKE = 9, // who hasn't been met yet speaks up from here
   STAND = 3.4; // seconds of circling before somebody loses patience
 const TRICKS = { snatch: "snatch", crowBluff: "bluff", crowUp: "up", rollerBurst: "burst", archerSpring: "spring" };
 const QUIET_KINDS = new Set(["icicle"]);
-const CALM = new Set(["guard", "stalk", "wait", "idle", "draw", "rest", "open", "dart", "skip", "hop", "shoved", "tumble", "fallen", "vault", "swap", undefined]); // prettier-ignore
+const CALM = new Set(["guard", "stalk", "wait", "idle", "draw", "rest", "open", "dart", "skip", "hop", "vault", "swap", undefined]); // prettier-ignore
 // a crow is calm only while it sits or struts, or makes off with something: all else it does is a warning
 const CROW_CALM = new Set(["perch", "stalk"]);
 const OFF = 60; // this far off the screen (in points) nobody is heard to the end

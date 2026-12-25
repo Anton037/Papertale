@@ -5,7 +5,7 @@
 import { move, overlap, boxOf, isSolid } from "./world.js";
 import { hurtHero, stunHero, C } from "./hero.js";
 import { tryParry, shoot } from "./foes.js";
-import { KITS, floorOf } from "./kits.js";
+import { KITS } from "./kits.js";
 
 export const WARDEN = {
   hp: 50,
@@ -56,8 +56,6 @@ const offGround = (e, x) => x < e.range.lo - 0.8 || x > e.range.hi + 0.8;
 
 /** How much of a blow gets through: all of it while it is open, a scratch while it is on guard. */
 export function wardenTakes(e, n, how, x = e.x) {
-  if (how === "fall") return n;
-  if (e.mode === "tumble" || e.mode === "fallen") return 0; // (nobody strikes a monk who is down)
   if (e.mode === "open" || (e.mode === "rest" && !e.struck)) {
     // only so many blows fit into an opening: then it shakes Kit off (in updateWarden)
     e.took = (e.took || 0) + 1;
@@ -128,8 +126,8 @@ export function crack(G, e) {
   return true;
 }
 
-/** Kit has gone right through it: it draws itself up again. (A monk is swept off its floor by it.) */
-export function wardenWorded(G, e, dir) {
+/** Kit has gone right through it: it draws itself up again. */
+export function wardenWorded(G, e) {
   e.glint = e.str = null;
   e.hitOnce = true;
   // (what it was in the middle of is over: a chain still on its way back made the next throw one that never left the
@@ -137,12 +135,6 @@ export function wardenWorded(G, e, dir) {
   e.back = e.again = false;
   e.out = 0;
   if (e.arms) e.style = e.arms;
-  if (KITS[e.style].modes?.shoved) {
-    const floor = floorOf(e);
-    e.x = dir > 0 ? floor.hi + 0.05 : floor.lo - 0.05;
-    set(e, "shoved");
-    return;
-  }
   e.vx = 0;
   set(e, "stalk");
   e.cd = 1;
@@ -185,7 +177,8 @@ export function updateWarden(G, e, dt, { hc, hb, resting, seen, hurtFoe }) {
         e.vx = Math.abs(home) > 0.3 ? Math.sign(home) * W.walk : 0;
         if (e.mt > 2.5) {
           e.hp = e.maxHp;
-          e.guard = e.falls = 0;
+          e.guard = 0;
+          e.wrath = false;
           e.style = e.first;
           e.arms = null;
           set(e, "wait");
@@ -212,7 +205,7 @@ export function updateWarden(G, e, dt, { hc, hb, resting, seen, hurtFoe }) {
         set(e, "crouch");
       } else {
         e.last = "string";
-        e.str = pickOf(e.fierce || e.falls ? K.stringsFierce || STRINGS_FIERCE : K.strings || STRINGS);
+        e.str = pickOf(e.fierce || e.wrath ? K.stringsFierce || STRINGS_FIERCE : K.strings || STRINGS);
         e.n = 0;
         windUp(G, e, "wind", "gold");
       }
@@ -234,7 +227,6 @@ export function updateWarden(G, e, dt, { hc, hb, resting, seen, hurtFoe }) {
       if (!e.hitOnce && !gone && tryParry(G, e.x - e.face * 0.2, e.y + 0.8, 2)) {
         hurtFoe(G, e, 2, "parry");
         if (e.dead) return;
-        if (K.parried?.(ctx)) break;
         if (crack(G, e)) break;
         e.hitOnce = true;
         e.vx = -e.face * 7;

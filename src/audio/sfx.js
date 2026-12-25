@@ -153,10 +153,6 @@ const MIX = {
   dart: -6,
   breakOut: -3,
   fury: -4,
-  floorOff: -5.5,
-  floorDown: -4,
-  teeter: -4,
-  drumKnock: -3,
   drumBeat: -5,
   chainCast: -7.5,
   chainSweep: -2,
@@ -170,8 +166,6 @@ const MIX = {
   duelSpot: -4,
   duelHop: -1,
   guardDown: -5,
-  poise: -5,
-  masterDown: -3,
   bladeLock: -3,
   log: -4,
   vanish: -5,
@@ -344,7 +338,6 @@ const TELLS = new Set([
   "windup",
   "featherLit",
   "eyeOpens",
-  "drumKnock",
   "shinobiCrouch",
   "rainMark",
   "feint",
@@ -761,12 +754,24 @@ export function createSfx(A) {
     },
     // the leap is gathered in full: a bright little ping
     chargeFull: () => A.note("koto", 84, { dur: 0.3, gain: 0.08 }),
-    spit: ({ kind, big, shard, arrow }) => {
+    spit: ({ kind, big, shard, arrow, crescent, stone }) => {
       if (arrow) {
         // the string lets go, and the arrow is off
         A.foley("reed_release", { gain: 0.3, rate: r(1.3, 0.1) });
         rec("cut", 0.3, { rate: kind === "gold" ? 1.4 : 1.1 });
         if (kind === "gold") A.note("rin", 91, { dur: 0.2, gain: 0.05 });
+        return;
+      }
+      if (crescent) {
+        // drawn, swung and gone: the cut itself is what flies
+        rec("cut", 0.4, { rate: 0.8 });
+        A.note("rin", 88, { dur: 0.35, gain: 0.07 });
+        return;
+      }
+      if (stone) {
+        A.drum("taiko", { gain: 0.26, rate: 1.1 });
+        rec("crumple", 0.3, { rate: 0.7 });
+        A.note("rin", 86, { dur: 0.2, gain: 0.05 });
         return;
       }
       if (shard) rec("ice", 0.3, { rate: 1.3 });
@@ -885,32 +890,6 @@ export function createSfx(A) {
     dart: () => {
       rec("foot_grass", 0.3, { rate: 1.25 });
       rec("sheet", 0.16, { rate: 1.5 });
-    },
-    // a monk goes over the edge of its floor: the drum, the boards, and the rings of its staff
-    floorOff: () => {
-      A.drum("taiko", { gain: 0.42, rate: 0.8 });
-      rec("crumple", 0.36, { rate: 0.7 });
-      A.foley("wooden_resonator", { when: A.now + 0.06, gain: 0.24, rate: r(0.6, 0.05) });
-      for (const [i, rate] of [1.5, 1.72, 1.4].entries())
-        A.drum("suzu", { when: A.now + 0.12 + i * 0.09, gain: 0.07 - i * 0.015, rate });
-    },
-    // ...and the thump of all of it on the ground
-    floorDown: () => {
-      A.drum("taiko", { gain: 0.34, rate: 0.62 });
-      rec("crumple", 0.26, { rate: 0.6 });
-      rec("foot_grass", 0.3, { rate: 0.7 });
-    },
-    teeter: () => {
-      rec("sheet", 0.3, { rate: 0.8 });
-      A.foley("wooden_resonator", { gain: 0.24, rate: r(0.7, 0.05) });
-      A.foley("wooden_resonator", { gain: 0.18, rate: r(0.85, 0.05), when: A.now + 0.12 });
-    },
-    // the drummer's tune can be learned by ear: gold is a high stroke, violet a low one, knocked on the rim first
-    drumKnock: ({ kind }) => {
-      const gold = kind === "gold";
-      A.foley("wooden_resonator", { gain: gold ? 0.3 : 0.2, rate: gold ? 1.6 : 0.8 });
-      if (gold) A.drum("hyoshigi", { gain: 0.9, rate: 1.25 });
-      else A.drum("shime", { gain: 0.55, rate: 0.8 });
     },
     // the hollow's drum: a knock on the rim to warn, then the stroke that turns the planks, high for red and low for gold
     drumSoon: () => A.drum("hyoshigi", { gain: 0.5 }),
@@ -1450,18 +1429,6 @@ export function createSfx(A) {
     guardDown: () => {
       rec("tear", 0.28, { rate: 1.1 });
       A.foley("wooden_resonator", { gain: 0.16, rate: r(0.9, 0.08) });
-    },
-    // a storm's string is answered, one seal at a time, and each is a step higher
-    poise: ({ n = 1 }) => {
-      A.foley("ceramic_knock_000", { gain: 0.18, rate: 1 + n * 0.2 });
-      A.drum("hyoshigi", { gain: 0.4, rate: 0.9 + n * 0.12 });
-      A.note("shamisen", ladder(A, 67, n * 2), { dur: 0.3, gain: 0.14 });
-    },
-    masterDown: () => {
-      rec("tear", 0.36, { rate: 0.8 });
-      A.drum("taiko", { gain: 0.4 });
-      A.drum("gong", { gain: 0.12, rate: 1.3, when: A.now + 0.05 });
-      A.duck(3, 0.6);
     },
     // --- 16.0: the great stroke, the bells and what else is new along the way ---
     // the tail goes up and a drop swells on it; once it is full, one small clear note

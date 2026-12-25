@@ -274,7 +274,7 @@ function crowMarsh() {
       (p) => {
         p.ground(0, 31, 5)
           .at(2, 5, "K")
-          .sign(6, 5, ["This monk has sworn to hold its floor.", "Every parry drives it back: over the edge!"]);
+          .sign(6, 5, ["The monk's staff comes low, then high.", "Jump the violet, parry the gold."]);
         p.at(16, 5, "W").at(25, 5, "|").ink(31, 35, 3).ground(35, 48, 4).arc(31, 8, 34, 8, 2, 1).at(43, 4, "F");
       },
     ],
@@ -371,7 +371,7 @@ function inkPond() {
       (p) => {
         p.ground(0, 26, 6)
           .at(2, 6, "K")
-          .sign(6, 6, ["A storm master parries every blow.", "Answer its whole string to break it."]);
+          .sign(6, 6, ["A storm master never strikes just once.", "Parry to the last blow, then strike."]);
         p.at(17, 6, "M").arc(12, 9, 21, 9, 3, 0.8);
       },
     ],
@@ -431,7 +431,7 @@ function mapleHollow() {
       22,
       (p) => {
         p.ground(0, 22, 17)
-          .sign(3, 17, ["A shade goes up in smoke.", "Strike when its eyes open behind you."])
+          .sign(3, 17, ["A shade steps through smoke.", "Turn round: its blow comes from behind."])
           .at(13, 17, "N");
       },
     ],
@@ -453,7 +453,7 @@ function mapleHollow() {
       (p) => {
         p.ground(0, 34, 5)
           .at(3, 5, "K")
-          .sign(7, 5, ["Listen: the drummer taps its tune once,", "then beats it. Parry gold, jump violet."]);
+          .sign(7, 5, ["Every drum beat rolls out to you.", "Parry the gold ones, jump the violet."]);
         p.at(17, 5, "W").at(27, 5, "|").arc(29, 8, 32, 8, 2, 0.5);
       },
     ],
@@ -497,7 +497,10 @@ function lanternNight() {
       (p) => {
         p.ground(0, 58, 4).at(3, 4, "P").at(23, 4, "j").arc(14, 7, 20, 7, 3, 1);
         p.sign(8, 4, ["How you move is how you paint.", "Strike on the run, or out of a slip."]);
-        p.at(31, 4, "K").sign(35, 4, ["A still master draws only once.", "Wait for the gold, not for the click."]);
+        p.at(31, 4, "K").sign(35, 4, [
+          "A still master may hold its draw for long.",
+          "Wait for the gold, not for the click.",
+        ]);
         p.at(46, 4, "A").arc(40, 7, 52, 7, 4, 1);
       },
     ],

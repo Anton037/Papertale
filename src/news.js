@@ -10,6 +10,12 @@ const { pages } = KANJI;
  */
 export const HIGHLIGHTS = [
   {
+    v: "20.12",
+    sign: KANJI.won[0], // a victory
+    head: "New blows, no tricks",
+    text: "Wardens and masters fight fair and harder: low sweeps, spinning cuts, thrown stones.",
+  },
+  {
     v: "20.11",
     sign: pages["1-6"][0], // lantern
     head: "Bigger Guardian fights",
@@ -51,12 +57,6 @@ export const HIGHLIGHTS = [
     head: "A livelier world",
     text: "Leave Kit alone and watch. Small animals give tips, and fighters talk back.",
   },
-  {
-    v: "19.9",
-    sign: pages["1-3"][0], // crow
-    head: "Tougher foes",
-    text: "Crows bluff and call the flock, and both Guardians save new attacks for last.",
-  },
 ];
 
 /** Is version `a` newer than `b`? ("19.10" is newer than "19.9"; a patch counts too.) */
@@ -70,6 +70,8 @@ export function newer(a, b) {
 export const newSince = (since) => (since ? HIGHLIGHTS.filter((h) => newer(h.v, since)) : []);
 
 export const NEWS = {
+  20.12:
+    "Papertale 20.12: every warden and master is a real fight now, without special rules. The monk no longer has to be pushed off his floor: his staff sweeps low and comes down high. Masters spin, send their draw flying, step through smoke and throw stones",
   20.11:
     "Papertale 20.11: each Guardian has one great act now. The Ink Heron swallows the light, and only what you parry out of its beak will light the lanterns. The Frost Owl calls a storm, and you fight it on ink wings above the clouds",
   "20.10":

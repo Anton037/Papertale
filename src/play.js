@@ -911,30 +911,7 @@ export function createPlay(
       case "guardDown":
         // its guard is broken open: now
         fx.ring(e.x, e.y, { color: "#f2b33d", r1: 2, life: 0.3, blend: "normal", outline: true });
-        break;
-      case "poise":
-        // a blow of a storm's string answered: one of its seals goes out
-        fx.ring(e.x, e.y + 0.6, { color: "#ffc94d", r0: 0.2, r1: 0.9 + e.n * 0.3, life: 0.3, outline: true });
-        fx.word(e.x, e.y + 0.9, `${e.n} / ${e.of}`, e.n === e.of ? "big" : "gold");
-        break;
-      case "masterDown":
-        fx.burst(e.x, e.y, { color: "#ffd76a", size: 5, life: 0.4 });
-        fx.scraps(e.x, e.y + 0.3, {
-          n: 16,
-          colors: ["#c8402f", "#f4e9d2", "#ffd25e"],
-          speed: 7,
-          up: 3,
-          size: 0.14,
-          life: 0.9,
-        });
-        fx.word(
-          e.x,
-          e.y + 2.1,
-          { master: "Broken!", still: "Open!", shade: "Caught!", oni: "Stuck!", lancer: "Pinned!" }[e.kind],
-          "big",
-        );
-        shake(0.6);
-        vibrate(50);
+        if (e.word) fx.word(e.x, e.y + 1.7, e.word, "big");
         break;
       case "vanish":
       case "gather":
@@ -962,32 +939,6 @@ export function createPlay(
         fx.word(e.x, e.y + 0.9, e.name || "Warden", "spot violet");
         fx.ring(e.x, e.y - 0.6, { color: "#b277ff", r0: 0.5, r1: 3, life: 0.45, opacity: 0.6 });
         shake(0.3);
-        break;
-      case "floorOff":
-        // over the edge it goes, in a cloud of dust and splinters
-        fx.word(e.x, e.y + 1.4, e.last ? "Its floor is yours!" : `Over the edge! ${e.n} of ${e.of}`, "big");
-        fx.ring(e.x, e.y - 0.8, { color: "#f2b33d", r1: 3, life: 0.4, blend: "normal", outline: true });
-        fx.scraps(e.x, e.y - 0.8, {
-          n: 18,
-          colors: [...DUST, "#b5533c", "#a9764c"],
-          speed: 6,
-          up: 4,
-          size: 0.13,
-          life: 0.8,
-        });
-        shake(0.6);
-        vibrate(50);
-        break;
-      case "floorDown":
-        // and flat on its back it lands
-        fx.scraps(e.x, e.y + 0.1, { n: 12, colors: DUST, speed: 4, up: 2, size: 0.12, life: 0.6 });
-        shake(0.35);
-        break;
-      case "teeter":
-        fx.word(e.x, e.y + 0.8, "Off balance!", "gold");
-        break;
-      case "drumKnock":
-        fx.burst(e.x, e.y, { color: e.kind === "gold" ? "#ffd76a" : "#b277ff", size: 1, life: 0.16 });
         break;
       case "drumBeat":
         fx.ring(e.x, e.y, { color: e.kind === "gold" ? "#ffd76a" : "#b277ff", r0: 0.3, r1: 1.4, life: 0.24 });

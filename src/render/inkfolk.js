@@ -6,8 +6,8 @@ import { part, creatureMat, damp, clamp } from "./origami.js";
 import { paperMat, glow, ellipsePts, keep, shapeOf } from "./paper.js";
 import { dash, strokeMat, swingGeo, thrustGeo } from "./brushwork.js";
 import { SUMI } from "./motifs.js";
-import { DUEL } from "../game/duelist.js";
-import { WHIRL, fallsOf } from "../game/kits.js";
+import { DUEL, flashOf } from "../game/duelist.js";
+import { WHIRL } from "../game/kits.js";
 
 const GOLD = "#ffc94d",
   VIOLET = "#b277ff";
@@ -862,6 +862,18 @@ function trimmings(kind, P, w, frost) {
 const HOUSE = { archer: "#3f7a4c", chain: "#4a4a5c", twin: "#b0483a", general: "#c08a1e" };
 const ARMS = { archer: "warbow", drummer: "stick", chain: "sickle" };
 
+/** A lump of the ground, as an oni tears it out: grey, broken edges, a bit of moss still on it. */
+export const stoneOf = () =>
+  part(
+    [
+      { p: [[-0.3, -0.16], [-0.06, -0.3], [0.24, -0.22], [0.34, 0.06], [0.14, 0.3], [-0.18, 0.27], [-0.35, 0.08]], c: "#6d6a78" },
+      { p: [[-0.18, 0.27], [-0.35, 0.08], [-0.06, 0.02], [0.14, 0.3]], c: "#918d9c", z: 0.05 },
+      { p: [[-0.18, 0.27], [0.14, 0.3], [0.05, 0.19], [-0.12, 0.17]], c: "#7f9a4e", z: 0.08 },
+    ],
+    creatureMat({ emissive: "#5a3a08" }),
+    { depth: 0.22 },
+  ); // prettier-ignore
+
 /** One of the inkfolk, by class ("knight" is a warden, and `style` what it fights with). About 1.6 high before its scale. */
 export function buildFighter(kind, frost, style = null) {
   const P = frost ? frosted(DYE[kind]) : DYE[kind];
@@ -1165,6 +1177,14 @@ export function buildFighter(kind, frost, style = null) {
   const armF = arm(-0.2, P.d),
     armN = arm(0.24, P.l);
   torso.add(armF, armN);
+  // what an oni tears out of the ground, in its free fist
+  let stone = null;
+  if (kind === "oni") {
+    stone = stoneOf();
+    stone.position.set(0.5, 0, 0.1);
+    stone.visible = false;
+    armF.add(stone);
+  }
   let board = null;
   if (kind === "shield") {
     // a tall board with a crest on it, carried in front
@@ -1424,22 +1444,6 @@ export function buildFighter(kind, frost, style = null) {
   bar.position.set(0, warden ? 2.95 : kind === "oni" ? 2.9 : ELITE.has(kind) ? 2.4 : 2.1, 0.6);
   bar.visible = false;
   root.add(bar);
-  // a storm's string: a seal over its head for every blow in it, and each blow that is answered puts one out
-  let seals = null;
-  if (kind === "master") {
-    const on = new GFX.UnlitMaterial({ color: GOLD }),
-      off = new GFX.UnlitMaterial({ color: "#3a2430" }),
-      seal = new GFX.ShapeGeometry(
-        shapeOf([
-          [0, -0.15],
-          [0.12, 0],
-          [0, 0.15],
-          [-0.12, 0],
-        ]),
-      );
-    seals = { on, off, list: Array.from({ length: 5 }, () => new GFX.Mesh(seal, on)) };
-    for (const m of seals.list) bar.add(m);
-  }
   // a shade is smoke before it is anything else, with two eyes that open in it
   let smoke = null;
   if (kind === "shade") {
@@ -1474,9 +1478,9 @@ export function buildFighter(kind, frost, style = null) {
     mask,
     eyeM,
     slits,
-    seals,
     smoke,
     board,
+    stone,
     nock,
     cracks,
     ribbon,
@@ -1575,6 +1579,9 @@ POSES.oni = {
   idle: at(-0.2, 1.9, -1.2, 0.0, 0.04, 0.2, -0.2),
   guard: at(0.35, 1.95, -0.6, -0.04, 0.1, 0.3, -0.3),
   slam: at(1.75, 2.0, 1.8, 0.3, 0.02, 0.3, -0.45),
+  tear: at(-0.3, 1.5, -1.25, -0.62, 0.42, 0.55, -0.6, -0.1), // the free fist in the ground...
+  heft: at(0.1, 2.1, 2.3, 0.26, 0.02, 0.3, -0.45, 0.2), // ...and up over its head with what comes out
+  hurl: at(-0.7, 1.2, -0.15, -0.5, 0.2, 0.75, -0.65),
   slammed: at(-0.55, -0.42, -0.7, -0.5, 0.26, 0.6, -0.65),
 };
 // the monk stands its staff beside it, and shoves with the whole length of it, both hands on the shaft
@@ -1585,8 +1592,11 @@ POSES.monk = {
   coil: at(2.5, 1.95, 2.2, 0.2, 0.2, 0.4, -0.55),
   lunge: at(0.08, 1.42, 0.12, -0.42, 0.16, 0.95, -0.9),
   stamp: at(1.25, 1.6, 1.1, 0.12, -0.04, 1.2, -0.12), // up goes the staff, to come down on its butt
+  stamped: at(0.35, 1.5, 0.4, -0.14, 0.2, 0.35, -0.4, -0.15),
   brace: at(0.3, 0.1, -0.5, -0.3, 0.34, 0.8, -0.8),
   charge: at(0.02, 0.04, -0.6, -0.5, 0.2, 0.9, -0.9),
+  reap: at(-2.2, -2.95, -1.7, -0.22, 0.42, 1.05, -0.95, 0.25), // on one knee, the staff behind it along the boards
+  reaped: at(-0.55, -0.2, -2.3, -0.16, 0.38, 0.95, -0.95, 0.1),
 };
 POSES.archerWarden = {
   ...POSES.knight,
@@ -1629,9 +1639,8 @@ const RAM = at(-0.5, 0.2, 0.05, -0.5, 0.2, 0.9, -0.95);
 const LEAPUP = at(2.5, 2.7, 1.5, 0.18, -0.02, 0.9, -0.9);
 const DOWN = at(-1.9, -2.9, -2.0, 0.55, 0.42, 0.9, 0.5, 0.4);
 const STAMP = at(-0.6, -0.6, -0.7, 0.3, 0.02, 1.5, -0.12);
-const BRACE = at(-0.9, -0.9, -0.8, -0.62, 0.38, 0.8, -0.8);
+const BRACE = at(-0.45, 0.06, -0.9, -0.5, 0.36, 0.8, -0.8);
 const BUTT = at(-0.2, -0.2, -0.4, -0.75, 0.2, 0.9, -0.9);
-const SHOVED = at(1.5, 1.5, 1.7, 0.42, 0.04, 0.7, 0.35, 0.25);
 const SWEEP = at(-0.35, 0.1, -0.7, -0.22, 0.24, 0.7, -0.6);
 const CROUCH = at(2.0, 2.6, 1.6, 0.1, 0.32, 0.5, -0.6);
 
@@ -1785,23 +1794,26 @@ function modePose(e, v, look, t) {
       // everything but the flash
       return e.mt < 0.24 ? S.wind : S.guard;
     // what only some wardens do
-    case "vault":
-      return LEAP;
+    case "vault": {
+      if (!e.glint) return LEAP;
+      // (over Kit's head with the bow already bent)
+      const aim = clamp(Math.atan2(look.y - 0.6, Math.max(0.4, look.x)), -1.3, 1.1);
+      return at(aim, aim, aim + 0.12, 0.05, -0.05, 0.95, 0.35);
+    }
     case "volley": {
       const aim = clamp(Math.atan2(look.y - 0.6, Math.max(0.4, look.x)), -0.8, 1.1);
       return at(aim, aim, aim + 0.12, 0.05 + aim * 0.12, 0.08, 0.35, -0.4);
     }
     case "rain":
       return at(1.35, 1.35, 1.45, 0.22, 0.1, 0.35, -0.4, 0.3);
-    case "knock":
     case "drum": {
-      // one stick up while the other is down, and both come down with the beat
+      // the near stick goes up in the colour of the beat and comes down with it; the other one keeps time in between
       const since = t - (v.beatAt ?? -9),
         down = clamp(1 - since / 0.16, 0, 1),
-        big = e.mode === "drum" ? 1 : 0.35;
-      const up = 0.35 + 1.25 * big;
-      const [a, b] = v.beatN % 2 ? [up * (1 - down) - 0.45 * down, 0.2] : [0.3, up * (1 - down) - 0.45 * down];
-      return at(a, a + 0.2, b, 0.12 * big * (1 - down) - 0.14 * down, 0.06 + 0.08 * down, 0.3, -0.3, -0.12 * down);
+        up = e.glint ? 1.55 * clamp(since / 0.2, 0, 1) : 0.5,
+        a = up * (1 - down) - 0.5 * down,
+        b = 0.35 + 0.45 * Math.sin(clamp((since - 0.1) / 0.25, 0, 1) * Math.PI);
+      return at(a, a + 0.2, b, 0.12 * (1 - down) - 0.16 * down, 0.06 + 0.1 * down, 0.3, -0.3, -0.14 * down);
     }
     case "aim":
       return at(-0.2, 0.9, 1.9, 0.2, 0.1, 0.35, -0.45);
@@ -1814,25 +1826,30 @@ function modePose(e, v, look, t) {
     case "sweep":
       return SWEEP;
     case "stamp":
-      return S.stamp || STAMP;
+      // (and the first of two comes down before the staff goes up again)
+      return e.quick && e.mt < 0.17 ? S.stamped || STAMP : S.stamp || STAMP;
     case "brace":
       return S.brace || BRACE;
     case "charge":
       return S.charge || BUTT;
-    case "shoved":
-      return SHOVED;
-    case "tumble":
-      return SHOVED;
-    case "fallen":
-      return e.mt < 0.72 ? DOWN : SPENT;
+    case "reap":
+      return S.reap || LOW;
+    case "reaped":
+      return S.reaped || LOW_CUT;
     case "swap":
       return e.mt < 0.45 ? at(1.7, 2.6, 1.2, 0.25, 0.02, 0.2, -0.3, 0.2) : POSES.chain.guard;
     case "hold":
     case "flash":
+      if (m?.stone) return e.mode === "hold" ? S.tear : S.heft;
+      // (once the sword is out of its sheath, what follows is swung like any other)
+      if (v.type === "still" && e.n > 0 && !m.low) return m.through ? S.coil : POSES.blade.wind;
+      if (m?.crescent || (v.type === "still" && m?.through)) return S.wind;
       return m?.slam ? S.slam : m?.low ? LOW : m?.up ? RISE : m?.knife ? THROW : m?.dash ? S.coil : S.wind;
     case "strike":
       if (m?.leap && !e.ground) return m.slam ? S.slam : e.mt < 0.2 ? LEAPUP : S.strike;
       if (m?.bash) return RAM;
+      if (m?.stone) return S.hurl;
+      if (m?.crescent) return RISE_CUT;
       return m?.slam
         ? S.slammed
         : m?.low
@@ -1860,7 +1877,7 @@ function modePose(e, v, look, t) {
     case "spit":
       return THROW;
     case "rest":
-      return S.rest || SPENT;
+      return e.last === "stamp" && S.stamped && e.mt < 0.17 ? S.stamped : S.rest || SPENT;
     case "open":
       return e.stuck ? S.slammed : REEL;
   }
@@ -1880,13 +1897,33 @@ function spring(o, a, v, to, k, z, dt) {
 const step = { vel: 0 };
 const springTo = (o, to, k, z, dt) => ((o.a = spring(step, o.a, o.v, to, k, z, dt)), (o.v = step.vel));
 
+/**
+ * A cut out of a whole turn of the body: the paper figure goes once round, back to Kit and front again, and the blow lands
+ * as it comes about. (How wide the figure is seen: 1 from the front, -1 from the back.)
+ */
+function turning(e) {
+  const m = e.str?.[e.n];
+  let u = 0;
+  if (e.mode === "reap") u = (e.mt - (e.quick ? 0.28 : 0.42)) / 0.24;
+  else if (e.mode === "reaped") u = (e.mt + 0.18) / 0.24;
+  else if (m?.spin || m?.wide) {
+    const lead = 0.2,
+      left = e.mode === "flash" ? flashOf(e, m) - e.mt : 0;
+    if (e.mode === "strike") u = (lead + e.mt) / (lead + 0.06);
+    else if (e.mode === "flash" && left < lead) u = (lead - left) / (lead + 0.06);
+  }
+  if (u <= 0 || u >= 1) return 1;
+  const c = Math.cos(u * Math.PI * 2);
+  return Math.abs(c) < 0.08 ? 0.08 * (Math.sign(c) || 1) : c;
+}
+
 /** Put a fighter in the pose its mode asks for. `look` is where the hero is, seen from it (ahead is positive). */
 export function poseFighter(e, v, R, dt, t, look, fx = null) {
-  if ((e.mode === "knock" || e.mode === "drum") && e.n !== v.lastBeat && e.glint) {
+  if (e.beatT !== v.lastBeat) {
+    v.lastBeat = e.beatT;
     v.beatAt = t;
     v.beatN = (v.beatN || 0) + 1;
   }
-  v.lastBeat = e.mode === "knock" || e.mode === "drum" ? e.n : null;
   // (how long ago an archer or a roller struck at arm's length)
   if (e.swung === v.swungAt) v.swung = (v.swung ?? 9) + dt;
   else {
@@ -1924,7 +1961,7 @@ export function poseFighter(e, v, R, dt, t, look, fx = null) {
     "cast",
     "sweep",
     "charge",
-    "shoved",
+    "reaped",
     "drum",
     "dart",
     "skip",
@@ -1959,7 +1996,7 @@ export function poseFighter(e, v, R, dt, t, look, fx = null) {
   springTo(v.squash, air ? clamp(Math.abs(e.vy) * 0.006, 0, 0.09) : 0, 24, 0.42, dt);
   const sq = clamp(v.squash.a, -0.2, 0.2);
   v.size ??= v.fig.scale.x;
-  v.fig.scale.set(v.size * (1 - sq * 0.6), v.size * (1 + sq), v.size);
+  v.fig.scale.set(v.size * (1 - sq * 0.6) * turning(e), v.size * (1 + sq), v.size);
   // the weight goes back before a blow and forward with it, and on guard it shifts from foot to foot
   const held0 = e.mode === "hold" || e.mode === "flash" || e.mode === "wind" || e.mode === "aim" || e.mode === "volley";
   const lead = e.mode === "strike" || e.mode === "cast" ? 0.16 : held0 ? -0.12 : 0;
@@ -2012,7 +2049,7 @@ export function poseFighter(e, v, R, dt, t, look, fx = null) {
   const drawn =
     e.wind > 0
       ? clamp(e.wind / (e.windFor || 0.42), 0, 1)
-      : e.mode === "volley" || e.mode === "rain"
+      : e.mode === "volley" || e.mode === "rain" || (e.mode === "vault" && e.glint)
         ? clamp(e.mt / (e.windFor || 0.45), 0.05, 1)
         : 0;
   if (v.nock) {
@@ -2057,7 +2094,13 @@ export function poseFighter(e, v, R, dt, t, look, fx = null) {
   // the bow of light behind the swing
   const bow = !e.mode && v.type !== "roller" && v.swung < 0.16;
   const cutting =
-    !e.dead && (bow || (e.mode === "strike" && !e.str?.[e.n]?.knife) || e.mode === "lunge" || e.mode === "charge");
+    !e.dead &&
+    (bow ||
+      (e.mode === "strike" && !e.str?.[e.n]?.knife) ||
+      e.mode === "lunge" ||
+      e.mode === "charge" ||
+      (e.mode === "reaped" && e.mt < 0.2));
+  const swept = e.mode === "reaped" || !!e.str?.[e.n]?.low;
   const len = DUEL.active + (e.dashLen || 0);
   const thrust = v.type === "lancer" || e.mode === "lunge" || e.mode === "charge" || !!e.str?.[e.n]?.dash;
   if (v.chain) poseChain(e, v, dt, t);
@@ -2070,29 +2113,25 @@ export function poseFighter(e, v, R, dt, t, look, fx = null) {
   v.trail.visible = seen && !v.thrust;
   v.streak.visible = seen && !!v.thrust;
   if (cutting) {
-    v.trailM.color.copy(TELL[e.str?.[e.n]?.kind || "gold"]);
+    v.trailM.color.copy(TELL[e.mode === "reaped" ? "violet" : e.str?.[e.n]?.kind || "gold"]);
     // (a rising cut is painted from below)
     const up = !!e.str?.[e.n]?.up && !e.str[e.n].low;
     v.trail.scale.y = up ? -1 : 1;
-    v.trail.rotation.z = (e.str?.[e.n]?.low ? -0.9 : up ? 1.65 : 0) - v.torso.rotation.z;
+    v.trail.rotation.z = (swept ? -0.9 : up ? 1.65 : 0) - v.torso.rotation.z;
     v.streak.rotation.z = -v.torso.rotation.z;
   }
   // the bar never turns with the puppet, and only shows once blood is up
   v.bar.visible = v.warden
     ? e.mode !== "wait" && !e.dead
     : (e.hp < e.maxHp || ELITE.has(v.type)) && !e.dead && !!e.mode && e.mode !== "idle";
-  if (v.seals) {
-    const n = e.str?.length >= 3 ? e.str.length : 0;
-    v.seals.list.forEach((m, i) => {
-      const lit = i >= e.met;
-      m.visible = i < n;
-      m.position.set((i - (n - 1) / 2) * 0.32, 0.26, 0.02);
-      m.material = lit ? v.seals.on : v.seals.off;
-      m.scale.setScalar(damp(m.scale.x, lit ? 1 : 0.7, 14, dt));
-    });
-  }
   // the hilt flashes while the blade is still in its sheath
   if (v.type === "still") v.tip.position.x = e.mode === "strike" || e.mode === "rest" ? 1.15 : 0.02;
+  if (v.stone) {
+    // (it comes out of the ground as the fist closes, and is gone from it with the throw)
+    const held = e.str?.[e.n]?.stone && !e.dead && (e.mode === "flash" || (e.mode === "hold" && e.mt > 0.12));
+    v.stone.visible = !!held;
+    if (held) v.stone.scale.setScalar(e.mode === "flash" ? 1 : clamp((e.mt - 0.12) / 0.15, 0.2, 1));
+  }
   if (v.smoke) {
     const { g, puffs, eyes } = v.smoke;
     const gone = e.mode === "vanish" || e.mode === "gather";
@@ -2109,7 +2148,7 @@ export function poseFighter(e, v, R, dt, t, look, fx = null) {
         m.rotation.z = a;
       });
       // (they open just when there is something there to strike)
-      for (const m of eyes) m.material.opacity = e.mt >= DUEL.form && !e.hasty ? 1 : 0;
+      for (const m of eyes) m.material.opacity = e.mt >= DUEL.form ? 1 : 0;
     }
   }
   v.bar.scale.x = Math.sign(R.scale.x) || 1;
@@ -2117,9 +2156,7 @@ export function poseFighter(e, v, R, dt, t, look, fx = null) {
   v.fill.position.x = (-v.bw / 2) * (1 - v.fill.scale.x);
   if (v.cracks.length) {
     const open = e.mode === "open";
-    // (a monk's mask cracks when it is driven off its floor)
-    const worn =
-      v.type === "monk" ? Math.ceil(((e.falls || 0) / fallsOf(e)) * 3) : Math.ceil((e.guard / e.maxGuard) * 3);
+    const worn = Math.ceil((e.guard / e.maxGuard) * 3);
     v.cracks.forEach((m, i) => (m.visible = open || i < worn));
     v.mask.position.x = damp(v.mask.position.x, open ? 0.3 : 0.07, 12, dt);
     v.mask.position.y = damp(v.mask.position.y, open ? -0.12 : 0.04, 12, dt);

@@ -71,7 +71,7 @@ function fight(foes, chapter, style, skill = 0) {
       return inp;
     }
     const threat = live.find((q) => q.mode === "flash" || q.mode === "strike");
-    if (e.mode === "open" || (e.mode === "rest" && e.kind !== "master")) {
+    if (e.mode === "open" || e.mode === "rest") {
       if (far > 1.5 || h.face !== s) inp.x = s;
       inp.act = far < 1.8 && step % 16 === 0;
     } else if (!threat) inp.x = far > 3.2 ? s : far < 1.8 ? -s : 0;
