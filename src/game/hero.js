@@ -602,6 +602,15 @@ export function updateHero(G, dt, inp) {
         h.vy = Math.min(9, h.vy + (g + C.updraft * 2) * dt);
       } else h.vy = Math.min(4, h.vy + C.updraft * dt);
     }
+    // the Frost Owl's storm carries open wings as high as it blows (greatActs.js), and holds them there
+    if (G.lift && spread) {
+      h.gliding = true;
+      freshInk(h);
+      h.airDodge = true;
+      h.dashUsed = false;
+      const rise = Math.max(-C.glideFall, Math.min(9, (G.lift - h.y) * 3.5));
+      if (h.vy < rise) h.vy = Math.min(rise, h.vy + (g + C.updraft * 5) * dt);
+    }
     if (h.gliding) {
       if (!h.glided) G.emit("wings", { x: h.x, y: h.y + 0.6 });
       h.glided = true;

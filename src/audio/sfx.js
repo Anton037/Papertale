@@ -272,6 +272,25 @@ const MIX = {
   owlStands: -3,
   wingCut: -3,
   wingSlam: -3,
+  lightGone: -3,
+  lampsRise: -5,
+  eyeOpens: 3,
+  lightCaught: -2,
+  lightLost: -4,
+  lampCold: -6,
+  lampLit: -2,
+  lampOut: -5,
+  lightBack: -2,
+  lightDrifts: -5,
+  stormCall: -3,
+  stormRise: -3,
+  stormThrow: -5,
+  stormParry: -4,
+  owlDazed: -2,
+  owlWakes: -4,
+  owlDriven: -2,
+  stormBreaks: -2,
+  stormOver: -5,
   lastStroke: -2,
   wordFull: -2,
   wordLost: -5,
@@ -324,6 +343,7 @@ const TELLS = new Set([
   "glint",
   "windup",
   "featherLit",
+  "eyeOpens",
   "drumKnock",
   "shinobiCrouch",
   "rainMark",
@@ -1585,6 +1605,87 @@ export function createSfx(A) {
       rec("wings", 0.36, { rate: 0.8 });
       rec("foot_snow", 0.5, { rate: 0.6 });
     },
+    // the great acts. The light is drunk out of the sky, lower and lower
+    lightGone: () => {
+      rec("caw", 0.3, { rate: 0.42, vary: 0.04 });
+      [81, 76, 72, 69, 64, 57].forEach((m, i) =>
+        A.note("rin", m, { when: A.now + i * 0.17, dur: 0.9, gain: 0.12 - i * 0.012 }),
+      );
+      A.drum("gong", { when: A.now + 1.15, gain: 0.3, rate: 0.7 });
+    },
+    lampsRise: () => {
+      flurry("foot_wood", 3, 0.16, 0.3, { rate: 0.85 });
+      rec("splash", 0.24, { rate: 0.9 });
+    },
+    // the eye in the dark, just before it strikes
+    eyeOpens: ({ kind }) => S.glint({ kind: kind === "gold" ? "gold" : "violet" }),
+    lightCaught: () => {
+      rec("flare", 0.26, { rate: 1.4 });
+      [76, 81, 88].forEach((m, i) => A.note("rin", m, { when: A.now + 0.05 + i * 0.06, dur: 0.7, gain: 0.13 }));
+    },
+    lightLost: () => {
+      [81, 74, 69].forEach((m, i) => A.note("koto", m, { when: A.now + i * 0.07, dur: 0.35, gain: 0.1 }));
+      rec("crinkle", 0.2, { rate: 0.8 });
+    },
+    lampCold: () => rec("foot_wood", 0.26, { rate: 1.3 }),
+    // each lantern a step higher
+    lampLit: ({ n = 1 }) => {
+      rec("flare", 0.4, { rate: 0.95 + n * 0.08 });
+      [57, 64, 69, 76].forEach((m, i) =>
+        A.note("koto", m + (n - 1) * 3, { when: A.now + i * 0.05, dur: 0.8, gain: 0.13 }),
+      );
+    },
+    lampOut: () => {
+      A.noise({ dur: 0.4, freq: 1600, sweep: 0.3, q: 0.8, gain: 0.08, type: "bandpass" });
+      A.note("koto", 52, { dur: 0.5, gain: 0.08 });
+    },
+    lightBack: () => {
+      A.drum("gong", { gain: 0.34, rate: 1.25 });
+      A.drum("taiko", { gain: 0.42, rate: 0.85 });
+      rec("caw", 0.4, { rate: 0.75, at: 0.08 });
+      [69, 76, 81, 88, 93].forEach((m, i) => A.note("rin", m, { when: A.now + 0.04 + i * 0.05, dur: 1.4, gain: 0.14 }));
+    },
+    lightDrifts: () =>
+      [64, 69, 76].forEach((m, i) => A.note("rin", m, { when: A.now + i * 0.2, dur: 0.9, gain: 0.08 })),
+    // three long beats of the wings, and the wind answers
+    stormCall: () => {
+      rec("hoot", 0.4, { rate: 0.62 });
+      [0.25, 0.75, 1.25, 1.65].forEach((at, i) => {
+        rec("wings", 0.3 + i * 0.05, { rate: 0.7 + i * 0.05, at });
+        A.drum("taiko", { when: A.now + at, gain: 0.24 + i * 0.05, rate: 0.85 });
+      });
+    },
+    stormRise: () => {
+      A.noise({ dur: 1.8, freq: 220, sweep: 3.4, q: 0.7, gain: 0.26, type: "lowpass", attack: 0.8 });
+      A.drum("taiko", { gain: 0.5, rate: 0.7 });
+      flurry("foot_snow", 6, 0.14, 0.34, { at: 0.1, rate: 0.6 });
+    },
+    stormThrow: () => {
+      rec("foot_snow", 0.45, { rate: 0.7 });
+      A.noise({ dur: 0.3, freq: 500, sweep: 2.4, q: 0.7, gain: 0.12, type: "lowpass" });
+    },
+    // each one sent back a step higher
+    stormParry: ({ n = 1 }) => A.note("koto", 69 + n * 3, { dur: 0.6, gain: 0.14 }),
+    owlDazed: () => {
+      rec("hoot", 0.34, { rate: 1.25 });
+      [84, 81, 84, 81, 84].forEach((m, i) => A.note("rin", m, { when: A.now + 0.1 + i * 0.13, dur: 0.4, gain: 0.08 }));
+    },
+    owlWakes: () => {
+      rec("hoot", 0.32, { rate: 0.85 });
+      rec("wings", 0.3, { rate: 1.1, at: 0.08 });
+    },
+    owlDriven: () => {
+      A.drum("taiko", { gain: 0.5, rate: 1.1 });
+      rec("wings", 0.34, { rate: 1.3 });
+      A.noise({ dur: 0.35, freq: 900, sweep: 0.3, q: 0.8, gain: 0.16, type: "bandpass" });
+    },
+    stormBreaks: () => {
+      A.drum("taiko", { gain: 0.6, rate: 0.6 });
+      A.drum("gong", { gain: 0.3, rate: 0.9 });
+      rec("rubble", 0.4, { rate: 0.7 });
+      flurry("foot_snow", 5, 0.1, 0.4, { at: 0.1, rate: 0.6 });
+    },
+    stormOver: () => A.noise({ dur: 1.4, freq: 500, sweep: 0.3, q: 0.6, gain: 0.1, type: "lowpass" }),
     // everything goes quiet but one drum
     lastStroke: () => {
       A.drum("gong", { gain: 0.3, rate: 0.8 });

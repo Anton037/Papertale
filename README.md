@@ -11,6 +11,20 @@ offline after the first load. Nothing is ever sent anywhere: progress stays on t
 
 [Play Papertale](https://anton037.github.io/Papertale/)
 
+## Version 20.11
+
+**Each Guardian has one great act, with a rule of its own.** It opens the second half of the fight, and may come once more
+near the end.
+
+- **The Ink Heron swallows the light.** The moon goes down its beak and the pond goes dark: only its eye is left, gold before it
+  stabs and violet before a wave or falling ink. Every beak sent back spills some light onto Kit's tail. Strike a lantern
+  with it before a blow shakes it off. Lanterns burn down again; all three alight at once blind the Heron, and it folds over.
+- **The Frost Owl calls a storm** that buries the summit. Hold Jump and the wind carries Kit's ink wings above the clouds; let go
+  and they sink. Send every gold swoop back (one tap of Jump does it), fly out from under it when it glints violet, and
+  when it hangs there dazed, the moon mallet drives it down through the clouds into the snow.
+- **The Owl is the harder of the two now.** Its swoop comes back for more in the second half, one of its ice shards and one of its
+  hanging feathers are violet, and both Guardians have more ink to lose.
+
 ## Version 20.10
 
 **A smooth menu.** The title and the book ran worse on a phone than the levels did. They look the same and cost far less.

@@ -4,6 +4,8 @@
 const STRAW = ["#e6cb86", "#c9a456", "#b98f45"];
 const VIOLETS = ["#6a35c9", "#a35cff", "#2b1a52", "#e6d4ff"];
 const SPILL = ["#271d3e", "#4a2f80", "#8a63d6"];
+const LIGHTS = ["#fff0c8", "#ffd98a", "#ffb347"],
+  SMOKE = ["#4a4358", "#6d6580"];
 const SNOW = ["#ffffff", "#e9f1fb", "#c4d4ec"];
 
 /** `tell(key, text)`: a line of advice, shown once a visit. `duck(db, sec)`: the music draws back. */
@@ -288,6 +290,101 @@ export function createWonderFx({ G, fx, hud, level, shake, vibrate, kick, stage,
         shake(0.6);
         vibrate(40);
         break;
+      // their great acts (greatActs.js)
+      case "lightGone":
+        fx.ring(e.x, e.y, { color: "#ffe6a8", r0: 6, r1: 0.4, life: 1, opacity: 0.6 });
+        shake(0.3);
+        break;
+      case "lampsRise":
+        tell("dark", "It has swallowed the light. Parry its beak, and some of it falls out.", 5, { high: true });
+        for (const l of e.at) {
+          fx.scraps(l.x, l.y + 0.1, { n: 8, colors: SPILL, speed: 3, up: 4, size: 0.12, life: 0.7, grav: 10 });
+          level.stir(l.x, 2, 0.6);
+        }
+        break;
+      case "eyeOpens":
+        fx.ring(e.x, e.y, { color: e.kind === "gold" ? "#ffd25e" : "#a35cff", r0: 1.8, r1: 0.4, life: 0.32 });
+        break;
+      case "lightCaught":
+        tell("light", "You caught some light! Strike a lantern with it before you are hit.", 5, { high: true });
+        fx.burst(e.x, e.y, { color: "#ffd98a", size: 3.4, life: 0.35 });
+        fx.scraps(e.x, e.y, { n: 12, colors: LIGHTS, speed: 5, up: 2, size: 0.1, life: 0.8, grav: 4 });
+        break;
+      case "lightLost":
+        fx.scraps(e.x, e.y, { n: 10, colors: LIGHTS, speed: 4, up: 3, size: 0.08, life: 0.7, grav: 9 });
+        fx.word(e.x, e.y + 1.2, "The light is gone", "");
+        break;
+      case "lampCold":
+        tell("cold", "The lantern needs light. Parry the Heron's beak first.", 4, { high: true });
+        fx.scraps(e.x, e.y, { n: 4, colors: SPILL, speed: 2, up: 1, size: 0.08, life: 0.5 });
+        break;
+      case "lampLit":
+        if (e.n === 1) tell("lamps", "It burns down again. Light all three before it does!", 4.5, { high: true });
+        fx.burst(e.x, e.y, { color: "#ffc56b", size: 4.6, life: 0.45 });
+        fx.ring(e.x, e.y, { color: "#ffe0a0", r0: 0.4, r1: 3.4, life: 0.5, opacity: 0.6 });
+        fx.scraps(e.x, e.y, { n: 14, colors: LIGHTS, speed: 4, up: 3, size: 0.1, life: 1, grav: 3, flutter: 1 });
+        if (e.n < 3) fx.word(e.x, e.y + 1.3, `${e.n} of 3`, "gold");
+        vibrate(25);
+        break;
+      case "lampOut":
+        fx.scraps(e.x, e.y + 0.3, { n: 6, colors: SMOKE, speed: 0.7, up: 1.4, size: 0.12, life: 1.2, grav: -1.2 });
+        fx.word(e.x, e.y + 1.2, "Burnt down", "");
+        break;
+      case "lightBack":
+        for (const l of e.at) fx.burst(l.x, l.y + 1.6, { color: "#ffe9b0", size: 7, life: 0.5 });
+        fx.burst(e.x, e.y, { color: "#fff6dc", size: 16, life: 0.7 });
+        for (let i = 0; i < 3; i++)
+          fx.ring(e.x, e.y, { color: "#ffe9b0", r0: 0.5, r1: 6 + i * 4, life: 0.5 + i * 0.25 });
+        fx.word(e.x, e.y + 3.4, "Blinded!", "big");
+        shake(1);
+        vibrate(90);
+        break;
+      case "lightDrifts":
+      case "stormOver":
+        fx.word(h.x, h.y + 2, e.type === "stormOver" ? "The storm blows over" : "The light comes back", "");
+        break;
+      case "stormCall":
+        tell("storm", `A storm! ${touch() ? "Hold Jump" : "Hold Jump (Space)"} and let it carry you up.`, 4.5, {
+          high: true,
+        });
+        shake(0.5);
+        break;
+      case "stormRise":
+        shake(0.9);
+        vibrate(100);
+        break;
+      case "stormThrow":
+        fx.scraps(e.x, e.y, { n: e.big ? 24 : 14, colors: SNOW, speed: 5, up: 6, size: 0.18, life: 0.9, grav: 11 });
+        fx.ring(e.x, e.y + 0.1, { color: "#a77bff", r0: 0.4, r1: 2.6, flat: true, life: 0.4, blend: "normal" });
+        break;
+      case "stormParry":
+        if (e.n === 1) tell("swoops", "Send every swoop back: one tap of Jump, or Parry.", 3.5, { high: true });
+        if (e.n < e.of) fx.word(e.x, e.y + 1.6, `${e.n} of ${e.of}`, "gold");
+        break;
+      case "owlDazed":
+        hud.toast(`It is dazed! Get above it, then Down and ${touch() ? "Strike" : "Strike (J)"}: the mallet.`, 2.8, {
+          high: true,
+        });
+        fx.ring(e.x, e.y, { color: "#ffd76a", r0: 0.5, r1: 4, life: 0.5 });
+        shake(0.5);
+        vibrate(60);
+        break;
+      case "owlWakes":
+        fx.word(e.x, e.y + 1.8, "Awake again", "");
+        break;
+      case "owlDriven":
+        fx.burst(e.x, e.y, { color: "#ffffff", size: 6, life: 0.3 });
+        fx.ring(e.x, e.y, { color: "#ffe9b0", r0: 0.6, r1: 5, life: 0.4 });
+        shake(0.9);
+        vibrate(60);
+        break;
+      case "stormBreaks":
+        fx.scraps(e.x, e.y + 0.4, { n: 46, colors: SNOW, speed: 13, up: 7, size: 0.22, life: 1.5, grav: 8 });
+        for (let i = 0; i < 3; i++)
+          fx.ring(e.x, e.y + 0.1, { color: "#ffffff", r0: 0.6, r1: 5 + i * 4, flat: true, life: 0.5 + i * 0.22 });
+        shake(1.4);
+        vibrate(140);
+        break;
       case "lastStroke":
         duck(16, 4.5);
         hud.toast(`The last stroke. Stand still, wait for the gold flash, then ${press()}.`, 3.6, { low: true });
@@ -364,7 +461,7 @@ export function createWonderFx({ G, fx, hud, level, shake, vibrate, kick, stage,
     }
     const b = G.boss;
     if (!b || b.dead) return;
-    if (b.hidden && b.id === "heron") {
+    if (b.hidden && b.mode === "sink") {
       rippleT -= dt;
       if (rippleT <= 0) {
         rippleT = 0.16;
@@ -377,6 +474,25 @@ export function createWonderFx({ G, fx, hud, level, shake, vibrate, kick, stage,
           opacity: 0.7,
         });
       }
+    }
+    // the storm: the wind goes straight up, and takes the snow with it
+    if (G.lift) {
+      snowT += dt * 46;
+      const v = stage.view,
+        hw = stage.halfW();
+      for (; snowT > 1; snowT--)
+        fx.scraps(v.x + (Math.random() * 2 - 1) * hw, v.y - 5 + Math.random() * 5, {
+          n: 1,
+          colors: SNOW,
+          speed: 15,
+          dir: Math.PI / 2 + 0.12,
+          spread: 0.12,
+          up: 0,
+          size: 0.09,
+          life: 0.8,
+          grav: -3,
+          drag: 0.1,
+        });
     }
     // the whiteout: snow driven across the summit
     if (b.white > 0.2) {

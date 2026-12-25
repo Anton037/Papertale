@@ -8,6 +8,7 @@ import { createGame, STEP } from "../src/game/game.js";
 import { cellAt, isSolid } from "../src/game/world.js";
 import { LEVELS } from "./reach.mjs";
 import { pathToFileURL } from "node:url";
+import { GREAT } from "../src/game/greatActs.js";
 
 /** A small seeded random number generator (mulberry32), so a run can be replayed from its seed. */
 export function rng(seed) {
@@ -281,7 +282,8 @@ function play(def, r, { seed, style, sec, at, restarts, practice, trace }) {
     if (G.boss && G.boss.state === "fight" && !G.boss.dead) {
       bossT = G.boss.mode === bossMode ? bossT + STEP : 0;
       bossMode = G.boss.mode;
-      if (bossT > 9) {
+      // (a great act may last until it blows over by itself)
+      if (bossT > (GREAT[bossMode] ? GREAT[bossMode].over + 5 : 9)) {
         report(`the Guardian stuck in ${bossMode} for ${bossT.toFixed(1)} s`);
         bossT = -1e9;
       }

@@ -12,7 +12,7 @@ import { pathToFileURL } from "node:url";
 
 const base = { x: 0, down: false, jumpHeld: false, jump: false, act: false, parry: false, dodge: false };
 
-function brain(G, mem) {
+export function brain(G, mem) {
   const SKILL = mem.skill;
   const h = G.hero,
     b = G.boss,
@@ -49,7 +49,13 @@ function brain(G, mem) {
       mem.parried.add(s);
       if (!miss()) parry = true;
     }
-    if (s.kind === "violet" && tti < 0.16 && d < 3) {
+    if (s.kind === "violet" && tti < 0.16 && d < 3 && !mem.missed.has(s)) {
+      // (a slip can come too late as well as a parry)
+      if (!mem.seen.has(s) && miss()) {
+        mem.missed.add(s);
+        continue;
+      }
+      mem.seen.add(s);
       if (Math.abs(s.vy) > Math.abs(s.vx))
         dodge = true; // falling from above: slip sideways out
       else if (s.y < hc.y + 0.3 && !miss()) jump = true;
@@ -83,6 +89,17 @@ function brain(G, mem) {
     mem.pass = pass;
     if (!miss()) parry = true;
   }
+  // the great acts: the beak out of the dark, the swoops of the storm
+  const E = b.eclipse,
+    W = b.tempest;
+  const great =
+    E?.kind === "stab" && E.k > 0.3
+      ? "dark" + E.n
+      : W?.kind === "swoop" && W.t > W.at && Math.abs(b.x - h.x) < 3.2
+        ? "storm" + W.n
+        : null;
+  if (great && mem.great !== great && !miss()) parry = true;
+  mem.great = great;
   // the late acts. The stab out of the leap, the wing cuts and the gold stroke are parried as they arrive
   const L = b.leap,
     S = b.script,
@@ -147,6 +164,47 @@ function brain(G, mem) {
     inp.x = goal === null ? 0 : Math.sign(goal - h.x);
     inp.parry = parry;
     inp.jump = inp.jumpHeld = jump;
+    return inp;
+  }
+  // in the dark: from lantern to lantern, the one that has burnt longest last
+  if (E) {
+    const lamp = E.lamps.filter((l) => !l.lit).sort((p, q) => Math.abs(p.x - h.x) - Math.abs(q.x - h.x))[0];
+    if (lamp && E.carry) {
+      const d = lamp.x - h.x,
+        up = lamp.y > h.y + 0.5;
+      inp.x = goal !== null ? Math.sign(goal - h.x) : Math.abs(d) > 1 ? Math.sign(d) : 0;
+      if (up && h.ground && Math.abs(d) < 2) jump = true;
+      if (!up && Math.abs(d) < 1.5 && h.ground) {
+        if (Math.sign(d) !== h.face) inp.x = Math.sign(d);
+        inp.act = !mem.struck;
+      }
+      mem.struck = inp.act;
+    }
+    if (h.vy > 0) inp.jumpHeld = true;
+    inp.parry = parry;
+    inp.dodge = dodge;
+    if (jump) inp.jump = inp.jumpHeld = true;
+    return inp;
+  }
+  // above the clouds: Jump held, out from under it when it drops, and over it when it hangs there
+  if (W && !W.drive) {
+    inp.jumpHeld = true;
+    inp.jump = !!h.ground;
+    inp.parry = parry;
+    const mid = (G.def.arena.x0 + G.def.arena.x1) / 2;
+    if (W.dazed > 0) {
+      const d = b.x - h.x;
+      inp.x = Math.abs(d) > 0.6 ? Math.sign(d) : 0;
+      if (Math.abs(d) < 1.2 && h.y > b.y + 2) inp.down = inp.act = true;
+    } else if (W.kind === "drop") {
+      if (W.t - W.at > -0.24) {
+        mem.out ??= miss() ? 0 : h.x < mid ? 1 : -1;
+        inp.x = mem.out;
+      }
+    } else {
+      mem.out = null;
+      inp.x = Math.abs(mid - h.x) > 5 ? Math.sign(mid - h.x) : 0;
+    }
     return inp;
   }
   // the tide: up onto the nearest plank, and stay there
@@ -241,7 +299,7 @@ function fightAll(which, n, skill, passive, log) {
     chainL = [];
   for (let f = 0; f < n; f++) {
     const G = createGame(def, { unlocks: { dash: which === "owl" } });
-    const mem = { parried: new WeakSet(), jab: false, skill, passive };
+    const mem = { parried: new WeakSet(), seen: new WeakSet(), missed: new WeakSet(), jab: false, skill, passive };
     let hits = 0;
     for (let i = 0; i < 300 / STEP; i++) {
       const inp = brain(G, mem);

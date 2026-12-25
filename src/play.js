@@ -21,6 +21,7 @@ import { createStirrings } from "./render/stirrings.js";
 import { createTellers } from "./render/tellers.js";
 import { createTaunts } from "./render/taunts.js";
 import { INK } from "./render/heroInk.js";
+import { GREAT } from "./game/greatActs.js";
 import { createWonderFx } from "./render/wonderFx.js";
 import { damp, clamp } from "./render/origami.js";
 import { createCoach } from "./coach.js";
@@ -1739,35 +1740,38 @@ export function createPlay(
     if (b && G.def.arena) {
       // a boss fight: frame the hero and the whole boss (a perched owl too) with a margin, zooming out as needed
       const A = G.def.arena;
+      // (in the Owl's storm there is no ground: the frame leaves it and rises with the snow)
+      const floor = A.floor + (b.sea ? b.sea * (GREAT.storm.top - A.floor + 0.4) : 0);
       const bx = b.rx ?? b.x; // drawn (interpolated) positions, as the hero's
       // its head: the Heron's stands high over its body, and a freed Guardian floats up off the page
       const top = (b.ry ?? b.y) + (b.id === "owl" ? 3.4 : 7) + (b.dead ? FREED_LIFT[b.id] : 0);
       const x0 = Math.min(h.x, bx) - 4.5,
         x1 = Math.max(h.x, bx) + 4.5;
-      const y1 = Math.max(top, h.y + 2.4) + 1.3;
+      // (...with room over Kit for whatever drops out of it)
+      const y1 = Math.max(top, h.y + 2.4, b.sea > 0.5 && !b.dead ? GREAT.storm.hover + 5 : 0) + 1.3;
       const VH = stage.viewH,
         aspect = stage.camera.aspect;
       if (touchPlay()) {
         // touch: the floor sits a little over a third of the way up, above the buttons (the Guardian's ribbon lies
         // over the ground there, so nothing covers its head); the frame zooms out as far as both need
-        const hh = clamp(Math.max((y1 - A.floor) / 1.26, (x1 - x0) / (2 * aspect)), VH / 2 / 0.92, VH / 2 / 0.5);
+        const hh = clamp(Math.max((y1 - floor) / 1.26, (x1 - x0) / (2 * aspect)), VH / 2 / 0.92, VH / 2 / 0.5);
         cam.zoom = damp(cam.zoom, VH / 2 / hh, 3, dt);
         v.zoom = cam.zoom;
         // the hero stands clear of the thumbs: between the stick (left fifth) and the buttons (right quarter)
         const hw = (VH / 2 / cam.zoom) * aspect;
         v.tx = clamp((x0 + x1) / 2, h.x - SAFE_R * hw, h.x + SAFE_L * hw);
-        v.ty = A.floor + 0.26 * (VH / 2 / cam.zoom);
+        v.ty = floor + 0.26 * (VH / 2 / cam.zoom);
         // the frame may run past the arena's walls for that
         v.bounds = { x0: A.x0 - 3 - hw * 0.5, x1: A.x1 + 3 + hw * 0.5, y0: -6, y1: G.L.h + 8 };
         return;
       } else {
-        const y0 = A.floor - 1.2;
+        const y0 = floor - 1.2;
         const want = clamp(Math.min((VH * aspect) / (x1 - x0), VH / (y1 - y0)), 0.55, 0.92);
         cam.zoom = damp(cam.zoom, want, 3, dt);
         v.zoom = cam.zoom;
         const hh = VH / 2 / cam.zoom;
         v.tx = (x0 + x1) / 2;
-        v.ty = Math.max(A.floor - 1.3 + hh, Math.min((y0 + y1) / 2, y1 - hh + 0.4));
+        v.ty = Math.max(floor - 1.3 + hh, Math.min((y0 + y1) / 2, y1 - hh + 0.4));
       }
       v.bounds = { x0: A.x0 - 3, x1: A.x1 + 3, y0: touchPlay() ? -6 : -1.4, y1: G.L.h + 8 };
       return;
@@ -2221,7 +2225,8 @@ export function createPlay(
     const under = level.caves.has(Math.floor(G.hero.x), Math.floor(G.hero.y + 0.5)) ? level.caves.depth(G.hero.x) : 0;
     setting(under > 0);
     gloom += (under - gloom) * (1 - Math.exp(-3 * dt));
-    stage.setShade(gloom);
+    // (and so is a pond whose light the Heron has swallowed)
+    stage.setShade(Math.max(gloom, 0.85 * (G.boss?.night || 0)));
     if (!backdrop) {
       app.audio.setCave(gloom);
       app.music.setDeep(gloom);

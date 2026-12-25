@@ -123,7 +123,7 @@ export function createMoments(stage) {
       mist.position.set(shadow.position.x, A.floor + 0.45, -0.4);
       mist.scale.set(s * 5.5, s * 2.4, 1);
     }
-    const near = b.hidden && b.glint === "gold" && b.id === "heron";
+    const near = b.hidden && b.glint === "gold" && b.mode === "sink";
     st.rim = near ? (st.rim || 0) + dt : 0;
     show(rim, near ? 0.95 : 0);
     if (near) {
@@ -159,12 +159,16 @@ export function createMoments(stage) {
     st.night = damp(st.night, duel || st.cut > 0 ? 1 : 0, duel ? 5 : 4, dt);
     st.white = b.white || 0;
     st.gold = Math.max(0, st.gold - dt * 3.2);
-    const k = Math.max(st.night * 0.93, st.white * 0.9);
+    // the light the Heron has swallowed; every lantern that burns gives a little of the page back
+    const lamps = b.eclipse ? b.eclipse.lamps.filter((l) => l.lit > 0).length : 0;
+    st.lamps = damp(st.lamps || 0, lamps, 3, dt);
+    const dark = Math.max(st.night * 0.93, (b.night || 0) * (0.95 - st.lamps * 0.13));
+    const k = Math.max(dark, st.white * 0.9);
     show(veil, k < 0.01 ? 0 : k);
     if (veil.visible) {
-      veil.position.set(v.x, v.y, st.white > st.night ? -0.75 : -1.2);
+      veil.position.set(v.x, v.y, st.white > dark ? -0.75 : -1.2);
       veil.scale.set(wide, wide, 1);
-      veil.material.color.copy(st.white > st.night ? C_SNOW : C_NIGHT);
+      veil.material.color.copy(st.white > dark ? C_SNOW : C_NIGHT);
       if (st.gold > 0) veil.material.color.lerp(C_GOLD, st.gold * 0.85);
     }
     show(sun, st.night > 0.02 ? st.night : 0);

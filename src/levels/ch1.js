@@ -591,6 +591,12 @@ function heronArena() {
         [38, 6, 4],
         [27, 9, 5],
       ],
+      // the lanterns that come up out of the pond when the Heron has swallowed the light
+      lamps: [
+        [19, 6],
+        [29.5, 3],
+        [40, 6],
+      ],
     },
   };
 }
