@@ -37,7 +37,7 @@ the game shows. After adding a sign, run `tools/subset-kanji.py` again (a test c
 | `public/audio/paper.mp3`       | 107 takes of paper, feet, leaves, snow, ice, ink, wings and steel | `python3 tools/build-paper.py` |
 | `public/audio/instruments.mp3` | 8 sampled instruments and 14 percussion hits                 | `node tools/pack-audio.mjs`    |
 | `public/audio/ambience.mp3`    | birds and a cricket, the single sounds of the lands' air     | `python3 tools/build-ambience.py` |
-| `public/audio/music-*.mp3`     | 13 recordings, 9 from 0 A.D. (kept offline once heard)       | `python3 -I tools/build-music.py` |
+| `public/audio/music-*.mp3`     | 19 recordings, 9 from 0 A.D. (kept offline once heard)       | `python3 -I tools/build-music.py` |
 
 Each bank has a generated region table in `src/audio/` (`foley-bank.js`, `paper-bank.js`, `instrument-bank.js`, `ambience-bank.js`);
 never edit those by hand. The banks hold what `src/audio/sfx.js` and the lands' air play. Where

@@ -1,6 +1,7 @@
 // One page being played: the game, its diorama, the camera, and the feedback every game event gets (effects,
 // sound, shake, vibration and the HUD).
 import { KIT, STROKES } from "./game/hero.js";
+import { followPlaces, hushOf, placesOn } from "./audio/places.js";
 import { FREED_LIFT } from "./render/bosses.js";
 import { createGame, STEP } from "./game/game.js";
 import { createLevelView } from "./render/levelView.js";
@@ -1456,6 +1457,8 @@ export function createPlay(
   }
 
   let gloom = 0;
+  const place = followPlaces(G, level.caves); // whose music plays
+  if (!backdrop) for (const song of placesOn(G, level.caves)) app.music.ahead(song);
   const air = AIR[def.id] || AIR[snow ? "snow" : "pond"];
   function ambient(dt) {
     ambT += dt;
@@ -1654,6 +1657,7 @@ export function createPlay(
       app.music.setMood({
         tension,
         rest: clamp((h.idleT - 10) / 4, 0, 1),
+        hush: G.state === "play" ? hushOf(G) : 0,
       });
     }
     if (h.idleT > 12 && Math.floor(h.idleT / 1.7) !== Math.floor(was / 1.7))
@@ -1683,7 +1687,11 @@ export function createPlay(
     const under = level.caves.has(Math.floor(G.hero.x), Math.floor(G.hero.y + 0.5)) ? level.caves.depth(G.hero.x) : 0;
     gloom += (under - gloom) * (1 - Math.exp(-3 * dt));
     stage.setShade(gloom);
-    if (!backdrop) app.audio.setCave(gloom);
+    if (!backdrop) {
+      app.audio.setCave(gloom);
+      app.music.setDeep(gloom);
+      app.music.visit(place(dt));
+    }
     freed.update(dt, t);
     life.update(dt, t, G, stage.view, stage.halfW(), backdrop ? null : views.hero.crown, under === 0);
     touches?.update(dt);
@@ -1696,7 +1704,8 @@ export function createPlay(
     sfx.watch(null);
     views.hero.onShake = null;
     if (!backdrop) app.audio.setCave(0);
-    if (!backdrop) app.music.setMood({ tension: 0, rest: 0 });
+    if (!backdrop) app.music.setMood({ tension: 0, rest: 0, hush: 0 });
+    if (!backdrop) app.music.setDeep(0);
     marks.forEach((el) => el.remove());
     inkFade.style.opacity = "0";
     actBtn?.classList.remove("charged");

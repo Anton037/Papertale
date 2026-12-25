@@ -81,8 +81,9 @@ The code is layered so the game can be played without a browser:
   puppets are reused by index after a respawn, so every frame of a living creature sets its whole scale.
 - **`src/audio/`**: `audio.js` (buses, reverb, limiter, the four banks, one-shots, noise and tones, and each
   land's air: single sounds with quiet between, never a running loop), `music.js` (plays the recordings `songs.js` names,
-  one decoded at a time, with crossfades, a second recording for a Guardian's second half, and the chord of each second
-  from `tracks.js` for the jingles) and `sfx.js` (a recipe per game event,
+  the last two kept decoded, with crossfades, a second recording for a Guardian's second half, and the chord of each second
+  from `tracks.js` for the jingles), `places.js` (which music the place Kit is in asks for: a cave, a duel, a warden,
+  the climbing ink, an avalanche; and where the music holds its breath) and `sfx.js` (a recipe per game event,
   layered from recorded paper and nature, instrument notes and a little synthesized air, plus footsteps). The `*-bank.js` modules are generated region tables.
 - **`src/colour.js`**: which parts of the story, the book and the picture behind the title have their colour back. It is
   worked out from the Guardians beaten in the save; nothing turns colourful by itself.

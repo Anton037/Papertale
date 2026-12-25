@@ -11,6 +11,18 @@ offline after the first load. Nothing is ever sent anywhere: progress stays on t
 
 [Play Papertale](https://anton037.github.io/Papertale/)
 
+## Version 19.4
+
+**The music goes where Kit goes.** Until now a page had one tune from its first step to its last.
+
+- **Caves.** At a cave's mouth the page's music sinks behind the rock and the caves' own rises out of it; on the way out the
+  page's tune comes back where it left off. Under a short arch it is only heard through the stone. The Steam Caves keep
+  their music throughout.
+- **Fights.** A duel ground shuts and drums strike up. Every warden is fought to a fiddle and drums, and the ink in the
+  tower and the avalanches have a chase of their own.
+- **Quiet.** The music holds its breath near a hidden fox shrine, and while a still master waits for its one cut.
+- **A new tune for the menu:** koto over wood blocks and drums. The old one is told under the story cards now.
+
 ## Version 19.3
 
 **Win the colour back.** The story used to turn colourful by itself after a second. Now nothing does.
