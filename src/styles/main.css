@@ -44,10 +44,12 @@ button { font: inherit; color: inherit; }
 #glimmers .star { width: 1.1em; height: 1.1em; margin-right: 6px; vertical-align: -.16em; }
 #glimmers .of { opacity: .5; font-size: 14px; }
 #glimmers.bump { animation: bump .25s; }
+#glimmers.bump2 { animation: bump2 .25s; }
 #restartHold { position: absolute; left: 50%; top: calc(14px + var(--safe-t)); transform: translateX(-50%); padding: 6px 16px; border-radius: 14px; font-weight: 600; font-size: 15px; color: var(--ink); background: linear-gradient(90deg, rgba(255,214,110,.95) calc(var(--k, 0) * 100%), rgba(247,236,214,.92) 0); box-shadow: 0 2px 0 var(--paper-d), 0 4px 8px rgba(0,0,0,.25); }
 #glimmers.all { background: linear-gradient(#ffe7a0, #f2c35a); box-shadow: 0 2px 0 #c9962e, 0 0 14px rgba(255,200,90,.7); }
 #glimmers.all .of { opacity: .75; }
 @keyframes bump { 50% { transform: scale(1.15); } }
+@keyframes bump2 { 50% { transform: scale(1.15); } }
 #pageIcon { position: relative; width: 30px; height: 36px; border-radius: 3px; background: rgba(247,236,214,.28); box-shadow: inset 0 0 0 2px rgba(247,236,214,.55); clip-path: polygon(0 0, 68% 0, 100% 24%, 100% 100%, 0 100%); transition: background .3s, transform .3s; }
 #pageIcon::before { content: "?"; position: absolute; inset: 7px 0 0; text-align: center; font: 400 18px "Zen Antique", serif; color: rgba(247,236,214,.75); }
 #pageIcon::after { content: ""; position: absolute; right: 0; top: 0; width: 32%; height: 24%; background: rgba(247,236,214,.6); clip-path: polygon(0 0, 0 100%, 100% 100%); }
@@ -75,11 +77,17 @@ button { font: inherit; color: inherit; }
 #brush b { inset: 3px 4px; background-image: var(--stroke-ink); opacity: 1; filter: none; clip-path: inset(-4px calc(100% - 100% * var(--k, 0)) -4px 0); transition: clip-path .22s cubic-bezier(.2,.8,.3,1); }
 #brush span { position: absolute; left: 0; right: 0; top: 1px; text-align: center; font-size: 14px; line-height: 18px; color: #fff8e8; opacity: 0; }
 #brush.wet b { animation: brushWet .25s ease-out; }
+#brush.wet2 b { animation: brushWet2 .25s ease-out; }
 #brush.full { animation: brushFull .9s ease-in-out infinite alternate; transform-origin: 0 50%; }
+/* (what glows for as long as a fight lasts is painted once and only fades in and out: a glow that grows is painted
+   again for every frame) */
+#brush.full::before { content: ""; position: absolute; inset: 0; background: var(--stroke-paper) center / 100% 100% no-repeat; filter: drop-shadow(0 0 9px #fff8e8); animation: aura .9s ease-in-out infinite alternate; will-change: opacity; }
+@keyframes aura { from { opacity: .25; } to { opacity: 1; } }
 #brush.full span { opacity: 1; }
 #brush.lost { animation: brushLost .6s ease-in forwards; }
 @keyframes brushWet { 0% { transform: scaleY(1.7); } 100% { transform: none; } }
-@keyframes brushFull { from { transform: scale(1.04); filter: drop-shadow(0 0 2px #fff8e8); } to { transform: scale(1.12); filter: drop-shadow(0 0 9px #fff8e8); } }
+@keyframes brushWet2 { 0% { transform: scaleY(1.7); } 100% { transform: none; } }
+@keyframes brushFull { from { transform: scale(1.04); } to { transform: scale(1.12); } }
 @keyframes brushLost { 30% { opacity: .9; } 100% { opacity: 0; transform: translateY(16px) scaleY(1.8) skewX(-8deg); } }
 
 /* the last word: black, white and one red seal */
@@ -227,17 +235,20 @@ button { font: inherit; color: inherit; }
 .tb::before { content: ""; position: absolute; inset: -5px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' fill='none' stroke='%232c1f2e' stroke-linecap='round' stroke-opacity='0.72'%3E%3Cpath d='M57 5.5A45 45 0 1 1 36 7' stroke-width='4.6'/%3E%3Cpath d='M66 9A43 43 0 0 1 88 70' stroke-width='2.8'/%3E%3Cpath d='M12 34A42 42 0 0 0 30 87' stroke-width='3.2'/%3E%3C/svg%3E") center / 100% 100% no-repeat; pointer-events: none; transform: rotate(var(--turn, 0deg)); }
 .tb::after { content: ""; position: absolute; inset: -3px; border-radius: 50%; border: 3px solid rgba(255,248,232,.95); opacity: 0; pointer-events: none; }
 .tb.hit::after { animation: tbHit .26s ease-out; }
+.tb.hit2::after { animation: tbHit2 .26s ease-out; }
 @keyframes tbHit { from { opacity: .9; transform: scale(.9); } to { opacity: 0; transform: scale(1.35); } }
+@keyframes tbHit2 { from { opacity: .9; transform: scale(.9); } to { opacity: 0; transform: scale(1.35); } }
 .tb.down { transform: translateY(2px) scale(.93); background: rgba(255,246,223,.88); box-shadow: 0 1px 0 rgba(120,90,60,.45); }
 /* spaced out so a thumb meant for one button is never closer to another: at least 18px between any two */
 .tb.big { width: 92px; height: 92px; right: 8px; bottom: 8px; font-size: 16px; }
 #tAct { --turn: 80deg; right: 118px; bottom: 6px; width: 74px; height: 74px; }
-#tAct.charged, #tParry.charged { background: rgba(255,214,110,.8); animation: charged .5s ease-in-out infinite alternate; }
-@keyframes charged { from { box-shadow: 0 3px 0 rgba(120,90,60,.45), 0 0 6px 2px rgba(255,200,90,.55); } to { box-shadow: 0 3px 0 rgba(120,90,60,.45), 0 0 18px 6px rgba(255,200,90,.9); } }
-#tAct.full { background: #17101d; animation: wordReady .7s ease-in-out infinite alternate; }
+#tAct.charged, #tParry.charged { background: rgba(255,214,110,.8); }
+.tb u { position: absolute; inset: 0; border-radius: 50%; opacity: 0; pointer-events: none; }
+.tb.charged u { box-shadow: 0 0 18px 6px rgba(255,200,90,.9); animation: aura .5s ease-in-out infinite alternate; will-change: opacity; }
+#tAct.full { background: #17101d; box-shadow: 0 0 0 2px #fff8e8, 0 0 5px 3px rgba(255,248,232,.5); }
+#tAct.full u { box-shadow: 0 0 0 3px #fff8e8, 0 0 16px 7px rgba(255,248,232,.9); animation: aura .7s ease-in-out infinite alternate; will-change: opacity; }
 #tAct.full svg { fill: #fff8e8; stroke: #fff8e8; filter: none; }
 #tAct.full span { color: #fff8e8; text-shadow: none; }
-@keyframes wordReady { from { box-shadow: 0 0 0 2px #fff8e8, 0 0 5px 3px rgba(255,248,232,.5); } to { box-shadow: 0 0 0 3px #fff8e8, 0 0 16px 7px rgba(255,248,232,.9); } }
 #tParry { --turn: 200deg; right: 21px; bottom: 120px; width: 66px; height: 66px; background: rgba(255,214,110,.5); }
 #tParry.down { background: rgba(255,214,110,.92); }
 #tSlip { --turn: 300deg; right: 124px; bottom: 102px; width: 62px; height: 62px; background: rgba(206,180,255,.5); }

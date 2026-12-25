@@ -189,7 +189,8 @@ const PAGE_MOODS = {
 for (const id in PAGE_MOODS) MOODS[id] = { ...MOODS[PAGE_MOODS[id][0]], ...PAGE_MOODS[id][1] };
 
 // The sharpness this device settled on is kept, so a slower phone doesn't start every visit with a few unsteady seconds.
-const RATIO_KEY = "papertale.sharpness";
+// (under a new name since 20.6, which draws a page with less work: every device finds its own again)
+const RATIO_KEY = "papertale.sharpness.2";
 function keptRatio(max) {
   try {
     const r = Number(localStorage.getItem(RATIO_KEY));
@@ -358,14 +359,17 @@ export function createStage(canvas) {
   // pixel ratio, then the shadows, when the device falls behind its own refresh rate.
   //  - each 2 s window is judged by its median interval (one hitch doesn't count) and by how many frames came late:
   //    a fast screen that misses one beat in eight looks unsteady however high its average is;
+  //  - a frame that came late because the game itself had much to work out before it isn't the picture's fault: it says
+  //    nothing about the sharpness;
   //  - a drop made for late frames that doesn't make them fewer is taken back (the picture wasn't what cost the time);
   //  - a drop that doesn't help means the screen itself runs slowly (a 30 Hz cap: iOS Low Power Mode, battery
   //    savers): the picture goes back as it was, and from then on that rate counts as smooth;
   //  - the picture only gets sharper again after three smooth windows in a row, at least 10 s after the last drop,
-  //    and a step up that fails at once waits twice as long before the next try (no flip-flopping on a 60 Hz screen).
+  //    and a step up that fails within half a minute waits twice as long before the next try (no flip-flopping on a 60 Hz screen).
   const WIN = 2;
   const ivals = new Float32Array(1024);
   let n = 0,
+    own = 0, // how many of them the game itself held up
     acc = 0,
     clock = 0,
     best = Infinity, // the shortest typical interval seen: the screen's refresh period
@@ -378,14 +382,20 @@ export function createStage(canvas) {
     late0 = null, // { from, late }: the same for a drop made because of late frames
     probe = null, // { from, median }: a drop whose effect the next window shows
     shadowTier = 0;
-  function adapt(dt, active = true) {
+  /** `dt`: how long after the last frame this one came; `busy`: how much of that the game's own work took. */
+  function adapt(dt, active = true, busy = 0) {
     if (!active) {
-      n = 0;
+      n = own = 0;
       acc = 0;
       return;
     }
     clock += dt;
     acc += dt;
+    // (counted as on time, but as no sign that a sharper picture would do)
+    if (busy > best * 0.85 && dt > best * 1.4 && dt < 1 / 45) {
+      own++;
+      dt = best;
+    }
     if (n < ivals.length) ivals[n++] = dt;
     if (acc < WIN) return;
     const win = ivals.subarray(0, n).sort();
@@ -394,7 +404,8 @@ export function createStage(canvas) {
     let late = 0;
     for (let i = 0; i < n; i++) if (win[i] > best * 1.4) late++;
     late /= n;
-    n = 0;
+    const mine = own / n;
+    n = own = 0;
     acc = 0;
     if (capped && fast < best * 0.75) capped = false; // the cap is gone (Low Power Mode off): judge afresh
     best = Math.min(best, Math.max(1 / 250, fast));
@@ -425,7 +436,7 @@ export function createStage(canvas) {
     const floor = slow && !capped ? 1 : Math.min(maxRatio, 1.25);
     if (slow) {
       good = 0;
-      if (clock - lastRaise < WIN * 3) backoff = Math.min(120, backoff * 2); // the last step up was too much
+      if (clock - lastRaise < 30) backoff = Math.min(120, backoff * 2); // the last step up was too much
       if (ratio > floor) {
         // at a slow rate, see whether the drop helps at all: a screen capped mid-session (Low Power Mode) doesn't
         if (!capped && median > 1 / 40) probe = { from: ratio, median };
@@ -443,11 +454,11 @@ export function createStage(canvas) {
       }
     } else if (unsteady && ratio > floor) {
       good = 0;
-      if (clock - lastRaise < WIN * 3) backoff = Math.min(120, backoff * 2);
+      if (clock - lastRaise < 30) backoff = Math.min(120, backoff * 2);
       late0 = { from: ratio, late };
       setRatio(Math.max(floor, ratio - 0.25));
       lastDrop = clock;
-    } else if (median <= best * 1.12 && late < 0.04 && ratio < maxRatio) {
+    } else if (median <= best * 1.12 && late + mine < 0.04 && ratio < maxRatio) {
       if (++good >= 3 && clock - lastDrop >= backoff) {
         good = 0;
         lastRaise = clock;

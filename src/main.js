@@ -524,7 +524,9 @@ async function boot() {
     t = 0,
     holdR = 0,
     pausedFrames = 0;
+  let worked = 0; // how long the game's own part of the last frame took
   function frame(now) {
+    const began = performance.now();
     const raw = (now - last) / 1000;
     // a slow phone (down to 15 frames a second) still plays at full speed; a longer hitch is cut short
     let dt = Math.min(1 / 15, clock.tick(raw));
@@ -605,7 +607,7 @@ async function boot() {
     );
     // only play frames judge the device: the menu and a paused page say nothing about how the game runs. This comes
     // before the picture is drawn, because a new sharpness empties the canvas (drawn after, one frame was black).
-    stage.adapt(raw < 1 / 15 ? raw : 1 / 15, mode === "play" && !busy);
+    stage.adapt(raw < 1 / 15 ? raw : 1 / 15, mode === "play" && !busy, worked);
     // a paused page only breathes, so it is drawn every other frame (half the battery on a phone left paused)
     pausedFrames = mode === "paused" ? pausedFrames + 1 : 0;
     if (pausedFrames % 2 === 0) {
@@ -614,6 +616,7 @@ async function boot() {
     }
     const perfOn = !!save.settings.perf;
     app.hud.perf(perfOn, dt, perfOn ? `${stage.ratio.toFixed(2)}x · ${stage.renderer.info.calls} draws` : "");
+    worked = (performance.now() - began) / 1000;
     requestAnimationFrame(frame);
   }
   // the book's drifting backdrop page (not built when the game opens straight on a page: it would be thrown away)

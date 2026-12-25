@@ -11,5 +11,5 @@ export * from "./math.js";
 export * from "./scene.js";
 export * from "./geometry.js";
 export * from "./materials.js";
-export { Bucket, GROUP, flagsOf, groupOf, pour, sheetOf } from "./bucket.js";
+export { Bucket, GROUP, flagsOf, groupOf, pour, repour, sheetOf } from "./bucket.js";
 export { Renderer } from "./renderer.js";
