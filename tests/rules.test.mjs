@@ -255,7 +255,7 @@ test("a glimmer close by flies to the hero, but never through a wall", () => {
 
 test("a footman that notices the hero draws once, and again only after losing it", () => {
   const G = game();
-  const e = G.foes.find((f) => f.kind === "footman");
+  const e = G.foes.find((f) => f.kind === "footman" && f.x > 100); // (open ground, no lantern to rest at)
   G.foes = [e];
   G.hero.x = e.x - 15;
   G.hero.y = e.y;
@@ -267,14 +267,13 @@ test("a footman that notices the hero draws once, and again only after losing it
   };
   for (let i = 0; i < 2 / STEP; i++) {
     G.hero.x = e.x - 4;
-    G.hero.y = Math.max(G.hero.y, e.y); // (it stands on a bank)
     G.step(STEP, idle);
     count();
   }
   assert.equal(spots, 1);
   // (long enough for it to finish a charge it had just begun, and then to give up)
   for (let i = 0; i < 4 / STEP; i++) ((G.hero.x = e.x - 16), G.step(STEP, idle), count());
-  for (let i = 0; i < 0.5 / STEP; i++) ((G.hero.x = e.x - 4), (G.hero.y = Math.max(G.hero.y, e.y)), G.step(STEP, idle), count());
+  for (let i = 0; i < 0.5 / STEP; i++) ((G.hero.x = e.x - 4), G.step(STEP, idle), count());
   assert.equal(spots, 2);
 });
 
