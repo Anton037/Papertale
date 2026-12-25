@@ -13,7 +13,7 @@ export const HIGHLIGHTS = [
     v: "20.9",
     sign: KANJI.cut, // cut down
     head: "The last word",
-    text: "Fight well to fill the stroke of ink, then press the red seal beside Strike (E on a keyboard).",
+    text: "Fight well to fill the stroke of ink, then press the red seal (E on a PC).",
   },
   {
     v: "20.6",
