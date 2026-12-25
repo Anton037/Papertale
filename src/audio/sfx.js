@@ -37,6 +37,11 @@ const GROUND = {
     ["foot_wood", 0.42],
     ["foot_paper", 0.12],
   ],
+  // a tiled roof: fired clay, each step setting one clicking on the next
+  tile: [
+    ["foot_stone", 0.3, 1.25],
+    ["foot_wood", 0.12, 1.5],
+  ],
   water: [["foot_water", 0.25]],
 };
 const PAPER_GROUND = [["foot_paper", 0.42]];
@@ -53,6 +58,12 @@ const MIX = {
   land: -4,
   slash: -5,
   inkOff: 0,
+  tearScreen: -8,
+  sliceScreen: -4,
+  screenFalls: -5,
+  tiles: -5,
+  tileSlips: -4,
+  nightingale: 5,
   windbell: -8,
   drum: -3,
   knockBamboo: -7,
@@ -246,7 +257,7 @@ export function createSfx(A) {
   let lastStep = 0;
   /** Feet on whatever is underfoot: each ground is one or two layers (see GROUND). */
   const feet = (kind, k = 1, rate = 1) => {
-    for (const [take, g] of GROUND[kind] || PAPER_GROUND) rec(take, g * k, { rate });
+    for (const [take, g, up = 1] of GROUND[kind] || PAPER_GROUND) rec(take, g * k, { rate: rate * up });
   };
   const S = {
     step(kind) {
@@ -870,6 +881,43 @@ export function createSfx(A) {
     knock: () => {
       rec("foot_wood", 0.42, { rate: 1.15 });
       A.foley("wooden_resonator", { gain: 0.16, rate: r(1.35, 0.15) });
+    },
+    // a paper screen torn by a blow: a short rip, and its lattice taps
+    tearScreen: ({ k = 0.5 }) => {
+      rec("tear", 0.22 + 0.2 * k, { rate: 1.45 - 0.25 * k });
+      if (k > 0.25) A.foley("wooden_resonator", { gain: 0.05 + 0.06 * k, rate: r(1.9, 0.2) });
+    },
+    // ...cut clean in two by the draw cut, and the upper half comes down
+    sliceScreen: () => {
+      rec("cut", 0.4, { rate: 1.2 });
+      rec("tear", 0.2, { rate: 1.8, at: 0.03 });
+    },
+    screenFalls: () => {
+      rec("foot_wood", 0.42, { rate: 0.75 });
+      A.foley("wooden_resonator", { gain: 0.14, rate: r(0.9, 0.1) });
+      rec("sheet", 0.2, { rate: 0.8 });
+    },
+    // the tiles jump on their boards and clack back down, outward from the blow
+    tiles: ({ k = 1 }) => {
+      const n = 3 + Math.round(k * 5);
+      for (let i = 0; i < n; i++)
+        A.foley("ceramic_knock_000", {
+          gain: (0.09 + 0.07 * Math.min(1.4, k)) * (1 - (0.7 * i) / n),
+          rate: r(1.15, 0.5),
+          when: A.now + 0.02 + i * 0.045 + Math.random() * 0.025,
+        });
+    },
+    tileSlips: () => rec("foot_stone", 0.24, { rate: 0.8 }),
+    tileBreaks: () => {
+      rec("shards", 0.12, { rate: 0.8 });
+      A.foley("ceramic_knock_000", { gain: 0.07, rate: r(0.8, 0.1) });
+    },
+    // a nightingale floor: the nails chirp under the boards as they give
+    nightingale: ({ n = 0 }) => {
+      const f = [2350, 2790, 2480, 3130][n % 4] * r(0.98, 0.04);
+      A.tone({ freq: f, glide: 1.22, dur: 0.07, gain: 0.02, type: "sine" });
+      A.tone({ freq: f * 1.16, glide: 0.8, dur: 0.1, gain: 0.016, type: "sine", when: A.now + 0.075 });
+      rec("foot_wood", 0.1, { rate: 1.6 });
     },
     // a cave mushroom (soft) or a crystal (bright): the next note of the music's chord
     ring: ({ n = 0, glass = false }) => {

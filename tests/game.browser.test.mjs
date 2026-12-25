@@ -568,6 +568,77 @@ test("every page keeps to its budget of draw calls, as it builds itself and all 
   await context.close();
 });
 
+test("the tower answers Kit: screens tear and are cut in two, tiles rattle and settle, boards give, watchers duck", async () => {
+  const context = await browser.newContext({ viewport: VIEW });
+  const { page, errors } = await open(context, "?lv=1-6&skip&unlock=all");
+  await page.waitForFunction(() => window.__papertale?.mode === "play", null, { timeout: 60000 });
+  const r = await game(page, () => {
+    window.__hold = true;
+    const P = window.__papertale,
+      { G, level } = P.play,
+      H = level.house,
+      h = G.hero,
+      out = {};
+    G.foes.length = 0;
+    const put = (x, y) => (Object.assign(h, { x, y, vx: 0, vy: 0 }), P.advance(0.6));
+    const states = (s) => s.panes.map((p) => p.state);
+    const s = H.screens[0];
+    put(s.x - 0.6, s.y);
+    out.whole = states(s).every((k) => k === 0);
+    // a blow at the height of Kit's chest tears what it goes through, and only that
+    level.strike(s.x, s.x + 1, s.y + 0.4);
+    out.torn = states(s).filter((k) => k === 1).length;
+    out.left = states(s).filter((k) => k === 0).length;
+    out.others = H.screens.slice(1).every((q) => states(q).every((k) => k === 0));
+    P.advance(3);
+    out.flaps = s.panes.filter((p) => p.state === 1).every((p) => p.flaps.every((f) => Math.abs(f.a) > 0.4));
+    G.emit("drawCut", { x: h.x, y: h.y + 0.6, face: 1 });
+    P.advance(3);
+    out.cut = s.cut && s.leaves.every((l) => l.top.position.y < -0.9 && Number.isFinite(l.top.rotation.z));
+    // the board under Kit gives, and comes back up
+    const b = H.boards.find((q) => Math.abs(q.x - h.x) < 1.25);
+    out.gives = b.d < -0.02;
+    out.wood = H.ground(h.x, h.y);
+    // somebody behind a window ducks when there is a fight, and comes back up
+    const p = H.people[0];
+    G.emit("foeDown", { x: p.x, y: p.y + 1, kind: "footman" });
+    P.advance(0.4);
+    out.ducked = p.g.scale.y;
+    put(20, 4);
+    P.advance(3);
+    out.back = p.g.scale.y;
+    out.boardUp = b.d;
+    // the roof: a stomp runs out through the tiles, a loose one goes over the eave, the rest lie still again
+    const c = H.columns[12];
+    put(c.x, c.y);
+    out.tile = H.ground(h.x, h.y);
+    out.grass = H.ground(20, 4);
+    G.emit("stomp", { x: h.x, y: h.y });
+    let high = 0;
+    for (let i = 0; i < 20; i++) (P.advance(0.05), (high = Math.max(high, H.columns[14].d)));
+    out.hop = high;
+    out.fell = H.loose.filter((l) => l.fall).length;
+    P.advance(4);
+    out.still = H.columns.every((q) => q.d === 0 && q.v === 0 && q.g.rotation.z === 0);
+    return out;
+  });
+  assert.ok(r.whole, "the screens start whole");
+  assert.ok(r.torn >= 2 && r.left >= 2, `a blow tears some panes and leaves others (${r.torn}, ${r.left})`);
+  assert.ok(r.others, "no other screen is touched");
+  assert.ok(r.flaps, "torn paper hangs open");
+  assert.ok(r.cut, "the draw cut brings the upper half down");
+  assert.ok(r.gives && r.boardUp === 0, "a board gives under Kit and comes back");
+  assert.equal(r.wood, "=");
+  assert.equal(r.tile, "tile");
+  assert.equal(r.grass, null);
+  assert.ok(r.ducked < 0.5 && r.back > 0.9, `the watcher ducks and comes back (${r.ducked}, ${r.back})`);
+  assert.ok(r.hop > 0.03 && r.hop < 0.5, `the tiles hop (${r.hop})`);
+  assert.ok(r.fell >= 1 && r.fell < 6, `a loose tile or two slips off (${r.fell})`);
+  assert.ok(r.still, "and all lie still again");
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
 test("the page answers Kit: struck things, birds, ink underneath, company at rest, and shaking dry", async () => {
   const context = await browser.newContext({ viewport: VIEW });
   const { page, errors } = await open(context, "?lv=1-4&skip&unlock=all");

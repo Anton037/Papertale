@@ -327,18 +327,24 @@ export function createPlay(
         poem: VERSES[def.id],
         onShrine: () => app.onShrine?.(G),
       });
+  if (!backdrop) level.house.wire({ fx, sfx, panAt, eye: () => stage.camera.position });
+  /** What Kit's feet are on, for the ear: the cell, or what the page has laid over it. */
+  const underfoot = (x, y, cell) => level.house.ground(x, y) ?? (cell === "I" || snow ? "snow" : cell);
   function onEvent(e) {
     const h = G.hero;
+    // (no turf flies up off boards and tiles)
+    DUST[1] = level.house.ground(h.x, h.y) ? "#8a6a52" : T.capDark;
     const tip = coach?.(e);
     if (tip) hud.toast(tip, 6);
     views.hero.onEvent(e);
     views.boss.onEvent(e);
     wash.onEvent(e);
     wonders?.onEvent(e);
+    if (!backdrop) level.house.onEvent(e);
     sfx.play(e.type, {
       ...e,
       pan: panAt(e.x ?? (e.x0 + e.x1) / 2),
-      ...(e.type === "land" && snow && e.kind === "#" ? { kind: "snow" } : null),
+      ...(e.type === "land" && e.kind === "#" ? { kind: underfoot(e.x, e.y, "#") } : null),
     });
     if (birds && NOISE[e.type]) birds.alarm(e.x ?? (e.x0 + e.x1) / 2, e.y ?? e.y0, NOISE[e.type]);
     switch (e.type) {
@@ -1587,7 +1593,7 @@ export function createPlay(
           dir: h.vx > 0 ? 0 : Math.PI, // sprayed on the way it was skidding
           spread: 0.9,
         });
-        sfx.step(snow || h.ground === "I" ? "snow" : h.ground, panAt(h.x));
+        sfx.step(underfoot(h.x, h.y, h.ground), panAt(h.x));
       }
       lastFace = h.face;
     }
@@ -1597,7 +1603,7 @@ export function createPlay(
       if (k !== stepPhase) {
         stepPhase = k;
         const wet = inShallows(h.x, h.y);
-        sfx.step(wet ? "water" : h.ground === "I" || snow ? "snow" : h.ground, panAt(h.x));
+        sfx.step(wet ? "water" : underfoot(h.x, h.y, h.ground), panAt(h.x));
         if (wet) level.splashRing(h.x, 0.1);
         if (Math.random() < 0.5)
           fx.scraps(h.x - h.face * 0.2, h.y + 0.05, {
