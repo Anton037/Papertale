@@ -189,6 +189,9 @@ const MIX = {
   knock: -6.5,
   ring: -1,
   birdsong: -5,
+  chatter: -6,
+  bolt: -5,
+  taunt: -6,
   birdsOff: -3,
   shakeDry: -6,
   shed: -5,
@@ -225,6 +228,19 @@ const MIX = {
   lastMissed: -3,
 };
 // close and dry (no room reverb): the hero's own movement and the menu
+// how the small animals speak: voice, pitch, how long a syllable is and how soon the next one follows
+const CHATS = {
+  sparrow: ["flute", 91, 0.06, 0.09],
+  frog: ["marimba", 50, 0.12, 0.17],
+  tanuki: ["marimba", 57, 0.14, 0.16],
+  mouse: ["flute", 86, 0.05, 0.1],
+  turtle: ["kalimba", 52, 0.3, 0.26],
+  squirrel: ["marimba", 84, 0.05, 0.075],
+  cat: ["flute", 72, 0.16, 0.2],
+  hare: ["kalimba", 81, 0.1, 0.1],
+  ermine: ["kalimba", 86, 0.08, 0.13],
+  monkey: ["marimba", 62, 0.12, 0.18],
+};
 const DRY = new Set([
   "step",
   "jump",
@@ -931,6 +947,22 @@ export function createSfx(A) {
         A.note("flute", ladder(A, 88, from + (i % 2)), { when: A.now + i * 0.13, dur: 0.08, gain: 0.07 });
     },
     birdsOff: () => rec("wings", 0.24, { rate: 1.6 }),
+    // a frog or a hare is off: three quick light bounds
+    bolt: ({ snow }) => {
+      for (let i = 0; i < 3; i++) rec(snow ? "foot_snow" : "foot_grass", 0.16 - i * 0.04, { rate: 1.7, at: i * 0.17 });
+    },
+    // a small animal speaks: two or three syllables of its own sort, out of the chord
+    chatter: ({ who, n = 2 }) => {
+      const [voice, base, dur, gap] = CHATS[who] || CHATS.mouse;
+      for (let i = 0; i < n; i++)
+        A.note(voice, ladder(A, base, [0, 2, 1, 3][(i + n) % 4]), { when: A.now + i * gap, dur, gain: 0.08 });
+    },
+    // a fighter says something over its shoulder: a short dry grunt, lower for the big ones, and never like a tell
+    taunt: ({ who }) => {
+      const f = { oni: 70, guardian: 62, warden: 88, shield: 100, footman: 170, crow: 260 }[who] || 125;
+      A.tone({ freq: f * r(1, 0.08), glide: 0.8, dur: 0.09, gain: 0.05, type: "triangle" });
+      A.tone({ freq: f * 1.15, glide: 0.65, dur: 0.13, gain: 0.045, type: "triangle", when: A.now + 0.12 });
+    },
     // shaking the ink out of its folds
     shakeDry: () => {
       flurry("crinkle", 4, 0.09, 0.26, { rate: 1.3 });

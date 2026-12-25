@@ -14,11 +14,12 @@ function windySteps() {
       26,
       (p) => {
         p.ground(0, 26, 3).at(3, 3, "P").arc(13, 5, 19, 5, 3, 1);
-        p.sign(
+        p.tell(
+          "hare",
           8,
           3,
-          ["The Moon Hare's legs:", "hold Down, then Jump: a great leap."],
-          ["The Moon Hare's legs: pull down,", "hold, then Jump: a great leap."],
+          ["You've got the Moon Hare's legs!", "Hold Down, then Jump: a great leap."],
+          ["You've got the Moon Hare's legs!", "Pull down, hold, then Jump."],
         );
       },
     ],
@@ -51,7 +52,7 @@ function windySteps() {
       (p) => {
         p.ground(0, 14, 9)
           .at(3, 9, "K")
-          .sign(7, 9, ["Now it blows your way. Wait for the gust,", "then jump, and open your wings."]);
+          .tell("ermine", 7, 9, ["It blows your way now. Wait for a gust,", "then jump, and open your wings."]);
         p.wind(10, 56, { power: 30, calm: 1.1, len: 2.2, ph: 0.4 }).ink(14, 50, 6);
         p.ground(31, 34, 9).arc(17, 14, 29, 13, 5, 0.8).arc(36, 14, 48, 12, 5, 0.8);
         p.ground(50, 58, 9);
@@ -127,7 +128,7 @@ function frozenBrook() {
       (p) => {
         p.ground(0, 14, 6)
           .at(3, 6, "K")
-          .sign(7, 6, ["Frost blooms: a dash goes through,", "and lets you dash again. They grow back."]);
+          .tell("ermine", 7, 6, ["Dash through a frost bloom,", "and you may dash again. They grow back."]);
         tunnel(p, 14, 32, 6, [19, 26]);
         p.ground(32, 42, 6);
       },
@@ -200,7 +201,9 @@ function icicleCliffs() {
     [
       18,
       (p) => {
-        p.ground(0, 18, 64).at(3, 64, "P").sign(8, 64, ["Long drops ahead.", "Open wings catch any fall."]);
+        p.ground(0, 18, 64)
+          .at(3, 64, "P")
+          .tell("sparrow", 8, 64, ["That's a long way down.", "Open your wings. They catch any fall."]);
       },
     ],
     // the first chimney: thorns on its shelves, warm air where it is not wanted
@@ -300,7 +303,7 @@ function crumblingDrifts() {
       (p) => {
         p.ground(0, 70, 6)
           .at(3, 6, "K")
-          .sign(7, 6, ["The slope won't hold much longer.", "When it goes: run!"])
+          .tell("hare", 7, 6, ["Hear that? The slope won't hold.", "When it goes: run! Don't look back!"])
           .at(13, 6, "q");
         p.ink(27, 30)
           .arc(27, 8, 29, 8, 2, 0.6)
@@ -382,7 +385,7 @@ function steamCaves() {
       36,
       (p) => {
         p.ground(0, 36, 5).block(0, 10, 36, 44, "R").at(3, 5, "P").arc(11, 7, 18, 7, 3, 0.5);
-        p.sign(7, 5, ["Steam vents rise from the ink.", "Glide into one to ride it up."]);
+        p.tell("monkey", 7, 5, ["Steam comes up out of the ink here.", "Glide into it and ride it up."]);
         p.at(21, 9, "i").at(26, 9, "i").at(29, 5, "T");
       },
     ],
@@ -485,7 +488,7 @@ function summitNight() {
       50,
       (p) => {
         p.ground(0, 50, 5).at(3, 5, "P").arc(12, 7, 16, 7, 3, 1);
-        p.sign(8, 5, ["Four masters hold this stair,", "each on a ground of their own."]).at(17, 5, "K");
+        p.tell("ermine", 8, 5, ["Four masters hold this stair,", "each on a ground of their own."]).at(17, 5, "K");
         p.ring(21, 46, 5, [
           [
             ["b", 7],

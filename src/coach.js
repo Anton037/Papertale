@@ -1,5 +1,7 @@
 // Old Moth's reminders: when the player seems stuck on something a sign taught (struck by gold ink again and again,
 // or falling at the same place), the lesson is shown once more, once per visit to the page. Pure, so it is tested.
+import { NAMES } from "./voices.js";
+
 const HINTS = {
   gold: {
     keys: "Gold can be parried, ink and steel alike: Parry (K or right click) just before it hits.",
@@ -63,7 +65,7 @@ export function createCoach(signs, touch) {
       const sign = signs.filter((s) => s.x <= e.x + 2 && s.x > e.x - 30).sort((a, b) => b.x - a.x)[0];
       if (!sign) return null;
       const lines = (touch() && sign.touch) || sign.text;
-      return say(`sign${sign.x}`, `Old Moth's sign said: ${lines.join(" ")}`);
+      return say(`sign${sign.x}`, `${sign.who ? NAMES[sign.who] : "Old Moth's sign"} said: ${lines.join(" ")}`);
     }
     return null;
   };

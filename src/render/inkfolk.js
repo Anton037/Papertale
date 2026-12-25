@@ -1688,7 +1688,49 @@ function idling(e, v, t, S) {
   return F(Math.sin((at0 / 1.5) * Math.PI), Math.sin(at0 * 13));
 }
 
+/**
+ * What goes with a few words (taunts.js): the free hand and the head move, the weapon stays where it was, so whoever is on
+ * guard still looks it. `k` swells and ebbs once over the gesture, `t` is how long it has been talking.
+ */
+const GESTURE = {
+  // come on, then: the palm up, two waves of the fingers
+  spot: (S, k, t) => ({ ...S, off: S.off + (0.35 + Math.sin(t * 11) * 0.45 - S.off) * k, nod: S.nod + 0.14 * k }),
+  // a laugh from the belly: it leans back and its shoulders shake
+  hit: (S, k, t) => ({
+    ...S,
+    lean: S.lean + (0.16 + Math.sin(t * 19) * 0.045) * k,
+    nod: S.nod + (0.2 + Math.sin(t * 19 + 0.6) * 0.12) * k,
+    off: S.off + (-0.7 - S.off) * k * 0.7,
+    dip: S.dip + Math.abs(Math.sin(t * 9.5)) * 0.05 * k,
+  }),
+  // no, no: a shake of the head
+  block: (S, k, t) => ({ ...S, nod: S.nod + Math.sin(t * 13) * 0.2 * k, off: S.off + (0.9 - S.off) * k * 0.5 }),
+  // looking down at where a friend was, then up, with its knees not quite steady
+  last: (S, k, t) => ({
+    ...S,
+    nod: S.nod - 0.3 * k,
+    dip: S.dip + (0.07 + Math.sin(t * 38) * 0.02) * k,
+    off: S.off + Math.sin(t * 34) * 0.07 * k,
+  }),
+  // a fist for whoever runs
+  flee: (S, k, t) => ({ ...S, off: S.off + (1.5 + Math.sin(t * 15) * 0.35 - S.off) * k, lean: S.lean - 0.06 * k }),
+};
+Object.assign(GESTURE, { wait: GESTURE.spot, wake: GESTURE.spot, again: GESTURE.hit, win: GESTURE.hit });
+Object.assign(GESTURE, { ally: GESTURE.last, parried: GESTURE.block, fury: GESTURE.flee });
+const SAYS = 1.3; // how long the hands talk along
+
+/** The pose of its mode, and over it, while it stands, what its hands do as it talks. */
 function poseOf(e, v, look, t) {
+  const p = modePose(e, v, look, t),
+    s = e.says,
+    still = !e.mode ? !(e.wind > 0 || e.butt > 0 || e.stun > 0) : ["guard", "stalk", "idle", "wait"].includes(e.mode);
+  const g = s && s.t < SAYS && still && !e.dead && GESTURE[s.what];
+  if (!g) return p;
+  const u = s.t / SAYS;
+  return g(p, Math.min(1, u * 6, (1 - u) * 4), s.t);
+}
+
+function modePose(e, v, look, t) {
   const S = POSES[e.style === "chain" ? "chain" : v.pose];
   if (e.dead) return DOWN;
   if (!e.mode) {

@@ -214,7 +214,9 @@ export function createLife(root, def) {
         x += (G.hero.x + Math.cos(a) * far - x) * k;
         y += (G.hero.y + 0.95 + Math.sin(a * 1.3) * 0.55 - y) * k;
       }
-      f.s.position.set(x, y, snow ? -1.5 + (f.ph % 3) : 0.6 - (f.ph % 2.2));
+      // (behind whatever is there to be read, never over its words)
+      const over = G.signs.some((s) => Math.abs(s.x - x) < 4.5 && y > s.y + 0.8 && y < s.y + 4);
+      f.s.position.set(x, y, over ? -1.7 : snow ? -1.5 + (f.ph % 3) : 0.6 - (f.ph % 2.2));
       // fireflies glow for a while, then rest dark; motes just twinkle
       f.blink += dt;
       const on = snow

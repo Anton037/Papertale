@@ -17,11 +17,12 @@ function reedPath() {
       34,
       (p) => {
         p.ground(0, 14, 3).ground(14, 34, 4).at(3, 3, "P").at(27, 4, "b").arc(9, 4, 13, 4, 3, 1.4);
-        p.sign(
+        p.tell(
+          "sparrow",
           7,
           3,
-          ["Move: A D or arrows", "Jump: W, Space or Up"],
-          ["Move with the left pad", "Jump with the big button"],
+          ["New here? A D or arrows to walk.", "Jump with W, Space or Up."],
+          ["New here? Walk with the left pad.", "Jump with the big button."],
         );
         p.sign(
           19,
@@ -35,7 +36,7 @@ function reedPath() {
       28,
       (p) => {
         p.ink(0, 4).arc(0, 6, 3, 6, 2, 1);
-        p.ground(4, 18, 3).sign(7, 3, ["A spring reed!", "Land on it to fly high."]);
+        p.ground(4, 18, 3).tell("frog", 7, 3, ["See that reed? Land on it", "and up you go. Best thing here."]);
         p.at(12, 3, "*").ledge(10, 17, 7).arc(11, 9, 16, 9, 3, 0.5);
         p.ground(18, 28, 5).at(25, 5, "b");
         p.sign(
@@ -61,7 +62,7 @@ function reedPath() {
     [
       28,
       (p) => {
-        p.ground(0, 8, 3).sign(3, 3, ["Lily pads sink", "while you stand on them."]);
+        p.ground(0, 8, 3).tell("turtle", 3, 3, ["Lily pads sink under your feet.", "Don't doze off on one. I did."]);
         p.ink(8, 28).at(10, 2, "o").at(15, 2, "o").at(20, 2, "o").at(25, 2, "o").arc(10, 5, 26, 5, 5, 1.2);
       },
     ],
@@ -114,7 +115,7 @@ function glowwormBanks() {
       52,
       (p) => {
         p.ground(0, 52, 8).at(6, 8, "P").at(12, 8, "K");
-        p.sign(9, 8, ["A great gate, and three lanterns:", "west, below and above."]);
+        p.tell("tanuki", 9, 8, ["Big gate. Three lanterns open it:", "west, below and above."]);
         p.clear(18, 3, 42, 6).clear(16, 3, 19, 8).ledge(16, 19, 5).ledge(16, 19, 7);
         p.at(27, 3, "f").at(35, 3, "b").at(39, 3, "l").arc(22, 4, 35, 4, 4, 0.5);
         p.sign(23, 3, ["A shield stops blows, but not at its feet.", "Hold Down and strike, or parry it."]);
@@ -172,7 +173,7 @@ function crowMarsh() {
       24,
       (p) => {
         p.ground(0, 24, 4).at(3, 4, "P").at(18, 8, "r").arc(11, 6, 15, 6, 3, 1);
-        p.sign(7, 4, ["Swooping crows glint gold:", "parry them out of the air."]);
+        p.tell("mouse", 7, 4, ["The crows here glint gold and swoop.", "Parry them out of the air."]);
       },
     ],
     // old posts in the marsh, none of them wide
@@ -240,7 +241,7 @@ function crowMarsh() {
     [
       24,
       (p) => {
-        p.ground(0, 14, 4).sign(3, 4, ["Kick from wall to wall", "to climb between them."]);
+        p.ground(0, 14, 4).tell("frog", 3, 4, ["No ladder. Kick from wall to wall", "and you'll climb right up."]);
         p.block(7, 8, 8, 24, "Y").block(11, 8, 12, 24, "Y").at(9, 20, "L").arc(9, 10, 9, 16, 3, 0);
         p.ink(14, 24, 3).ground(18, 20, 5).at(19, 7, "g");
       },
@@ -267,7 +268,7 @@ function inkPond() {
       (p) => {
         p.ground(0, 20, 16)
           .at(3, 16, "P")
-          .sign(8, 16, ["Your tail paints you wings:", "hold Jump in the air to glide."]);
+          .tell("sparrow", 8, 16, ["Wings! You can paint wings now!", "Hold Jump in the air to glide."]);
       },
     ],
     [
@@ -302,7 +303,9 @@ function inkPond() {
     [
       18,
       (p) => {
-        p.ground(0, 18, 6).at(2, 6, "K").sign(7, 6, ["Warm air rises over the pond:", "glide into it to fly up."]);
+        p.ground(0, 18, 6)
+          .at(2, 6, "K")
+          .tell("turtle", 7, 6, ["Warm air rises over my pond.", "Glide into it: it lifts you up."]);
       },
     ],
     [
@@ -369,7 +372,7 @@ function mapleHollow() {
       26,
       (p) => {
         p.ground(0, 26, 4).at(3, 4, "P").at(20, 4, "j").arc(12, 7, 17, 7, 3, 1);
-        p.sign(8, 4, ["Shinobi leap at you.", "Parry them out of the air."]);
+        p.tell("squirrel", 8, 4, ["Shinobi! In the leaves! They leap!", "Parry them out of the air."]);
       },
     ],
     [
@@ -480,7 +483,10 @@ function lanternNight() {
         p.ground(0, W + 6, 4)
           .block(0, 11, 3, 64)
           .block(W + 3, 4, W + 6, 49);
-        p.at(5, 4, "K").sign(9, 4, ["The ink wakes when you climb.", "Every lantern drives it back."]);
+        p.at(5, 4, "K").tell("cat", 9, 4, [
+          "The ink climbs after you up there.",
+          "Each lantern drives it back. Hurry.",
+        ]);
         p.tide(3, W + 3, { y0: 1, from: 7.5, to: 48, start: [6, 4] });
         // the first floor: stairs
         p.ledge(14, 20, 6).ledge(23, 28, 9).ledge(31, 38, 12).ledge(23, 28, 15).ledge(11, 20, 18);
