@@ -10,6 +10,12 @@ const { pages } = KANJI;
  */
 export const HIGHLIGHTS = [
   {
+    v: "20.13",
+    sign: pages["1-3"][0], // a crow, heard before it is seen
+    head: "Hear who you fight",
+    text: "Wood knocks, steel rings, a staff jingles. Kit, Guardians and menus have new sounds too.",
+  },
+  {
     v: "20.12",
     sign: KANJI.won[0], // a victory
     head: "New blows, no tricks",
@@ -40,12 +46,6 @@ export const HIGHLIGHTS = [
     text: "See if a parry came too soon or too late, and hear how whoever beat you is beaten.",
   },
   {
-    v: "20.3",
-    sign: pages["1-6"][3], // night
-    head: "Japanese instruments",
-    text: "Koto, shamisen and taiko, a tune for every page, and calm music for the nights.",
-  },
-  {
     v: "20.2",
     sign: KANJI.shut, // sealed
     head: "Real secrets",
@@ -70,6 +70,8 @@ export function newer(a, b) {
 export const newSince = (since) => (since ? HIGHLIGHTS.filter((h) => newer(h.v, since)) : []);
 
 export const NEWS = {
+  20.13:
+    "Papertale 20.13: you hear who you are fighting. Wooden swords knock, steel rings, a monk's staff jingles and an oni growls, each falls in its own way, and when the Heron takes the light, the music goes under with it",
   20.12:
     "Papertale 20.12: every warden and master is a real fight now, without special rules. The monk no longer has to be pushed off his floor: his staff sweeps low and comes down high. Masters spin, send their draw flying, step through smoke and throw stones",
   20.11:
