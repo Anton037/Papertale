@@ -1,6 +1,7 @@
 // The HUD: paper hearts, glimmers, the lost page, the boss's ribbon and creases, the parry
 // chain and the performance overlay.
 import { KANJI } from "../kanji.js";
+import { WORD, wordFull } from "../game/lastWord.js";
 import { seal } from "../kanji.js";
 
 const $ = (id) => document.getElementById(id);
@@ -49,6 +50,26 @@ export function createHud(app) {
     p.classList.toggle("hidden", !G.page);
     p.classList.toggle("found", !!G.page?.taken);
   }
+  /** The stroke of ink that fills in a fight. */
+  function brush(G) {
+    const { ink } = G.brush;
+    if (ink === st.ink) return;
+    const el = $("brush"),
+      was = st.ink ?? 0,
+      full = wordFull(G);
+    st.ink = ink;
+    // (a hit washes it out: it runs off the paper as it was)
+    el.classList.toggle("lost", ink === 0 && was > 0 && !G.word);
+    if (ink > 0 || G.word) el.style.setProperty("--k", (ink / WORD.full).toFixed(3));
+    el.classList.toggle("hidden", ink === 0 && !el.classList.contains("lost"));
+    el.classList.toggle("full", full);
+    if (full) el.lastChild.textContent = document.body.classList.contains("touch-play") ? "Hold Act" : "Hold J";
+    if (ink > was) {
+      el.classList.remove("wet");
+      void el.offsetWidth;
+      el.classList.add("wet");
+    }
+  }
   function boss(G, start = false) {
     const b = G.boss;
     const bar = $("bossBar");
@@ -93,6 +114,8 @@ export function createHud(app) {
     el.style.animation = "";
     st.toastT = sec;
   }
+  /** What the note says has just been done: it can go. */
+  const hush = () => (st.toastT = 0.01);
   /** The page's name, inked in over the opening view for a moment ("Chapter 1 · Lantern Pond", "The Reed Path"). */
   function pageTitle(chapter, name, kind = "", kanji = "") {
     const el = $("pageTitle");
@@ -119,6 +142,8 @@ export function createHud(app) {
     $("bossName").textContent = "";
     $("bossBar").classList.add("hidden");
     $("chain").classList.add("hidden");
+    st.ink = undefined;
+    $("brush").className = "hidden";
     hearts(G);
     glimmers(G);
     page(G);
@@ -128,6 +153,7 @@ export function createHud(app) {
     if (st.toastT > 0 && (st.toastT -= dt) <= 0) $("toast").classList.add("hidden");
     if (G.boss && G.boss.state === "fight") boss(G);
     if (G.hero.hp !== st.hp) hearts(G);
+    brush(G);
   }
   function perf(on, dt, extra = "") {
     const el = $("perf");
@@ -162,6 +188,7 @@ export function createHud(app) {
     boss,
     chain,
     toast,
+    hush,
     pageTitle,
     hitFrom,
     reset,

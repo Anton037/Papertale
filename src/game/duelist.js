@@ -262,6 +262,17 @@ function answered(G, e) {
   return true;
 }
 
+/** Kit has gone right through it, and it still stands: whatever it was about to do is off. */
+export function duelWorded(G, e) {
+  e.str = e.glint = e.then = null;
+  e.stuck = false;
+  e.vx = 0;
+  e.cd = 1;
+  e.press = 0;
+  e.read.blow = -9;
+  set(e, "guard");
+}
+
 /** Turned aside, and the answer comes at once: Kit reels. */
 function riposte(G, e) {
   stunHero(G, e);

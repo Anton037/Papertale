@@ -605,7 +605,11 @@ async function boot() {
       }
     }
     if (mode !== "paused") tickTimers(dt);
-    fx.update(mode === "paused" ? 0 : dt, mode === "play" && play?.G?.hitstop > 0 ? 0.15 : 1);
+    fx.update(
+      // (while Kit has the last word, what flies hangs in the air)
+      mode === "paused" ? 0 : mode === "play" && play?.G?.word ? dt * 0.04 : dt,
+      mode === "play" && play?.G?.hitstop > 0 ? 0.15 : 1,
+    );
     // only play frames judge the device: the menu and a paused page say nothing about how the game runs. This comes
     // before the picture is drawn, because a new sharpness empties the canvas (drawn after, one frame was black).
     stage.adapt(raw < 1 / 15 ? raw : 1 / 15, mode === "play" && !busy);
@@ -673,7 +677,7 @@ async function boot() {
         unfoldTick(1 / 60);
         play.update(1 / 60, t, read);
         tickTimers(1 / 60);
-        fx.update(1 / 60);
+        fx.update(play.G.word ? 0.04 / 60 : 1 / 60);
         stage.place(1 / 60);
       }
     },

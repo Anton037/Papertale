@@ -25,8 +25,9 @@ layout(std140) uniform Frame {
   vec4 uUp;
   vec4 uLamp;        // the lamp map: its middle on the page, and 1 / its width and height
   vec4 uLampK;       // how strong lamps are, how deep the clouds' shade, how far they have drifted
-  vec4 uWash;        // the ink wash: how soft its edges are (in pixels), how many spills there are; w: how grey they are
-  vec4 uWashInk;     // the wash's own tint
+  vec4 uWash;        // the ink wash: how soft its edges are (in pixels), how many spills there are; z: how far black and
+                     // white have changed places (see NOIR); w: how grey the spills are
+  vec4 uWashInk;     // the wash's own tint; w: how much of the picture is black and white
   vec4 uSpill[6];    // every spill, in pixels: its middle and radius, and then the same for the hole in it
 };`;
 
@@ -81,6 +82,22 @@ mediump vec3 wash(mediump vec3 c) {
   mediump float l = dot(c, vec3(0.3, 0.59, 0.11));
   mediump vec3 grey = uWashInk.rgb * (l * (0.8 + 0.28 * l) + 0.02);
   return mix(c, grey, k * uWash.w) * (1.0 - 0.2 * uWash.w * max(rim, 0.0));
+}`;
+
+/**
+ * Black and white: what is painted turns to bare paper with a few grey lines left on it, and whoever stands on it to one
+ * black shape. Turned over, they are cut out of white paper before a page of ink.
+ */
+const NOIR = `
+mediump vec3 noir(mediump vec3 c, mediump float painted) {
+  mediump float k = uWashInk.w;
+  if (k <= 0.0) return c;
+  mediump float l = dot(c, vec3(0.3, 0.59, 0.11));
+  mediump float page = 0.66 + 0.34 * smoothstep(0.05, 0.5, l), 
+    shape = 0.02 + 0.3 * smoothstep(0.42, 0.62, l) + 0.68 * smoothstep(0.74, 0.86, l);
+  mediump float night = 0.02 + 0.13 * smoothstep(0.25, 0.9, l), cut = 0.5 + 0.5 * smoothstep(0.1, 0.55, l);
+  mediump float v = mix(mix(shape, cut, uWash.z), mix(page, night, uWash.z), painted);
+  return mix(c, mix(vec3(0.07, 0.055, 0.09), vec3(0.98, 0.955, 0.9), v), k);
 }`;
 
 /** Sun and sky on paper of roughness r: light that takes the paper's colour, and the sheen, which doesn't. */
@@ -244,6 +261,7 @@ ${TONE}
 ${SHADOW}
 ${LAMPS}
 ${WASH}
+${NOIR}
 void main() {
   #ifdef MAP
   mediump vec4 paper = texture(uMap, vUv.xy);
@@ -274,6 +292,7 @@ void main() {
   mediump vec3 c = screen(paper.rgb * (sky + sun * light + max(lamp, vec3(0.0))) + sheen * light + glow);
   c = mix(c, mist, vGlow.w);
   if (vPainted > 0.5) c = wash(c);
+  c = noir(c, vPainted);
   #ifdef BLEND
   color = vec4(c * paper.a, paper.a * (1.0 - vAdds));
   #else
@@ -319,10 +338,11 @@ flat in highp vec3 vAir;
 out mediump vec4 color;
 ${TONE}
 ${WASH}
+${NOIR}
 void main() {
   float g = texture(uSheets, vec3(vPlace * 0.09, 1.0)).r;
   float low = 1.0 - smoothstep(vAir.y, vAir.z, vPlace.y);
-  color = vec4(wash(screen(mix(vColor * (0.72 + 0.32 * g), uMist.rgb, vAir.x + (1.0 - vAir.x) * 0.5 * low))), 1.0);
+  color = vec4(noir(wash(screen(mix(vColor * (0.72 + 0.32 * g), uMist.rgb, vAir.x + (1.0 - vAir.x) * 0.5 * low))), 1.0), 1.0);
 }`;
 
 /** Soft glows and puffs: squares that face the camera, all of them in one draw. */
@@ -352,9 +372,12 @@ in mediump vec4 vColor;
 in mediump vec2 vAir;
 out mediump vec4 color;
 ${TONE}
+${NOIR}
 void main() {
   vec4 t = texture(uMap, vUv) * vColor;
-  color = vec4(mix(screen(t.rgb), uFog.rgb, vAir.x) * t.a, t.a * vAir.y);
+  // (light has no place in black and white; what covers, does)
+  t.a *= 1.0 - uWashInk.w * (1.0 - vAir.y);
+  color = vec4(noir(mix(screen(t.rgb), uFog.rgb, vAir.x), 0.0) * t.a, t.a * vAir.y);
 }`;
 
 /** The lamp map's ground: clouds passing over the sun, as wide soft patches of shade. */

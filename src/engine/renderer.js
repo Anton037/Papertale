@@ -608,8 +608,8 @@ export class Renderer {
     put(76, t.x, t.y, 0.5 / (deep * this.tanX), 0.5 / (deep * this.tanY));
     put(80, L.strength, L.clouds, L.drift, 0);
     const a = scene.wash;
-    put(84, Math.max(1, a.soft), a.n, 0, a.n ? a.k : 0);
-    put(88, toSRGB(a.tint.r), toSRGB(a.tint.g), toSRGB(a.tint.b), 0);
+    put(84, Math.max(1, a.soft), a.n, scene.noir.turned, a.n ? a.k : 0);
+    put(88, toSRGB(a.tint.r), toSRGB(a.tint.g), toSRGB(a.tint.b), scene.noir.k);
     this.uniforms.set(a.spills, 92);
   }
 

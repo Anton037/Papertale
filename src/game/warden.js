@@ -5,7 +5,7 @@
 import { move, overlap, boxOf, isSolid } from "./world.js";
 import { hurtHero, stunHero, C } from "./hero.js";
 import { tryParry, shoot } from "./foes.js";
-import { KITS } from "./kits.js";
+import { KITS, floorOf } from "./kits.js";
 
 export const WARDEN = {
   hp: 50,
@@ -126,6 +126,21 @@ export function crack(G, e) {
   set(e, "open");
   G.emit("guardBreak", { x: e.x, y: e.y + e.h * 0.6 });
   return true;
+}
+
+/** Kit has gone right through it: it draws itself up again. (A monk is swept off its floor by it.) */
+export function wardenWorded(G, e, dir) {
+  e.glint = e.str = null;
+  e.hitOnce = true;
+  if (KITS[e.style].modes?.shoved) {
+    const floor = floorOf(e);
+    e.x = dir > 0 ? floor.hi + 0.05 : floor.lo - 0.05;
+    set(e, "shoved");
+    return;
+  }
+  e.vx = 0;
+  set(e, "stalk");
+  e.cd = 1;
 }
 
 export function updateWarden(G, e, dt, { hc, hb, resting, seen, hurtFoe }) {

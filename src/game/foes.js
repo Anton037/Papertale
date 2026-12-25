@@ -2,8 +2,9 @@
 // the ice that falls across the pages, and every shot of ink in flight.
 import { move, overlap, boxOf, floorBelow, isSolid, cellAt } from "./world.js";
 import { hurtHero, heroHits, heroCentre, C } from "./hero.js";
-import { wardenStats, wardenTakes, wardenReads, updateWarden } from "./warden.js";
-import { isDuelist, duelistStats, duelTakes, pressed, thrownBack, duelBusy, updateDuelist } from "./duelist.js";
+import { wardenStats, wardenTakes, wardenReads, updateWarden, wardenWorded } from "./warden.js";
+import { wordBlow, wordParry } from "./lastWord.js";
+import { isDuelist, duelistStats, duelTakes, pressed, thrownBack, duelBusy, updateDuelist, duelWorded } from "./duelist.js";
 
 const KINDS = {
   b: "footman",
@@ -280,7 +281,25 @@ function getsAway(G, e, how) {
   G.emit("breakOut", { x: e.x, y: e.y + 0.6, dir: -away });
 }
 
-export function hurtFoe(G, e, n, how) {
+/** The last word was had: no guard, no dodge and no wit helps against that. Whoever still stands begins afresh. */
+function worded(G, e, n, dir) {
+  e.hp -= n;
+  e.flash = G.t;
+  G.hitstop = Math.max(G.hitstop, 0.05);
+  if (e.hp <= 0) {
+    e.dead = e.worded = true;
+    e.deadT = G.t;
+    G.stats.foes++;
+    G.emit("foeDown", { x: e.x, y: e.y + e.h / 2, kind: e.kind, how: "word" });
+    return;
+  }
+  G.emit("hitFoe", { x: e.x, y: e.y + e.h / 2, kind: e.kind, how: "word" });
+  if (e.kind === "warden") wardenWorded(G, e, dir);
+  else duelWorded(G, e);
+}
+
+export function hurtFoe(G, e, n, how, dir) {
+  if (how === "word") return void (e.dead || worded(G, e, n, dir));
   if (e.dead || evades(G, e, how)) return;
   if (e.kind === "warden") {
     if (wardenReads(G, e, how)) return;
@@ -301,6 +320,7 @@ export function hurtFoe(G, e, n, how) {
   if (how === "slip" && thrower(e) && !(e.stun > 0) && G.t >= (e.openTill || 0)) n = 1;
   e.hp -= n;
   e.flash = G.t;
+  wordBlow(G, how);
   // a finishing blow (the combo's third slash, or the kill) lands harder: a longer freeze and a bigger shove
   const heavy = e.hp <= 0 || G.hero.atk?.heavy;
   if (e.kind !== "warden" && !isDuelist(e)) {
@@ -342,6 +362,7 @@ export function tryParry(G, x, y, reach = 1.45) {
   h.inv = Math.max(h.inv, 0.22);
   G.stats.parries++;
   G.stats.chain++;
+  wordParry(G);
   G.stats.best = Math.max(G.stats.best, G.stats.chain);
   G.hitstop = Math.max(G.hitstop, 0.085);
   G.emit("parry", { x, y, chain: G.stats.chain });

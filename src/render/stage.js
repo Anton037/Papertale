@@ -493,6 +493,7 @@ export function createStage(canvas) {
     hemi,
     view,
     wash,
+    noir: scene.noir,
     mobile,
     setMood,
     blendMood,
