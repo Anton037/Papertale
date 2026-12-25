@@ -33,7 +33,7 @@ const LAND_AIR = {
     ["bird", 1, 0.9],
     ["bird", 0.7, 0.8],
     ["windbell", 0.3, 0.9],
-    ["wooden_resonator", 0.5, 0.62],
+    ["hyoshigi", 0.8, 0.6],
     ["drip", 0.5, 1],
   ],
   "pond-dusk": [
@@ -70,19 +70,42 @@ const PAGE_AIR = {
     ["bird", 0.8, 0.95],
     ["windbell", 0.4, 1],
     ["drip", 0.6, 1.1],
-    ["wooden_resonator", 0.5, 0.62],
+    ["hyoshigi", 0.8, 0.6],
   ],
+  // autumn: a cricket in the leaves, a twig, a crow going home, the bamboo by the water
   "1-5": [
-    ["croak", 0.6, 0.85],
-    ["wooden_resonator", 0.5, 0.65],
+    ["cricket", 0.7, 0.8],
+    ["leaves", 0.4, 0.8],
+    ["hyoshigi", 0.8, 0.6],
     ["windbell", 0.3, 0.95],
-    ["bird", 0.7, 0.85],
-    ["drip", 0.6, 1],
+    ["caw", 0.25, 0.75],
+    ["twig", 0.4, 0.9],
+  ],
+  // the wind bells and the flags of the shrine at the top of the steps
+  "2-1": [
+    ["windbell", 0.45, 1],
+    ["windbell", 0.3, 0.8],
+    ["flutter", 0.25, 0.8],
+    ["caw", 0.2, 0.75],
+  ],
+  // sunrise by the brook: the first birds, and water under the ice
+  "2-2": [
+    ["bird", 0.9, 1],
+    ["bird", 0.6, 0.85],
+    ["drip", 0.6, 1.1],
+    ["ice", 0.3, 0.7],
   ],
   "2-3": [
     ["ice", 0.45, 0.55],
     ["ice", 0.35, 0.8],
     ["shards", 0.25, 0.7],
+  ],
+  // the road to the keep: fire baskets spit, an owl, a watchman's clappers far off
+  "2-6": [
+    ["flare", 0.3, 0.8],
+    ["twig", 0.4, 1.1],
+    ["hoot", 0.5, 0.85],
+    ["hyoshigi", 1, 0.9],
   ],
 };
 // (nothing freezes in the hot springs' caves: only water, and the knock of a bamboo pipe)
@@ -90,7 +113,7 @@ const WARM_AIR = [
   ["drip", 0.9, 1],
   ["drip", 0.7, 0.75],
   ["drip", 0.6, 1.3],
-  ["wooden_resonator", 0.4, 0.6],
+  ["hyoshigi", 0.8, 0.6],
 ];
 const CAVE_AIR = [
   ["drip", 0.9, 1],

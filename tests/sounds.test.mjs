@@ -49,6 +49,7 @@ const VARIANTS = [
   { n: 3, press: true, snow: true, big: true, how: "counter", v: 25 },
   { shard: true, glance: true, folded: true },
   { how: "reflect", folded: true },
+  { warm: true, k: 1 },
 ];
 
 test("every sound a recipe asks for is in the banks", () => {

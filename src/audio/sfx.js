@@ -59,9 +59,9 @@ const MIX = {
   ventBlow: 0,
   ringShut: -5.5,
   foeRise: 0,
-  wave: 0,
+  wave: -3.5,
   ringWon: -2,
-  tideFalls: 2,
+  tideFalls: -1,
   tideOver: -2,
   tileBreaks: 0,
   tideRise: -6,
@@ -201,6 +201,8 @@ const MIX = {
   down: -4,
   leaves: -7.5,
   chink: -7,
+  flame: -6,
+  paperLamp: -7,
   knock: -6.5,
   ring: -4,
   birdsong: -8,
@@ -445,7 +447,14 @@ export function createSfx(A) {
       rec("pat", 0.45, { at: 0.46, rate: 0.8 });
     },
     // an ice block shattered by a dash or a stomp: it cracks through, and the shards fall
-    iceBreak: () => {
+    iceBreak: ({ warm }) => {
+      // (in the hot springs' caves it is honey-coloured stone)
+      if (warm) {
+        rec("rubble", 0.5, { rate: 1 });
+        rec("foot_stone", 0.4, { rate: 0.8 });
+        flurry("foot_stone", 4, 0.08, 0.26, { at: 0.14, rate: 1.4 });
+        return;
+      }
       rec("ice", 0.5, { rate: 0.85 });
       rec("shards", 0.42, { at: 0.02 });
       A.foley("ceramic_knock_000", { gain: 0.2, rate: r(1.7, 0.2) });
@@ -726,9 +735,9 @@ export function createSfx(A) {
     // the drummer's tune can be learned by ear: gold is a high stroke, violet a low one, knocked on the rim first
     drumKnock: ({ kind }) => {
       const gold = kind === "gold";
-      A.foley("wooden_resonator", { gain: gold ? 0.3 : 0.34, rate: gold ? 1.6 : 0.8 });
+      A.foley("wooden_resonator", { gain: gold ? 0.3 : 0.2, rate: gold ? 1.6 : 0.8 });
       if (gold) A.drum("hyoshigi", { gain: 0.9, rate: 1.25 });
-      else A.drum("shime", { gain: 0.3, rate: 0.7 });
+      else A.drum("shime", { gain: 0.55, rate: 0.8 });
     },
     // the hollow's drum: a knock on the rim to warn, then the stroke that turns the planks, high for red and low for gold
     drumSoon: () => A.drum("hyoshigi", { gain: 0.5 }),
@@ -829,13 +838,19 @@ export function createSfx(A) {
       A.drum("gong", { gain: 0.25, rate: 0.7 });
       gather("taiko", 6, 0.8, 0.3, { at: 0.1, rate: 0.9 });
     },
-    icicleShake: () => flurry("ice", 3, 0.1, 0.26, { rate: 1.6 }),
-    shatter: () => {
+    icicleShake: ({ warm }) => flurry(warm ? "foot_stone" : "ice", 3, 0.1, 0.26, { rate: 1.6 }),
+    shatter: ({ warm }) => {
+      if (warm) {
+        rec("rubble", 0.44, { rate: 1.2 });
+        flurry("foot_stone", 3, 0.06, 0.3, { at: 0.04, rate: 1.5 });
+        return;
+      }
       rec("shards", 0.46, { rate: 1.1 });
       rec("ice", 0.3, { rate: 1.1 });
       [96, 100, 103].forEach((m, i) => A.note("rin", m, { when: A.now + i * 0.03, dur: 0.3, gain: 0.05 }));
     },
-    icicleGrow: () => {
+    icicleGrow: ({ warm }) => {
+      if (warm) return rec("foot_stone", 0.14, { rate: 0.9 });
       rec("ice", 0.16, { rate: 0.75 });
       rec("drip", 0.12, { rate: 1.4, at: 0.16 });
     },
@@ -938,6 +953,17 @@ export function createSfx(A) {
       if (snow) rec("foot_snow", 0.2, { rate: 0.8, at: 0.1 });
     },
     chink: () => rec("foot_stone", 0.42, { rate: 1.5 }),
+    // flames lean over as Kit runs by, and flare when they are struck
+    flame: ({ k = 0.4 }) => {
+      rec("flare", 0.1 + 0.24 * k, { rate: 1.5 - 0.3 * k });
+      if (k > 0.6) rec("twig", 0.16, { rate: 1.3, at: 0.05 });
+    },
+    // a paper lantern knocked on its string: hollow, and its ribs rattle
+    paperLamp: () => {
+      rec("foot_paper", 0.36, { rate: 0.8 });
+      flurry("crinkle", 3, 0.06, 0.14, { at: 0.03, rate: 1.5 });
+      A.foley("reed_release", { gain: 0.07, rate: r(1.5, 0.2) });
+    },
     // a post of wood
     knock: () => {
       rec("foot_wood", 0.42, { rate: 1.15 });

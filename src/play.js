@@ -365,6 +365,7 @@ export function createPlay(
     sfx.play(e.type, {
       ...e,
       pan: panAt(e.x ?? (e.x0 + e.x1) / 2),
+      warm: T.warm,
       near: CARRIES.has(e.type) ? 1 : nearAt(e.x, e.y),
       ...(e.type === "land" && e.kind === "#" ? { kind: underfoot(e.x, e.y, "#") } : null),
     });
