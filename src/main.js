@@ -178,6 +178,11 @@ async function boot() {
     device.awake(false);
     music.play("title");
   }
+  /** A tale is told over its own quiet music. */
+  function tell(cards, how) {
+    music.play("story");
+    return screens.story(cards, save, how);
+  }
 
   app.onBossStart = (G) => {
     music.play(BOSS_SONG[G.def.boss]);
@@ -222,12 +227,12 @@ async function boot() {
     const resume = save.resume?.id === id && !practice ? save.resume : null;
     busy = true;
     const first = (k) => !save.seen[k] && (save.seen[k] = true);
-    if (id === "1-1" && first("ch1")) await screens.story(STORY.ch1, save);
-    if (id === "1-4" && first("wings")) await screens.story(STORY.wings, save);
-    if (id === "1-B" && first("heronIntro")) await screens.story(STORY.heronIntro, save);
-    if (id === "2-1" && first("ch2")) await screens.story(STORY.ch2, save);
-    if (id === "2-1" && first("moon")) await screens.story(STORY.moon, save);
-    if (id === "2-B" && first("owlIntro")) await screens.story(STORY.owlIntro, save);
+    if (id === "1-1" && first("ch1")) await tell(STORY.ch1);
+    if (id === "1-4" && first("wings")) await tell(STORY.wings);
+    if (id === "1-B" && first("heronIntro")) await tell(STORY.heronIntro);
+    if (id === "2-1" && first("ch2")) await tell(STORY.ch2);
+    if (id === "2-1" && first("moon")) await tell(STORY.moon);
+    if (id === "2-B" && first("owlIntro")) await tell(STORY.owlIntro);
     writeSave(save);
     // the page turns over to the new one (straight in when the game opens on a page)
     const folio = { head: def.name, num: `— ${LEVELS.indexOf(def) + 1} —` };
@@ -306,8 +311,10 @@ async function boot() {
       restored = null;
       if (v === "settings") await settings();
       else if (v === "install") await device.install();
-      else if (v === "story") await screens.story(toldSoFar(), save, { again: true });
-      else if (v === "papers") {
+      else if (v === "story") {
+        await tell(toldSoFar(), { again: true });
+        music.play("title");
+      } else if (v === "papers") {
         for (;;) {
           const p = await screens.papers(save, LEVELS);
           if (p === "back") break;
@@ -681,6 +688,7 @@ async function boot() {
   // a returning player is told once that the book was updated, so they know they are on the newest version
   const NEWS = {
     19.5: "Papertale 19.5: everything belongs in the paper and ink world now. A warrior monk holds the temple floor where the wrestler stood, old pines carry the snow on Snow Ridge, and a lantern mill turns over Glowworm Banks",
+    19.4: "Papertale 19.4: the music goes where you go. It sinks into the rock as you enter a cave, drums strike up when a duel ground shuts, wardens and avalanches have tunes of their own, and the menu has a new one",
     19.3: "Papertale 19.3: the story is told in grey ink now, and only beating a Guardian brings its chapter back to colour",
     19.2: "Papertale 19.2: archers and rollers fight back up close. An archer swings its bow (gold: parry it), a roller slams its snowball into the ground (violet: jump or slip), and rushing at them only gets you thrown back",
     19.1: "Papertale 19.1: twelve new levels, each with an idea of its own, and duel grounds that shut behind you. The hills reach all the way up the tall pages now, the avalanche follows the slope, and the whole book is written in one hand",
@@ -739,7 +747,7 @@ async function boot() {
   if (!save.seen.prologue) {
     save.seen.prologue = true;
     writeSave(save);
-    await screens.story(STORY.prologue, save);
+    await tell(STORY.prologue);
   }
   await menu();
 }

@@ -4,7 +4,9 @@
   python3 -I tools/build-music.py <folder with the recordings>
 
 Tracks whose recording is not in the folder are left as they are. The recordings are not kept in this repository.
-From https://opengameart.org/content/...: shinrin-yoku (Varon Kein, CC BY 4.0), kawarayu (Yubatake, CC BY 4.0),
+From https://opengameart.org/content/...: samurai (TAD, CC BY 4.0), kb-lonely-light-in-the-desert (kbmsfx, OGA-BY 3.0),
+liyan (elerya, CC BY 3.0), drums-of-dawn (Magnesus, CC BY 3.0), samurai-nights (Majadroid, CC BY 4.0), ritual
+(brainiac256, CC BY 3.0), shinrin-yoku (Varon Kein, CC BY 4.0), kawarayu (Yubatake, CC BY 4.0),
 hot-springs-town (Kistol, CC0), taiko-drums-seamless-loop (jobro, CC BY 3.0). The rest are 0 A.D.'s (Wildfire Games,
 CC BY-SA 3.0): the `public.zip` of Ubuntu's `0ad-data` package, audio/music/. Each track is cut at a quiet moment so it stays
 short enough to hold decoded on a phone, evened out a little for a phone's speaker, and brought to one loudness.
@@ -17,8 +19,15 @@ import numpy as np
 REPO = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 LUFS = -18
 LONGEST = 160  # seconds
-# game name: (recording, does it have a harmony to follow)
+# game name: (recording, does it have a harmony to follow[, {from, to: cut here instead, in seconds; eq: filters}])
+# (deep drums need their lowest octaves thinned: a phone's speaker can't play them, and they'd push the rest down)
 TRACKS = {
+    "samurai": ("Samurai_0.mp3", True),
+    "lonely": ("KB - Lonely Light in the desert_0.mp3", True, {"eq": ["lowshelf=f=200:g=-10"]}),
+    "liyan": ("liyan.mp3", True),
+    "dawn": ("magorynet-tkucza-drumsofdawn.mp3", False, {"from": 7.6, "eq": ["lowshelf=f=200:g=-9"]}),
+    "nights": ("Samurai-Nights-Demo.mp3", True, {"from": 20.57, "to": 61.7, "eq": ["lowshelf=f=220:g=-15"]}),
+    "ritual": ("ritual-norm_0.ogg", True, {"from": 59.8, "to": 118, "eq": ["lowshelf=f=150:g=-4"]}),
     "shinrin": ("Shinrin-Yoku_0.ogg", True),
     "kawarayu": ("Kawarayu.ogg", True),
     "hotspring": ("hot_spring_town.mp3", True),
@@ -94,14 +103,18 @@ def main(folder):
         built = re.findall(r'(\w+): \{\s*penta: (\w+),\s*chords:\s*"(\w*)"', f.read())
     old = {name: {"penta": json.loads(penta), "chords": chords} for name, penta, chords in built}
     table = {}
-    for name, (recording, tonal) in TRACKS.items():
+    for name, (recording, tonal, *how) in TRACKS.items():
+        how = how[0] if how else {}
         src = os.path.join(folder, recording)
         if not os.path.exists(src):
             table[name] = old[name]
             continue
         a, b, fade = span(pcm(src, 11025), 11025)
+        if how:
+            a = how.get("from", a)
+            b, fade = (how["to"], 0.3) if "to" in how else (b, fade)
         cut = [f"atrim={a:.2f}:{b:.2f}", "asetpts=PTS-STARTPTS", f"afade=t=out:st={b - a - fade:.2f}:d={fade}"]
-        even = [*cut, "acompressor=threshold=-24dB:ratio=1.8:attack=30:release=500:knee=6"]
+        even = [*cut, *how.get("eq", []), "acompressor=threshold=-24dB:ratio=1.8:attack=30:release=500:knee=6"]
         gain = LUFS - loudness(src, even)
         out = os.path.join(REPO, "public/audio", f"music-{name}.mp3")
         subprocess.check_call(["ffmpeg", "-v", "error", "-y", "-i", src, "-af", ",".join([*even, f"volume={gain:.2f}dB", "alimiter=limit=0.84:level=0:attack=3:release=80"]), "-ar", "44100", "-ac", "2", "-map_metadata", "-1", "-c:a", "libmp3lame", "-q:a", "5", out])
