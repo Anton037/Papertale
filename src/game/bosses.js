@@ -305,7 +305,7 @@ export function heron(G) {
   const b = baseBoss(G, {
     id: "heron",
     name: "The Ink Heron",
-    hp: 560,
+    hp: 640,
     x: A.x1 - 6,
     y: A.floor,
     face: -1,
@@ -829,7 +829,7 @@ export function owl(G) {
   const b = baseBoss(G, {
     id: "owl",
     name: "The Frost Owl",
-    hp: 960,
+    hp: 1040,
     x: perches[1][0],
     y: perches[1][1],
     face: -1,

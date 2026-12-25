@@ -10,6 +10,12 @@ const { pages } = KANJI;
  */
 export const HIGHLIGHTS = [
   {
+    v: "20.10",
+    sign: pages["1-6"][0], // lantern
+    head: "Bigger Guardian fights",
+    text: "The Heron steals the light. The Owl lifts the fight above the clouds. Bring wings.",
+  },
+  {
     v: "20.9",
     sign: KANJI.cut, // cut down
     head: "The last word",
@@ -51,12 +57,6 @@ export const HIGHLIGHTS = [
     head: "Tougher foes",
     text: "Crows bluff and call the flock, and both Guardians save new attacks for last.",
   },
-  {
-    v: "19.8",
-    sign: pages["1-2"][0], // firefly
-    head: "Seasons and hours",
-    text: "Every page has a season and a time of day, from firefly night to snowy summit.",
-  },
 ];
 
 /** Is version `a` newer than `b`? ("19.10" is newer than "19.9"; a patch counts too.) */
@@ -70,6 +70,8 @@ export function newer(a, b) {
 export const newSince = (since) => (since ? HIGHLIGHTS.filter((h) => newer(h.v, since)) : []);
 
 export const NEWS = {
+  "20.10":
+    "Papertale 20.10: each Guardian has one great act now. The Ink Heron swallows the light, and only what you parry out of its beak will light the lanterns. The Frost Owl calls a storm, and you fight it on ink wings above the clouds",
   20.9: "Papertale 20.9: the last word has a button of its own. A red seal is stamped beside the others when your stroke of ink is full (E on a keyboard), holding Strike is always the great stroke, and a hit only washes a little of the ink off",
   20.8: "Papertale 20.8: What's new, in the book, sums up what the last updates brought",
   20.7: "Papertale 20.7: everything on a page is what it looks like. Old letters, helmets and jars in the ground, paper umbrellas to spring from, and stone foxes that were half invisible",

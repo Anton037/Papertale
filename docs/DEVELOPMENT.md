@@ -16,7 +16,7 @@ The code is layered so the game can be played without a browser:
   the ring parry, the slip, attacks (`STROKES`: reach, damage and timing of each; `strokeFor` picks one) and `heroHits` (what the hero's strikes hit); `foes.js` the archers, shinobi, rollers and icicles, `shoot`,
   shots and `tryParry`; `duelist.js` everyone who duels (footmen, shield bearers, samurai, spearmen and the elites: their
   strings, guards, tempers and dodges, with the promise that a feint never flashes and every real blow does); `crow.js` the crows (a state machine of their own, tuned in `CROW`); `throwers.js` the roller's digging and the archer's leap (`TRICKS`); `warden.js`
-  what all wardens share and the swordsman's moves, `kits.js` the other kinds (`warden:` on a page picks one); `bosses.js` the Ink Heron and the Frost Owl, each a small state machine of moves (`b.mode`), and `lateActs.js` what they keep back for the second half and the last third (`halfAct`, `lateAct`; every timing is in `LATE`)
+  what all wardens share and the swordsman's moves, `kits.js` the other kinds (`warden:` on a page picks one); `bosses.js` the Ink Heron and the Frost Owl, each a small state machine of moves (`b.mode`), and `lateActs.js` what they keep back for the second half and the last third (`halfAct`, `lateAct`; every timing is in `LATE`), and `greatActs.js` the one big act each opens its second half with (`greatAct`; timings in `GREAT`): the light the Heron swallows (`b.eclipse`, `b.night`) and the storm the Owl calls (`b.tempest`, `b.sea`, `G.lift` for what the wind does to open wings)
   with its tells (`b.glint` gold or violet), creases and the fold-over. Nothing here touches the engine or the DOM, so
   `tools/reach.mjs`, `tools/bossbot.mjs` and the unit tests play the real game in Node.
 - **`src/levels/`**: the pages. `build.js` is a tiny drawing kit (`page(w, h).ground(...).ink(...).ledge(...)`) that
@@ -83,7 +83,7 @@ The code is layered so the game can be played without a browser:
   `fx.js` instanced paper scraps, rings, bursts, the marks the strokes leave (both follow the lines in `strokes.js`) and word pops; `life.js` the page's small life
   (fireflies or frost motes on the dusk pages, breath in the cold, paw prints in the snow, company for a resting hero);
   `wonders.js` the bells, boats, straw, avalanche and shrines, `wonderFx.js` their effects and words, `moments.js` what
-  a Guardian does to the whole page (shadow, tide, whiteout, last stroke), `lateStrokes.js` the strokes the Heron writes and the waves of a heavy landing;
+  a Guardian does to the whole page (shadow, tide, whiteout, last stroke), `lateStrokes.js` the strokes the Heron writes and the waves of a heavy landing, `greatStrokes.js` the moon, lanterns and eye in the Heron's dark and the banks of cloud in the Owl's storm;
   `birds.js` the small birds on the perches the level view finds; `touches.js` what each kind of prop throws and sounds
   like when struck (`level.strike`, called from `play.js` for every blow; a new prop kind needs a line in `TALL` and in
   `THROWS`). `fx.stir` sweeps light scraps along, `level.stir` rocks what floats on ink. Puppets face left by

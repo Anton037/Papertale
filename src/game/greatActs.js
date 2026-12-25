@@ -24,14 +24,14 @@ export const GREAT = {
     late: 12.5, // ...late in the fight
     over: 34,
     lit: 0.44, // how long its eye is gold or violet before the blow
-    wait: [0.5, 1.0],
+    wait: [0.2, 0.8],
     near: 5.2, // from where it stabs, and from where it sends the wave
     far: 7,
     reach: 12,
     reel: 0.6, // a beak sent back leaves it standing there this long
     drops: 3,
-    blow: 20,
-    blind: 3,
+    blow: 10,
+    blind: 2.4,
   },
   storm: {
     call: 2, // the wind comes, and then the snow
