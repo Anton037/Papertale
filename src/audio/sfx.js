@@ -275,6 +275,7 @@ const MIX = {
   lastStroke: -2,
   wordFull: -2,
   wordLost: -5,
+  wordNone: -2,
   wordSaid: -2.5,
   wordCut: -4,
   wordHush: 1,
@@ -1673,6 +1674,11 @@ export function createSfx(A) {
     wordLost: () => {
       rec("splash", 0.2, { rate: 0.8 });
       rec("drip", 0.16, { rate: 0.8, at: 0.14 });
+    },
+    // nobody there to say it to: a dry knock of the seal
+    wordNone: () => {
+      A.drum("hyoshigi", { gain: 0.14, rate: 1.3 });
+      A.drum("hyoshigi", { gain: 0.1, rate: 1.1, when: A.now + 0.09 });
     },
     // the page holds its breath: the wooden clappers that stop a play for its pose, one low drum, and then nothing but
     // the brush being lifted

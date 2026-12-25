@@ -1,18 +1,20 @@
 // The last word. A stroke of ink fills while Kit fights without being hit: a perfect parry counts double, the same blow
-// over and over counts half, and one hit taken washes all of it out. A full one is Kit's to keep until it is used. Then
-// Act, held for a moment with somebody near, stops the page: Kit says what there is to say, goes through them in one
-// black stroke, and whoever it was goes up in ink. (Wardens, elites and Guardians are left standing, badly hurt.)
+// over and over counts half, and a hit taken washes a little of it off again. A full one is Kit's to keep until it is
+// used. Then a red seal
+// lies beside the buttons, and pressing it with somebody near stops the page: Kit says what there is to say, goes through
+// them in one black stroke, and whoever it was goes up in ink. (Wardens, elites and Guardians are left standing, hurt.)
 import { cellAt, isSolid } from "./world.js";
 
 export const WORD = {
-  full: 14,
+  full: 12,
   parry: 2,
   blow: 1,
   same: 0.5, // the same stroke as the one before
+  lost: 2, // what a hit washes off: one parry's worth
   scratch: 0.5, // a blow that only glances off a Guardian
-  dries: 7, // left alone this long, a stroke that isn't full runs out again...
-  run: 0.7, // ...this much a second
-  hold: 0.26, // Act held this long
+  dries: 10, // left alone this long, a stroke that isn't full runs out again...
+  run: 0.5, // ...this much a second
+  waits: 0.6, // a press is remembered this long while Kit is busy
   reach: 7,
   high: 4.5,
   past: 1.9, // how far behind them Kit comes to stand
@@ -29,7 +31,7 @@ const NOT_KITS = new Set(["parry", "fall", "ink", "ice", "slip", "word"]);
 const ELITE = new Set(["master", "still", "shade", "oni"]);
 const { max, min, abs, sign, floor } = Math;
 
-export const freshWord = () => ({ ink: 0, move: null, at: 0, hold: 0 });
+export const freshWord = () => ({ ink: 0, move: null, at: 0, want: 0 });
 export const wordFull = (G) => G.brush.ink >= WORD.full;
 
 function gain(G, n) {
@@ -48,14 +50,14 @@ export function wordBlow(G, how, scratch = false) {
   gain(G, scratch ? WORD.scratch : move === w.move ? WORD.same : WORD.blow);
   w.move = move;
 }
-/** Kit was hit: what has not yet filled up is gone. */
+/** Kit was hit: a little of what has not yet filled up is gone. */
 export function wordLost(G) {
   const w = G.brush;
-  w.hold = 0;
+  w.want = 0;
   if (wordFull(G) || !w.ink) return;
-  if (w.ink > 3) G.emit("wordLost", { x: G.hero.x, y: G.hero.y + 0.6 });
-  w.ink = 0;
-  w.move = null;
+  G.emit("wordLost", { x: G.hero.x, y: G.hero.y + 0.6 });
+  w.ink = max(0, w.ink - WORD.lost);
+  w.at = G.t; // (a fight is going on: this is no time to dry)
 }
 
 /** Nothing solid on the straight line between two points. */
@@ -115,21 +117,26 @@ function landing(G, at) {
   return { x: h.x, y: h.y, dir }; // (no ground beyond: there and back again)
 }
 
-/** Act held with a full stroke. Returns true if the page has just stopped. */
-export function wordHeld(G, dt, inp) {
+/** The red seal pressed (or its key) with a full stroke. Returns true if the page has just stopped. */
+export function wordCalled(G, dt, inp) {
   const w = G.brush,
     h = G.hero;
+  if (inp.word && wordFull(G)) w.want = WORD.waits;
+  if (!(w.want > 0)) return false;
+  // (pressed in the air or in the middle of a move, it comes as soon as Kit has its feet on the ground)
   const free = h.ground && h.stunT <= 0 && h.hurtT <= 0 && !h.locked && !h.dodge && !h.dash && !h.draw && !G.duel;
-  if (!inp.actHeld || !free || !wordFull(G)) {
-    w.hold = 0;
+  if (!free) {
+    w.want -= h.ground ? dt : dt / 4;
     return false;
   }
-  w.hold += dt;
-  if (w.hold < WORD.hold) return false;
+  w.want = 0;
   const at = wordTarget(G);
-  if (!at) return false;
+  if (!at) {
+    G.emit("wordNone", { x: h.x, y: h.y + 1.6 });
+    return false;
+  }
   const to = landing(G, at);
-  w.ink = w.hold = 0;
+  w.ink = w.want = 0;
   w.move = null;
   Object.assign(h, {
     atk: null,
@@ -158,7 +165,7 @@ export function wordTick(G, dt, inp, hurtFoe) {
   w.shown += dt;
   const next = (phase) => ((w.phase = phase), (w.t = 0));
   if (w.phase === "say") {
-    const pressed = inp.act || inp.parry || inp.jump || inp.dodge;
+    const pressed = inp.word || inp.act || inp.parry || inp.jump || inp.dodge;
     if (w.t < WORD.say && !(pressed && w.t > WORD.least)) return;
     next("cut");
     h.hold = 0;
@@ -179,7 +186,10 @@ export function wordTick(G, dt, inp, hurtFoe) {
     h.atk = { kind: "sheathe", t: 0, active: [9, 9], dur: 0.26, cancel: 0.16, hit: new Set() };
     next("hush");
     G.emit("wordHush", { x: at.x, y: at.y });
-  } else if (w.t >= (w.reply ? WORD.reply : WORD.hush) || (w.t > WORD.least && (inp.act || inp.parry || inp.jump))) {
+  } else if (
+    w.t >= (w.reply ? WORD.reply : WORD.hush) ||
+    (w.t > WORD.least && (inp.word || inp.act || inp.parry || inp.jump))
+  ) {
     G.word = null;
     h.atk.t = 0.06;
     h.inv = max(h.inv, 0.9);

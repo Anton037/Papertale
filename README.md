@@ -11,6 +11,17 @@ offline after the first load. Nothing is ever sent anywhere: progress stays on t
 
 [Play Papertale](https://anton037.github.io/Papertale/)
 
+## Version 20.9
+
+**The last word is easier to have.**
+
+- **A red seal** stamps itself beside the buttons (`E` on a keyboard) the moment the stroke of ink is full. Pressing it has the
+  last word; holding Strike is always the great stroke again. The seal glows while somebody is within reach, shakes when
+  nobody is, and a press in the middle of a jump comes as Kit lands.
+- **A hit washes off a little of the ink,** as much as one parry brings, instead of all of it. The stroke fills a little sooner
+  and stays wet longer. Fights stay about as hard as they were: it comes round more often, but takes no more from anybody.
+- **Signs fold flat** while Kit speaks, so there is one thing to read, and spring up again with the colour.
+
 ## Version 20.8
 
 **What's new.** The book has a page that sums up the main improvements of the last few versions in a few lines. A red dot on its
@@ -802,7 +813,7 @@ page 1-4 now). Snow Ridge got the same treatment in 10.1.
 | Crouch, drop  | Pull the pad down       | `S` / down                |
 | Strike        | Strike                  | `J` / `X` / left click    |
 | Great stroke  | Hold Strike, let go     | Hold the same, let go     |
-| Last word     | Ink full: hold Strike   | Ink full: hold the same   |
+| Last word     | Ink full: the red seal  | Ink full: `E` / `I` / `V` |
 | Low sweep     | Pull down, Strike       | Hold Down, Strike         |
 | Parry         | Parry                   | `K` / `C` / right click   |
 | Slip          | Slip                    | `L` / `Shift` / `Z`       |
