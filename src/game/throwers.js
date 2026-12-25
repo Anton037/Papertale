@@ -78,7 +78,7 @@ export function digging(G, e, dt, { resting }) {
       e.wary = 0;
       G.emit("rollerBurst", { x: e.x, y: e.y, r: D.reach, calm: e.calm });
       if (!e.calm && Math.abs(h.x - e.x) < D.reach && h.y - e.y < D.high && h.y - e.y > -1)
-        if (hurtHero(G, 1, { x: e.x, y: e.y, kind: "violet" })) e.openTill = 0;
+        if (hurtHero(G, 1, { x: e.x, y: e.y, kind: "violet", by: e })) e.openTill = 0;
       break;
     case "out":
       if (e.digT > D.out) e.dig = null;

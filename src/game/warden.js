@@ -243,7 +243,7 @@ export function updateWarden(G, e, dt, { hc, hb, resting, seen, hurtFoe }) {
       }
       // (it went through a Kit still reeling from the last blow: that is no answer either)
       if (!e.hitOnce && touches() && h.inv > 0 && !h.dodge) e.spared = true;
-      if (!e.hitOnce && touches() && hurtHero(G, 1, { x: e.x, y: e.y, kind: "gold" })) e.hitOnce = true;
+      if (!e.hitOnce && touches() && hurtHero(G, 1, { x: e.x, y: e.y, kind: "gold", by: e })) e.hitOnce = true;
       const edge = e.face > 0 ? e.x > e.range.hi + 1 : e.x < e.range.lo - 1;
       if (e.mt > (K.lungeLen || W.lungeLen) || edge) next(G, e);
       break;
@@ -304,7 +304,7 @@ export function updateWarden(G, e, dt, { hc, hb, resting, seen, hurtFoe }) {
     e.glint = null;
     G.emit("bossLand", { x: e.x, y: e.y });
     const wave = { x0: e.x - 2.6, x1: e.x + 2.6, y0: e.y, y1: e.y + 0.9 };
-    if (overlap(hb, wave)) hurtHero(G, 1, { x: e.x, y: e.y, kind: "violet" });
+    if (overlap(hb, wave)) hurtHero(G, 1, { x: e.x, y: e.y, kind: "violet", by: e });
     rest(e);
   }
 }

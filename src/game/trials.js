@@ -179,7 +179,7 @@ function tide(G, dt) {
   }
   for (const e of G.foes)
     if (!e.dead && e.x > s.x0 && e.x < s.x1 && e.y + e.h < s.y) Object.assign(e, { dead: true, deadT: G.t });
-  if (h.y + 0.35 < s.y && inside && !isSolid(G.L, Math.floor(h.x), Math.floor(h.y + 0.5))) G.pit();
+  if (h.y + 0.35 < s.y && inside && !isSolid(G.L, Math.floor(h.x), Math.floor(h.y + 0.5))) G.pit("tide");
 }
 
 export function updateTrials(G, dt) {

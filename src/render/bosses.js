@@ -1285,6 +1285,7 @@ export function createBossView(stage, fx) {
     late.update(G, dt, t);
     if (!b) {
       if (R) R.root.visible = false;
+      if (R?.wave) R.wave.visible = false; // (or the one that beat Kit would stand on the pond until the next try)
       marks.forEach((m) => (m.visible = false));
       diveMark.visible = false;
       return;

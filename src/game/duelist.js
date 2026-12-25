@@ -953,7 +953,7 @@ export function updateDuelist(G, e, dt, { hc, hb, resting, seen, hurtFoe, taken 
             }
             break;
           }
-          if (hurtHero(G, m.heavy ? 2 : 1, { x: e.x, y: e.y, kind: m.kind })) e.hit = true;
+          if (hurtHero(G, m.heavy ? 2 : 1, { x: e.x, y: e.y, kind: m.kind, by: e })) e.hit = true;
         }
       }
       if (e.mt > len) {

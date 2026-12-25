@@ -24,7 +24,7 @@ const LOCK = {
   keys: "Caught on its weapon? Parry (K or right click) throws it back, and a Slip gets you out.",
   touch: "Caught on its weapon? Tap Parry to throw it back, or Slip to get out.",
 };
-// what a lost fight is told afterwards, while nobody is swinging at Kit: what it was that kept getting through
+// what a lost fight is told afterwards, while nobody is swinging at Kit: what it was that kept getting through...
 const FELL = {
   early: {
     keys: "Your parries came too soon. Let the weapon rise, wait for the gold flash, then parry at once.",
@@ -43,6 +43,50 @@ const FELL = {
     touch: "It was violet that got you. No parry stops it: jump, or tap Slip as it comes.",
   },
 };
+// ...and who it was, for everyone who asks for something of their own. No word about buttons here, so one text does for all.
+const BY = {
+  archer: "The archer got you. Parry its arrows back at it, or run in between two shots and strike.",
+  archerV: "The violet archer got you. Jump its arrows or slip through them, and get close to it quickly.",
+  roller: "The snow roller got you. Jump what comes along the ground, then strike before it has the next one ready.",
+  shinobi: "The shinobi got you. It crouches before it leaps: parry it out of the air, then strike.",
+  shield: "The shield got you. Don't hack at it from the front: parry its strike, or plunge at its feet.",
+  lancer: "The spear got you. It reaches further than you: parry the thrust, then step in and strike.",
+  master: "The storm master got you. The seals over its head count its blows: answer every one, and only then strike.",
+  still: "The still master got you. Keep your blows to yourself: one draw comes, and one parry on its flash ends it.",
+  shade: "The shade got you. When it goes up in smoke, turn round: it gathers behind you, eyes first.",
+  oni: "The oni got you. Leap when its club comes down violet. The club sticks fast, and then you strike.",
+  crow: "The crow got you. It glints gold before it swoops: parry just then, and strike it on the ground.",
+  icicle: "An icicle got you. They shake before they fall: run on under them, or wait until they are down.",
+  "warden sword":
+    "The gate warden got you. Its lunges come unevenly: parry each on its own flash. Jump the violet slam.",
+  "warden monk": "The monk got you. Don't trade blows: every parry drives it back, and off its floor it loses.",
+  "warden archer":
+    "The archer captain got you. Parry the arrows back to break its guard, and never stand still in the rain.",
+  "warden drummer":
+    "The drummer got you. It taps the tune once before it beats it: remember it. Parry gold, jump violet.",
+  "warden chain": "The chain got you. Whirled low, jump it. Thrown, parry it: that drags the warden in to you.",
+  "warden twin":
+    "The twins got you. They strike by turns: watch the one whose blade flashes, and don't stand between them.",
+  "warden general":
+    "The old general got you. Parry each lunge on its own flash. At half its ink it changes to the chain.",
+  "heron sweep": "The Heron's wave got you. Stay on the ground until it is nearly at your feet, then jump.",
+  "heron stamp": "The Heron's foot got you. It stamps on whoever stays beneath it: strike, then step away.",
+  "heron dive": "The Heron flew right through you. When it lifts off with a violet glint, jump or slip as it arrives.",
+  "heron jab": "The Heron's beak got you. Between jabs it holds back: wait for the gold glint, not for the rhythm.",
+  "heron rush": "The Heron's charge got you. Stand your ground and parry the beak when it is right in front of you.",
+  "heron cross": "The Heron's leap got you. It stabs down gold on its way over: parry. It lands in violet waves: jump.",
+  "heron sink": "The Heron came up under you. Its shadow stops and glints gold before it does: parry just then.",
+  "heron tide": "The pond rose over you. When the Heron rears up in violet, get onto a plank and stay there.",
+  "heron script":
+    "The Heron's writing got you. Violet strokes fall where the thin lines show: be elsewhere. Parry the gold one.",
+  "owl dive": "The Owl dropped on you. It aims at where you stand: move only at the last moment, or slip.",
+  "owl rake": "The Owl's talons got you. It glints gold on its perch, then swoops: parry as it reaches you.",
+  "owl white": "The Owl came out of the snow. Look for its eyes: they light up on the side it comes from. Then parry.",
+  "owl foot": "The Owl's wings got you. A gold wing: parry. Both wings up and violet: jump what rolls out.",
+  surge: "The waves got you. They roll out to both sides from where it lands: jump the one that comes to you.",
+  avalanche: "The avalanche got you. It is slower than a clean run: don't stop to fight, and jump early.",
+  tide: "The rising ink got you. Climb past whoever stands in your way: every lantern drives the ink back down.",
+};
 const TOLD = 2; // struck the same way this often in one life, it is worth a word
 const TRIES = 3; // struck (or fallen) this many times before the reminder
 const NEAR = 8; // falls this close together count as the same place
@@ -56,28 +100,51 @@ export function createCoach(signs, touch) {
     glides = 0,
     stuns = 0;
   const life = { early: 0, late: 0, gold: 0, violet: 0 }; // what struck Kit since it last stood up
+  let by = {}; // and who
   let lost = null; // the lesson of the fight just lost
   const say = (key, text) => {
     if (said.has(key)) return null;
     said.add(key);
     return text;
   };
+  /**
+   * What to say about the life just lost: a parry at the wrong moment before anything else, then whoever struck most
+   * and hasn't been spoken of, then the colour of it.
+   */
+  const lesson = () => {
+    // (a Guardian has so many ways to strike that once is enough to ask about one)
+    const often = (o) =>
+      Object.entries(o)
+        .filter(([k, n]) => n >= (/^(heron|owl) /.test(k) ? 1 : TOLD) && !said.has(`fell${k}`))
+        .sort((a, b) => b[1] - a[1])
+        .map(([k]) => k);
+    const how = often(life);
+    return how.find((k) => k === "early" || k === "late") || often(by).find((k) => BY[k]) || how[0] || null;
+  };
   /** Read one game event; returns a reminder to show now, or null. */
   return function onEvent(e) {
     // a fall into ink that takes the last heart says "hurt" and then "die": one fall, counted once
     const fall = (e.type === "hurt" && e.pit) || (e.type === "die" && !pitBefore);
     pitBefore = e.type === "hurt" && e.pit;
+    if (e.type === "hurt" && e.by) {
+      by[e.by] = (by[e.by] || 0) + 1;
+      // (what chases Kit puts it back at the start of the chase, and that is as good a moment as any)
+      if (e.pit && by[e.by] >= TOLD) {
+        const tip = say(`fell${e.by}`, BY[e.by]);
+        if (tip) return tip;
+      }
+    }
     if (e.type === "hurt" && e.ink) life[e.early ? "early" : e.ink]++;
     // (it was counted as gold a moment ago, before the button came down)
     else if (e.type === "parryLate") (life.late++, (life.gold = Math.max(0, life.gold - 1)));
     else if (e.type === "die") {
-      const [k, n] = Object.entries(life).sort((a, b) => b[1] - a[1])[0];
-      lost = n >= TOLD && !said.has(`fell${k}`) ? k : null;
+      lost = lesson();
       for (const q in life) life[q] = 0;
+      by = {};
     } else if (e.type === "respawn" && lost) {
       const k = lost;
       lost = null;
-      return say(`fell${k}`, FELL[k][touch() ? "touch" : "keys"]);
+      return say(`fell${k}`, BY[k] || FELL[k][touch() ? "touch" : "keys"]);
     }
     if (e.type === "hurt" && e.ink === "gold" && e.glide && ++glides >= 2) {
       const tip = say("wings", WINGS[touch() ? "touch" : "keys"]);

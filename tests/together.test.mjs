@@ -108,7 +108,7 @@ function talkers(G) {
     remove() {},
   });
   globalThis.document = { createElement: el };
-  globalThis.innerWidth = 844;
+  Object.assign(globalThis, { innerWidth: 844, innerHeight: 390 });
   const stage = {
     view: { x: G.hero.x },
     halfW: () => 20,
@@ -136,6 +136,19 @@ test("whoever is cut short by the last word, or by another voice, stops talking 
     taunts.update(STEP);
     if (G.word) assert.ok(!other.says, "Kit has the word");
   });
+});
+
+test("whoever is left behind, off the page, falls silent", () => {
+  const { G, e } = meet("M");
+  const taunts = talkers(G);
+  e.mode = "guard";
+  taunts.onEvent({ type: "fury", x: e.x, y: e.y });
+  for (let t = 0; t < 0.5; t += STEP) taunts.update(STEP);
+  assert.ok(taunts.saying);
+  e.x = -10; // (a hundred points off the left edge)
+  taunts.update(STEP);
+  assert.equal(taunts.saying, null);
+  assert.ok(!e.says);
 });
 
 test("nothing is said over a shinobi's leap, nor into a rush of blows that leaves no gap", () => {

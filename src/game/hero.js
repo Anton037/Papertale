@@ -260,6 +260,17 @@ export function stunHero(G, from) {
   G.emit("stunned", { x: h.x, y: h.y + h.h });
 }
 
+/** Who or what struck, for the word after a lost fight (see coach.js): a fighter, a warden's arms, a Guardian's move. */
+function strikerOf(G, from) {
+  const e = from?.by || from?.src || from;
+  if (!e) return null;
+  if (typeof e === "string") return e;
+  const b = G.boss;
+  // (what a Guardian has let fly has a colour, and that says it all; anything else is the move it is in)
+  if (b) return from.src === b ? null : `${b.id} ${b.mode}`;
+  return e.style ? `warden ${e.style}` : e.kind || null;
+}
+
 export function hurtHero(G, n, from, { pit = false } = {}) {
   const h = G.hero;
   if (G.state !== "play") return false;
@@ -305,7 +316,17 @@ export function hurtHero(G, n, from, { pit = false } = {}) {
   const since = G.t - h.triedAt,
     early = ink === "gold" && since < SOON && !(h.parry && h.parry.t <= h.parry.win);
   h.lateT = ink === "gold" && !early && !(h.parry && h.parry.t <= h.parry.win) ? LATE : 0;
-  G.emit("hurt", { x: h.x, y: h.y + h.h / 2, fromX: from?.x, fromY: from?.y, pit, ink, early, glide: h.gliding });
+  G.emit("hurt", {
+    x: h.x,
+    y: h.y + h.h / 2,
+    fromX: from?.x,
+    fromY: from?.y,
+    pit,
+    ink,
+    early,
+    glide: h.gliding,
+    by: strikerOf(G, from),
+  });
   if (h.hp <= 0) G.die();
   return true;
 }

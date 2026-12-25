@@ -162,7 +162,7 @@ function avalanche(G, dt) {
   if (h.x - h.w / 2 < s.x && !s.missed) {
     G.emit("buried", { x: h.x, y: h.y });
     h.inv = 0;
-    G.pit(); // (which begins the run again)
+    G.pit("avalanche"); // (which begins the run again)
   }
 }
 

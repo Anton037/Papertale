@@ -1743,7 +1743,7 @@ export function createSfx(A) {
   };
 
   // ---------- cues read from the game's state each frame (the moments that have no event of their own) ----------
-  const w = { glint: null, mode: null, sweep: false, charge: 0, full: false, glide: false, beat: 0, low: false };
+  const w = { glint: null, mode: null, charge: 0, full: false, glide: false, beat: 0, low: false };
   const holdGain = (g) => g * dB(MIX.held);
   function watch(G, dt = 0, panAt = () => 0) {
     if (!A.ctx) return;
@@ -1752,22 +1752,19 @@ export function createSfx(A) {
       A.release("glide");
       A.release("charge");
       A.setTone(18000);
-      Object.assign(w, { glint: null, mode: null, sweep: false, charge: 0, full: false, glide: false, low: false });
+      Object.assign(w, { glint: null, mode: null, charge: 0, full: false, glide: false, low: false });
       return;
     }
     if (A.ctx.state !== "running") return;
     const h = G.hero,
       b = G.boss,
       live = G.state === "play";
-    // a Guardian's tells: the gold glint before a jab or a parryable shot, the violet glint before a stamp, the
-    // wind-up of its sweep, and the moment it unfolds from a fold-over
+    // a Guardian's tells: the gold glint before a jab or a parryable shot, the violet glint before a stamp or
+    // (longer) a sweep, and the moment it unfolds from a fold-over
     if (b && !b.dead) {
       const pan = panAt(b.x);
-      if (b.glint && b.glint !== w.glint) play("glint", { kind: b.glint, pan });
-      const sweeping = b.mode === "sweep" && !!b.sweep && b.sweep.wind < 1;
-      if (sweeping && !w.sweep) play("glint", { kind: "violet", long: true, pan });
+      if (b.glint && b.glint !== w.glint) play("glint", { kind: b.glint, long: b.mode === "sweep", pan });
       if (w.mode === "folded" && b.mode !== "folded") play("unfold", { pan });
-      w.sweep = sweeping;
       w.mode = b.mode;
     } else w.mode = null;
     w.glint = (b && !b.dead && b.glint) || null;

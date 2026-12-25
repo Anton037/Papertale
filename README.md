@@ -11,6 +11,19 @@ offline after the first load. Nothing is ever sent anywhere: progress stays on t
 
 [Play Papertale](https://anton037.github.io/Papertale/)
 
+## Version 20.5
+
+**Whoever beats you, you hear how it is done.** The later pages and both Guardians played through as somebody who has never seen
+them. The fights are as hard as they were; what changes is that a lost one can be learned from.
+
+- **A word for everyone.** After a lost fight Kit is told who it was and what they ask for: the oni, the storm master, each
+  kind of warden, and every attack of the Heron and the Owl. One thing at a time, never the same twice on a page.
+- **Violet is always violet.** The Heron's wave and its flight across the pond glint violet at the beak before they come, like
+  everything else no parry stops. Nothing announced the flight before, and most hearts were lost to the wave.
+- **The avalanche and the rising ink** are explained at the second catch, on the spot.
+- **Nobody shouts from off the page.** A fighter left behind falls silent instead of holding its bubble over the next sign.
+- **Fixed:** the wave that beat Kit no longer stands on the pond until the next try.
+
 ## Version 20.4
 
 **The first evening with the book.** The whole game played through as somebody who has never seen it: what isn't said, what is
