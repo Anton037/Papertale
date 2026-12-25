@@ -11,7 +11,7 @@ offline after the first load. Nothing is ever sent anywhere: progress stays on t
 
 [Play Papertale](https://anton037.github.io/Papertale/)
 
-## Version 20.1
+## Version 20.2
 
 **Lost pages are secrets now, and nothing on a page hangs in the air for no reason.**
 
@@ -27,6 +27,19 @@ offline after the first load. Nothing is ever sent anywhere: progress stays on t
   watchtowers, boulders are crags instead of boxes, and shafts and cellars have a back wall. Many stretches were rebuilt
   for it: the bank on the Reed Path, the split rock in Crow Marsh, the cliffs of the Ink Pond, the tower of Lantern Night.
 - **An avalanche passes over** whoever sits in a hollow under it.
+
+## Version 20.0
+
+**Kit has the last word.** Fight well without a break and one stroke, in black and white, settles it.
+
+- **The stroke of ink** under the hearts fills with every parry and every blow that lands. A parry is worth the most, the
+  same blow over and over the least. It dries when the fight goes quiet, and a hit on Kit wipes it clean. Once it is full it
+  stays full, even through a hit, until it is used.
+- **Hold Act near an enemy** when it is full. The page stops and loses its colour, Kit says something, and one stroke of ink
+  goes through the line, the picture and whoever it was said to. Some of them have an answer. It comes a moment too late.
+- **Ordinary enemies** come apart into flakes of ink and blow away. Elites and wardens lose a good part of what they have,
+  and a Guardian about a tenth: enough to turn a fight, not to win it.
+- Another press of Act skips the talking.
 
 ## Version 19.11
 
@@ -689,6 +702,7 @@ page 1-4 now). Snow Ridge got the same treatment in 10.1.
 | Crouch, drop  | Pull the pad down         | `S` / down                |
 | Act (strike)  | Act                       | `J` / `X` / left click    |
 | Great stroke  | Hold Act, let go          | Hold the same, let go     |
+| Last word     | Ink full: hold Act        | Ink full: hold the same   |
 | Low sweep     | Pull down, Act            | Hold Down, Act            |
 | Parry         | Parry                     | `K` / `C` / right click   |
 | Slip          | Slip                      | `L` / `Shift` / `Z`       |

@@ -69,6 +69,61 @@ button { font: inherit; color: inherit; }
 .crease { width: 11px; height: 11px; margin: 0 4px; border-radius: 2px; transform: rotate(45deg); background: rgba(247,236,214,.3); transition: all .2s; }
 .crease.on { background: var(--gold); box-shadow: 0 0 8px var(--gold); }
 #bossBar.folded .bar { filter: drop-shadow(0 0 2px var(--gold)) drop-shadow(0 0 7px var(--gold)); }
+/* the stroke of ink that fills with parries and blows in a row (game/lastWord.js) */
+#brush { position: absolute; left: calc(18px + var(--safe-l)); top: calc(48px + var(--safe-t)); width: 150px; height: 20px; transition: opacity .15s; }
+#brush i, #brush b { position: absolute; inset: 0; background: var(--stroke-paper) center / 100% 100% no-repeat; opacity: .8; filter: drop-shadow(0 1px 1px rgba(20,12,24,.5)); }
+#brush b { inset: 3px 4px; background-image: var(--stroke-ink); opacity: 1; filter: none; clip-path: inset(-4px calc(100% - 100% * var(--k, 0)) -4px 0); transition: clip-path .22s cubic-bezier(.2,.8,.3,1); }
+#brush span { position: absolute; left: 0; right: 0; top: 1px; text-align: center; font-size: 14px; line-height: 18px; color: #fff8e8; opacity: 0; }
+#brush.wet b { animation: brushWet .25s ease-out; }
+#brush.full { animation: brushFull .9s ease-in-out infinite alternate; transform-origin: 0 50%; }
+#brush.full span { opacity: 1; }
+#brush.lost { animation: brushLost .6s ease-in forwards; }
+@keyframes brushWet { 0% { transform: scaleY(1.7); } 100% { transform: none; } }
+@keyframes brushFull { from { transform: scale(1.04); filter: drop-shadow(0 0 2px #fff8e8); } to { transform: scale(1.12); filter: drop-shadow(0 0 9px #fff8e8); } }
+@keyframes brushLost { 30% { opacity: .9; } 100% { opacity: 0; transform: translateY(16px) scaleY(1.8) skewX(-8deg); } }
+
+/* the last word: black, white and one red seal */
+#hud, #touch, #fxLayer, #edgeMarks { transition: opacity .12s; }
+.wording #hud, .wording #touch, .wording #fxLayer, .wording #edgeMarks { opacity: 0; }
+#word { overflow: hidden; visibility: hidden; }
+#word.speaking, #word.cutting, #word.hush, #word.after { visibility: visible; }
+#word .bar { position: absolute; left: 0; right: 0; height: 9%; background: #120d18; transform: scaleY(0); transition: transform .22s cubic-bezier(.2,.9,.3,1); }
+#word .bar.top { top: 0; transform-origin: 0 0; }
+#word .bar.low { bottom: 0; transform-origin: 0 100%; }
+#word.speaking .bar, #word.cutting .bar, #word.hush .bar { transform: none; }
+#word .line { position: absolute; left: 0; top: 0; width: max-content; will-change: transform; }
+#word .line p { margin: 0; padding: 12px 40px 14px; font-size: clamp(24px, 4.4vw, 46px); line-height: 1.1; white-space: nowrap; color: #fbf4e6; background: var(--stroke-ink) center / 100% 100% no-repeat; }
+#word .kit, #word .them { margin-left: 0; }
+#word .kit p { translate: -50% -50%; rotate: -2.5deg; opacity: 0; }
+#word .kit p + p { position: absolute; inset: 0; }
+#word .kit p b { display: inline-block; font-weight: 400; }
+#word.speaking .kit p { opacity: 1; }
+#word.speaking .kit p + p { opacity: 0; }
+#word.speaking .kit p { animation: wordBrush .3s cubic-bezier(.3,.8,.3,1) both; }
+#word.speaking .kit b { animation: wordSet .22s calc(.12s + var(--i) * .06s) cubic-bezier(.2,.9,.3,1.2) both; }
+@keyframes wordBrush { from { clip-path: inset(-10px 100% -10px 0); } to { clip-path: inset(-10px -10px -10px 0); } }
+@keyframes wordSet { from { opacity: 0; transform: translateY(-.35em) scale(1.5); } to { opacity: 1; transform: none; } }
+/* the stroke goes through the line as well: its halves slide off each other */
+#word.cutting .kit p, #word.hush .kit p { opacity: 0; color: #120d18; background-image: var(--stroke-paper); clip-path: polygon(0 0, 100% 0, 100% 35%, 0 65%); animation: wordHalf .5s cubic-bezier(.1,.7,.3,1) both; }
+#word.cutting .kit p + p, #word.hush .kit p + p { clip-path: polygon(0 65%, 100% 35%, 100% 100%, 0 100%); --s: -1; }
+@keyframes wordHalf { 0% { opacity: 1; transform: none; } 35% { opacity: 1; } 100% { opacity: 0; transform: translate(calc(var(--s, 1) * 34px), calc(var(--s, 1) * -20px)) rotate(calc(var(--s, 1) * -3deg)); } }
+#word .cut { position: absolute; left: -4%; width: 108%; top: 0; margin-top: -3.75vh; background: var(--stroke-paper) center / 100% 100% no-repeat; opacity: 0; transform: translateY(var(--y, 50vh)) rotate(var(--tilt, 0deg)) scaleX(var(--dir, 1)); }
+#word.cutting .cut, #word.hush .cut { animation: wordCut .95s both; }
+@keyframes wordCut {
+  0% { opacity: 1; clip-path: inset(0 100% 0 0); }
+  11% { opacity: 1; clip-path: inset(0 0 0 0); transform: translateY(var(--y)) rotate(var(--tilt)) scale(var(--dir), 1); animation-timing-function: cubic-bezier(.1,.8,.2,1); }
+  60% { opacity: 1; transform: translateY(var(--y)) rotate(var(--tilt)) scale(var(--dir), .07); }
+  100% { opacity: 0; clip-path: inset(0 0 0 0); transform: translateY(var(--y)) rotate(var(--tilt)) scale(var(--dir), .02); }
+}
+#word .them p { translate: -50% -50%; font-size: clamp(19px, 3vw, 32px); padding: 8px 42px 10px; color: #120d18; background-image: var(--stroke-paper); opacity: 0; }
+#word.hush .them p { animation: wordThem .3s .42s cubic-bezier(.2,.9,.3,1) both; }
+@keyframes wordThem { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+#word .mark { position: absolute; left: 0; top: 0; font-size: clamp(44px, 9vh, 76px); }
+#word .mark .seal { translate: -50% -50%; opacity: 0; }
+#word.hush .mark .seal { animation: wordSeal .2s .16s cubic-bezier(.3,0,.2,1) both; }
+@keyframes wordSeal { from { opacity: 0; transform: rotate(-4deg) scale(2.2); } to { opacity: 1; transform: rotate(-4deg); } }
+#word .none { display: none; }
+#word.after .them p, #word.after .mark .seal { opacity: 0; }
 #chain { position: absolute; right: calc(20px + var(--safe-r)); top: calc(72px + var(--safe-t)); font-weight: 600; font-size: 22px; color: var(--gold); text-shadow: 0 2px 3px rgba(0,0,0,.6); }
 #perf { position: absolute; left: calc(18px + var(--safe-l)); bottom: calc(10px + var(--safe-b)); font: 12px ui-monospace, monospace; color: #fff; background: rgba(0,0,0,.45); padding: 3px 7px; border-radius: 6px; }
 #pageTitle { position: absolute; left: 50%; top: 17%; transform: translateX(-50%); text-align: center; pointer-events: none; color: var(--paper); text-shadow: 0 0 3px rgba(30,18,28,.95), 0 0 8px rgba(30,18,28,.7), 0 3px 14px rgba(30,18,28,.7); white-space: nowrap; }
@@ -177,6 +232,10 @@ button { font: inherit; color: inherit; }
 #tAct { --turn: 80deg; right: 118px; bottom: 6px; width: 74px; height: 74px; }
 #tAct.charged { background: rgba(255,214,110,.8); animation: charged .5s ease-in-out infinite alternate; }
 @keyframes charged { from { box-shadow: 0 3px 0 rgba(120,90,60,.45), 0 0 6px 2px rgba(255,200,90,.55); } to { box-shadow: 0 3px 0 rgba(120,90,60,.45), 0 0 18px 6px rgba(255,200,90,.9); } }
+#tAct.full { background: #17101d; animation: wordReady .7s ease-in-out infinite alternate; }
+#tAct.full svg { fill: #fff8e8; stroke: #fff8e8; filter: none; }
+#tAct.full span { color: #fff8e8; text-shadow: none; }
+@keyframes wordReady { from { box-shadow: 0 0 0 2px #fff8e8, 0 0 5px 3px rgba(255,248,232,.5); } to { box-shadow: 0 0 0 3px #fff8e8, 0 0 16px 7px rgba(255,248,232,.9); } }
 #tParry { --turn: 200deg; right: 21px; bottom: 120px; width: 66px; height: 66px; background: rgba(255,214,110,.5); }
 #tParry.down { background: rgba(255,214,110,.92); }
 #tSlip { --turn: 300deg; right: 124px; bottom: 102px; width: 62px; height: 62px; background: rgba(206,180,255,.5); }

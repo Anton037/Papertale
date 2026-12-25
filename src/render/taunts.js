@@ -116,6 +116,7 @@ export function createTaunts(G, stage, layer, { speak, rand } = {}) {
       case "foeDown": {
         const gone = G.foes.find((f) => f.dead && G.t - f.deadT < 0.1 && Math.abs(f.x - e.x) < 0.1);
         const other = nearest(e.x, e.y, 9);
+        if (gone?.worded && !other) break; // (it has had its answer already)
         if (gone?.kind === "warden" || (gone && !other)) plan(gone, "down", 0.12, gone.kind === "warden");
         else if (other) {
           const left = G.foes.filter((f) => alive(f) && Math.hypot(f.x - e.x, f.y - e.y) < 15).length;
