@@ -1,9 +1,13 @@
 // The last word. A stroke of ink fills while Kit fights without being hit: a perfect parry counts double, the same blow
 // over and over counts half, and a hit taken washes a little of it off again. A full one is Kit's to keep until it is
 // used. Then a red seal
-// lies beside the buttons, and pressing it with somebody near stops the page: Kit says what there is to say, goes through
-// them in one black stroke, and whoever it was goes up in ink. (Wardens, elites and Guardians are left standing, hurt.)
+// lies beside the buttons, and pressing it with somebody near stops the page: Kit says what there is to say, and then has
+// to paint a sign, one swipe for each of its strokes and less than a second for each (signs.js). How that went decides
+// the rest: painted without a fault, whoever it was goes up in ink (Guardians and wardens are left standing, badly hurt);
+// with a stroke missing it does about half of that; and a smudge is turned aside, and it is Kit that gets hurt.
 import { cellAt, isSolid } from "./world.js";
+import { hurtHero } from "./hero.js";
+import { SIGNS, follows } from "../signs.js";
 
 export const WORD = {
   full: 12,
@@ -18,14 +22,23 @@ export const WORD = {
   reach: 7,
   high: 4.5,
   past: 1.9, // how far behind them Kit comes to stand
-  say: 1.25, // how long the page holds its breath
+  say: 1.05, // how long the page holds its breath
   least: 0.4, // ...at least, for a player who presses on
+  strokes: { foe: 3, elite: 4, warden: 4, boss: 5 }, // of the sign for each of them
+  // seconds for each stroke. Seeing where one goes and swiping takes a practised thumb about 0.6, less once the sign is known
+  time: { foe: 0.85, elite: 0.76, warden: 0.76, boss: 0.7 },
+  first: 0.35, // ...and this much more for the first, to see what it is
+  slow: 2.5, // the very first sign of all may take this many times as long
+  lift: 0.07, // the brush is lifted between two strokes
+  dry: 0.42, // the finished sign is looked at
+  passes: 0.6, // with less than this share of its strokes a sign is a smudge
   cut: 0.11,
   hush: 0.8, // ...and how long it stays quiet after the stroke
   reply: 1.5, // ...when whoever was struck has something to say to that
-  elite: 0.45, // the share of its ink an elite loses
-  warden: 0.3,
-  boss: 0.06, // (a tenth took a third off the length of their fights)
+  // the share of their ink it costs them: without a fault, and with one
+  perfect: { foe: 1, elite: 1, warden: 0.4, boss: 0.1 },
+  half: { foe: 0.5, elite: 0.3, warden: 0.15, boss: 0.04 },
+  smudge: 1, // hearts it costs Kit
 };
 const NOT_KITS = new Set(["parry", "fall", "ink", "ice", "slip", "word"]);
 const ELITE = new Set(["master", "still", "shade", "oni"]);
@@ -59,6 +72,10 @@ export function wordLost(G) {
   w.ink = max(0, w.ink - WORD.lost);
   w.at = G.t; // (a fight is going on: this is no time to dry)
 }
+
+/** What sort of opponent this is: "foe", "elite", "warden" or "boss". */
+export const rankOf = ({ boss, e }) =>
+  boss ? "boss" : e.kind === "warden" ? "warden" : ELITE.has(e.kind) ? "elite" : "foe";
 
 /** Nothing solid on the straight line between two points. */
 function clear(G, x0, y0, x1, y1) {
@@ -151,9 +168,51 @@ export function wordCalled(G, dt, inp) {
   });
   h.want.act = h.want.parry = h.want.dodge = h.buffer = 0;
   h.hold = 9; // (the tail is up, and full)
-  G.word = { phase: "say", t: 0, at, from: { x: h.x, y: h.y }, to, reply: false, shown: 0 };
+  const rank = rankOf(at);
+  G.word = {
+    phase: "say",
+    t: 0,
+    at,
+    from: { x: h.x, y: h.y },
+    to,
+    rank,
+    sign: pickSign(G, WORD.strokes[rank]),
+    marks: [], // how each stroke went: true or false
+    ask: null, // the stroke that is waited for: { i, left, of }
+    grade: null, // "perfect", "half" or "smudge"
+    reply: false,
+    shown: 0,
+  };
   G.emit("wordSaid", { x: h.x, y: h.y + 1, kind: at.boss ? at.boss.id : at.e.kind, boss: !!at.boss });
   return true;
+}
+
+/** One of the signs with `n` strokes, and not the one there was last. */
+function pickSign(G, n) {
+  const pool = SIGNS[n].filter((q) => q !== G.lastSign);
+  return (G.lastSign = pool[floor(Math.random() * pool.length)]);
+}
+function askStroke(G, i) {
+  const w = G.word,
+    of = (WORD.time[w.rank] + (i ? 0 : WORD.first)) * (G.newToSigns ? WORD.slow : 1);
+  w.ask = { i, left: of, of, lift: i ? WORD.lift : 0 };
+  G.emit("signAsk", { x: w.at.x, y: w.at.y, i });
+}
+/** The stroke that is asked for has been painted, or missed. */
+function painted(G, right) {
+  const w = G.word,
+    { i } = w.ask,
+    n = w.sign.s.length,
+    at = { x: w.at.x, y: w.at.y, i, n };
+  w.marks.push(right);
+  G.emit(right ? "signStroke" : "signMiss", at);
+  if (i + 1 < n) return askStroke(G, i + 1);
+  const share = w.marks.filter(Boolean).length / n;
+  w.ask = null;
+  w.grade = share === 1 ? "perfect" : share >= WORD.passes ? "half" : "smudge";
+  w.phase = "dry";
+  w.t = 0;
+  G.emit("signDone", { ...at, grade: w.grade });
 }
 
 /** While the page stands still only this goes on. */
@@ -167,10 +226,51 @@ export function wordTick(G, dt, inp, hurtFoe) {
   if (w.phase === "say") {
     const pressed = inp.word || inp.act || inp.parry || inp.jump || inp.dodge;
     if (w.t < WORD.say && !(pressed && w.t > WORD.least)) return;
+    next("paint");
+    askStroke(G, 0);
+  } else if (w.phase === "paint") {
+    const a = w.ask;
+    if (inp.flick) a.flick = inp.flick; // (one that comes while the brush is still lifted counts a moment later)
+    if ((a.lift -= dt) > 0) return;
+    const right = a.flick ? follows(w.sign.s[a.i], a.flick) : null;
+    a.flick = null;
+    a.left -= dt;
+    // (the tail that paints whips down with every stroke, and up for the next)
+    h.hold = a.i && a.of - a.left < 0.09 ? 0 : 9;
+    if (right !== null) painted(G, right);
+    else if (a.left <= 0) painted(G, false);
+  } else if (w.phase === "dry") {
+    h.hold = w.t < 0.09 ? 0 : 9;
+    if (w.t < WORD.dry) return;
     next("cut");
     h.hold = 0;
     h.draw = { t: 0, x0: h.x, hit: new Set(), word: true };
-    G.emit("wordCut", { x: at.x, y: at.y, from: from.x, to: to.x, dir: to.dir });
+    G.emit("wordCut", { x: at.x, y: at.y, from: from.x, to: to.x, dir: to.dir, grade: w.grade });
+  } else if (w.phase === "cut" && w.grade === "smudge") {
+    // it gets as far as their guard, and is thrown back to where it came from
+    const k = w.t / WORD.cut,
+      near = at.x - to.dir * min(1.1, abs(at.x - from.x));
+    if (k < 1) {
+      h.draw.t = w.t;
+      h.x = from.x + (near - from.x) * k;
+      h.y = from.y + (max(from.y, at.y - 0.6) - from.y) * k;
+      return;
+    }
+    if (h.draw) {
+      h.draw = null;
+      h.hurtT = 0.3;
+      w.near = { x: h.x, y: h.y };
+      G.emit("wordParried", { x: h.x + to.dir * 0.8, y: h.y + 0.9, dir: to.dir });
+    }
+    const q = min(1, (k - 1) / 2.2);
+    h.x = w.near.x + (from.x - w.near.x) * q * (2 - q);
+    h.y = w.near.y + (from.y - w.near.y) * q + 1.1 * 4 * q * (1 - q);
+    if (q < 1) return;
+    h.x = from.x;
+    h.y = from.y;
+    h.hurtT = 0;
+    next("hush");
+    G.emit("wordHush", { x: at.x, y: at.y, grade: w.grade });
   } else if (w.phase === "cut") {
     // straight through the middle of them, however high they are
     const k = min(1, w.t / WORD.cut),
@@ -185,26 +285,30 @@ export function wordTick(G, dt, inp, hurtFoe) {
     h.draw = null;
     h.atk = { kind: "sheathe", t: 0, active: [9, 9], dur: 0.26, cancel: 0.16, hit: new Set() };
     next("hush");
-    G.emit("wordHush", { x: at.x, y: at.y });
+    G.emit("wordHush", { x: at.x, y: at.y, grade: w.grade });
   } else if (
     w.t >= (w.reply ? WORD.reply : WORD.hush) ||
     (w.t > WORD.least && (inp.word || inp.act || inp.parry || inp.jump))
   ) {
     G.word = null;
+    if (w.grade === "smudge") return smudged(G, at, to.dir);
     h.atk.t = 0.06;
     h.inv = max(h.inv, 0.9);
     h.safe = at.boss ? h.safe : { x: h.x, y: h.y };
-    struck(G, at, to.dir, hurtFoe);
+    struck(G, w, hurtFoe);
   }
 }
 
-function struck(G, { e, boss, x, y }, dir, hurtFoe) {
-  G.emit("wordDone", { x, y, dir, kind: boss ? boss.id : e.kind });
-  if (boss) {
-    // (a word is no crease, but it is felt twice as much by a Guardian that is folded over)
-    boss.hurt(Math.round(boss.maxHp * WORD.boss), "word");
-    return;
-  }
-  const share = e.kind === "warden" ? WORD.warden : ELITE.has(e.kind) ? WORD.elite : 1;
-  hurtFoe(G, e, share < 1 ? Math.ceil(e.maxHp * share) : e.hp, "word", dir);
+function struck(G, { at: { e, boss, x, y }, to, grade, rank }, hurtFoe) {
+  G.emit("wordDone", { x, y, dir: to.dir, kind: boss ? boss.id : e.kind, grade });
+  const share = WORD[grade][rank];
+  // (a word is no crease, but it is felt twice as much by a Guardian that is folded over)
+  if (boss) boss.hurt(Math.round(boss.maxHp * share), "word");
+  else hurtFoe(G, e, share < 1 ? Math.ceil((e.maxHp ?? e.whole ?? e.hp) * share) : e.hp, "word", to.dir);
+}
+/** The page moves again, and Kit feels what was thrown back at it. */
+function smudged(G, { x, y }, dir) {
+  G.emit("wordFailed", { x, y, dir });
+  G.hero.inv = 0;
+  hurtHero(G, WORD.smudge, { x, y, by: "word" });
 }

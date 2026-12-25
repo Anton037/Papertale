@@ -46,6 +46,26 @@ const LINES = {
   owl: [["You're up late."], ["Wise ones know when to land."], ["I'm not cold. Are you?"]],
 };
 LINES.archerV = LINES.archer;
+// what is said to a sign with a stroke missing, by whoever is still there to say it, and to a smudge
+const HALF = ["Only half a word.", "Is that all?", "Unfinished.", "You forgot a stroke.", "Ow. But no."];
+const SMUDGE = [
+  "What does that say?",
+  "Is that a chicken?",
+  "Nice scribble.",
+  "That's not a word.",
+  "Practise, little fox.",
+  "Did you sneeze?",
+  "My turn.",
+];
+const SMUDGE_OWN = {
+  crow: ["Caw. Caw. Caw."],
+  shade: ["Even smoke writes better."],
+  still: ["You rushed it."],
+  oni: ["HA. HA. HA."],
+  warden: ["This gate wants spelling.", "Read it back to me."],
+  heron: ["A blot. How sad.", "The pond can't read it."],
+  owl: ["Wrong stroke order.", "Go back to school."],
+};
 const LAST_HEART = [["Still standing."], ["One heart is plenty."], ["Not today."]];
 
 const said = []; // the last few, so none comes twice in a while
@@ -61,4 +81,14 @@ export function lineFor(kind, { low = false } = {}, dice = Math.random) {
   if (said.length > 6) said.shift();
   return { say: line[0], reply: line[1] || "" };
 }
+/** What they say to a sign that went wrong ("half" or "smudge"). */
+export function answerTo(kind, grade, dice = Math.random) {
+  const own = grade === "smudge" ? SMUDGE_OWN[kind] : null,
+    pool = own && dice() < 0.6 ? own : grade !== "smudge" ? HALF : kind === "crow" ? SMUDGE_OWN.crow : SMUDGE;
+  let open = pool.filter((l) => l !== answered);
+  if (!open.length) open = pool;
+  return (answered = open[Math.floor(dice() * open.length)] || pool[0]);
+}
+let answered = "";
 export const ALL_LINES = [ANY, LAST_HEART, ...Object.values(LINES)].flat();
+export const ALL_ANSWERS = [HALF, SMUDGE, ...Object.values(SMUDGE_OWN)].flat();

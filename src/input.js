@@ -21,6 +21,7 @@ export function createInput(target = window) {
   const holders = new Map(); // action -> the set of keys, buttons and fingers holding it
   const pressed = new Set(); // actions pressed since the last read
   const touch = { x: 0, down: false };
+  let flick = null; // a swipe over the open page (ui/lastWord.js looks out for them)
   const listeners = new Set();
   const actionsOf = (code) => Object.keys(KEYS).filter((a) => KEYS[a].includes(code));
   const isHeld = (a) => (holders.get(a)?.size || 0) > 0;
@@ -87,6 +88,13 @@ export function createInput(target = window) {
     if (!(e.target instanceof Element && e.target.matches("input, textarea"))) e.preventDefault();
   });
 
+  /** A key for a direction, pressed just now, as a swipe that way. */
+  function keyFlick() {
+    const x = pressed.has("left") ? -1 : pressed.has("right") ? 1 : 0,
+      y = x ? 0 : pressed.has("down") ? 1 : pressed.has("up") ? -1 : 0;
+    return x || y ? { x, y, key: true } : null;
+  }
+
   /** Read the input for one game step. */
   function read() {
     const x = (isHeld("right") ? 1 : 0) - (isHeld("left") ? 1 : 0) || touch.x;
@@ -102,8 +110,10 @@ export function createInput(target = window) {
       parry: pressed.has("parry"),
       dodge: pressed.has("dodge"),
       word: pressed.has("word"),
+      flick: flick || keyFlick(),
     };
     pressed.clear();
+    flick = null;
     return inp;
   }
   return {
@@ -112,10 +122,13 @@ export function createInput(target = window) {
     press,
     release,
     touch,
+    /** A finger or the mouse has swiped by (x, y), y down. */
+    swipe: (x, y) => (flick = { x, y }),
     onPress: (f) => listeners.add(f),
     clear() {
       holders.clear();
       pressed.clear();
+      flick = null;
       touch.x = 0;
       touch.down = false;
       // held again, not pressed again
