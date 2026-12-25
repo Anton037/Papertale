@@ -37,10 +37,12 @@ function reedPath() {
         p.ink(0, 4).arc(0, 6, 3, 6, 2, 1);
         p.ground(4, 18, 3).sign(7, 3, ["A spring reed!", "Land on it to fly high."]);
         p.at(12, 3, "*").ledge(10, 17, 7).arc(11, 9, 16, 9, 3, 0.5);
-        p.ground(18, 28, 5).at(25, 5, "b");
+        p.ground(18, 28, 6).at(25, 6, "b");
+        // (the lost page: whoever drops off this bank and looks back)
+        p.den([22, 3, 28, 5]).at(23, 3, "L");
         p.sign(
           20,
-          5,
+          6,
           ["A blade flashes gold, then falls.", "Parry just then: K or right click."],
           ["A blade flashes gold, then falls.", "Tap Parry just then."],
         );
@@ -52,7 +54,7 @@ function reedPath() {
       (p) => {
         p.ground(0, 62, 3).at(2, 3, "K").sign(6, 3, ["Two roads: through the footmen,", "or over their heads."]);
         p.at(12, 3, "*").ledge(14, 19, 7).ledge(22, 26, 8).ledge(29, 33, 9).at(31, 10, "*");
-        p.ledge(36, 41, 13).at(39, 14, "L").ledge(37, 41, 8).ledge(44, 48, 7).ledge(51, 57, 6);
+        p.ledge(36, 41, 12).arc(37, 14, 40, 14, 3, 0.4).ledge(37, 41, 8).ledge(44, 48, 7).ledge(51, 57, 6);
         p.arc(15, 9, 18, 9, 2, 0.5).arc(23, 10, 25, 10, 2, 0.5).arc(31, 12, 31, 14, 2, 0).arc(45, 9, 56, 8, 4, 0.5);
         p.at(20, 3, "b").row(26, 28, 3, "x").at(33, 3, "b").row(39, 41, 3, "x").at(46, 3, "b").at(53, 3, "b");
         p.at(27, 5, "g").at(40, 5, "g");
@@ -116,6 +118,8 @@ function glowwormBanks() {
         p.ground(0, 52, 8).at(6, 8, "P").at(12, 8, "K");
         p.sign(9, 8, ["A great gate, and three lanterns:", "west, below and above."]);
         p.clear(18, 3, 42, 6).clear(16, 3, 19, 8).ledge(16, 19, 5).ledge(16, 19, 7);
+        // (the lost page: everybody turns right down here)
+        p.den([8, 3, 16, 6]).block(12, 3, 13, 6, "u").at(9, 3, "L");
         p.at(27, 3, "f").at(35, 3, "b").at(39, 3, "l").arc(22, 4, 35, 4, 4, 0.5);
         p.sign(23, 3, ["A shield stops blows, but not at its feet.", "Hold Down and strike, or parry it."]);
         p.at(24, 8, "*").ledge(26, 32, 12).at(30, 13, "b").ledge(34, 38, 15).ledge(27, 32, 18).at(29, 19, "*");
@@ -143,7 +147,7 @@ function glowwormBanks() {
           .at(29, 6, "s")
           .at(33, 6, "*")
           .ledge(35, 41, 11)
-          .at(39, 12, "L")
+          .at(39, 12, "s")
           .at(33, 12, "g");
         p.sign(
           23,
@@ -184,12 +188,13 @@ function crowMarsh() {
           [4, 7, 4],
           [11, 13, 5],
           [17, 19, 7],
-          [23, 28, 8],
+          [22, 29, 9],
           [32, 34, 6],
           [38, 40, 4],
         ])
           p.ground(a, b, y).at(a + 1, y + 2, "g");
-        p.at(25, 12, "r").at(29, 10, "g");
+        // (the lost page: the widest post is hollow, and open on its far side)
+        p.den([24, 5, 29, 8]).at(25, 5, "L").at(25, 13, "r").at(30, 11, "g");
       },
     ],
     [
@@ -210,7 +215,7 @@ function crowMarsh() {
       24,
       (p) => {
         p.ground(0, 13, 4).sign(2, 4, ["Bamboo walls! Hold toward one to cling,", "then Jump to kick off it."]);
-        p.block(7, 7, 8, 26, "Y").ground(12, 24, 15).block(11, 4, 12, 15, "Y").arc(9, 8, 9, 13, 3, 0);
+        p.block(7, 8, 8, 19, "Y").ground(12, 24, 15).block(11, 4, 12, 15, "Y").arc(9, 8, 9, 13, 3, 0);
         p.at(15, 15, "K").at(20, 15, "T");
       },
     ],
@@ -236,13 +241,14 @@ function crowMarsh() {
         p.ground(52, 62, 4).at(59, 4, "f");
       },
     ],
-    // two canes in the water, and the lost page at the top
+    // a split rock: in through its foot, and up the bamboo that has grown in the cleft
     [
-      24,
+      35,
       (p) => {
-        p.ground(0, 14, 4).sign(3, 4, ["Kick from wall to wall", "to climb between them."]);
-        p.block(7, 8, 8, 24, "Y").block(11, 8, 12, 24, "Y").at(9, 20, "L").arc(9, 10, 9, 16, 3, 0);
-        p.ink(14, 24, 3).ground(18, 20, 5).at(19, 7, "g");
+        p.ground(0, 25, 4).sign(2, 4, ["Kick from wall to wall", "to climb between them."]);
+        p.block(7, 8, 16, 14).block(20, 4, 25, 12);
+        p.block(16, 8, 17, 14, "Y").block(20, 4, 21, 12, "Y").arc(18, 6, 18, 13, 3, 0);
+        p.ink(25, 35, 3).ground(29, 31, 6).at(30, 8, "g").arc(26, 14, 28, 12, 2, 0.4);
       },
     ],
     // the monk's island: an old temple floor, and a warrior monk who has sworn to hold it
@@ -266,6 +272,9 @@ function inkPond() {
       20,
       (p) => {
         p.ground(0, 20, 16)
+          // (the lost page: right under the first bank, for whoever turns round on the wing)
+          .den([12, 9, 20, 13])
+          .at(13, 9, "L")
           .at(3, 16, "P")
           .sign(8, 16, ["Your tail paints you wings:", "hold Jump in the air to glide."]);
       },
@@ -273,7 +282,7 @@ function inkPond() {
     [
       42,
       (p) => {
-        p.ink(0, 24, 4).arc(3, 18, 22, 10, 7, 0.6);
+        p.ink(0, 24, 4).draft(1, 3, 4, 15).arc(3, 18, 22, 10, 7, 0.6);
         p.ground(24, 42, 6).at(26, 6, "K").at(35, 6, "b").at(38, 10, "r");
         p.sign(
           30,
@@ -314,7 +323,7 @@ function inkPond() {
           .arc(26, 14, 32, 10, 3, 0.4)
           .arc(37, 20, 44, 17, 3, 0.4)
           .arc(62, 17, 75, 11, 4, 0.5);
-        p.ledge(39, 42, 23).at(40, 24, "L").at(68, 14, "r");
+        p.at(68, 14, "r");
       },
     ],
     // the captain's island
@@ -380,20 +389,21 @@ function mapleHollow() {
         p.at(26, 10, "r").at(16, 6, "g").at(23, 7, "g").at(30, 7, "g").at(36, 6, "g");
       },
     ],
-    // a shaft of reeds with a shelf at the top, and a straw wall that hides what stands behind it
+    // a bank the path runs under, bamboo up its face, and a straw wall on top that hides what stands behind it
     [
       34,
       (p) => {
         p.ground(0, 34, 4).at(2, 4, "K").at(28, 4, "f");
-        p.block(11, 7, 12, 22, "Y").block(15, 7, 16, 15, "Y").ledge(15, 26, 15);
-        p.arc(13, 9, 13, 13, 3, 0).block(20, 16, 21, 22, "u").at(23, 16, "h");
+        p.block(16, 9, 27, 16).block(11, 8, 12, 20, "Y").block(15, 8, 16, 15, "Y");
+        p.arc(13, 9, 13, 14, 3, 0).block(20, 16, 21, 22, "u").at(24, 16, "h");
       },
     ],
     // up the cliff, a beat to a step
     [
       32,
       (p) => {
-        p.ground(0, 20, 4).ground(20, 32, 17);
+        // (the lost page: in the cliff itself, behind the beat)
+        p.ground(0, 20, 4).ground(20, 32, 17).den([20, 10, 26, 13]).at(25, 10, "L");
         p.row(2, 6, 6, "p").row(9, 13, 8, "d").row(3, 7, 10, "p").row(9, 13, 12, "d").row(14, 18, 14, "p");
         p.at(4, 8, "g").at(11, 10, "g").at(5, 12, "g").at(11, 14, "g").at(16, 17, "g").at(25, 17, "K");
       },
@@ -406,7 +416,7 @@ function mapleHollow() {
           .at(13, 17, "N");
       },
     ],
-    // the long way down: planks and wings by turns, and a page for whoever hears the off beat
+    // the long way down: planks and wings by turns
     [
       50,
       (p) => {
@@ -416,7 +426,6 @@ function mapleHollow() {
           .row(22, 26, 14, "p")
           .row(31, 35, 11, "d")
           .row(40, 44, 8, "p");
-        p.row(27, 30, 17, "d").ledge(32, 36, 20).at(34, 21, "L");
         p.at(6, 17, "g").at(15, 15, "g").at(24, 16, "g").at(33, 13, "g").at(42, 10, "g").at(19, 17, "r");
       },
     ],
@@ -486,8 +495,8 @@ function lanternNight() {
         p.ledge(14, 20, 6).ledge(23, 28, 9).ledge(31, 38, 12).ledge(23, 28, 15).ledge(11, 20, 18);
         p.at(13, 19, "l").at(18, 19, "b").at(25, 11, "g").at(35, 14, "g").at(25, 17, "g");
         // the second: a reed, and bamboo
-        p.at(16, 19, "*").ledge(20, 28, 24).at(16, 25, "g").block(28, 30, 29, 36, "Y").block(32, 24, 33, 36, "Y");
-        p.ledge(33, 41, 35).at(39, 36, "l").at(30, 28, "g").at(30, 33, "g").ledge(4, 8, 23).at(5, 24, "L");
+        p.at(16, 19, "*").ledge(20, 33, 24).at(16, 25, "g").block(28, 30, 29, 36, "Y").block(32, 25, 33, 36, "Y");
+        p.ledge(33, 41, 35).at(39, 36, "l").at(30, 28, "g").at(30, 33, "g");
         // the third: warm air up the well, with somebody on every landing
         p.draft(18, 21, 33, 45).ledge(24, 30, 36).ledge(8, 15, 40).at(11, 41, "j").ledge(24, 31, 43).at(28, 44, "b");
         p.at(19, 38, "g").at(19, 43, "g").at(11, 44, "g").ledge(34, 44, 46).at(36, 47, "l").at(39, 49, "g");
@@ -498,6 +507,9 @@ function lanternNight() {
       36,
       (p) => {
         p.ground(0, 36, 49)
+          // (the lost page: the attic under these tiles, open to the side of the long glide)
+          .den([29, 43, 36, 46])
+          .at(30, 43, "L")
           .at(3, 49, "K")
           .sign(7, 49, ["Jump the chain when it whirls low.", "Parry its throw to reel the warden in."]);
         p.at(18, 49, "W").at(27, 49, "|").arc(29, 52, 34, 52, 2, 0.5);
@@ -507,7 +519,7 @@ function lanternNight() {
     [
       74,
       (p) => {
-        p.ink(0, 74, 4).ledge(18, 25, 42).at(22, 43, "t").at(12, 48, "r");
+        p.ink(0, 74, 4).ledge(16, 25, 42).at(22, 43, "t").at(12, 48, "r");
         p.row(30, 34, 40, "e").row(39, 43, 38, "e").ledge(47, 53, 34).at(51, 35, "s").at(43, 41, "g").at(32, 43, "g");
         p.arc(3, 50, 16, 46, 4, 0.4).arc(56, 33, 71, 25, 5, 0.4);
       },

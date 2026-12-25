@@ -426,6 +426,42 @@ export function findCaves(L, cell) {
   };
 }
 
+/**
+ * The open cells of pits, clefts and chimneys: walled in on both sides well over their floor. No hills show through there
+ * either: a hole in the ground has earth behind it. (Ponds are no pits, and neither is a valley.)
+ */
+export function findPits(L, cell) {
+  const solid = (c) => "#RICX".includes(c),
+    out = new Set();
+  const wall = (x, y, d) => {
+    for (let n = 1; n <= 28; n++) if (solid(cell(x + d * n, y))) return x + d * n;
+    return null;
+  };
+  const rim = (x, y) => {
+    while (y < L.h && solid(cell(x, y))) y++;
+    return y;
+  };
+  for (let x = 0; x < L.w; x++) {
+    for (let floor = 1; floor < L.h; floor++) {
+      if (solid(cell(x, floor)) || !solid(cell(x, floor - 1))) continue;
+      // from the lowest rim down (a cleft may be open to one side at its foot); and all that lies under a brittle lid
+      let y = floor;
+      while (y < L.h && !solid(cell(x, y))) y++;
+      let inside = y < L.h && "CX".includes(cell(x, y));
+      for (y--; y >= floor; y--) {
+        if (!inside) {
+          const l = wall(x, y, -1),
+            r = wall(x, y, 1);
+          if (l === null || r === null) continue;
+          inside = Math.min(rim(l, y), rim(r, y)) - floor >= (r - l <= 15 ? 4 : 14);
+        }
+        if (inside) out.add(y * L.w + x);
+      }
+    }
+  }
+  return { has: (x, y) => x >= 0 && x < L.w && y >= 0 && out.has(y * L.w + x) };
+}
+
 /** Rock teeth along a cave's roof, set against its back wall where they can't be taken for icicles. */
 export function caveTeeth({ caves, r, z }) {
   const out = [];

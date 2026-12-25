@@ -302,7 +302,8 @@ export const TOWER_STRINGS = [
 /** Is this top surface the tower's tiled roof? */
 export const isRoof = (tide, t) => !!tide && t.y === tide.to + 1 && t.x0 === tide.x1;
 
-export function createHouse({ G, still, root, anims, front, roof, temples }) {
+export function createHouse({ G, still, root, anims, front, roof, temples, dens = G.dens || [] }) {
+  const shutters = [];
   const T = G.tide;
   let out = null; // { fx, sfx, panAt }, see wire()
   const say = (name, x, data) => out?.sfx.play(name, { ...data, pan: out.panAt(x) });
@@ -685,6 +686,25 @@ export function createHouse({ G, still, root, anims, front, roof, temples }) {
   }
   /** The house under the roof, seen from outside: rafters, white plaster between dark posts, slatted windows. */
   function face(x0, x1, y0, y1) {
+    // (what lies over a hollow in the house, see secrets.js, is cut out of the front: a shutter for every column of it)
+    const den = dens.map((d) => d.rects[0]).find((r) => r[0] >= x0 && r[0] < x1),
+      cover = new Map();
+    const lay = (c, pts, color, d) => {
+      if (!den) return c.flat(pts, color, d);
+      const [a, b, a1, b1] = den,
+        P = ccw(pts),
+        far = 999;
+      const cut = (to, l, lo, r, hi) => {
+        const q = clip(P, [[l, lo], [r, lo], [r, hi], [l, hi]]); // prettier-ignore
+        if (q.length) to().flat(q, color, d);
+      };
+      cut(() => c, -far, -far, a, far);
+      cut(() => c, a1, -far, far, far);
+      cut(() => c, a, -far, a1, b);
+      cut(() => c, a, b1, a1, far);
+      for (let x = a; x < a1; x++)
+        cut(() => (cover.has(x) || cover.set(x, new Snip()), cover.get(x)), x, b, x + (x === a1 - 1 ? 1 : 1.02), b1);
+    };
     const z = front + 0.22,
       q = rng(19);
     for (let y = y1 - STOREY, n = 0; y > y0 - STOREY; y -= STOREY, n++) {
@@ -693,34 +713,35 @@ export function createHouse({ G, still, root, anims, front, roof, temples }) {
         h = y + STOREY - lo;
       for (let x = x0; x < x1 - 0.1; x += 4.5) {
         const w = Math.min(4.5, x1 - x);
-        c.flat(rectPts(x, lo, w, h), shade("#cdb9a4", 0.95 + q() * 0.08), z);
+        lay(c, rectPts(x, lo, w, h), shade("#cdb9a4", 0.95 + q() * 0.08), z);
         if (h < STOREY) continue;
-        c.flat(rectPts(x, y, w, 1.5), "#5a3b41", z + 0.004);
-        for (let k = 1; k < 6; k++) c.flat(rectPts(x + (k * w) / 6, y, 0.05, 1.5), "#412a34", z + 0.006);
+        lay(c, rectPts(x, y, w, 1.5), "#5a3b41", z + 0.004);
+        for (let k = 1; k < 6; k++) lay(c, rectPts(x + (k * w) / 6, y, 0.05, 1.5), "#412a34", z + 0.006);
         if (w > 4 && (Math.round(x / 4.5) + n) % 2) {
-          c.flat(rectPts(x + 1.15, y + 2.4, 2.2, 1.9), "#38233d", z + 0.006);
-          c.flat(rectPts(x + 1.3, y + 2.55, 1.9, 1.6), q() < 0.6 ? "#f0b868" : "#84708c", z + 0.008);
-          for (let k = 1; k < 7; k++) c.flat(rectPts(x + 1.3 + (k * 1.9) / 7 - 0.05, y + 2.55, 0.1, 1.6), "#38233d", z + 0.01); // prettier-ignore
+          lay(c, rectPts(x + 1.15, y + 2.4, 2.2, 1.9), "#38233d", z + 0.006);
+          lay(c, rectPts(x + 1.3, y + 2.55, 1.9, 1.6), q() < 0.6 ? "#f0b868" : "#84708c", z + 0.008);
+          for (let k = 1; k < 7; k++) lay(c, rectPts(x + 1.3 + (k * 1.9) / 7 - 0.05, y + 2.55, 0.1, 1.6), "#38233d", z + 0.01); // prettier-ignore
         }
-        c.flat(rectPts(x, y + 5.2, w, 0.16), "#5a3b41", z + 0.012);
+        lay(c, rectPts(x, y + 5.2, w, 0.16), "#5a3b41", z + 0.012);
       }
       for (let x = x0; x <= x1; x += 4.5) {
         const p = Math.min(x, x1 - 0.34);
-        c.flat(rectPts(p, lo, 0.34, h), "#4a2f3a", z + 0.014);
-        c.flat(rectPts(p, lo, 0.07, h), "#7a5560", z + 0.016);
+        lay(c, rectPts(p, lo, 0.34, h), "#4a2f3a", z + 0.014);
+        lay(c, rectPts(p, lo, 0.07, h), "#7a5560", z + 0.016);
       }
-      c.flat(rectPts(x0, y + STOREY - 0.36, x1 - x0, 0.36), "#38233d", z + 0.018);
-      c.flat(rectPts(x0, y + STOREY - 0.42, x1 - x0, 0.06), "#7a5560", z + 0.02);
+      lay(c, rectPts(x0, y + STOREY - 0.36, x1 - x0, 0.36), "#38233d", z + 0.018);
+      lay(c, rectPts(x0, y + STOREY - 0.42, x1 - x0, 0.06), "#7a5560", z + 0.02);
       still(c.mesh());
     }
     // the rafters' white ends under the eave
     const c = new Snip();
     for (let x = roof.x0 + 0.2; x < x1; x += 0.65) {
-      c.flat(rectPts(x, y1 - 0.5, 0.2, 0.36), "#4a2f3a", front + 0.36);
-      c.flat(rectPts(x + 0.02, y1 - 0.48, 0.16, 0.17), "#efe3cf", front + 0.365);
+      lay(c, rectPts(x, y1 - 0.5, 0.2, 0.36), "#4a2f3a", front + 0.36);
+      lay(c, rectPts(x + 0.02, y1 - 0.48, 0.16, 0.17), "#efe3cf", front + 0.365);
     }
-    c.flat(rectPts(roof.x0, y1 - 0.26, roof.x1 - roof.x0 + 0.2, 0.24), "#2b1c2c", front + 0.34);
+    lay(c, rectPts(roof.x0, y1 - 0.26, roof.x1 - roof.x0 + 0.2, 0.24), "#2b1c2c", front + 0.34);
     still(c.mesh());
+    for (const [x, s] of cover) shutters.push({ x, y: den[1], mesh: s.mesh() });
   }
   /** Something lands on the roof at x: the tiles jump and clack, further and further out. `k`: 1 is a hard landing. */
   function rattle(x, k) {
@@ -883,6 +904,7 @@ export function createHouse({ G, still, root, anims, front, roof, temples }) {
     return T && x > T.x0 && x < T.x1 && Math.abs(y - boards[0].y) < 0.2 ? "=" : null;
   }
   return {
+    shutters,
     screens,
     strings,
     boards,
