@@ -19,7 +19,7 @@ offline after the first load. Nothing is ever sent anywhere: progress stays on t
   last word; holding Strike is always the great stroke again. The seal glows while somebody is within reach, shakes when
   nobody is, and a press in the middle of a jump comes as Kit lands.
 - **A hit washes off a little of the ink,** as much as one parry brings, instead of all of it. The stroke fills a little sooner
-  and stays wet longer. Fights are as hard as they were: it comes round more often, but takes no more from anybody.
+  and stays wet longer. Fights stay about as hard as they were: it comes round more often, but takes no more from anybody.
 - **Signs fold flat** while Kit speaks, so there is one thing to read, and spring up again with the colour.
 
 ## Version 20.8
