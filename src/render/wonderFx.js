@@ -14,7 +14,7 @@ export function createWonderFx({ G, fx, hud, level, shake, vibrate, kick, stage,
     told.add(key);
     hud.toast(text, sec, more);
   };
-  const press = () => (touch() ? "Parry or Act" : "Parry or Act (K or J)");
+  const press = () => (touch() ? "Parry or Strike" : "Parry or Strike (K or J)");
   const h = G.hero;
   let slideT = 0,
     rippleT = 0,
@@ -81,7 +81,10 @@ export function createWonderFx({ G, fx, hud, level, shake, vibrate, kick, stage,
         fx.ring(e.x, e.y, { color: "#a35cff", r0: 1.6, r1: 0.3, life: 0.35, blend: "normal" });
         fx.scraps(e.x, e.y, { n: 8, colors: VIOLETS, speed: 3, up: 1, size: 0.09, life: 0.6 });
         fx.word(e.x, e.y + 1.3, "Violet brush", "");
-        tell("soak", `The violet ink stays on your tail. ${touch() ? "Act" : "Act (J or click)"} throws it back.`);
+        tell(
+          "soak",
+          `The violet ink stays on your tail. ${touch() ? "Strike" : "Strike (J or click)"} throws it back.`,
+        );
         break;
       case "inkWave":
         fx.burst(e.x + e.face * 0.7, e.y, { color: "#8a4df0", size: 2.4, life: 0.25, blend: "normal", opacity: 0.6 });

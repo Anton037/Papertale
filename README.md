@@ -11,6 +11,22 @@ offline after the first load. Nothing is ever sent anywhere: progress stays on t
 
 [Play Papertale](https://anton037.github.io/Papertale/)
 
+## Version 20.4
+
+**The first evening with the book.** The whole game played through as somebody who has never seen it: what isn't said, what is
+said too late, and what isn't understood when a fight is lost. The fights are as hard as they were.
+
+- **Straight into the story.** The first page follows on from Old Moth's words. The book, and everything there is to collect,
+  comes after it, and it starts counting once a page is finished.
+- **Too soon, too late.** A parry that missed its moment says which it was. After a lost fight Kit is told once what kept
+  getting through: parries too soon, parries too late, gold, or violet.
+- **Locked blades show the way out.** The word over them says it, and on a phone the Parry button glows. The first footman in the
+  book doesn't lock blades yet.
+- **Act is called Strike**, on the button and on every sign.
+- **Violet is explained before it comes.** On the second page only the warden uses it, and its sign says so.
+- **Animals come to the point.** One that was asleep gives its tip first and yawns the next time. Signs about crouching say
+  "pull down" on a phone, and a Guardian's creases are explained at the first one.
+
 ## Version 20.3
 
 **The nights sound like nights.** Every night page has a tune no day page has, animals answer each other in the dark and fall
@@ -68,11 +84,11 @@ silent when a fight is near, and morning breaks once a Guardian is free.
 - **The stroke of ink** under the hearts fills with every parry and every blow that lands. A parry is worth the most, the
   same blow over and over the least. It dries when the fight goes quiet, and a hit on Kit wipes it clean. Once it is full it
   stays full, even through a hit, until it is used.
-- **Hold Act near an enemy** when it is full. The page stops and loses its colour, Kit says something, and one stroke of ink
+- **Hold Strike near an enemy** when it is full. The page stops and loses its colour, Kit says something, and one stroke of ink
   goes through the line, the picture and whoever it was said to. Some of them have an answer. It comes a moment too late.
 - **Ordinary enemies** come apart into flakes of ink and blow away. Elites and wardens lose a good part of what they have,
   and a Guardian about a sixteenth: enough to turn a fight, not to win it.
-- Another press of Act skips the talking.
+- Another press of Strike skips the talking.
 
 ## Version 19.11
 
@@ -680,10 +696,10 @@ page 1-4 now). Snow Ridge got the same treatment in 10.1.
   same fight: a swordsman, a warrior monk, an archer captain, a drummer, a chain, twins or an old general.
 - **Gold and violet.** Gold ink glints before it strikes: paint the ring just in time and it flies back at whoever sent
   it, and a parry in time resets it at once, so parries chain. Every third perfect parry in a row leaves a
-  **gold ring**: the next Act throws it, and it strikes hard and creases a Guardian (a hit, or
+  **gold ring**: the next Strike throws it, and it strikes hard and creases a Guardian (a hit, or
   four seconds unused, loses it). Violet ink can't be parried: jump it, or slip flat into the page and let it
   pass through you. The ink you slipped through stays on the tail, and the next blow throws it on.
-- **The great stroke.** Hold Act standing still until the drop on the tail glints, then let go: it cuts straw walls and shots, knocks a
+- **The great stroke.** Hold Strike standing still until the drop on the tail glints, then let go: it cuts straw walls and shots, knocks a
   shield aside and lands on whoever is in mid-blow or out of breath. A samurai or a spearman on guard sees it coming.
 - **Guardians.** Each chapter ends in a Guardian fight. Every parried blow folds a gold crease into the Guardian; five
   creases fold it over, stunned and open to double damage. The **Ink Heron** stalks the dusk shallows of Lantern
@@ -715,7 +731,7 @@ page 1-4 now). Snow Ridge got the same treatment in 10.1.
   the glimmers and lost page found before it. The book shows what each page still hides (glimmers short of all, a
   lost page outline), pause says how many glimmers were left behind you, and a fall in a Guardian fight starts the
   next try at the arena's door. Struck by gold ink three times without a parry, or falling at the same place three
-  times, Old Moth repeats the lesson once.
+  times, Old Moth repeats the lesson once, and a lost fight ends with a word on what kept getting through.
 - **Practice.** A freed Guardian can be fought again from the start, or practised from the book straight from the
   second half of its fight. Practice saves nothing.
 - **The look.** Everything is cut paper and card: the ground is thick card with grass or snow folded over its edge,
@@ -728,26 +744,26 @@ page 1-4 now). Snow Ridge got the same treatment in 10.1.
 
 ## Controls
 
-| Action        | Touch                     | Keyboard and mouse        |
-| ------------- | ------------------------- | ------------------------- |
-| Move          | The left pad              | `A` `D` / arrows          |
-| Jump, glide   | The big button (hold)     | `Space` / `W` / up (hold) |
-| Crouch, drop  | Pull the pad down         | `S` / down                |
-| Act (strike)  | Act                       | `J` / `X` / left click    |
-| Great stroke  | Hold Act, let go          | Hold the same, let go     |
-| Last word     | Ink full: hold Act        | Ink full: hold the same   |
-| Low sweep     | Pull down, Act            | Hold Down, Act            |
-| Parry         | Parry                     | `K` / `C` / right click   |
-| Slip          | Slip                      | `L` / `Shift` / `Z`       |
-| Wing parry    | Tap Jump in a glide       | The same                  |
-| Plunge, pound | Pull down, Act in the air | Down and Act in the air   |
-| Great leap    | Pull down, then Jump      | Hold Down, then Jump      |
-| Pause         | The pause button          | `Esc` / `P`               |
-| Restart page  | Pause, then Restart       | Hold `R`                  |
+| Action        | Touch                   | Keyboard and mouse        |
+| ------------- | ----------------------- | ------------------------- |
+| Move          | The left pad            | `A` `D` / arrows          |
+| Jump, glide   | The big button (hold)   | `Space` / `W` / up (hold) |
+| Crouch, drop  | Pull the pad down       | `S` / down                |
+| Strike        | Strike                  | `J` / `X` / left click    |
+| Great stroke  | Hold Strike, let go     | Hold the same, let go     |
+| Last word     | Ink full: hold Strike   | Ink full: hold the same   |
+| Low sweep     | Pull down, Strike       | Hold Down, Strike         |
+| Parry         | Parry                   | `K` / `C` / right click   |
+| Slip          | Slip                    | `L` / `Shift` / `Z`       |
+| Wing parry    | Tap Jump in a glide     | The same                  |
+| Plunge, pound | Pull down, Strike (air) | Down and Strike (air)     |
+| Great leap    | Pull down, then Jump    | Hold Down, then Jump      |
+| Pause         | The pause button        | `Esc` / `P`               |
+| Restart page  | Pause, then Restart     | Hold `R`                  |
 
 Every press counts: a jump, strike, parry or slip pressed a moment early (in the middle of a slip, a dash, a slash or
 a hit's freeze) is kept and comes out as soon as it can. A jump that clips a ceiling's corner slides round it.
-On a phone, a thumb rolled from one button onto another (Jump into Act) presses the new one without lifting. A button, the stick or the HUD that has Kit, a glimmer, ink or a creature under it fades to a ghost of itself until it is clear (it still works), and in a Guardian fight the camera keeps Kit between your thumbs. A glimmer Kit passes close by flies to it, and a fall into ink puts Kit back a step from the edge with a moment before the held direction counts again, so a thumb still on the stick doesn't walk straight back in.
+On a phone, a thumb rolled from one button onto another (Jump into Strike) presses the new one without lifting. A button, the stick or the HUD that has Kit, a glimmer, ink or a creature under it fades to a ghost of itself until it is clear (it still works), and in a Guardian fight the camera keeps Kit between your thumbs. A glimmer Kit passes close by flies to it, and a fall into ink puts Kit back a step from the edge with a moment before the held direction counts again, so a thumb still on the stick doesn't walk straight back in.
 
 Settings has music and sound volume, vibration (Android), full screen and the performance overlay, and **Copy bug report**: a short note of the version, the device, the page, where Kit is, the frame times and the last errors, put on the clipboard to paste into a message (nothing is sent anywhere). The version and
 build are shown on the title, in the book's corner and in Settings. After an update the game says once which version

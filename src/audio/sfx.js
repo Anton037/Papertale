@@ -96,6 +96,7 @@ const MIX = {
   counterReady: 0,
   counter: -2.5,
   counterLost: -3,
+  parryLate: -6,
   settle: -8,
   yawn: 4,
   sneeze: -2,
@@ -602,6 +603,8 @@ export function createSfx(A) {
       A.note("koto", 76, { dur: 0.3, gain: 0.1 });
       A.note("koto", 71, { when: A.now + 0.09, dur: 0.4, gain: 0.08 });
     },
+    // a parry just behind the blow: one dull, low string
+    parryLate: () => A.note("koto", 59, { dur: 0.25, gain: 0.1 }),
     // the hero settles down to rest: the paper folds in on itself, softly
     settle: () => {
       rec("slide", 0.22, { rate: 0.75 });

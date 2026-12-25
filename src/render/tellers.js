@@ -324,8 +324,10 @@ export function createTellers(root, level, G, { z, touch, snow, dusk, speak, puf
       if (o.asleep) {
         o.asleep = false;
         o.hop.v += 3;
+        // (the first time it comes straight to the point: a Kit at a run would be gone before it had finished yawning)
+        if (o.met) remark(o, "woken", 1.5);
+        else say(o, o.tip());
         o.met = true;
-        remark(o, "woken", 1.5);
       } else {
         o.met = true;
         o.hop.v += 2.2;

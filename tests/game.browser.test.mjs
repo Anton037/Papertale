@@ -73,10 +73,7 @@ test("a fresh start reaches the first page, runs and jumps, and finishes it into
   assert.equal(await page.locator(".title h1").textContent(), "Papertale");
   await page.waitForTimeout(400);
   await page.keyboard.press("Enter");
-  await turnPages(page, async () => (await page.locator('#screens button[data-v="1-1"]').count()) > 0);
-  // only the first page is open in a new book
-  assert.equal(await page.locator('#screens button[data-v="1-2"]').isDisabled(), true);
-  await press(page, "1-1");
+  // the story leads straight into the first page
   await turnPages(page, async () => (await mode(page)) === "play");
   const x0 = await game(page, () => window.__papertale.play.G.hero.x);
   // run right and jump, as a player holding the keys would (the game steps headless so slow software GL is fine)

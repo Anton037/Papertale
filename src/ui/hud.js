@@ -63,7 +63,7 @@ export function createHud(app) {
     if (ink > 0 || G.word) el.style.setProperty("--k", (ink / WORD.full).toFixed(3));
     el.classList.toggle("hidden", ink === 0 && !el.classList.contains("lost"));
     el.classList.toggle("full", full);
-    if (full) el.lastChild.textContent = document.body.classList.contains("touch-play") ? "Hold Act" : "Hold J";
+    if (full) el.lastChild.textContent = document.body.classList.contains("touch-play") ? "Hold Strike" : "Hold J";
     if (ink > was) {
       el.classList.remove("wet");
       void el.offsetWidth;

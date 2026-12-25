@@ -131,7 +131,8 @@ export function createPlay(
       sfx.play("scrollWake", { pan: panAt(x) });
       fx.ring(x, y, { color: "#fff0cf", r0: 0.3, r1: 1.7, life: 0.4, opacity: 0.6 });
       fx.scraps(x, y, { n: 10, colors: ["#2b2140", "#160f26", "#c8402f"], speed: 3.6, up: 1, size: 0.08, life: 0.7 });
-      if (G.page && !G.page.taken) hud.toast("The painting has come alive. It smells old paper somewhere.", 4);
+      if (G.page && !G.page.taken)
+        hud.toast("The painting has come alive. It smells a lost page: watch where it goes.", 4);
     };
   // a bamboo pipe tips and knocks, for whoever is near enough to hear it
   if (!backdrop)
@@ -866,7 +867,7 @@ export function createPlay(
         // blade against blade: gold, because a parry is what wins it
         fx.burst(e.x, e.y, { color: "#ffd25e", size: 2.2, life: 0.16 });
         fx.ring(e.x, e.y, { color: "#f2b33d", r0: 1.8, r1: 0.4, life: 0.5, blend: "normal", outline: true });
-        fx.word(e.x, e.y + 1.4, "Locked!", "gold");
+        fx.word(e.x, e.y + 1.4, "Locked! Parry!", "gold");
         shake(0.25);
         vibrate(25);
         break;
@@ -1357,7 +1358,7 @@ export function createPlay(
         if (!app.save.seen.word && !toldWord) {
           toldWord = true;
           hud.toast(
-            `Your stroke of ink is full. Hold ${touchPlay() ? "Act" : "J"} near an enemy to have the last word.`,
+            `Your stroke of ink is full. Hold ${touchPlay() ? "Strike" : "J"} near an enemy to have the last word.`,
             6,
             { high: !!G.boss },
           );
@@ -1416,6 +1417,10 @@ export function createPlay(
         vibrate(60);
         hud.hearts(G, true);
         hud.chain(0);
+        if (e.early) fx.word(e.x, e.y + 1.5, "Too soon", "miss");
+        break;
+      case "parryLate":
+        fx.word(e.x, e.y + 1.5, "Too late", "miss");
         break;
       case "die":
         app.onFall?.(G);
@@ -1629,6 +1634,10 @@ export function createPlay(
         fx.ring(e.x, e.y, { color: "#ffd76a", r1: 3, life: 0.4 });
         fx.word(e.x, e.y + 1.4, `Crease ${e.n} of 5`, "gold");
         hud.boss(G);
+        if (!app.save.seen.crease) {
+          app.save.seen.crease = true;
+          hud.toast("Every parry puts a crease in a Guardian. At five it folds over: then strike!", 5, { high: true });
+        }
         break;
       case "foldOver":
         fx.burst(e.x, e.y + 2, { color: "#ffd76a", size: 8, life: 0.6 });
@@ -1883,11 +1892,13 @@ export function createPlay(
     else ((o.rx = o.px + (o.x - o.px) * k), (o.ry = o.py + (o.y - o.py) * k));
   }
 
-  const actBtn = document.getElementById("tAct");
+  const actBtn = document.getElementById("tAct"),
+    parryBtn = document.getElementById("tParry");
   let tension = 0,
     drawn = 0, // seconds until the tail shakes the last ink off
     blotT = 0; // until a stamp of it lands
   let wasCharged = false,
+    wasCaught = false,
     wasFull = false,
     toldWord = false,
     lag = 0; // how long the page has stood still for a last word
@@ -2049,10 +2060,12 @@ export function createPlay(
     ambient(pdt);
     edgeMarks();
     if (!backdrop) veil();
-    // a charged Counter-fold lights the Act button gold (touch)
+    // a charged Counter-fold lights the Strike button gold (touch), and locked blades the Parry button: that is the way out
     const charged = G.hero.counter > 0 && G.state === "play";
     const full = wordFull(G) && G.state === "play" && !G.word;
     if (full !== wasFull) actBtn?.classList.toggle("full", (wasFull = full));
+    const caught = G.hero.locked && G.state === "play";
+    if (caught !== wasCaught) parryBtn?.classList.toggle("charged", (wasCaught = caught));
     if (charged !== wasCharged) actBtn?.classList.toggle("charged", (wasCharged = charged));
     views.hero.update(G, dt, t);
     views.foes.update(G, pdt, pt);
@@ -2091,6 +2104,7 @@ export function createPlay(
     marks.forEach((el) => el.remove());
     inkFade.style.opacity = "0";
     actBtn?.classList.remove("charged", "full");
+    parryBtn?.classList.remove("charged");
     lastWord?.dispose();
     for (const c of coverEls) c.el.classList.remove("under");
     tellers?.dispose();
