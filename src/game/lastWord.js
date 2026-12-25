@@ -23,7 +23,7 @@ export const WORD = {
   reply: 1.5, // ...when whoever was struck has something to say to that
   elite: 0.45, // the share of its ink an elite loses
   warden: 0.3,
-  boss: 0.1,
+  boss: 0.06, // (a tenth took a third off the length of their fights)
 };
 const NOT_KITS = new Set(["parry", "fall", "ink", "ice", "slip", "word"]);
 const ELITE = new Set(["master", "still", "shade", "oni"]);
