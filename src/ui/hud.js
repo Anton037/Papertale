@@ -3,6 +3,7 @@
 import { KANJI } from "../kanji.js";
 import { WORD, wordFull } from "../game/lastWord.js";
 import { seal } from "../kanji.js";
+import { createEdge } from "./edge.js";
 
 const $ = (id) => document.getElementById(id);
 
@@ -17,19 +18,20 @@ export function again(el, cls) {
 }
 
 export function createHud(app) {
-  const root = $("hud");
+  const root = $("hud"),
+    edge = createEdge($("edge"));
   const st = { hp: -1, glim: -1, chainT: 0, bossHp: -1, perfT: 0, frames: 0, toastT: 0 };
 
   function show(on) {
     root.classList.toggle("hidden", !on);
-    if (!on) $("lowEdge").classList.remove("on");
+    if (!on) edge.beat(false);
   }
   function hearts(G, hit = false) {
     const h = G.hero;
     const el = $("hearts");
     if (el.children.length !== h.maxHp) el.innerHTML = HEART.repeat(h.maxHp);
     el.classList.toggle("last", h.hp === 1 && h.maxHp > 1);
-    $("lowEdge").classList.toggle("on", h.hp === 1 && h.maxHp > 1 && G.state === "play");
+    edge.beat(h.hp === 1 && h.maxHp > 1 && G.state === "play");
     [...el.children].forEach((c, i) => {
       const lost = i >= h.hp;
       if (lost && !c.classList.contains("lost") && hit) {
@@ -130,12 +132,7 @@ export function createHud(app) {
     st.titleT = setTimeout(() => el.classList.add("hidden"), 3600);
   }
   /** A torn ink edge flashes on the side of the screen a hit came from ("left", "right" or "below"). */
-  function hitFrom(side) {
-    const el = $("hitEdge");
-    el.className = "layer";
-    void el.offsetWidth;
-    el.classList.add(side);
-  }
+  const hitFrom = (side) => edge.hit(side);
   function reset(G) {
     clearTimeout(st.titleT);
     $("pageTitle").classList.add("hidden");

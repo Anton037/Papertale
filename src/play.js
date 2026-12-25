@@ -1,5 +1,6 @@
 // One page being played: the game, its diorama, the camera, and the feedback every game event gets (effects,
 // sound, shake, vibration and the HUD).
+import { createGlow } from "./ui/glow.js";
 import { hidingPage } from "./game/secrets.js";
 import { createDoodles } from "./render/doodles.js";
 import { REST } from "./render/idle.js";
@@ -1913,7 +1914,10 @@ export function createPlay(
 
   const actBtn = document.getElementById("tAct"),
     parryBtn = document.getElementById("tParry"),
-    sealBtn = document.getElementById("tWord"); // the last word's
+    sealBtn = document.getElementById("tWord"), // the last word's
+    actGlow = createGlow(actBtn, "255,200,90"),
+    parryGlow = createGlow(parryBtn, "255,200,90"),
+    sealGlow = createGlow(sealBtn, "255,120,90", "255,243,223");
   let tension = 0,
     drawn = 0, // seconds until the tail shakes the last ink off
     blotT = 0; // until a stamp of it lands
@@ -2195,15 +2199,20 @@ export function createPlay(
       sealBtn.classList.toggle("hidden", !full);
       sealBtn.classList.toggle("stamped", full);
       sealBtn.classList.remove("none", "none2");
+      if (!full) sealGlow(0);
       nearT = 0;
     }
     // (it glows while somebody is within reach of it)
     if (full && (nearT -= dt) <= 0) {
       nearT = 0.12;
-      sealBtn.classList.toggle("near", !!wordTarget(G));
+      const near = !!wordTarget(G);
+      sealBtn.classList.toggle("near", near);
+      sealGlow(near ? 1.4 : 0);
     }
     const caught = G.hero.locked && G.state === "play";
+    if (caught !== wasCaught) parryGlow(caught ? 1 : 0);
     if (caught !== wasCaught) parryBtn?.classList.toggle("charged", (wasCaught = caught));
+    if (charged !== wasCharged) actGlow(charged ? 1 : 0);
     if (charged !== wasCharged) actBtn?.classList.toggle("charged", (wasCharged = charged));
   }
   /** How deep under a roof Kit is: the light and the sound of it. */
@@ -2234,6 +2243,7 @@ export function createPlay(
     actBtn?.classList.remove("charged");
     sealBtn.classList.add("hidden");
     parryBtn?.classList.remove("charged");
+    for (const glow of [actGlow, parryGlow, sealGlow]) glow(0);
     lastWord?.dispose();
     for (const c of coverEls) c.el.classList.remove("under");
     tellers?.dispose();

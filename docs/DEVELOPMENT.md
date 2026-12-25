@@ -54,7 +54,10 @@ The code is layered so the game can be played without a browser:
   texture once, not in every frame, and move or cover its corners instead (the bubbles in `tellers.js`). What changes in
   every frame gets new memory each time (`COPIES` in `renderer.js`), so nobody waits for the card. In CSS, don't animate
   `box-shadow`, `filter`, `left` or `width` during play: animate `opacity` and `transform`, and restart an animation with
-  `again()` from `hud.js` instead of reading `offsetWidth`.
+  `again()` from `hud.js` instead of reading `offsetWidth`. That is for what is over in a moment. What moves without end over
+  the scene is painted on a small canvas (`portrait.js`, `edge.js`, `glow.js`, timed by `sway.js`): in Firefox even a tiny
+  endless CSS animation can cost as much as a level's whole frame. A browser test looks for them on the title and in the
+  book.
 - **`src/render/`**: the paper diorama. `stage.js` owns the renderer, the camera that looks into the
   page (`view`: follow, zoom, bounds, shake), the sun or moon light with shadows and the lighting `MOODS` (day and dusk or
   night per land, each with its sun or moon); edges are smoothed (MSAA) on every device, and
@@ -101,7 +104,8 @@ The code is layered so the game can be played without a browser:
   feats, the Guardian rematch card, results, pause, settings),
   `brush.js` (the brush strokes, the ink blot and the results' ring, as small SVG shapes),
   `hud.js` (hearts, glimmers, the boss bar with creases, parry chains, toasts, the performance overlay),
-  `touch.js` (the floating pad and buttons), `device.js` (phones: full screen and the landscape lock on a tap, the
+  `portrait.js`, `edge.js` and `glow.js` (what never stops moving, on small canvases), `pictures.js` (the book's pictures as
+  finished images), `touch.js` (the floating pad and buttons), `device.js` (phones: full screen and the landscape lock on a tap, the
   screen kept awake during a page, the browser's install offer for the book's Install button) `art.js` (the storybook's pictures, painted as SVG; its larger figures are in `figures.js`) and `postcard.js` (the
   shareable grade card).
 - **`src/play.js`** plays one page: the fixed-step loop (the hero and the camera are drawn between the last two

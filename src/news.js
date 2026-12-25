@@ -10,16 +10,16 @@ const { pages } = KANJI;
  */
 export const HIGHLIGHTS = [
   {
+    v: "20.10",
+    sign: pages["2-1"][0], // wind
+    head: "A smooth menu",
+    text: "Title, book and levels run smoother on phones, above all on your last heart.",
+  },
+  {
     v: "20.9",
     sign: KANJI.cut, // cut down
     head: "The last word",
     text: "Fight well to fill the stroke of ink, then press the red seal (E on a PC).",
-  },
-  {
-    v: "20.6",
-    sign: pages["2-1"][0], // wind
-    head: "Steadier pages",
-    text: "Smoother frames on phones, and a single error can no longer stop the game.",
   },
   {
     v: "20.5",
@@ -70,6 +70,8 @@ export function newer(a, b) {
 export const newSince = (since) => (since ? HIGHLIGHTS.filter((h) => newer(h.v, since)) : []);
 
 export const NEWS = {
+  "20.10":
+    "Papertale 20.10: the title and the book run as smoothly as a level, the book opens at once, and fights on your last heart no longer slow a phone down",
   20.9: "Papertale 20.9: the last word has a button of its own. A red seal is stamped beside the others when your stroke of ink is full (E on a keyboard), holding Strike is always the great stroke, and a hit only washes a little of the ink off",
   20.8: "Papertale 20.8: What's new, in the book, sums up what the last updates brought",
   20.7: "Papertale 20.7: everything on a page is what it looks like. Old letters, helmets and jars in the ground, paper umbrellas to spring from, and stone foxes that were half invisible",

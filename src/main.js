@@ -13,7 +13,8 @@ import { DAWN, PAGE_SONG } from "./audio/songs.js";
 import { createHud } from "./ui/hud.js";
 import { createTouch } from "./ui/touch.js";
 import { newsOf } from "./news.js";
-import { createScreens, fmtTime } from "./ui/screens.js";
+import { covered, createScreens, fmtTime } from "./ui/screens.js";
+import { preparePictures } from "./ui/pictures.js";
 import { createDevice } from "./ui/device.js";
 import { makePostcard } from "./ui/postcard.js";
 import { createPlay } from "./play.js";
@@ -180,8 +181,12 @@ async function boot() {
       warming = false;
     }
   }
+  let behind = null; // the page drifting past behind the title and the book
   function backdrop() {
-    open(backdropPage(save, CHAPTERS, isNight()), { backdrop: true });
+    // (from the title to the book it stays the page it was: building it again held up the opening book)
+    const def = backdropPage(save, CHAPTERS, isNight());
+    if (mode !== "menu" || behind !== def) open(def, { backdrop: true });
+    behind = def;
     mode = "menu";
     app.hud.show(false);
     touch.show(false);
@@ -288,6 +293,7 @@ async function boot() {
   function lostWay(err) {
     trouble.note("between pages", err);
     busy = false;
+    behind = null; // (the page behind the book is built afresh, in case it was that)
     if (strays++ < 2) menu().catch(lostWay);
     else reloadNote("The book has come apart.");
   }
@@ -577,7 +583,8 @@ async function boot() {
   let last = performance.now(),
     t = 0,
     holdR = 0,
-    pausedFrames = 0;
+    unseen = 0, // seconds since the last picture was drawn, in the game's time and by the clock
+    unseenRaw = 0;
   let blind = 0; // how long there has been no picture, in seconds
   let worked = 0; // how long the game's own part of the last frame took
   function frame(now) {
@@ -626,9 +633,14 @@ async function boot() {
     // only play frames judge the device: the menu and a paused page say nothing about how the game runs. This comes
     // before the picture is drawn, because a new sharpness empties the canvas (drawn after, one frame was black).
     stage.adapt(raw < 1 / 15 ? raw : 1 / 15, mode === "play" && !busy, worked);
-    // a paused page only breathes, so it is drawn every other frame (half the battery on a phone left paused)
-    pausedFrames = mode === "paused" ? pausedFrames + 1 : 0;
-    if (pausedFrames % 2 === 0) draw(dt, raw);
+    // A paused page only breathes, and behind the book and its cards the scene hardly shows: thirty pictures a second do.
+    // (Behind the open book they were almost all of a phone's work, and its pages scrolled as if through mud.)
+    unseen += dt;
+    unseenRaw += raw;
+    if ((mode !== "paused" && !(mode === "menu" && covered())) || unseen > 1 / 34) {
+      draw(unseen, unseenRaw);
+      unseen = unseenRaw = 0;
+    }
     const perfOn = !!save.settings.perf;
     app.hud.perf(perfOn, dt, perfOn ? `${stage.ratio.toFixed(2)}x · ${stage.renderer.info.calls} draws` : "");
   }
@@ -778,6 +790,7 @@ async function boot() {
     writeSave(save);
   }
   if (swUpdate) newVersionReady();
+  preparePictures(LEVELS.map((l) => l.id));
   const how = await screens.title();
   touchUI = touchUI || how === "touch";
   audio.unlock();
