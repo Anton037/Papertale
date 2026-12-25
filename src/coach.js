@@ -48,7 +48,7 @@ const BY = {
   archer: "The archer got you. Parry its arrows back at it, or run in between two shots and strike.",
   archerV: "The violet archer got you. Jump its arrows or slip through them, and get close to it quickly.",
   roller: "The snow roller got you. Jump what comes along the ground, then strike before it has the next one ready.",
-  shinobi: "The shinobi got you. It crouches before it leaps: parry it out of the air, then strike.",
+  shinobi: "The shinobi got you. It crouches before it leaps: parry it in the air, or let it miss. Then strike while it skids.",
   shield: "The shield got you. Don't hack at it from the front: parry its strike, or plunge at its feet.",
   lancer: "The spear got you. It reaches further than you: parry the thrust, then step in and strike.",
   master: "The storm master got you. The seals over its head count its blows: answer every one, and only then strike.",

@@ -624,6 +624,7 @@ export function updateFoes(G, dt) {
           if (e.ground) e.vx *= Math.pow(0.0005, dt);
         } else if (e.ground) {
           e.leaping = false;
+          e.skids = !e.crouch && G.t < (e.openTill || 0); // (off balance: to be seen, not only known)
           e.vx *= Math.pow(0.0005, dt);
           if (!e.crouch) e.face = dx < 0 ? -1 : 1;
           const near = Math.abs(dx) < 8 && Math.abs(dy) < 4;
@@ -682,8 +683,9 @@ export function updateFoes(G, dt) {
         e.ground = !!move(L, e, dt, { platforms: G.platforms }).ground;
         if (e.ground && !was) {
           e.vx = 0;
-          if (e.leaping && !e.twice && !e.struck) e.openTill = G.t + PACE.shinobi.open;
-          G.emit("shinobiLand", { x: e.x, y: e.y });
+          const missed = e.leaping && !e.twice && !e.struck;
+          if (missed) e.openTill = G.t + PACE.shinobi.open;
+          G.emit("shinobiLand", { x: e.x, y: e.y, missed });
         }
         break;
       }
