@@ -8,6 +8,7 @@ import * as GFX from "../engine/index.js";
 import { card, ellipsePts, glow, glowTexture, grain, keep, rectPts, rng, shapeOf, wobble } from "./paper.js";
 import { lobes, shade } from "./snip.js";
 import { SIGHTS, buildSight } from "./landmarks.js";
+import { landOf } from "./lands.js";
 import { LEAVES, floraOf } from "./motifs.js";
 
 const TAU = Math.PI * 2;
@@ -68,10 +69,6 @@ const LAYERS = [
   { z: -29, s: 0.36, roll: 0.15, f: 0.036, haze: 0.48 },
   { z: -47, s: 0.5, roll: 0.24, f: 0.024, haze: 0.7 },
 ];
-const HILLS = {
-  pond: ["#8dae78", "#93b08e", "#9db3a8", "#b3b5cc"],
-  snow: ["#dfe8f3", "#c4d2e6", "#a9bad6", "#94a6c8"],
-};
 const RIME = ["#8fa99c", "#a3baad", "#7f9b8e", "#b8cbc0"]; // (bamboo in the frost)
 const PINES = ["#5f8478", "#6b8f84", "#54786e", "#7a9a90"];
 
@@ -121,7 +118,25 @@ function tree(cut, x, y, s, snow, r, q, flora) {
       0,
     );
   const cane = snow ? q() < 0.22 : false;
-  if (snow && !cane) {
+  if (snow && flora.includes("plum") && q() < 0.3) {
+    // a plum in blossom among the pines: dark wood, and clouds of small flowers
+    const wood = "#5a454a",
+      pink = LEAVES.plum[Math.floor(q() * 3)];
+    trunk(0.09, 1.3, wood);
+    for (const [a, b, c0, d] of [[0, 0.9, 0.9, 1.7], [0, 1.1, -0.85, 1.6], [0, 1.2, 0.2, 2.3]]) // prettier-ignore
+      cut.add(P([[a - 0.06, b], [a + 0.06, b], [c0 + 0.03, d], [c0 - 0.03, d]]), wood, 0.018, 0); // prettier-ignore
+    for (const [a, b, w] of [
+      [0.85, 1.7, 0.42],
+      [-0.8, 1.65, 0.45],
+      [0.2, 2.3, 0.46],
+      [-0.25, 1.95, 0.4],
+      [0.45, 2.05, 0.34],
+    ]) {
+      // prettier-ignore
+      cut.add(P(lobes(a, b, w, w * 0.62, 8, 0.22, q)), pink, 0.024, 0);
+      cut.add(P(lobes(a - 0.06, b + 0.1, w * 0.62, w * 0.34, 7, 0.24, q)), LEAVES.plum[3], 0.028, 0);
+    }
+  } else if (snow && !cane) {
     bentPine(cut, P, c, q, "#e9f0f8");
   } else if (cane || r() < 0.2 || kind === "bamboo") {
     // a clump of bamboo, for a break in the skyline
@@ -161,6 +176,21 @@ function tree(cut, x, y, s, snow, r, q, flora) {
         );
       }
     }
+  } else if (kind === "willow") {
+    // long strings of leaves let down all round
+    trunk(0.1, 1.9, "#7d6848");
+    cut.add(P(lobes(0, 2.1, 1.05, 0.5, 9, 0.16, q)), shade(c, 0.9), 0.02, 0);
+    for (let i = 0; i < 9; i++) {
+      const u = i / 4 - 1,
+        l = 1.1 + q() * 0.7,
+        y0 = 2.2 - u * u * 0.35;
+      cut.add(P([[u - 0.1, y0], [u + 0.1, y0], [u * 1.16 + 0.07, y0 - l * 0.7], [u * 1.2, y0 - l], [u * 1.14 - 0.08, y0 - l * 0.6]]), shade(pal[i % pal.length], i % 2 ? 1.06 : 0.92), 0.024 + (i % 3) * 0.002, 0); // prettier-ignore
+    }
+  } else if (kind === "bare") {
+    // dead wood: a few crooked limbs and no leaf on them
+    trunk(0.09, 1.2, c);
+    for (const [a, b, d, e] of [[0, 1, 0.8, 2.1], [0, 1.1, -0.7, 2.3], [0.4, 1.5, 1.05, 1.6], [-0.34, 1.65, -0.95, 1.75], [0, 1.15, 0.1, 2.7]]) // prettier-ignore
+      cut.add(P([[a - 0.05, b], [a + 0.05, b], [d + 0.02, e], [d - 0.02, e]]), shade(c, 0.94), 0.02, 0); // prettier-ignore
   } else if (kind === "matsu") {
     bentPine(cut, P, c, q);
   } else {
@@ -259,7 +289,7 @@ export function createBackdrop({ root, stage, G, snow, r, anims, id, yref, won =
   const lights = []; // { x, m: material index, k } windows and lamps that come on as Kit passes
   const layers = [];
   const air = (haze, y0, y1) => new GFX.AirMaterial(haze, y0, y1);
-  const colors = HILLS[snow ? "snow" : "pond"];
+  const colors = landOf(id, snow).hills;
   const lampMat = (z) => {
     const m = new GFX.UnlitMaterial({ vertexColors: true, fog: false, side: GFX.DOUBLE });
     m.color.setScalar(1 - Math.min(0.3, -z * 0.006));

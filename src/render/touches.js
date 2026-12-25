@@ -37,7 +37,27 @@ const THROWS = {
     sound: "leaves",
   },
   rock: { h: 0.4, n: 5, colors: ["#b9b0a4", "#8d857b", "#fff3c4"], size: 0.07, how: chips, sound: "chink" },
-  crystal: { h: 0.6, n: 6, colors: ICE, size: 0.07, how: chips, sound: "ring" },
+  // what grows on one page or another (grows.js)
+  susuki: {
+    h: 1.3,
+    n: 14,
+    colors: ["#f3e8cf", "#dfcfa8", "#fffaf0"],
+    size: 0.1,
+    how: { ...drift, speed: 1.8, up: 0.9, grav: 0.4, drag: 1.4, life: 3.8 },
+    sound: "down",
+  },
+  lily: { h: 0.8, n: 9, colors: ["#d23a2c", "#b52a26", "#ee7a52"], size: 0.14, how: drift, sound: "snip" },
+  iris: { h: 0.8, n: 8, colors: ["#5a54b4", "#8a5cb8", "#f2c94e"], size: 0.15, how: drift, sound: "snip" },
+  sasa: { h: 0.6, n: 7, colors: ["#5f8456", "#759a62", "#ffffff"], size: 0.15, how: drift, sound: "leaves" },
+  fern: { h: 0.5, n: 7, colors: GREENS, size: 0.13, how: drift, sound: "leaves" },
+  bell: { h: 0.6, n: 7, colors: ["#d9d2f2", "#c4b6ea", "#c4ff7a"], size: 0.11, how: drift, sound: "ring" },
+  // lights: wax and sparks, or packed snow
+  candles: { h: 0.5, n: 5, colors: ["#ffe2a0", "#f4ead2", "#c8402f"], size: 0.06, how: chips, sound: "knock" },
+  snowlamp: { h: 0.4, n: 9, colors: [...SNOW, "#ffe2a0"], size: 0.09, how: chips, sound: "down" },
+  brazier: { h: 1.4, n: 12, colors: ["#ffdc88", "#ff9a3c", "#e8602c"], size: 0.06, how: { ...drift, speed: 2.4, up: 2.6, grav: 0.6, life: 1.3 }, sound: "chink" }, // prettier-ignore
+  lampstring: { h: 1.8, n: 6, colors: ["#ffe2a0", "#e8604a", "#fff4d8"], size: 0.08, how: drift, sound: "knock" },
+  stall: { h: 1.1, n: 8, colors: ["#c8402f", "#f7ecd6", "#f0b93c"], size: 0.1, how: chips, sound: "knock" },
+  pails: { h: 0.4, n: 6, colors: ["#c79a5e", "#a67a44", "#f8f4ea"], size: 0.09, how: chips, sound: "knock" },
   // the caps puff out their glowing dust
   shroom: {
     h: 0.6,
@@ -84,11 +104,17 @@ export function createTouches({ fx, sfx, level, snow, panAt }) {
   function ring(p) {
     note = clock - noteT < 2.2 ? note + 1 : 0;
     noteT = clock;
-    sfx.play("ring", { n: TUNE[note % TUNE.length], glass: p.kind === "crystal", pan: panAt(p.x) });
+    sfx.play("ring", { n: TUNE[note % TUNE.length], pan: panAt(p.x) });
   }
   let chimes = 0;
   const chime = (p) => sfx.play("windbell", { n: chimes++, pan: panAt(p.x) });
+  // flames say nothing when Kit runs by: they only flare, and a spark or two goes up
+  const FLAMES = new Set(["candles", "snowlamp", "brazier", "lampstring"]);
   level.onRing = (p) => {
+    if (FLAMES.has(p.kind)) {
+      const w = THROWS[p.kind];
+      return fx.scraps(p.x, p.y + w.h, { ...THROWS.brazier.how, n: 2, colors: THROWS.brazier.colors, size: 0.04 });
+    }
     if (p.kind === "windbell") {
       p.swv += Math.sign(p.x - 0.01) * 0.6;
       return chime(p);

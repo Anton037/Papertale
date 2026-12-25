@@ -2,6 +2,7 @@
 // cards (which throw the shadows and show their pale cut edges) with snipped and folded paper glued on (snip.js):
 // leaves, creases, bark, frames. `r` places things, so how often it is asked must not change with the looks; the fine
 // work has a random of its own, `q`.
+import { GROWS } from "./grows.js";
 import { drawWare, isWare } from "./wares.js";
 import * as GFX from "../engine/index.js";
 import { card, ellipsePts, glow, paperMat, rectPts, rng, sheet } from "./paper.js";
@@ -55,7 +56,7 @@ export function makeProp(kind, T, r, s = 1, seed = 1) {
   const add = (m) => (g.add(m), m);
   const q = rng(seed),
     fine = new Snip(),
-    snowy = T.cap === SNOW;
+    snowy = T.snowy ?? T.cap === SNOW;
   switch (kind) {
     case "tree": {
       const h = (2.6 + r() * 1.6) * s,
@@ -75,6 +76,8 @@ export function makeProp(kind, T, r, s = 1, seed = 1) {
       g.userData.leaves = leaves;
       if (sort === "bamboo") bambooStand(add, fine, h * 1.25, s, leaves, crowns, q);
       else if (sort === "matsu") oldPine(add, fine, h, s, leaves, crowns, barkSeed, q);
+      else if (sort === "bare") deadTree(add, fine, h, s, barkSeed, q);
+      else if (sort === "willow") willow(add, fine, h, s, leaves, barkSeed, q);
       else {
         const bark = sort === "cherry" ? "#5e4038" : "#7a5232",
           bloom = sort === "cherry";
@@ -147,7 +150,10 @@ export function makeProp(kind, T, r, s = 1, seed = 1) {
       const h = (2.4 + r() * 1.8) * s,
         seed = r() * 99;
       for (let i = 0; i < 6; i++) r(); // (the page's own dice are thrown as often as ever, see the top of the file)
-      if (q() < 0.3) bambooStand(add, fine, h * 1.1, s, FROSTED, NEEDLES, q);
+      const plum = T.flora?.includes("plum") && q() < 0.55;
+      if (T.flora?.includes("plum")) g.userData.leaves = plum ? LEAVES.plum : null;
+      if (plum) plumTree(add, fine, h * 0.86, s, seed, q);
+      else if (q() < 0.3) bambooStand(add, fine, h * 1.1, s, FROSTED, NEEDLES, q);
       else oldPine(add, fine, h * 0.9, s, null, NEEDLES, seed, q, T.cap);
       break;
     }
@@ -167,7 +173,7 @@ export function makeProp(kind, T, r, s = 1, seed = 1) {
     }
     case "flowers": {
       const n = 2 + Math.floor(r() * 3);
-      const pal = snowy ? ["#c9d8f0", "#e9eef8", "#a9c2e8"] : ["#f3c34a", "#dc5a4a", "#fbf5e6", "#6f86c9"];
+      const pal = T.petals || ["#f3c34a", "#dc5a4a", "#fbf5e6", "#6f86c9"];
       for (let i = 0; i < n; i++) {
         const x = (r() - 0.5) * 0.9,
           h = (0.35 + r() * 0.45) * s,
@@ -188,7 +194,7 @@ export function makeProp(kind, T, r, s = 1, seed = 1) {
     }
     case "bush": {
       const w = (0.7 + r() * 0.5) * s;
-      const col = snowy ? "#7f9fa8" : "#6c9c50";
+      const col = snowy ? "#7f9fa8" : T.bushes || "#6c9c50";
       add(card(lobes(0, w * 0.52, w, w * 0.6, 11, 0.15, q), shade(col, 0.85), { depth: 0.05, seed: r() * 99, amp: 0 }));
       add(
         card(lobes(w * 0.35, w * 0.5, w * 0.62, w * 0.5, 9, 0.16, q), col, { depth: 0.05, seed: r() * 99, amp: 0 }),
@@ -231,6 +237,29 @@ export function makeProp(kind, T, r, s = 1, seed = 1) {
           fine.dot(x, y, 0.075, "#a92f36", 0.119, 0.07, 7);
           fine.dot(x - 0.01, y + 0.01, 0.05, "#d6484a", 0.121, 0.046, 6);
           fine.dot(x, y, 0.02, "#f3cf72", 0.123, 0.02, 5);
+        }
+      } else if (T.ajisai) {
+        // hydrangeas: round heads of small flowers, no two bushes quite the same blue
+        const c = T.ajisai[Math.floor(q() * T.ajisai.length)];
+        for (let k = 0; k < 6; k++) {
+          const x = (k / 5 - 0.42) * w * 1.7 + (q() - 0.5) * 0.08,
+            y = w * (0.5 + q() * 0.42),
+            R = w * (0.2 + q() * 0.06),
+            z = 0.119 + k * 0.004;
+          fine.dot(x, y, R, shade(c, 0.78), z, R * 0.86, 12);
+          for (let j = 0; j < 11; j++) {
+            const a = q() * TAU,
+              d = Math.sqrt(q()) * R * 0.8;
+            fine.dot(
+              x + Math.cos(a) * d,
+              y + Math.sin(a) * d * 0.86,
+              R * 0.27,
+              shade(c, 0.95 + q() * 0.4),
+              z + 0.002,
+              R * 0.27,
+              4,
+            );
+          }
         }
       } else if (q() < 0.6) {
         const c = q() < 0.5 ? "#c9405a" : "#fbf1e2";
@@ -392,83 +421,6 @@ export function makeProp(kind, T, r, s = 1, seed = 1) {
       g.userData.glow = gl;
       break;
     }
-    case "crystal": {
-      const n = 2 + Math.floor(r() * 2);
-      for (let i = 0; i < n; i++) {
-        const x = (r() - 0.5) * 0.6,
-          h = (0.5 + r() * 0.7) * s,
-          w = 0.14 + r() * 0.1,
-          col = i % 2 ? "#cdeefc" : "#a9daf2",
-          z = i * 0.05;
-        add(
-          card(
-            [
-              [x - w, 0],
-              [x + w, 0],
-              [x + w * 0.6, h * 0.8],
-              [x, h],
-              [x - w * 0.6, h * 0.8],
-            ],
-            col,
-            {
-              depth: 0.05,
-              mat: paperMat(col, { emissive: "#7fc8ef", emissiveIntensity: 0.25, rough: 0.5 }),
-            },
-          ),
-        ).position.z = z;
-        // cut like a gem: a bright side, a dark one, and the small faces of its point
-        const up = z + 0.052,
-          e = x + w * (q() - 0.5) * 0.3;
-        const lo = h * 0.7;
-        fine.flat(
-          [
-            [x - w * 0.84, 0],
-            [e, 0],
-            [e, lo],
-            [x - w * 0.56, h * 0.77],
-          ],
-          "#eefaff",
-          up,
-          -0.5,
-          0.2,
-        );
-        fine.flat(
-          [
-            [e, 0],
-            [x + w * 0.84, 0],
-            [x + w * 0.56, h * 0.77],
-            [e, lo],
-          ],
-          "#86bfe0",
-          up,
-          0.5,
-          0,
-        );
-        fine.flat(
-          [
-            [x - w * 0.56, h * 0.77],
-            [e, lo],
-            [x, h * 0.95],
-          ],
-          "#ffffff",
-          up,
-          -0.4,
-          0.6,
-        );
-        fine.flat(
-          [
-            [e, lo],
-            [x + w * 0.56, h * 0.77],
-            [x, h * 0.95],
-          ],
-          "#b4dcf0",
-          up,
-          0.4,
-          0.6,
-        );
-      }
-      break;
-    }
     case "shroom": {
       // cave mushrooms with caps that glow a little
       const n = 2 + Math.floor(r() * 3);
@@ -515,7 +467,11 @@ export function makeProp(kind, T, r, s = 1, seed = 1) {
       for (let i = 0; i < n; i++) {
         const a = (i / (n - 1) - 0.5) * 1.1,
           h = (0.32 + r() * 0.28) * s;
-        const col = snowy ? (i % 2 ? "#9fb6b0" : "#c9d9de") : i % 2 ? "#6a9a48" : "#86b55c";
+        const col = T.dry
+          ? ["#b9a45c", "#9c8848"][i % 2]
+          : snowy
+            ? ["#c9d9de", "#9fb6b0"][i % 2]
+            : ["#86b55c", "#6a9a48"][i % 2];
         for (const k of [0, 1])
           fine.blade(
             a * 0.08 + k * 0.05,
@@ -545,6 +501,7 @@ export function makeProp(kind, T, r, s = 1, seed = 1) {
       break;
     }
   }
+  GROWS[kind]?.({ g, add, f: fine, q, T, s });
   if (isWare(kind)) drawWare(kind, fine, g, q, snowy, Snip);
   if (!fine.empty) add(fine.mesh());
   return g;
@@ -658,6 +615,148 @@ function oldPine(add, fine, h, s, leaves, crowns, seed, q, snow = null) {
     // the snow lies on top in a soft roll, blue in its hollows, and lets the needles look out under it
     fine.flat(lobes(x, y + R * 0.2, R * 0.86, R * 0.19, 7, 0.16, q), "#c3d3e8", up + 0.06, 0, 0.3);
     fine.flat(lobes(x - R * 0.03, y + R * 0.25, R * 0.8, R * 0.16, 7, 0.16, q), "#ffffff", up + 0.066, -0.2, 0.9);
+  });
+}
+
+/** A willow over the water: a leaning trunk, and long strings of leaves let down from it. */
+function willow(add, fine, h, s, leaves, seed, q) {
+  const f = q() < 0.5 ? 1 : -1,
+    bark = "#75603f";
+  add(
+    card(
+      [
+        [-0.2, 0],
+        [0.2, 0],
+        [0.1 + f * 0.12, h * 0.4],
+        [0.09 + f * 0.34, h * 0.88],
+        [-0.05 + f * 0.34, h * 0.88],
+        [-0.11 + f * 0.12, h * 0.4],
+      ],
+      bark,
+      { depth: 0.05, seed, amp: 0.02 },
+    ),
+  );
+  grainPost(fine, f * 0.06, 0.16, 0.2, h * 0.5, bark, 0.052, q);
+  const cx = f * 0.34;
+  const crown = add(
+    card(lobes(cx, h * 0.98, 0.95 * s, 0.4 * s, 9, 0.2, q), shade(leaves[0], 0.86), { depth: 0.05, seed, amp: 0 }),
+  );
+  crown.position.z = 0.05;
+  fine.cut(lobes(cx - 0.06, h * 1.02, 0.74 * s, 0.26 * s, 8, 0.2, q), leaves[1], 0.102);
+  for (let i = 0; i < 17; i++) {
+    const u = (i / 16) * 2 - 1,
+      x0 = cx + u * 0.95 * s,
+      y0 = h * (1 - u * u * 0.1),
+      drop = h * (0.42 + q() * 0.3) * (1 - Math.abs(u) * 0.12),
+      sway = u * 0.24 + (q() - 0.5) * 0.12,
+      z = 0.106 + (i % 4) * 0.006,
+      c = leaves[i % leaves.length];
+    const at = (t) => [x0 + sway * Math.sqrt(t), y0 - drop * t];
+    for (let k = 0; k < 9; k++) {
+      const [ax, ay] = at(k / 9),
+        [bx, by] = at((k + 1) / 9);
+      fine.strip(ax, ay, bx, by, 0.018, shade(c, 0.74), z);
+      for (const side of [1, -1])
+        fine.leaf(bx, by, 0.2 * s, -Math.PI / 2 + side * 0.42, k % 3 ? c : shade(c, 1.2), z + 0.002, 0.14);
+    }
+  }
+}
+/** A dead tree in the marsh: a split trunk and crooked limbs, nothing on them but a rag of moss. */
+function deadTree(add, fine, h, s, seed, q) {
+  const bark = "#7d6a54",
+    f = q() < 0.5 ? 1 : -1;
+  add(
+    card(
+      [
+        [-0.24, 0],
+        [0.24, 0],
+        [0.13 + f * 0.06, h * 0.4],
+        [0.09 - f * 0.05, h * 0.78],
+        [-0.02 - f * 0.05, h * 0.9],
+        [-0.1 - f * 0.05, h * 0.74],
+        [-0.13 + f * 0.06, h * 0.4],
+      ],
+      bark,
+      { depth: 0.05, seed, amp: 0.02 },
+    ),
+  );
+  grainPost(fine, 0, 0.18, 0.05, h * 0.6, bark, 0.052, q);
+  for (const [y0, dx, y1, x2, y2, w] of [
+    [0.42, 0.42, 0.6, 0.95, 0.68, 0.08],
+    [0.55, -0.4, 0.78, -0.82, 0.8, 0.075],
+    [0.7, 0.28, 0.92, 0.62, 1.1, 0.06],
+    [0.76, -0.24, 0.98, -0.3, 1.18, 0.05],
+  ]) {
+    const z = 0.055 + w * 0.05;
+    fine.strip(0, y0 * h, dx * f, y1 * h, w * 1.4, bark, z, w);
+    fine.strip(dx * f, y1 * h, x2 * f, y2 * h, w, shade(bark, 0.88), z + 0.001, w * 0.25);
+    fine.strip(
+      dx * f,
+      y1 * h,
+      (dx * 0.7 + x2 * 0.3) * f,
+      y2 * h + 0.24,
+      w * 0.6,
+      shade(bark, 1.12),
+      z + 0.001,
+      w * 0.15,
+    );
+    // moss hanging in rags
+    for (let k = 0; k < 3; k++) {
+      const t = 0.2 + q() * 0.7,
+        x = (dx + (x2 - dx) * t) * f,
+        y = (y1 + (y2 - y1) * t) * h,
+        l = (0.16 + q() * 0.26) * s;
+      fine.flat([[x - 0.045, y], [x + 0.045, y], [x + 0.012, y - l], [x - 0.02, y - l * 0.8]], k % 2 ? "#a89c62" : "#8f8850", z + 0.004); // prettier-ignore
+    }
+  }
+}
+/** A plum in blossom before the snow has gone: black, crooked wood, and small red and pink flowers right on it. */
+function plumTree(add, fine, h, s, seed, q) {
+  const bark = "#4c3a3c",
+    f = q() < 0.5 ? 1 : -1;
+  const limbs = [
+    [[0, 0], [f * 0.16, h * 0.3], [-f * 0.08, h * 0.55], 0.17],
+    [[-f * 0.08, h * 0.55], [f * 0.42, h * 0.78], [f * 0.95, h * 0.86], 0.1],
+    [[-f * 0.08, h * 0.55], [-f * 0.34, h * 0.82], [-f * 0.28, h * 1.14], 0.1],
+    [[f * 0.12, h * 0.34], [-f * 0.42, h * 0.5], [-f * 0.96, h * 0.6], 0.08],
+    [[f * 0.42, h * 0.78], [f * 0.42, h], [f * 0.62, h * 1.2], 0.06],
+    [[-f * 0.42, h * 0.5], [-f * 0.62, h * 0.74], [-f * 0.76, h * 0.96], 0.055],
+  ];
+  const [a, b, c] = limbs[0];
+  add(
+    card(
+      [
+        [a[0] - 0.19, 0],
+        [a[0] + 0.19, 0],
+        [b[0] + 0.12, b[1]],
+        [c[0] + 0.1, c[1]],
+        [c[0] - 0.1, c[1]],
+        [b[0] - 0.12, b[1]],
+      ],
+      bark,
+      { depth: 0.05, seed, amp: 0.02 },
+    ),
+  );
+  grainPost(fine, f * 0.06, 0.18, 0.1, h * 0.42, bark, 0.052, q);
+  const pal = q() < 0.5 ? ["#d8486a", "#ea7f98", "#c23458"] : ["#f3a9bb", "#fbd3dc", "#ea8aa4"];
+  limbs.forEach(([p0, p1, p2, w], i) => {
+    const z = 0.054 + i * 0.006;
+    if (i) {
+      fine.strip(...p0, ...p1, w * 1.1, bark, z, w * 0.8);
+      fine.strip(...p1, ...p2, w * 0.8, shade(bark, 1.15), z + 0.001, w * 0.3);
+      // snow still lies along the top of the wood
+      fine.flat([[p1[0], p1[1] + w * 0.3], [p2[0], p2[1] + w * 0.16], [p2[0], p2[1] + w * 0.6], [p1[0], p1[1] + w * 1.1]], "#ffffff", z + 0.004, -0.2, 0.9); // prettier-ignore
+    }
+    for (let k = 0; k < (i ? 11 : 3); k++) {
+      const t = i ? q() : 0.8 + q() * 0.2,
+        [x0, y0] = t < 0.5 ? p0 : p1,
+        [x1, y1] = t < 0.5 ? p1 : p2,
+        u = (t % 0.5) * 2,
+        x = x0 + (x1 - x0) * u + (q() - 0.5) * 0.22,
+        y = y0 + (y1 - y0) * u + (q() - 0.3) * 0.2;
+      if (k % 4 === 3) fine.dot(x, y, 0.05 * s, pal[2], z + 0.012, 0.055 * s, 7);
+      else blossom(fine, x, y, (0.13 + q() * 0.05) * s, pal[k % 3], "#f6d273", z + 0.012 + (k % 5) * 0.002, q() * TAU);
+    }
   });
 }
 

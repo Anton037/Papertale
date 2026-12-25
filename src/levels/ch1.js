@@ -93,7 +93,7 @@ function reedPath() {
 }
 
 /** 1-2, three errands: a square before a great gate with three rows of stakes, and a lantern for each, in any order. */
-function glowwormBanks() {
+function fireflyBanks() {
   const b = book(28, [
     // to the west, an island of straw
     [
@@ -163,7 +163,17 @@ function glowwormBanks() {
       },
     ],
   ]);
-  return { id: "1-2", chapter: 1, name: "Glowworm Banks", arts: [], theme: "pond", locks: true, ...b };
+  return {
+    id: "1-2",
+    chapter: 1,
+    name: "Firefly Banks",
+    arts: [],
+    theme: "pond",
+    dusk: true,
+    fierce: false,
+    locks: true,
+    ...b,
+  };
 }
 
 /** 1-3, no road: posts, rafts, paint that lasts as long as a bell, and crows over all of it. */
@@ -570,5 +580,5 @@ function heronArena() {
 export const CHAPTER1 = {
   id: 1,
   name: "Lantern Pond",
-  levels: [reedPath(), glowwormBanks(), crowMarsh(), inkPond(), mapleHollow(), lanternNight(), heronArena()],
+  levels: [reedPath(), fireflyBanks(), crowMarsh(), inkPond(), mapleHollow(), lanternNight(), heronArena()],
 };

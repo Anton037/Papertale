@@ -612,21 +612,22 @@ const HOURS = {
   day: { sky: ["#5d9cc4", "#fdeccb"], light: "#ffffff", mist: "#f7e9cd", orb: "#e8654a", stars: 0 },
   gold: { sky: ["#eebd7a", "#fdeebc"], light: "#fff0cf", mist: "#fbe0a6", orb: "#ee6a3c", stars: 0 },
   mist: { sky: ["#cbbf9f", "#f6e4bd"], light: "#f1e2c6", mist: "#eddcb4", orb: "#e2765a", stars: 0 },
-  green: { sky: ["#74b6b2", "#e8f1ca"], light: "#f1f8ea", mist: "#deecce", orb: "#fff3b4", stars: 0 },
+  firefly: { sky: ["#10303e", "#4f9084"], light: "#86b0a4", mist: "#578c86", orb: "#f2f6d8", stars: 0.6 },
   dusk: { sky: ["#3f3468", "#ea9f88"], light: "#a08cc0", mist: "#c58a98", orb: "#ffc08c", stars: 0.5 },
   snow: { sky: ["#a4c5e6", "#f8f0e6"], light: "#f4f7fc", mist: "#eef2f7", orb: "#e8705c", stars: 0 },
   rose: { sky: ["#a2b6de", "#fcdccd"], light: "#fdeff0", mist: "#f8e0d8", orb: "#ee7f6c", stars: 0 },
   blue: { sky: ["#6ba4d6", "#dceff7"], light: "#ebf5fd", mist: "#dcedf5", orb: "#ffffff", stars: 0 },
   amber: { sky: ["#959bb4", "#f6dcb2"], light: "#efe8e2", mist: "#ecdcc4", orb: "#ffe4ac", stars: 0 },
   night: { sky: ["#141d3e", "#5a78a0"], light: "#7084b4", mist: "#6c82b0", orb: "#f1f5ff", stars: 1 },
-  cave: { sky: ["#262c42", "#3a4360"], light: "#8b96b8", mist: "#2c3450", orb: null, stars: 0 },
+  cave: { sky: ["#3a2f36", "#5e4c48"], light: "#b8a294", mist: "#4a3c40", orb: null, stars: 0 },
   room: { sky: ["#3a2a3c", "#6d4a4c"], light: "#d8b8a0", mist: "#4a3440", orb: null, stars: 0 },
 };
 let uid = 0;
 
 /**
  * Draw a scene. `sights`: [name, x, y, size]; `cast`: [figure, x, y, size, facing, options]; `lamps`: [x, y, size]
- * hung lanterns; `ground`: the colour of the near ground (null for none).
+ * hung lanterns; `ground`: the colour of the near ground (null for none);
+ * `trees`: what grows on the hills, if not what the hour has there.
  */
 export function scene({
   hour = "day",
@@ -639,6 +640,7 @@ export function scene({
   orbAt = [150, 100],
   seed = 1,
   dim = false,
+  trees = null,
 }) {
   const h = HOURS[hour],
     snow = land === "snow",
@@ -831,13 +833,7 @@ export function scene({
         out.push(poly(bar(cx + dx, cy - 2.3 + dy, cw * k, hh, r), ink("#fffaf0", 0.25), ' opacity=".82"'));
     layer(ridge(52, 8, 0.045, seed), ink(cols[0], air[0]));
     const near = ridge(38, 5, 0.05, seed * 2.3);
-    const grove = snow
-      ? ["pine"]
-      : hour === "gold"
-        ? ["maple", "gold"]
-        : hour === "green"
-          ? ["leaf", "matsu"]
-          : ["cherry"];
+    const grove = trees || (snow ? ["pine"] : { gold: ["maple", "gold"], firefly: ["leaf", "matsu"], mist: ["rust", "matsu"] }[hour] || ["cherry"]); // prettier-ignore
     for (let i = 0; i < 7; i++) {
       const [x, y] = near[2 + Math.floor(((i + r() * 0.8) / 7) * (near.length - 4))],
         k = 5 + r() * 3,
@@ -949,7 +945,7 @@ const PAGES = {
     orbAt: [160, 104],
   },
   "1-2": {
-    hour: "green",
+    hour: "firefly",
     seed: 2,
     sights: [["mill", 88, 36, 11]],
     cast: [["fox", 150, 14, 1.5, -1]],
@@ -970,9 +966,10 @@ const PAGES = {
   },
   "1-4": {
     hour: "day",
+    trees: ["willow", "matsu"],
     seed: 4,
     sights: [
-      ["lotus", 160, 34, 5.4],
+      ["pavilion", 158, 36, 6],
       ["boat", 82, 34, 9.5],
     ],
     ground: "#4a3568",
@@ -1018,6 +1015,7 @@ const PAGES = {
   "2-2": {
     hour: "rose",
     land: "snow",
+    trees: ["pine", "plum"],
     seed: 9,
     sights: [
       ["bridge", 160, 46, 6],
@@ -1031,7 +1029,7 @@ const PAGES = {
     land: "snow",
     seed: 10,
     sights: [
-      ["spires", 66, 34, 8.6],
+      ["cliffTemple", 66, 40, 6.2],
       ["ropeBridge", 152, 38, 6.2],
     ],
     cast: [["crane", 104, 92, 0.9]],
@@ -1051,7 +1049,7 @@ const PAGES = {
     seed: 12,
     sights: [
       ["gate", 52, 26, 6],
-      ["spires", 140, 26, 6.4],
+      ["cliffTemple", 146, 30, 5],
     ],
     cast: [["fox", 98, 14, 1.4]],
     lamps: [[98, 84, 1.1]],
@@ -1141,8 +1139,9 @@ const PLAY = {
   },
   crane: {
     hour: "day",
+    trees: ["willow", "matsu"],
     seed: 4,
-    sights: [["lotus", 160, 34, 5]],
+    sights: [["pavilion", 158, 36, 5.6]],
     cast: [
       ["crane", 116, 58, 2.1],
       ["fox", 48, 14, 1.8],
@@ -1151,8 +1150,9 @@ const PLAY = {
   },
   wings: {
     hour: "day",
+    trees: ["willow", "matsu"],
     seed: 4,
-    sights: [["lotus", 160, 34, 5]],
+    sights: [["pavilion", 158, 36, 5.6]],
     cast: [["fox", 92, 52, 2.2, 1, { wings: true }]],
     orbAt: [36, 104],
   },
@@ -1269,7 +1269,7 @@ const PLAY = {
     ],
   },
   wick2: {
-    hour: "green",
+    hour: "firefly",
     seed: 2,
     sights: [["mill", 132, 34, 8.6]],
     cast: [["wick", 58, 14, 2.4]],
@@ -1362,7 +1362,7 @@ const PLAY = {
     hour: "cave",
     land: "snow",
     seed: 12,
-    sights: [["spires", 160, 26, 6]],
+    sights: [["cliffTemple", 160, 30, 4.8]],
     cast: [
       ["wick", 60, 13, 2.6],
       ["page", 106, 14, 2, 1, { blank: true }],

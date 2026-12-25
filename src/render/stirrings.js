@@ -59,7 +59,7 @@ function buildHeap(colors, seed, snow) {
  * `colors` are what falls on this page; `rustle(x, k)` and `bolt(x)` make the sounds. The places come from the level's
  * perches: stretches of open ground with nothing on them.
  */
-export function createStirrings(root, level, G, { colors, snow, fx, rustle, bolt, dive }) {
+export function createStirrings(root, level, G, { colors, snow, fx, indoors, rustle, bolt, dive }) {
   const open = level.perches.filter((p) => p.ground),
     q = rng(G.L.w + open.length);
   const heaps = [],
@@ -69,6 +69,7 @@ export function createStirrings(root, level, G, { colors, snow, fx, rustle, bolt
     const x = p.x + 2.4 + q() * 2.6;
     const clear =
       x < p.x1 - 1 &&
+      !indoors(x, p.y - 0.15) &&
       ![
         G.finish,
         G.page,

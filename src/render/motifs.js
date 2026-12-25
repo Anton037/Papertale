@@ -16,11 +16,13 @@ export const SHU = "#c8402f", // vermilion
 const FLORA = {
   "1-1": ["cherry", "cherry", "matsu"],
   "1-2": ["bamboo", "bamboo", "leaf"],
-  "1-3": ["matsu", "rust", "matsu"],
-  "1-4": ["cherry", "matsu", "leaf"],
+  "1-3": ["matsu", "rust", "bare"],
+  "1-4": ["willow", "willow", "matsu"],
   "1-5": ["maple", "maple", "gold"],
   "1-6": ["cherry", "matsu"],
   "1-B": ["cherry", "matsu"],
+  // (on the ridge everything is pine and bamboo under snow, but for the plums along the brook)
+  "2-2": ["plum", "matsu"],
 };
 export const floraOf = (id) => FLORA[id] || FLORA["1-1"];
 /** The leaves of each kind, from the shade to the light. */
@@ -29,7 +31,10 @@ export const LEAVES = {
   maple: ["#c23f2b", "#d65a31", "#b13327", "#e07b38"],
   gold: ["#d99a34", "#e2ad45", "#c9852c", "#ecc063"],
   rust: ["#a8633a", "#b97845", "#96532f", "#c58c52"],
+  bare: ["#8a7458", "#9c8464", "#79654c", "#a8906c"],
   leaf: ["#5f9148", "#6fa354", "#4f8040", "#7aa95a"],
+  willow: ["#7fae52", "#93bf62", "#6c9c48", "#a6cc74"],
+  plum: ["#d8486a", "#ea7f98", "#f3a9bb", "#fbd3dc"],
   bamboo: ["#6f9a4a", "#83ad58", "#5b8540", "#98bd6a"],
   matsu: ["#3f6b4c", "#4b7a57", "#356041", "#5a8a62"],
 };
