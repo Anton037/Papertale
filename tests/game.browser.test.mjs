@@ -637,7 +637,7 @@ test("nothing is made in the middle of play, and only a slow picture lowers the 
     const run = (busy) => {
       // (the picture's own lateness ends once it is small enough)
       for (let i = 0; i < 700; i++) {
-        const late = i % 4 === 0 && (busy > 0.005 || S.ratio > 1.5);
+        const late = i % 4 === 0 && (busy > 0.005 || S.ratio > 1.75);
         S.adapt(late ? 1 / 60 : 1 / 120, true, late ? busy : 0.002);
       }
       return S.ratio;
