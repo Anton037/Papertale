@@ -36,7 +36,9 @@ import { createWonders } from "./wonders.js";
 import { createSecrets } from "./secrets.js";
 import { createTrials } from "./trials.js";
 import { ventForce } from "../game/trials.js";
+import { GROWS } from "./grows.js";
 import { createScroll, scrollSpot } from "./scrolls.js";
+import { landOf } from "./lands.js";
 
 const THEMES = {
   pond: {
@@ -75,17 +77,47 @@ const RIBBON_ON = new GFX.Color("#e0a93a"),
 /** A per-frame easing factor tuned at 60 fps (x += (target - x) * f), made the same at any frame rate. */
 const ease = (f, dt) => 1 - Math.pow(1 - f, 60 * dt);
 // how freely each kind of prop sways when the hero brushes past or a blow lands near it (0: it stands firm)
-const FLEX = { tuft: 1, flowers: 0.9, reeds: 0.7, cattails: 0.6, bush: 0.3, lantern: 0.25, tree: 0.08, pine: 0.08 };
+const FLEX = {
+  tuft: 1,
+  flowers: 0.9,
+  bell: 0.9,
+  lily: 0.8,
+  susuki: 0.8,
+  reeds: 0.7,
+  iris: 0.7,
+  cattails: 0.6,
+  fern: 0.6,
+  sasa: 0.5,
+  bush: 0.3,
+  lantern: 0.25,
+  tree: 0.08,
+  pine: 0.08,
+};
 // how far a roadside lantern keeps from the middle of each
-const ROOM = { tree: 2.4, pine: 2, bush: 1.5, rock: 1.2, crystal: 0.8, reeds: 0.7, cattails: 0.7, shroom: 0.8 };
+const ROOM = {
+  tree: 2.4,
+  pine: 2,
+  bush: 1.5,
+  rock: 1.2,
+  pails: 0.8,
+  candles: 0.6,
+  snowlamp: 0.7,
+  reeds: 0.7,
+  cattails: 0.7,
+  shroom: 0.8,
+};
 // how much of the way each thing already standing there takes from what people left (wares.js)
 const WARE_ROOM = {
   tree: 0.3,
   pine: 0.6,
   bush: 0.8,
   rock: 0.4,
-  crystal: 0.4,
+  pails: 0.5,
   reeds: 0.2,
+  susuki: 0.3,
+  iris: 0.2,
+  sasa: 0.3,
+  fern: 0.2,
   cattails: 0.2,
   flowers: 0.15,
   lantern: 0.7,
@@ -98,7 +130,15 @@ const TALL = {
   cattails: 2,
   bush: 1.2,
   rock: 0.9,
-  crystal: 1.2,
+  sasa: 1,
+  fern: 0.8,
+  bell: 0.9,
+  susuki: 1.8,
+  lily: 1,
+  iris: 1.2,
+  candles: 0.8,
+  snowlamp: 0.7,
+  pails: 0.8,
   shroom: 1,
   lantern: 2.5,
   tree: 3,
@@ -113,13 +153,16 @@ const TALL = {
   rack: 1.9,
   cairn: 0.9,
   snowhare: 0.8,
+  brazier: 1.6,
+  lampstring: 2.2,
+  stall: 2,
   sign: 2.8,
   mark: 2.4,
 };
 // what answers Kit just running by
-const RINGS = new Set(["shroom", "crystal", "mark", "windbell"]);
+const RINGS = new Set(["shroom", "candles", "snowlamp", "brazier", "lampstring", "bell", "mark", "windbell"]);
 // small props cast no shadow (it would be a smudge under them anyway): fewer draws in the shadow pass
-const NO_SHADOW = new Set(["flowers", "tuft", "reeds", "cattails"]);
+const NO_SHADOW = new Set(["flowers", "tuft", "reeds", "cattails", "sasa", "fern", "bell", "susuki", "lily", "iris"]);
 
 // ---------- the earth texture: layered strata, pebbles and roots, tinted by the material colour ----------
 const earthTexes = {};
@@ -499,10 +542,49 @@ function makeFloe(r) {
   return g;
 }
 
+/** A lotus in flower on its pad, floating. */
+function makeLotus(r) {
+  const g = new GFX.Group(),
+    w = 0.42 + r() * 0.16;
+  const pad = sheet(ellipsePts(0, 0, w, w * 0.8, 16), "#6fa354", { amp: 0.02 });
+  pad.rotation.x = -Math.PI / 2;
+  pad.position.y = 0.05;
+  g.add(pad);
+  const f = new Snip();
+  GROWS.lotus({ f, s: 0.95 + r() * 0.3 });
+  g.add(f.mesh());
+  return g;
+}
+/** One stake of a row: green bamboo cut to a slant, a joint in it, frost down one side and on the point. */
+function bambooStake(g, fine, x, y, h, tip, z, q) {
+  const w = 0.075,
+    c = q() < 0.5 ? "#93a35c" : "#a8ad68",
+    lean = (tip - x) * 0.6;
+  const m = card(
+    [
+      [x - w, y],
+      [x + w, y],
+      [x + lean + w, y + h],
+      [x + lean - w, y + h * 0.72],
+    ],
+    c,
+    { depth: 0.06, amp: 0 },
+  );
+  m.position.z = z;
+  g.add(m);
+  const zf = z + 0.062,
+    j = 0.36 + q() * 0.12;
+  fine.flat([[x + 0.02, y], [x + w, y], [x + lean + w, y + h], [x + lean + 0.02, y + h * 0.88]], shade(c, 0.74), zf, 0.5); // prettier-ignore
+  fine.strip(x + lean * j - w, y + h * j, x + lean * j + w, y + h * j, 0.03, shade(c, 0.55), zf + 0.003);
+  // the pale face of the cut, and frost
+  fine.flat([[x + lean - w, y + h * 0.72], [x + lean + w, y + h], [x + lean + w * 0.6, y + h * 0.84]], "#f6f0d4", zf + 0.004, -0.2, 0.7); // prettier-ignore
+  fine.flat([[x - w, y], [x - w * 0.3, y], [x + lean - w * 0.6, y + h * 0.6], [x + lean - w, y + h * 0.66]], "#eef6fb", zf + 0.004, -0.4, 0.4); // prettier-ignore
+}
+
 const STRIP = 2; // the page stands up out of the book in strips this many cells wide (see unfold.js)
 
 export function createLevelView(stage, G, themeName = "pond", { unfold = false, scenery = false, won = false } = {}) {
-  const T = { ...THEMES[themeName], flora: floraOf(G.def?.id) };
+  const T = { ...THEMES[themeName], ...landOf(G.def?.id, themeName === "snow"), flora: floraOf(G.def?.id) };
   const L = G.L;
   L.hidden = new Map(G.dens.flatMap((d) => [...d.cells]));
   const hollow = (x, y) => x >= 0 && x < L.w && y >= 0 && L.hidden.has(y * L.w + x);
@@ -511,7 +593,8 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
   const r = rng(L.w * 13 + L.h);
   const pops = []; // { obj, x, p, s }
   const anims = []; // per-frame functions
-  const snow = themeName === "snow";
+  const snow = themeName === "snow",
+    white = snow && T.snowy; // (the hot springs' caves are of the ridge, but no snow lies in them)
 
   // Everything made of plain paper is drawn in a few batches (batch.js), poured at the end of this function. A piece
   // is either still(), or marked with hinge() if anything ever moves or hides it; what is neither draws by itself.
@@ -553,8 +636,8 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
       test: (c, x, y) =>
         walled(x, y) ||
         ("#RI".includes(c) && (walled(x, y - 1) || walled(x, y + 1) || walled(x - 1, y) || walled(x + 1, y))),
-      color: "#6a7490",
-      side: "#4c556b",
+      color: T.wall[0],
+      side: T.wall[1],
       tex: "rock",
       wall: true,
     },
@@ -566,7 +649,7 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
       side: T.earthSide,
       tex: "earth",
     },
-    { test: (c) => c === "R", color: T.rock, side: "#7a8090", tex: "rock" },
+    { test: (c) => c === "R", color: T.rock, side: T.rockSide || "#7a8090", tex: "rock" },
     // reed walls: a bundle of green reeds bound tight (the stalks and ties are drawn over the front below)
     { test: (c) => c === "Y", color: snow ? "#8fa86a" : "#7d9a4a", side: snow ? "#6c8452" : "#5c7636", tex: "reed" },
     { test: (c) => c === "I", color: T.ice, side: "#8ec8e2", tex: "ice" },
@@ -626,7 +709,7 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
     }
   }
 
-  // ---------- caps: zigzag grass or drippy snow on every top surface of earth ----------
+  // ---------- caps: zigzag grass, drippy snow or worn slabs of stone on every top surface of earth ----------
   const tops = [];
   const openSky = (x, y) => {
     for (let k = y + 1; k < L.h; k++) if (padCell(L, x, k) !== " ") return false;
@@ -671,10 +754,11 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
     pts.push([ex0, t.y + 0.1]);
     pts.push([ex1, t.y + 0.1]);
     // the hanging edge
-    const step = snow ? 0.5 : 0.22;
+    const step = white ? 0.5 : T.warm ? 0.8 : 0.22;
     for (let x = ex1, i = 0; x >= ex0 - 0.001; x -= step, i++) {
       const xx = Math.max(ex0, x);
-      if (snow) {
+      if (T.warm) pts.push([xx, t.y - 0.1 - r() * 0.1]);
+      else if (white) {
         const drip = r() < 0.35 ? 0.25 + r() * 0.35 : 0.12 + r() * 0.08;
         pts.push([xx, t.y - drip]);
         pts.push([Math.max(ex0, xx - step * 0.5), t.y - 0.1 - r() * 0.05]);
@@ -685,11 +769,23 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
     });
     planarUV(geo, 0.5);
     const capM = paperMat(T.cap);
-    const m = new GFX.Mesh(geo, [capM, paperMat(snow ? "#eef3fa" : T.capDark)]);
+    const m = new GFX.Mesh(geo, [capM, paperMat(white ? "#eef3fa" : T.capDark)]);
     m.position.z = Z.back - 0.08;
     m.castShadow = m.receiveShadow = true;
     if (t.cut) strips.push({ obj: m, x: (t.x0 + t.x1) / 2, cutPiece: true });
     else whole.push(m);
+  }
+
+  /** Leaves and petals lying where they fell: flat on the ground, and a few caught on its edge. */
+  function fallen(s, q, a, b, y, zf) {
+    for (let k = 0; k < (b - a) * 3.4; k++) {
+      const x = a + 0.1 + q() * (b - a - 0.2),
+        c = T.litter[Math.floor(q() * T.litter.length)],
+        l = 0.1 + q() * 0.08;
+      if (q() < 0.55)
+        s.flat([[x - l, y + 0.012], [x - l * 0.2, y + 0.05], [x + l, y + 0.02], [x + l * 0.1, y]], c, Z.back + 0.2 + q() * (D - 0.3), -0.1, 0.8); // prettier-ignore
+      else s.leaf(x, y - 0.03 - q() * 0.2, l * 1.5, q() * Math.PI * 2, c, zf + 0.012 + q() * 0.004, 0.34);
+    }
   }
 
   // the turf's fine work: blades hanging over the edge and tufts standing on it, or drifts and drips of snow. One
@@ -702,7 +798,28 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
         b = Math.min(t.x1, x0 + STRIP),
         s = new Snip();
       if (indoors((a + b) / 2, t.y)) continue;
-      if (snow) {
+      if (T.warm) {
+        // wet slabs: each its own shade of stone, a gap between them, and a shine where the water stands
+        for (let x = a; x < b - 0.01;) {
+          const e = b - x < 1.1 ? b : x + 0.6 + q() * 0.5;
+          s.flat(
+            rectPts(x + 0.02, t.y - 0.03 - q() * 0.03, e - x - 0.04, 0.13),
+            shade(T.cap, 0.94 + q() * 0.2),
+            zf + 0.002,
+            -0.1,
+            0.5,
+          );
+          s.flat(rectPts(x + 0.05, t.y + 0.055, e - x - 0.1, 0.03), T.rim, zf + 0.005, -0.2, 0.8);
+          if (q() < 0.3) s.flat(rectPts(x + 0.12, t.y - 0.02, (e - x) * 0.4, 0.028), "#e6dcc8", zf + 0.006, -0.2, 0.9);
+          if (q() < 0.35) {
+            // a drop of moss down the face
+            const mx = x + 0.15 + q() * (e - x - 0.3),
+              l = 0.14 + q() * 0.16;
+            s.flat([[mx - 0.12, t.y + 0.02], [mx + 0.12, t.y + 0.02], [mx + 0.05, t.y - l], [mx - 0.05, t.y - l * 0.8]], q() < 0.5 ? "#75865a" : "#667a50", zf + 0.008); // prettier-ignore
+          }
+          x = e;
+        }
+      } else if (white) {
         // a lower, bluer sheet of snow, a bright rolled rim, and mounds behind
         for (let x = a; x < b - 0.01; x += 0.5) {
           const e = Math.min(b, x + 0.5),
@@ -761,7 +878,7 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
           // blades of two greens over the zigzag edge
           const l = 0.16 + q() * 0.27,
             lean = (q() - 0.5) * 0.12,
-            c = q() < 0.45 ? "#98c56c" : q() < 0.6 ? "#89b85f" : "#6c9c4a";
+            c = T.blades[q() < 0.45 ? 0 : q() < 0.6 ? 1 : 2];
           s.flat(
             [
               [x - 0.05, t.y + 0.05],
@@ -784,12 +901,12 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
             0.35,
           );
         }
-        s.flat(rectPts(a, t.y + 0.035, b - a, 0.066), "#a5cf78", zf + 0.006, 0, 0.5);
+        s.flat(rectPts(a, t.y + 0.035, b - a, 0.066), T.rim, zf + 0.006, 0, 0.5);
         for (let x = a + q() * 0.3; x < b - 0.1; x += 0.3 + q() * 0.55) {
           // small tufts all over the turf, low enough to hide nothing
           const z = Z.back + 0.1 + q() * (D - 0.15),
             h = 0.09 + q() * 0.13,
-            c = q() < 0.5 ? "#8fbd62" : "#6b9b49";
+            c = T.blades[q() < 0.5 ? 0 : 2];
           for (const k of [-1, 0, 1])
             s.flat(
               [
@@ -802,8 +919,10 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
               k * 0.3,
               0.2,
             );
-          if (q() < 0.12) s.dot(x + 0.12, t.y + 0.15, 0.035, q() < 0.5 ? "#fbf3dc" : "#f3c34a", z + 0.01, 0.035, 6);
+          if (q() < 0.12)
+            s.dot(x + 0.12, t.y + 0.15, 0.035, T.petals[Math.floor(q() * T.petals.length)], z + 0.01, 0.035, 6);
         }
+        if (T.litter) fallen(s, q, a, b, t.y + 0.1, zf);
       }
       // folded stones and scraps of other papers lying in the earth below
       for (let k = 0; k < (b - a) * 1.6; k++) {
@@ -852,7 +971,7 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
     anims,
   }))
     still(g);
-  for (const g of caveTeeth({ caves, r, z: Z.back + 0.04 })) still(g);
+  for (const g of caveTeeth({ caves, r, z: Z.back + 0.04, color: T.wall[1] })) still(g);
 
   // ---------- cracked paper: breakable runs ----------
   const cracks = [];
@@ -895,12 +1014,13 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
   };
   // ice: a block always shatters whole, so it is one piece (breakables.js)
   const iceMat = new GFX.LitMaterial({
-    color: "#cdeefa",
+    // (the springs leave milky, honey-coloured stone behind: in their caves that is what bars the way)
+    color: T.warm ? "#f3e2c2" : "#cdeefa",
     roughness: 0.15,
     metalness: 0.05,
     transparent: true,
     opacity: 0.32,
-    emissive: new GFX.Color("#5fb6dc"),
+    emissive: new GFX.Color(T.warm ? "#c89450" : "#5fb6dc"),
     emissiveIntensity: 0.18,
   });
   const iceBlocks = [],
@@ -923,6 +1043,7 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
         z: (Z.front + Z.back) / 2,
         mat: iceMat,
         open: cellAt(L, x, y - 1) === " ",
+        warm: T.warm,
       });
       root.add(hinge(block.g));
       iceBlocks.push({ k: y * L.w + x, ...block });
@@ -1184,7 +1305,7 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
     }
     // floating paper lanterns on the pond, little ice floes up on the ridge: they bob and drift to and fro
     for (let i = 0; i < Math.max(1, Math.floor((x1 - x) / 4.5)); i++) {
-      const f = snow ? makeFloe(r) : makeFloatLantern(r);
+      const f = white ? makeFloe(r) : T.lotus && i % 2 === 0 ? makeLotus(r) : makeFloatLantern(r);
       const fx = x + 0.8 + ((i + 0.5) / Math.max(1, Math.floor((x1 - x) / 4.5))) * (x1 - x - 1.6),
         fz = Z.back + 0.35 + r() * 0.5;
       f.position.set(fx, ty, fz);
@@ -1455,7 +1576,7 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
             drop.push([mx + w - (j / 6) * w * 2, y + 0.98 - Math.sin((j / 6) * Math.PI) * (0.07 + q() * 0.07)]);
           fine.cut(
             [...drop, [mx - w, y + 1.0]],
-            snow ? "#f3f7fc" : k % 2 ? "#7fae58" : "#93bf68",
+            white ? "#f3f7fc" : T.warm ? "#75865a" : k % 2 ? T.cap : T.blades[0],
             zf + 0.006 + k * 0.0005,
           );
         }
@@ -1465,7 +1586,7 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
       x = x1;
     }
 
-  // ---------- brambles / frost spikes ----------
+  // ---------- brambles, or up on the ridge a row of sharpened bamboo with frost on it ----------
   for (let y = 0; y < L.h; y++)
     for (let x = 0; x < L.w; x++) {
       if (cellAt(L, x, y) !== "x") continue;
@@ -1477,7 +1598,11 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
           h = 0.55 + r() * 0.45,
           tip = bx + (r() - 0.5) * 0.2,
           zf = -0.6 + i * 0.3 + 0.062;
-        const col = snow ? (i % 2 ? "#cfeaf8" : "#9fd0ec") : i % 2 ? T.bramble : "#3e1f28";
+        const col = i % 2 ? T.bramble : "#3e1f28";
+        if (snow) {
+          bambooStake(g, fine, bx, y, h, tip, -0.6 + i * 0.3, q);
+          continue;
+        }
         const m = card(
           [
             [bx - 0.16, y],
@@ -1489,7 +1614,7 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
         );
         m.position.z = -0.6 + i * 0.3;
         g.add(m);
-        // folded down its middle, with frost in its creases or thorns down its sides
+        // folded down its middle, with thorns down its sides
         fine.flat(
           [
             [bx + 0.01, y],
@@ -1500,33 +1625,29 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
           zf,
           0.5,
         );
-        if (snow)
+        for (let k = 0; k < 3; k++) {
+          const v = 0.2 + k * 0.22,
+            o = (k + i) % 2 ? 1 : -1,
+            tx = bx + (tip - bx) * v + o * 0.16 * (1 - v);
           fine.flat(
             [
-              [bx - 0.13, y],
-              [bx - 0.05, y],
-              [tip - 0.01, y + h * 0.9],
+              [tx - o * 0.05, y + h * v - 0.05],
+              [tx - o * 0.05, y + h * v + 0.05],
+              [tx + o * (0.1 + q() * 0.05), y + h * v + 0.07],
             ],
-            "#ffffff",
-            zf,
-            -0.5,
-            0.3,
+            shade(col, 1.45),
+            zf + 0.002,
           );
-        else
-          for (let k = 0; k < 3; k++) {
-            const v = 0.2 + k * 0.22,
-              o = (k + i) % 2 ? 1 : -1,
-              tx = bx + (tip - bx) * v + o * 0.16 * (1 - v);
-            fine.flat(
-              [
-                [tx - o * 0.05, y + h * v - 0.05],
-                [tx - o * 0.05, y + h * v + 0.05],
-                [tx + o * (0.1 + q() * 0.05), y + h * v + 0.07],
-              ],
-              shade(col, 1.45),
-              zf + 0.002,
-            );
-          }
+        }
+      }
+      if (snow) {
+        // lashed to a rail
+        for (const [c, o, w] of [
+          ["#a8925c", 0, 0.075],
+          ["#cdb67c", 0.018, 0.02],
+        ])
+          // prettier-ignore
+          fine.strip(x - 0.04, y + 0.25 + o, x + 1.04, y + 0.27 + o, w, c, 0.72);
       }
       g.add(fine.mesh());
       if (!snow) {
@@ -1656,12 +1777,8 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
   const woken = (x) => reached > x - 2 || G.state === "done" || (G.boss ? G.boss.dead : false);
 
   // ---------- props along the surfaces ----------
-  const kindsBack = snow
-    ? ["pine", "pine", "rock", "bush", "crystal", "flowers"]
-    : ["tree", "reeds", "bush", "flowers", "cattails", "reeds", "tree", "rock"];
   // the row in front of the play line stays low, so nothing ever hides the hero
-  const kindsCave = ["crystal", "rock", "crystal", "shroom", "rock", "shroom"];
-  const kindsFront = snow ? ["rock", "flowers", "tuft"] : ["flowers", "flowers", "tuft", "rock"];
+  const { back: kindsBack, front: kindsFront, cave: kindsCave } = T;
   const blocked = (x, y) => L.ents.some((e) => Math.abs(e.x - x) < 1.2 && Math.abs(e.y - y) < 1);
   const inArena = (x) => A && x > A.x0 - 2 && x < A.x1 + 2; // the fight's floor stays open: the boss needs the room
   const nearSign = (x, y, d) => G.signs.some((s) => Math.abs(s.x - x) < d && Math.abs(s.y - y) < 2);
@@ -1724,14 +1841,15 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
     root.add(p);
     const pop = { obj: p, x, y, p: 0, v: 0, s, flex: (FLEX[kind] ?? 0) / Math.max(0.6, s), sw: 0, swv: 0, kind };
     pops.push(pop);
-    if (kind === "shroom") {
-      // its caps light up when Kit runs by or strikes it, and slowly dim again
+    if (p.userData.glow && kind !== "lantern") {
+      // caps light up when Kit runs by or strikes it, and slowly dim again
       const gl = p.userData.glow,
-        size = gl.scale.x;
+        size = gl.scale.x,
+        dim0 = gl.material.opacity;
       anims.push((t, dt) => {
         if (!pop.lit) return;
         pop.lit = Math.max(0, pop.lit - dt * 0.7);
-        gl.material.opacity = 0.35 + pop.lit * 0.45;
+        gl.material.opacity = dim0 + pop.lit * 0.45;
         gl.scale.setScalar(size * (1 + pop.lit * 0.6));
       });
     }
@@ -1829,6 +1947,7 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
     ? []
     : layCaves({
         caves,
+        warm: T.warm,
         tops: [...tops, ...rinks],
         free: (x, y, half, kind) => {
           const near = (list, d) => list.some((e) => Math.abs(e.x - x) < half + d && Math.abs(e.y - y) < 4);
@@ -1846,7 +1965,7 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
     for (let i = pops.length - 1; i >= 0; i--) {
       const p = pops[i];
       if (p.y !== c.y || Math.abs(p.x - c.x) > half || p.obj.position.z > -0.5) continue;
-      if (c.kind === "mural" ? p.kind !== "crystal" && p.kind !== "lantern" : p.kind === "sign") continue;
+      if (c.kind === "mural" ? !["candles", "snowlamp", "lantern"].includes(p.kind) : p.kind === "sign") continue;
       root.remove(p.obj);
       pops.splice(i, 1);
     }
@@ -1931,7 +2050,15 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
       for (const o of [-1, 1]) {
         grainPost(f, o * px, 0.12, 0, LOW - 0.1, "#5d4030", 0.002, q);
         for (const k of [-1, 0, 1])
-          f.blade(o * px + k * 0.1, 0, 0.3 - Math.abs(k) * 0.06, k * 0.16, 0.04, snow ? "#c9d9de" : "#7fae58", 0.01);
+          f.blade(
+            o * px + k * 0.1,
+            0,
+            0.3 - Math.abs(k) * 0.06,
+            k * 0.16,
+            0.04,
+            white ? "#c9d9de" : T.warm ? "#75865a" : T.blades[0],
+            0.01,
+          );
       }
       const R = X + 0.34;
       g.add(
@@ -1944,16 +2071,16 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
             [R - 0.3, y0 + h + ROOF],
             [-R + 0.3, y0 + h + ROOF],
           ],
-          snow ? T.cap : AI,
+          white ? T.cap : AI,
           { depth: 0.2, amp: 0 },
         ),
       ).position.z = -0.07;
-      if (!snow) {
+      if (!white) {
         for (let u = -R + 0.32; u < R - 0.25; u += 0.17)
           f.strip(u * 1.03, y0 + h + 0.01, u, y0 + h + ROOF, 0.045, "#4d6190", 0.133, 0.04);
         f.strip(-R + 0.28, y0 + h + ROOF, R - 0.28, y0 + h + ROOF, 0.07, "#1f2b4d", 0.134);
       }
-      f.strip(-R + 0.12, y0 + h - 0.02, R - 0.12, y0 + h - 0.02, 0.035, snow ? "#c9d6e8" : "#f3e4c6", 0.135);
+      f.strip(-R + 0.12, y0 + h - 0.02, R - 0.12, y0 + h - 0.02, 0.035, white ? "#c9d6e8" : "#f3e4c6", 0.135);
       g.add(f.mesh());
     }
     const face = new GFX.Mesh(
@@ -2170,7 +2297,7 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
     {
       const f = new Snip(),
         add = into(f);
-      torii(add, mid, 0, W, H, { z: 0.012, snow });
+      torii(add, mid, 0, W, H, { z: 0.012, snow: white });
       f.strip(mid, FINISH_LAMP[2], mid, H * 0.7, 0.04, SUMI, 0.03);
       lanternFrame(f, FINISH_LAMP, 0.206);
       g.add(f.mesh());
@@ -2476,7 +2603,7 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
     });
   }
 
-  createWonders({ G, L, snow, still, root, anims });
+  createWonders({ G, L, snow: white, still, root, anims });
   createTrials({ G, L, snow, still, root, anims, front: Z.front, stilts });
 
   // ---------- the arena's phase-two platforms fold up out of the pond ----------

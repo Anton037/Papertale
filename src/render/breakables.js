@@ -201,9 +201,10 @@ const SMALL = ["maple", "twig", "maple", "fish"],
 
 /**
  * A whole block of ice, which always breaks as one: a clear body with frost along its edges, old cracks and bubbles,
- * and things frozen inside. Broken, what it held drops out.
+ * and things frozen inside. Broken, what it held drops out. (`warm`: the milky stone of a hot spring, just as brittle.)
  */
-export function iceBlock({ x0, x1, y0, y1, depth, z, mat, open }) {
+export function iceBlock({ x0, x1, y0, y1, depth, z, mat, open, warm = false }) {
+  const [pale, crack, tooth] = warm ? ["#fff6e2", "#b58a54", "#f0dcb4"] : ["#f7fdff", "#5fa3c4", "#d6f2fb"];
   const w = x1 - x0,
     h = y1 - y0,
     q = rng(x0 * 5.3 + y0 * 7 + 2),
@@ -215,7 +216,7 @@ export function iceBlock({ x0, x1, y0, y1, depth, z, mat, open }) {
     F = depth / 2;
   // the back of the block, folded in long pale faces, so that what is frozen in it stands before a light ground
   const deep = new Snip();
-  const cols = ["#9fd3e8", "#b4e0f0", "#8cc5de", "#c6ebf6"];
+  const cols = warm ? ["#dcbf8e", "#e9d0a4", "#cfae7a", "#f0dcb6"] : ["#9fd3e8", "#b4e0f0", "#8cc5de", "#c6ebf6"];
   for (let y = -H; y < H - 0.01; y += 1)
     for (let x = -W; x < W - 0.01; x += 1) {
       const xe = Math.min(W, x + 1),
@@ -238,8 +239,8 @@ export function iceBlock({ x0, x1, y0, y1, depth, z, mat, open }) {
     const x = -W + q() * Math.max(0.1, 2 * W - 0.7),
       y = -H + 0.3 + q() * Math.max(0.1, 2 * H - 0.8),
       l = 0.35 + q() * 0.4;
-    s.flat([[x, y], [x + 0.09, y], [x + l, y + l], [x + l - 0.09, y + l]].map(([a, b]) => [Math.min(W, a), Math.min(H, b)]), "#f2fcff", f, 0, 0.4); // prettier-ignore
-    s.flat([[x + 0.16, y], [x + 0.19, y], [x + l + 0.1, y + l], [x + l + 0.07, y + l]].map(([a, b]) => [Math.min(W, a), Math.min(H, b)]), "#f2fcff", f, 0, 0.4); // prettier-ignore
+    s.flat([[x, y], [x + 0.09, y], [x + l, y + l], [x + l - 0.09, y + l]].map(([a, b]) => [Math.min(W, a), Math.min(H, b)]), pale, f, 0, 0.4); // prettier-ignore
+    s.flat([[x + 0.16, y], [x + 0.19, y], [x + l + 0.1, y + l], [x + l + 0.07, y + l]].map(([a, b]) => [Math.min(W, a), Math.min(H, b)]), pale, f, 0, 0.4); // prettier-ignore
   }
   const rim = (ax, ay, bx, by, nx, ny) => {
     // (a ragged band of frost along one edge, its teeth turned inward)
@@ -247,7 +248,7 @@ export function iceBlock({ x0, x1, y0, y1, depth, z, mat, open }) {
     for (let i = 0; i < n; i++) {
       const d = 0.07 + q() * q() * 0.3,
         at = (k, o) => [ax + ((bx - ax) * k) / n + nx * o, ay + ((by - ay) * k) / n + ny * o];
-      s.flat([at(i, 0), at(i + 1, 0), at(i + 1, 0.03), at(i + 0.6 + q() * 0.2, 0.05), at(i + 0.25 + q() * 0.3, d), at(i, 0.03)], "#f7fdff", f + 0.002, 0, 0.3); // prettier-ignore
+      s.flat([at(i, 0), at(i + 1, 0), at(i + 1, 0.03), at(i + 0.6 + q() * 0.2, 0.05), at(i + 0.25 + q() * 0.3, d), at(i, 0.03)], pale, f + 0.002, 0, 0.3); // prettier-ignore
     }
   };
   rim(-W, H, W, H, 0, -1);
@@ -260,14 +261,14 @@ export function iceBlock({ x0, x1, y0, y1, depth, z, mat, open }) {
     for (let i = 0; i < 4; i++) {
       const nx = clamp(x + (q() - 0.5) * 0.5, -W, W),
         ny = Math.max(-H, y - 0.12 - q() * 0.25);
-      s.strip(x, y, nx, ny, 0.035 - i * 0.007, "#5fa3c4", f + 0.004, 0.028 - i * 0.007);
+      s.strip(x, y, nx, ny, 0.035 - i * 0.007, crack, f + 0.004, 0.028 - i * 0.007);
       x = nx;
       y = ny;
     }
   }
   if (open)
     for (let x = -W + 0.12; x < W - 0.05; x += 0.16 + q() * 0.16)
-      s.flat([[x - 0.06, -H], [x + 0.06, -H], [x, -H - 0.12 - q() * 0.34]], "#d6f2fb", F - 0.1 - q() * 0.5, q() - 0.5); // prettier-ignore
+      s.flat([[x - 0.06, -H], [x + 0.06, -H], [x, -H - 0.12 - q() * 0.34]], tooth, F - 0.1 - q() * 0.5, q() - 0.5); // prettier-ignore
   body.add(s.mesh());
   body.userData.hinged = true;
   g.add(body);
