@@ -586,6 +586,10 @@ test("nothing is made in the middle of play, and only a slow picture lowers the 
       S = P.app.stage,
       R = S.renderer,
       out = {};
+    // Small pictures: what is counted here doesn't depend on their size, and hundreds of large ones asked for at once
+    // kept a machine without a graphics card busy long after this test, so that the next pages could not open.
+    R.setSize = () => ([R.canvas.width, R.canvas.height] = [78, 39]);
+    S.resize();
     // every fighter is met: each was folded and sent to the graphics card with the page
     const before = new Set(R.known);
     for (const e of G.foes) {
@@ -647,6 +651,8 @@ test("nothing is made in the middle of play, and only a slow picture lowers the 
     out.start = S.ratio;
     out.own = run(0.009);
     out.picture = run(0.002);
+    // (nothing asked for is left undrawn when the next test begins)
+    R.gl.readPixels(0, 0, 1, 1, R.gl.RGBA, R.gl.UNSIGNED_BYTE, new Uint8Array(4));
     return out;
   });
   assert.ok(r.met > 5, `${r.met} fighters met`);
