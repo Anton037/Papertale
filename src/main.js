@@ -671,6 +671,7 @@ async function boot() {
   }
   // a returning player is told once that the book was updated, so they know they are on the newest version
   const NEWS = {
+    19.2: "Papertale 19.2: archers and rollers fight back up close. An archer swings its bow (gold: parry it), a roller slams its snowball into the ground (violet: jump or slip), and rushing at them only gets you thrown back",
     19.1: "Papertale 19.1: twelve new levels, each with an idea of its own, and duel grounds that shut behind you. The hills reach all the way up the tall pages now, the avalanche follows the slope, and the whole book is written in one hand",
     18.7: "Papertale 18.7: fights are really hard now. A parry buys you a blow or two and then they break free, the great stroke gets parried, and whoever is nearly beaten gets a second wind",
     18.6: "Papertale 18.6: the story is painted anew, glimmers are folded paper stars, and the buttons show their moves in brush strokes",

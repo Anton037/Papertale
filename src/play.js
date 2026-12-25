@@ -198,6 +198,7 @@ export function createPlay(
     level.strike(Math.min(a, b), Math.max(a, b), h.y + 0.4);
   };
   // ground dust: one light and one dark tone, so a puff always reads against the cap it was kicked from
+  const SNOWBALL = ["#ffffff", "#e6eef8", "#cdbdf0"];
   const DUST = [snow ? "#8c9bb3" : "#f3e3c4", T.capDark];
   // flat shock rings on the ground: pale on the pond's grass, slate on snow
   const SHOCK = snow ? "#7d8eab" : "#fff4dc";
@@ -917,6 +918,30 @@ export function createPlay(
           grav: 1.5,
           flutter: 1.2,
         });
+        break;
+      case "ballBurst":
+        // Kit's blow goes into the snowball: it bursts, and holds
+        fx.burst(e.x, e.y, { color: "#ffffff", size: 1.5, life: 0.12 });
+        fx.scraps(e.x, e.y, { n: 12, colors: SNOWBALL, speed: 5.5, up: 2, size: 0.12, life: 0.55, grav: 9 });
+        shake(0.14);
+        break;
+      case "ballSlam":
+        // the snowball comes down: the snow runs out along the ground to both sides, as far as it hurts
+        fx.ring(e.x, e.y + 0.2, { color: "#b48cff", r0: 0.3, r1: e.r, life: 0.26, outline: true });
+        for (const dir of [-1, 1])
+          fx.scraps(e.x + dir * 0.4, e.y + 0.12, {
+            n: 9,
+            colors: SNOWBALL,
+            speed: 8,
+            up: 1,
+            size: 0.13,
+            life: 0.45,
+            grav: 7,
+            dir: dir > 0 ? 0.15 : Math.PI - 0.15,
+            spread: 0.4,
+          });
+        shake(0.3);
+        vibrate(20);
         break;
       case "rollerThrow":
         fx.scraps(e.x, e.y + 0.5, {

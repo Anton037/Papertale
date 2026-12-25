@@ -247,10 +247,11 @@ test("throwers spring back from a blow and answer it; a slip still finds them", 
     assert.equal(e.hp, full);
     assert.ok(e.x - x > 1.5, `${char} sprang back ${(e.x - x).toFixed(1)}`);
     assert.ok(seen.includes(char === "s" ? "spit" : "rollerThrow"), "and it has answered");
-    // it can't do that again at once
+    // it can't do that again at once: the next blow is caught, and its own is raised (see throwers192)
     Object.assign(h, { x: e.x - 1.3, face: 1, inv: 9, atk: null });
+    Object.assign(e, { openTill: 0, butt: 0 });
     hammer(G, 0.2, 9);
-    assert.ok(e.hp < full);
+    assert.ok(e.butt > 0);
   }
   const { G, e } = duel("s", 1.6),
     full = e.hp;
