@@ -12,7 +12,7 @@ import { busy, createTaunts } from "../src/render/taunts.js";
 import { page } from "../src/levels/build.js";
 
 const idle = { x: 0, down: false, jumpHeld: false, jump: false, act: false, parry: false, dodge: false };
-const HOLD = { ...idle, actHeld: true };
+const TAP = { ...idle, word: true };
 
 /** Kit before the given fighters on a flat page. */
 function meet(foes, { chapter = 2, warden, dx = 3 } = {}) {
@@ -28,11 +28,11 @@ function meet(foes, { chapter = 2, warden, dx = 3 } = {}) {
   G.events.length = 0;
   return { G, e, h: G.hero };
 }
-/** Hold Act with a full stroke until the word has been had; `each` runs after every step. */
+/** Press the seal with a full stroke until the word has been had; `each` runs after every step. */
 function speak(G, each = () => {}) {
   G.brush.ink = WORD.full;
   for (let t = 0, had = false; t < 6 && !(had && !G.word); t += STEP) {
-    G.step(STEP, HOLD);
+    G.step(STEP, TAP);
     had ||= !!G.word;
     each();
     G.events.length = 0;

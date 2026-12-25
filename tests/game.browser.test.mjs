@@ -1229,7 +1229,7 @@ test("on a phone every tap on a button counts, near misses too, and a held butto
     window.__got = [];
     input.read = () => {
       const r = read();
-      for (const k of ["jump", "act", "parry", "dodge"]) if (r[k]) window.__got.push(k);
+      for (const k of ["jump", "act", "parry", "dodge", "word"]) if (r[k]) window.__got.push(k);
       return r;
     };
   });
@@ -1271,6 +1271,22 @@ test("on a phone every tap on a button counts, near misses too, and a held butto
   await touch("touchEnd");
   await page.waitForTimeout(50);
   assert.equal(await got(), "act", "just past Act");
+  // the red seal is there only with a full stroke of ink; a press on it has the last word, one beside it strikes
+  assert.equal(await page.locator("#tWord").isVisible(), false);
+  await game(page, () => {
+    window.__papertale.play.G.brush.ink = 99;
+    window.__papertale.advance(0.1);
+  });
+  await page.waitForTimeout(450); // (it is stamped)
+  await touch("touchStart", [{ ...(await at("#tWord")), id: 8 }]);
+  await touch("touchEnd");
+  await page.waitForTimeout(50);
+  assert.equal(await got(), "word", "the seal");
+  await touch("touchStart", [{ ...(await at("#tAct", -0.62)), id: 9 }]);
+  await touch("touchEnd");
+  await page.waitForTimeout(50);
+  assert.equal(await got(), "act", "just past Act, with the seal beside it");
+  await game(page, () => (window.__papertale.play.G.brush.ink = 0));
   // a thumb that rolls from Jump onto Act without lifting strikes, and Jump is let go
   await touch("touchStart", [{ ...(await at("#tJump")), id: 5 }]);
   await page.waitForTimeout(30);

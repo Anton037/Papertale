@@ -78,6 +78,15 @@ button { font: inherit; color: inherit; }
 #brush span { position: absolute; left: 0; right: 0; top: 1px; text-align: center; font-size: 14px; line-height: 18px; color: #fff8e8; opacity: 0; }
 #brush.wet b { animation: brushWet .25s ease-out; }
 #brush.wet2 b { animation: brushWet2 .25s ease-out; }
+#brush::after { content: ""; position: absolute; left: calc(4px + 142px * var(--k, 0)); top: 11px; width: 7px; height: 11px; margin-left: -3px; border-radius: 50% 50% 55% 55% / 75% 75% 40% 40%; background: #17101d; opacity: 0; }
+#brush.spill::after { animation: brushDrip .7s ease-in; }
+#brush.spill2::after { animation: brushDrip2 .7s ease-in; }
+#brush.spill { animation: brushJolt .3s ease-out; }
+#brush.spill2 { animation: brushJolt2 .3s ease-out; }
+@keyframes brushDrip { 0% { opacity: 1; transform: scale(.5); } 30% { transform: translateY(3px) scale(1, 1.3); } 75% { opacity: 1; } 100% { opacity: 0; transform: translateY(34px) scale(.8, 1.1); } }
+@keyframes brushDrip2 { 0% { opacity: 1; transform: scale(.5); } 30% { transform: translateY(3px) scale(1, 1.3); } 75% { opacity: 1; } 100% { opacity: 0; transform: translateY(34px) scale(.8, 1.1); } }
+@keyframes brushJolt { 0% { transform: translateX(5px) rotate(-1.5deg); } 40% { transform: translateX(-4px) rotate(1deg); } 100% { transform: none; } }
+@keyframes brushJolt2 { 0% { transform: translateX(5px) rotate(-1.5deg); } 40% { transform: translateX(-4px) rotate(1deg); } 100% { transform: none; } }
 #brush.full { animation: brushFull .9s ease-in-out infinite alternate; transform-origin: 0 50%; }
 /* (what glows for as long as a fight lasts is painted once and only fades in and out: a glow that grows is painted
    again for every frame) */
@@ -219,7 +228,7 @@ button { font: inherit; color: inherit; }
 #stickBase.on #stickKnob { background: rgba(247,236,214,.88); box-shadow: 0 3px 6px rgba(0,0,0,.3); }
 /* the buttons sit low in the corner and let the page show through them: the play line stays above them */
 /* the buttons' shared touch area: a press anywhere in it goes to the nearest button (see touch.js) */
-#tbtns { position: absolute; right: calc(6px + var(--safe-r)); bottom: calc(4px + var(--safe-b)); width: 206px; height: 200px; pointer-events: auto; touch-action: none; -webkit-tap-highlight-color: transparent; }
+#tbtns { position: absolute; right: calc(6px + var(--safe-r)); bottom: calc(4px + var(--safe-b)); width: 256px; height: 200px; pointer-events: auto; touch-action: none; -webkit-tap-highlight-color: transparent; }
 .tb { position: absolute; pointer-events: auto; border: 0; border-radius: 50%; width: 64px; height: 64px; padding: 0; background: rgba(247,236,214,.4); box-shadow: 0 3px 0 rgba(120,90,60,.45), 0 5px 10px rgba(0,0,0,.18); font-weight: 600; font-size: 13px; color: var(--ink); text-shadow: 0 1px 0 rgba(255,248,232,.85); display: grid; place-items: center; touch-action: none; -webkit-tap-highlight-color: transparent; transition: transform .06s, background-color .06s; }
 /* what it does, in a few strokes of the brush, its name under it */
 .tb { grid-template-rows: auto auto; align-content: center; gap: 0; }
@@ -245,10 +254,25 @@ button { font: inherit; color: inherit; }
 #tAct.charged, #tParry.charged { background: rgba(255,214,110,.8); }
 .tb u { position: absolute; inset: 0; border-radius: 50%; opacity: 0; pointer-events: none; }
 .tb.charged u { box-shadow: 0 0 18px 6px rgba(255,200,90,.9); animation: aura .5s ease-in-out infinite alternate; will-change: opacity; }
-#tAct.full { background: #17101d; box-shadow: 0 0 0 2px #fff8e8, 0 0 5px 3px rgba(255,248,232,.5); }
-#tAct.full u { box-shadow: 0 0 0 3px #fff8e8, 0 0 16px 7px rgba(255,248,232,.9); animation: aura .7s ease-in-out infinite alternate; will-change: opacity; }
-#tAct.full svg { fill: #fff8e8; stroke: #fff8e8; filter: none; }
-#tAct.full span { color: #fff8e8; text-shadow: none; }
+/* the last word: a red seal, stamped beside the buttons once the stroke of ink is full (its reach is smaller, see touch.js) */
+#tWord { right: 194px; bottom: 70px; width: 56px; height: 58px; border-radius: 7px; background: var(--red); color: #fff3df; text-shadow: none; rotate: -5deg; box-shadow: inset 0 0 0 2px rgba(255,243,223,.7), 0 3px 9px rgba(40,10,20,.4); }
+#tWord.hidden { display: none; }
+#tWord::before { display: none; }
+#tWord::after { border-radius: 10px; }
+#tWord u { border-radius: 7px; box-shadow: 0 0 0 2px #fff3df, 0 0 15px 6px rgba(255,120,90,.9); }
+#tWord b { font: 400 31px/1 "Yuji Boku", serif; margin-top: 1px; pointer-events: none; }
+#tWord span { color: #fff3df; font-size: 12px; margin-top: 1px; }
+#tWord:not(.near) { background: #a5544a; }
+#tWord.near u { animation: aura .7s ease-in-out infinite alternate; will-change: opacity; }
+#tWord.down { background: #8f2618; }
+#tWord.stamped { animation: sealDown .34s cubic-bezier(.3,0,.2,1) both; }
+#tWord.none { animation: sealNo .34s ease-out; }
+#tWord.none2 { animation: sealNo2 .34s ease-out; }
+@keyframes sealDown { 0% { opacity: 0; transform: scale(2.6) rotate(-14deg); } 55% { opacity: 1; transform: scale(.88); } 78% { transform: scale(1.07); } 100% { transform: none; } }
+@keyframes sealNo { 20% { transform: translateX(-6px); } 45% { transform: translateX(5px); } 70% { transform: translateX(-3px); } 100% { transform: none; } }
+@keyframes sealNo2 { 20% { transform: translateX(-6px); } 45% { transform: translateX(5px); } 70% { transform: translateX(-3px); } 100% { transform: none; } }
+/* the Guardian's ribbon makes way for it on a narrow phone */
+@media (max-width: 900px) { body.touch-play:has(#tWord:not(.hidden)) #bossBar { transform: translateX(calc(-50% - 44px)); } }
 #tParry { --turn: 200deg; right: 21px; bottom: 120px; width: 66px; height: 66px; background: rgba(255,214,110,.5); }
 #tParry.down { background: rgba(255,214,110,.92); }
 #tSlip { --turn: 300deg; right: 124px; bottom: 102px; width: 62px; height: 62px; background: rgba(206,180,255,.5); }

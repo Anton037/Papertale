@@ -9,7 +9,8 @@ import { followFeet } from "./audio/footfalls.js";
 import { cellAt } from "./game/world.js";
 import { FREED_LIFT } from "./render/bosses.js";
 import { createGame, STEP } from "./game/game.js";
-import { wordFull } from "./game/lastWord.js";
+import { again } from "./ui/hud.js";
+import { wordFull, wordTarget } from "./game/lastWord.js";
 import { Z, createLevelView } from "./render/levelView.js";
 import { createLife } from "./render/life.js";
 import { createFreed } from "./render/freed.js";
@@ -1359,11 +1360,16 @@ export function createPlay(
         if (!app.save.seen.word && !toldWord) {
           toldWord = true;
           hud.toast(
-            `Your stroke of ink is full. Hold ${touchPlay() ? "Strike" : "J"} near an enemy to have the last word.`,
+            `Your stroke of ink is full. ${touchPlay() ? "Tap the red seal" : "Press E"} near an enemy to have the last word.`,
             6,
             { high: !!G.boss },
           );
         }
+        break;
+      case "wordNone":
+        // pressed with nobody in reach: the seal shakes its head, and the ink is kept
+        again(sealBtn, "none");
+        fx.word(e.x, e.y, "Nobody near", "");
         break;
       case "wordSaid":
         app.save.seen.word = true;
@@ -1894,13 +1900,15 @@ export function createPlay(
   }
 
   const actBtn = document.getElementById("tAct"),
-    parryBtn = document.getElementById("tParry");
+    parryBtn = document.getElementById("tParry"),
+    sealBtn = document.getElementById("tWord"); // the last word's
   let tension = 0,
     drawn = 0, // seconds until the tail shakes the last ink off
     blotT = 0; // until a stamp of it lands
   let wasCharged = false,
     wasCaught = false,
     wasFull = false,
+    nearT = 0,
     toldWord = false,
     lag = 0; // how long the page has stood still for a last word
   // Every part of a frame stands on its own: one that fails is left out this time and noted (trouble.js), and the rest
@@ -2170,7 +2178,18 @@ export function createPlay(
     // a charged Counter-fold lights the Strike button gold (touch), and locked blades the Parry button: that is the way out
     const charged = G.hero.counter > 0 && G.state === "play";
     const full = wordFull(G) && G.state === "play" && !G.word;
-    if (full !== wasFull) actBtn?.classList.toggle("full", (wasFull = full));
+    if (full !== wasFull) {
+      wasFull = full;
+      sealBtn.classList.toggle("hidden", !full);
+      sealBtn.classList.toggle("stamped", full);
+      sealBtn.classList.remove("none", "none2");
+      nearT = 0;
+    }
+    // (it glows while somebody is within reach of it)
+    if (full && (nearT -= dt) <= 0) {
+      nearT = 0.12;
+      sealBtn.classList.toggle("near", !!wordTarget(G));
+    }
     const caught = G.hero.locked && G.state === "play";
     if (caught !== wasCaught) parryBtn?.classList.toggle("charged", (wasCaught = caught));
     if (charged !== wasCharged) actBtn?.classList.toggle("charged", (wasCharged = charged));
@@ -2200,7 +2219,8 @@ export function createPlay(
     if (!backdrop) app.music.setDeep(0);
     marks.forEach((el) => el.remove());
     inkFade.style.opacity = "0";
-    actBtn?.classList.remove("charged", "full");
+    actBtn?.classList.remove("charged");
+    sealBtn.classList.add("hidden");
     parryBtn?.classList.remove("charged");
     lastWord?.dispose();
     for (const c of coverEls) c.el.classList.remove("under");

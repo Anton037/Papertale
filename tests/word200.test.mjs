@@ -10,7 +10,7 @@ import { CHAPTER2 } from "../src/levels/ch2.js";
 import { ALL_LINES, lineFor } from "../src/words.js";
 
 const idle = { x: 0, down: false, jumpHeld: false, jump: false, act: false, parry: false, dodge: false };
-const HOLD = { ...idle, actHeld: true };
+const TAP = { ...idle, word: true };
 
 /** Kit `dx` before one fighter on a flat page. */
 function duel(char, { dx = 3, chapter = 1, draw = () => {} } = {}) {
@@ -36,15 +36,15 @@ function run(G, sec, inp = idle) {
   }
   return said;
 }
-/** Hold Act with a full stroke until the page has stopped and gone on again. */
+/** Press the seal with a full stroke until the page has stopped and gone on again. */
 function speak(G) {
   G.brush.ink = WORD.full;
   const said = [];
-  for (let t = 0; t < 5 && !said.includes("wordDone"); t += STEP) said.push(...run(G, STEP, HOLD));
+  for (let t = 0; t < 5 && !said.includes("wordDone"); t += STEP) said.push(...run(G, STEP, TAP));
   return said;
 }
 
-test("parries and blows in a row fill the stroke, and one hit washes it out", () => {
+test("parries and blows in a row fill the stroke, and a hit washes a little of it off", () => {
   const { G, h } = duel("b");
   wordParry(G);
   wordBlow(G, "stomp");
@@ -55,7 +55,13 @@ test("parries and blows in a row fill the stroke, and one hit washes it out", ()
   assert.equal(G.brush.ink, WORD.parry + WORD.blow + WORD.same, "a slip or a parry's own blow adds nothing");
   h.inv = 0;
   hurtHero(G, 1, { x: h.x + 1 });
-  assert.equal(G.brush.ink, 0);
+  assert.equal(G.brush.ink, WORD.parry + WORD.blow + WORD.same - WORD.lost);
+  for (let i = 0; i < 4; i++) {
+    h.inv = 0;
+    h.hp = 5;
+    hurtHero(G, 1, { x: h.x + 1 });
+  }
+  assert.equal(G.brush.ink, 0, "and never less than nothing");
 });
 
 test("a full stroke is kept through a hit, but not through a fall", () => {
@@ -77,14 +83,14 @@ test("left alone it dries up, unless it is full", () => {
   G.brush.at = G.t;
   run(G, WORD.dries - 0.5);
   assert.equal(G.brush.ink, 5);
-  run(G, 9);
+  run(G, 12);
   assert.equal(G.brush.ink, 0);
   G.brush.ink = WORD.full;
   run(G, 20);
   assert.equal(G.brush.ink, WORD.full);
 });
 
-test("Act held with a full stroke ends any common fighter, and Kit stands behind it", () => {
+test("the seal pressed with a full stroke ends any common fighter, and Kit stands behind it", () => {
   for (const char of ["b", "f", "s", "v", "n", "j", "B", "T"]) {
     const { G, e, h } = duel(char, { chapter: 2 });
     const from = h.x,
@@ -114,7 +120,7 @@ test("elites and wardens are badly hurt, and fight on", () => {
 test("nothing moves while the word is had, and nobody can hurt Kit in it", () => {
   const { G, h } = duel("b");
   G.brush.ink = WORD.full;
-  while (!G.word) G.step(STEP, HOLD);
+  while (!G.word) G.step(STEP, TAP);
   const t = G.t,
     hp = h.hp;
   run(G, WORD.say + WORD.cut + 0.2);
@@ -123,24 +129,40 @@ test("nothing moves while the word is had, and nobody can hurt Kit in it", () =>
   assert.equal(h.hp, hp);
 });
 
-test("a tap, an unfilled stroke or nobody near never stops the page", () => {
-  const { G } = duel("b");
+test("Strike held with a full stroke is still the great stroke", () => {
+  const { G } = duel("b", { dx: 6 });
   G.brush.ink = WORD.full;
-  assert.ok(!run(G, 0.15, HOLD).includes("wordSaid"));
-  run(G, 0.1);
+  const said = [...run(G, 0.9, { ...idle, actHeld: true }), ...run(G, 0.2)];
+  assert.ok(said.includes("drawReady") && said.includes("drawCut"));
+  assert.ok(!said.includes("wordSaid"));
+  assert.equal(G.brush.ink, WORD.full, "and it costs none of the ink");
+});
+
+test("pressed in the air, it comes when Kit lands", () => {
+  const { G, h } = duel("b");
+  G.brush.ink = WORD.full;
+  run(G, 0.1, { ...idle, jump: true, jumpHeld: true });
+  assert.ok(!h.ground);
+  assert.ok(!run(G, STEP, TAP).includes("wordSaid"));
+  assert.ok(run(G, 1.5).includes("wordSaid"));
+});
+
+test("an unfilled stroke or nobody near never stops the page", () => {
+  const { G } = duel("b");
   G.brush.ink = WORD.full - 1;
   G.brush.at = G.t;
-  assert.ok(!run(G, 0.5, HOLD).includes("wordSaid"));
+  assert.ok(!run(G, 0.5, TAP).includes("wordSaid"));
   const far = duel("b", { dx: 20 });
   far.G.brush.ink = WORD.full;
-  assert.ok(!run(far.G, 0.5, HOLD).includes("wordSaid"));
+  const none = run(far.G, STEP, TAP);
+  assert.ok(none.includes("wordNone") && !none.includes("wordSaid"));
   assert.equal(far.G.brush.ink, WORD.full, "and it isn't spent");
 });
 
 test("not through a wall, and never into the ink", () => {
   const wall = duel("b", { dx: 3, draw: (p) => p.ground(38, 39, 9) });
   wall.G.brush.ink = WORD.full;
-  assert.ok(!run(wall.G, 0.6, HOLD).includes("wordSaid"));
+  assert.ok(!run(wall.G, 0.6, TAP).includes("wordSaid"));
   // somebody on the last bit of ground before a gap: there and back again
   const p = page(80, 20);
   p.ground(0, 41, 4).ground(60, 80, 4).at(4, 4, "P").at(40, 4, "b");

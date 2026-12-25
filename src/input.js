@@ -12,6 +12,7 @@ const KEYS = {
   act: ["KeyJ", "KeyX"],
   parry: ["KeyK", "KeyC"],
   dodge: ["KeyL", "ShiftLeft", "ShiftRight", "KeyZ"],
+  word: ["KeyE", "KeyI", "KeyV"], // the last word
   pause: ["Escape", "KeyP"],
   restart: ["KeyR"], // held: restart the page
 };
@@ -100,6 +101,7 @@ export function createInput(target = window) {
       act: pressed.has("act"),
       parry: pressed.has("parry"),
       dodge: pressed.has("dodge"),
+      word: pressed.has("word"),
     };
     pressed.clear();
     return inp;
