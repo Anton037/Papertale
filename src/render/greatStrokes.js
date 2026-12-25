@@ -36,8 +36,11 @@ function curl(x, y, r, dir) {
   return [...out, ...back.reverse()];
 }
 
-/** The upper edge of a bank of cloud: round heads of different sizes, and the same again after EVERY. */
-function bank(heads, drop) {
+/**
+ * One paper of a bank of cloud: round heads of different sizes, and the same again after EVERY. It is a band no deeper than
+ * what can be seen of it (`deep` under its edge, or down to `foot`): whole papers, nine deep, nearly doubled what a frame costs.
+ */
+function bank(heads, drop, deep, foot) {
   const top = (x) => {
     let y = -9;
     for (const [cx, r, up] of heads)
@@ -50,7 +53,8 @@ function bank(heads, drop) {
   const pts = [];
   for (let i = 0; i <= WIDE * 5; i++)
     pts.push([-WIDE / 2 + i / 5, Math.max(-3.4, top((((i / 5) % EVERY) + EVERY) % EVERY))]);
-  return [...pts, [WIDE / 2, -15], [-WIDE / 2, -15]];
+  if (deep) return [...pts, ...pts.map(([x, y]) => [x, y - deep]).reverse()];
+  return [...pts, [WIDE / 2, foot], [-WIDE / 2, foot]];
 }
 
 export function createGreatStrokes(stage) {
@@ -154,13 +158,17 @@ export function createGreatStrokes(stage) {
       }
       const g = part(
         [
-          ...papers.map((c, i) => ({ p: bank(heads, [0, 0.13, 0.7][i]), c })),
+          // (the front paper first, so nothing behind it has to be painted; only the front bank goes all the way down)
+          { p: bank(heads, 0.7, 0, n === 2 ? -15 : -4.4), c: papers[2], z: 0.02 },
+          { p: bank(heads, 0.13, 0.85), c: papers[1], z: 0.006 },
+          { p: bank(heads, 0, 0.4), c: papers[0], z: -0.008 },
           // (every other head is curled in)
           ...heads.flatMap(([x, r, up], i) =>
             i % 2 && n
               ? Array.from({ length: Math.floor(WIDE / EVERY) }, (_, k) => ({
                   p: curl(x + (k - WIDE / EVERY / 2) * EVERY, up - r * 0.62, r * 0.42, k % 2 ? 1 : -1),
                   c: papers[0],
+                  z: 0.012,
                 }))
               : [],
           ),
@@ -169,9 +177,10 @@ export function createGreatStrokes(stage) {
         { depth: 0.12, cast: false },
       );
       g.position.z = z;
-      hide(g);
       return { g, speed, up, n };
     });
+    // (the front bank is drawn first, for the same reason)
+    for (const o of [...layers].reverse()) hide(o.g);
     return { layers, mat };
   }
 
