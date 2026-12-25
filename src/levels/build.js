@@ -59,6 +59,7 @@ export function page(w, h) {
       set(x, y, ch);
       return api;
     },
+    get: (x, y) => g[y][x],
     row(x0, x1, y, ch) {
       for (let x = x0; x < x1; x++) set(x, y, ch);
       return api;
@@ -104,6 +105,7 @@ export function book(h, parts) {
     signs = {},
     rings = [],
     zones = [];
+  const dens = [];
   let tide = null,
     x = 0;
   for (const [n, draw] of parts) {
@@ -115,6 +117,17 @@ export function book(h, parts) {
       block: (a, y0, b, y1, ch) => (p.block(o + a, y0, o + b, y1, ch), q),
       clear: (a, y0, b, y1) => (p.clear(o + a, y0, o + b, y1), q),
       ink: (a, b, d) => (p.ink(o + a, o + b, d), q),
+      /**
+       * a crag with a way through under it: rock from y0 up, its shoulders lower than its top by `drop`
+       */
+      crag(a, y0, b, top, drop = 7) {
+        for (let x = a; x < b; x++) {
+          const d = Math.min(x - a, b - 1 - x),
+            t = top - (d < 2 ? drop : d < 5 ? Math.round(drop / 2) : 0);
+          p.block(o + x, y0, o + x + 1, t, "R");
+        }
+        return q;
+      },
       ledge: (a, b, y) => (p.ledge(o + a, o + b, y), q),
       row: (a, b, y, ch) => (p.row(o + a, o + b, y, ch), q),
       draft: (a, b, ...r) => (p.draft(o + a, o + b, ...r), q),
@@ -140,6 +153,16 @@ export function book(h, parts) {
         rings.push({ x0: o + a, x1: o + b, y, waves });
         return q;
       },
+      /**
+       * a hollow the page keeps to itself (game/secrets.js): cut out of the earth or rock drawn so far, and looking from
+       * outside as if it were still there. One or more boxes [x0, y0, x1, y1]; at least one side must meet the open air.
+       */
+      den(...rects) {
+        const [x0, y0] = rects[0];
+        dens.push({ ch: p.get(o + x0, y0), rects: rects.map(([a, b, c, d]) => [o + a, b, o + c, d]) });
+        for (const [a, b, c, d] of rects) p.clear(o + a, b, o + c, d);
+        return q;
+      },
       /** the rising ink: between two columns, from y0; it wakes above `from` and is over above `to` */
       tide(a, b, { y0, from, to, start }) {
         tide = { x0: o + a, x1: o + b, y0, from, to, start: { x: o + start[0] + 0.5, y: start[1] } };
@@ -153,6 +176,7 @@ export function book(h, parts) {
     map: p.rows(),
     signs,
     ...(rings.length ? { rings } : null),
+    ...(dens.length ? { dens } : null),
     ...(tide ? { tide } : null),
     ...(zones.length ? { wind: blows(zones), winds: zones } : null),
   };

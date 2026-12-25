@@ -112,6 +112,8 @@ const MIX = {
   glimmer: 2.5,
   allGlimmers: 0.5,
   lostPage: -1.5,
+  denStirs: -6,
+  denOpen: -4,
   mark: -2.5,
   finish: -1,
   windup: -0.5,
@@ -706,6 +708,15 @@ export function createSfx(A) {
       flurry("flutter", 4, 0.16, 0.08, { rate: 1.1 });
       rec("plop", 0.16, { rate: 1.3, at: 0.08 });
       [64, 69, 76].forEach((m, i) => A.note("koto", m, { when: A.now + 0.05 + i * 0.09, dur: 0.8, gain: 0.1 }));
+    },
+    // the paper over a hollow stirs as if something behind it breathed: one dry leaf, hardly there
+    denStirs: () => rec("leaf", 0.09, { rate: 0.8 }),
+    // ...and rolls up over Kit, strip after strip, with two notes held back for what lies there
+    denOpen: () => {
+      flurry("flutter", 5, 0.2, 0.07, { rate: 0.85 });
+      rec("crumple", 0.18, { rate: 1.2 });
+      rec("page", 0.2, { at: 0.3, rate: 0.8 });
+      [57, 64, 71].forEach((m, i) => A.note("koto", m, { when: A.now + 0.3 + i * 0.16, dur: 1.2, gain: 0.09 }));
     },
     unfold: () => {
       rec("crumple", 0.5, { rate: 0.75 });

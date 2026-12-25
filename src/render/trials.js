@@ -16,7 +16,7 @@ const PAINT = {
   d: { body: "#f0b63c", glow: "#ffb020", dry: "#b98a34", light: "#fff3cf" },
 };
 
-export function createTrials({ G, L, snow, still, root, anims, front }) {
+export function createTrials({ G, L, snow, still, root, anims, front, stilts }) {
   planks();
   G.rings.forEach(ring);
   if (G.tide) {
@@ -46,6 +46,9 @@ export function createTrials({ G, L, snow, still, root, anims, front }) {
       }
       for (let i = 0; i < n; i++)
         for (const y of [-0.02, -0.38]) s.strip(x + i + 0.12, top + y, x + i + 0.72, top + y, 0.07, P.dry, 0.52, 0.012);
+      // the frame it is painted on: two bamboo poles and a bar
+      stilts(s, x, x + n, top, q, { bamboo: true, inset: 0.12 });
+      s.strip(x - 0.1, top - 0.36, x + n + 0.1, top - 0.36, 0.1, "#7d8f49", -0.64);
       still(s.mesh());
     }
     const g = new GFX.Group(),

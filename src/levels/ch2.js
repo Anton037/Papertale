@@ -32,7 +32,9 @@ function windySteps() {
           ["The mallet: hold Down, Act in the air.", "Cracked paper gives way."],
           ["The mallet: pull down, Act in the air.", "Cracked paper gives way."],
         );
-        p.at(13, 9, "b").clear(20, 4, 28, 9).block(20, 7, 28, 9, "C").at(24, 4, "L").arc(21, 5, 26, 5, 3, 0.5);
+        p.at(13, 9, "b").clear(20, 4, 28, 9).block(20, 7, 28, 9, "C").arc(21, 5, 26, 5, 3, 0.5);
+        // (the lost page: the cellar has a second room)
+        p.den([12, 4, 20, 7]).at(13, 4, "L");
         p.at(31, 9, "K");
       },
     ],
@@ -106,7 +108,7 @@ function windySteps() {
 function frozenBrook() {
   /** A tunnel over the ink, `w` long, with a door of frost at each of `doors`. */
   const tunnel = (p, a, b, floor, doors) => {
-    p.ink(a, b, floor - 2).block(a - 2, floor + 5, b + 2, 28, "R");
+    p.ink(a, b, floor - 2).crag(a - 2, floor + 5, b + 2, 27);
     for (const x of doors) p.block(x, floor - 2, x + 1, floor + 5, "k").at(x + 3, floor + 1, "g");
   };
   const b = book(28, [
@@ -120,7 +122,7 @@ function frozenBrook() {
           ["Ice blocks: hop, then dash into them.", "Act in the air to dash."],
           ["Ice blocks: hop, then dash into them.", "Tap Act in the air to dash."],
         );
-        p.block(18, 11, 34, 28, "R").block(24, 6, 26, 11, "X").at(22, 7, "g").at(31, 6, "b");
+        p.crag(18, 11, 34, 27).block(24, 6, 26, 11, "X").at(22, 7, "g").at(31, 6, "b");
       },
     ],
     [
@@ -166,16 +168,16 @@ function frozenBrook() {
         p.ground(0, 8, 10).at(4, 10, "K");
         tunnel(p, 8, 51, 10, [13, 20, 27, 38, 45]);
         p.ground(31, 34, 10).ground(51, 62, 10);
+        // (the lost page: up a chimney in the roof, for a great leap from the one dry spot)
+        p.den([31, 15, 34, 21], [34, 18, 39, 21]).at(37, 18, "L");
       },
     ],
-    // open water: floes, a crow, and blooms to climb by
+    // open water: floes, a crow, and pillars of frost standing in it
     [
       46,
       (p) => {
-        p.ink(0, 46, 5).at(4, 6, "o").at(9, 6, "o").block(13, 7, 16, 9, "k").block(20, 10, 23, 12, "k").at(21, 13, "g");
-        p.ledge(27, 32, 15)
-          .at(29, 16, "L")
-          .block(29, 7, 32, 9, "k")
+        p.ink(0, 46, 5).at(4, 6, "o").at(9, 6, "o").block(13, 5, 16, 9, "k").block(20, 5, 23, 11, "k").at(21, 12, "g");
+        p.block(29, 5, 32, 9, "k")
           .at(37, 6, "o")
           .at(42, 6, "o")
           .at(34, 13, "r")
@@ -188,7 +190,7 @@ function frozenBrook() {
       58,
       (p) => {
         p.ground(0, 58, 7).row(6, 24, 6, "I").at(3, 7, "K").at(14, 7, "W").at(24, 7, "|");
-        p.at(33, 7, "v").block(38, 11, 48, 28, "R").block(43, 7, 45, 11, "X").at(41, 8, "g").at(51, 7, "F");
+        p.at(33, 7, "v").crag(38, 11, 48, 27).block(43, 7, 45, 11, "X").at(41, 8, "g").at(51, 7, "F");
       },
     ],
   ]);
@@ -201,7 +203,10 @@ function icicleCliffs() {
     [
       18,
       (p) => {
+        // (the lost page: behind the archer on the second shelf, below)
         p.ground(0, 18, 64)
+          .den([11, 45, 18, 48])
+          .at(12, 45, "L")
           .at(3, 64, "P")
           .tell("sparrow", 8, 64, ["That's a long way down.", "Open your wings. They catch any fall."]);
       },
@@ -237,8 +242,6 @@ function icicleCliffs() {
       (p) => {
         p.ground(0, 34, 5).block(31, 10, 34, 62);
         p.draft(4, 7, 8, 34)
-          .ledge(9, 14, 33)
-          .at(12, 34, "L")
           .block(12, 19, 19, 21)
           .at(18, 21, "s")
           .block(23, 14, 31, 16)
@@ -314,17 +317,12 @@ function crumblingDrifts() {
           .arc(55, 8, 59, 8, 2, 0.6);
       },
     ],
-    // a camp, with something under its bridge
+    // a camp, with an old cellar under its bridge
     [
       34,
       (p) => {
-        p.ground(0, 34, 6).sign(4, 6, ["Something glints under that bridge.", "Let it drop you."]);
-        p.clear(10, 3, 24, 6)
-          .row(10, 19, 5, "S")
-          .at(15, 3, "L")
-          .arc(11, 4, 18, 4, 3, 0.5)
-          .ledge(21, 24, 5)
-          .at(29, 6, "K");
+        p.ground(0, 34, 6).sign(4, 6, ["Somebody lived under this snow.", "Let it drop you."]);
+        p.clear(10, 3, 24, 6).row(10, 19, 5, "S").arc(11, 4, 18, 4, 4, 0.5).ledge(21, 24, 5).at(29, 6, "K");
       },
     ],
     // the second: over snow that is falling already
@@ -353,9 +351,10 @@ function crumblingDrifts() {
     [
       36,
       (p) => {
-        p.ground(0, 26, 6).block(4, 14, 9, 28, "R").block(9, 16, 14, 28, "R").block(14, 18, 24, 28, "R");
+        p.ground(0, 26, 6).crag(4, 14, 9, 20, 0).crag(9, 16, 14, 23, 0).crag(14, 18, 24, 26, 0);
         p.at(6, 13, "i").at(11, 15, "i").at(16, 17, "i").row(4, 8, 8, "S").row(9, 13, 10, "S").row(14, 18, 12, "S");
         p.arc(5, 11, 16, 15, 3, 0.5).ground(18, 36, 14).at(24, 14, "K");
+        p.sign(29, 14, ["When the snow comes,", "hares go to ground."]);
       },
     ],
     // the third: all the way down
@@ -363,6 +362,8 @@ function crumblingDrifts() {
       118,
       (p) => {
         p.ground(0, 24, 14).at(1, 14, "q").ground(24, 44, 11).ink(18, 21).arc(18, 16, 20, 16, 2, 0.6);
+        // (the lost page: under the step, facing away from the snow. It goes over whoever sits there)
+        p.den([37, 8, 44, 10]).at(38, 8, "L");
         p.block(34, 11, 35, 13, "X").ground(44, 60, 8).ink(52, 62).row(52, 62, 7, "S").arc(53, 10, 61, 10, 3, 0.4);
         p.ground(62, 78, 6)
           .ground(74, 78, 8)
@@ -453,7 +454,8 @@ function steamCaves() {
           .ledge(11, 15, 25)
           .block(26, 14, 30, 33)
           .ground(30, 34, 33);
-        p.ledge(5, 9, 34).at(6, 35, "L").at(9, 21, "g").at(13, 27, "g").at(19, 30, "g").at(24, 35, "g");
+        // (the lost page: in the wall the second breath blows past)
+        p.den([26, 24, 33, 27]).at(32, 24, "L").at(9, 21, "g").at(13, 27, "g").at(19, 30, "g").at(24, 35, "g");
       },
     ],
     // and out: down through the floor, past whoever sits there
@@ -533,7 +535,7 @@ function summitNight() {
           .block(9, 9, 10, 17, "k")
           .block(16, 9, 17, 17, "k")
           .block(23, 9, 24, 17, "k")
-          .block(2, 17, 32, 40, "R");
+          .crag(2, 17, 32, 38);
         p.at(12, 13, "g").at(19, 13, "g").at(26, 13, "g").ground(30, 42, 12).ground(34, 42, 19).at(38, 19, "K");
       },
     ],
@@ -561,7 +563,6 @@ function summitNight() {
           .at(10, 25, "g")
           .at(16, 28, "g")
           .at(31, 27, "K");
-        p.ledge(8, 11, 32).at(9, 33, "L");
       },
     ],
     [
@@ -580,8 +581,12 @@ function summitNight() {
       26,
       (p) => {
         p.ground(0, 6, 27)
+          // (the lost page: under the landing. The wind blows whoever falls there back to it)
+          .den([-3, 23, 6, 26])
+          .at(-2, 23, "L")
           .ink(6, 22, 22)
-          .row(6, 12, 26, "S")
+          .ground(6, 8, 23)
+          .row(9, 13, 26, "S")
           .row(15, 21, 27, "S")
           .wind(4, 22, { power: -26, ph: 1 })
           .ground(22, 26, 28)
@@ -596,7 +601,7 @@ function summitNight() {
           .sign(6, 28, ["The old general carries two weapons.", "Save some hearts for the second."]);
         p.at(17, 28, "W")
           .at(27, 28, "|")
-          .block(33, 33, 43, 46, "R")
+          .crag(33, 33, 43, 46)
           .block(37, 28, 39, 33, "X")
           .arc(30, 30, 35, 30, 2, 0.5)
           .at(50, 28, "F");

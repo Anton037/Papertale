@@ -1,5 +1,6 @@
 // One page being played: the game, its diorama, the camera, and the feedback every game event gets (effects,
 // sound, shake, vibration and the HUD).
+import { hidingPage } from "./game/secrets.js";
 import { createDoodles } from "./render/doodles.js";
 import { REST } from "./render/idle.js";
 import { KIT, STROKES } from "./game/hero.js";
@@ -130,7 +131,7 @@ export function createPlay(
       sfx.play("scrollWake", { pan: panAt(x) });
       fx.ring(x, y, { color: "#fff0cf", r0: 0.3, r1: 1.7, life: 0.4, opacity: 0.6 });
       fx.scraps(x, y, { n: 10, colors: ["#2b2140", "#160f26", "#c8402f"], speed: 3.6, up: 1, size: 0.08, life: 0.7 });
-      if (G.page && !G.page.taken) hud.toast("The painting has come alive. It knows where a lost page is.", 4);
+      if (G.page && !G.page.taken) hud.toast("The painting has come alive. It smells old paper somewhere.", 4);
     };
   // a bamboo pipe tips and knocks, for whoever is near enough to hear it
   if (!backdrop)
@@ -159,6 +160,27 @@ export function createPlay(
   const T = level.theme;
   const snow = def.theme === "snow",
     white = snow && T.snowy; // (no snow lies in the hot springs' caves)
+  const air = AIR[def.id] || AIR[snow ? "snow" : "pond"];
+  // something behind the page's own paper: a breath of dust now and then, for whoever has eyes for it
+  if (!backdrop)
+    level.secrets.onStir = (x, y, dx, dy) => {
+      if (G.state !== "play") return;
+      fx.scraps(x + dx * 0.15, y + dy * 0.1 - (dx ? 0.7 : 0), {
+        n: 3,
+        colors: air.colors,
+        speed: 0.9,
+        dir: dx > 0 ? 0.3 : dx < 0 ? Math.PI - 0.3 : -Math.PI / 2,
+        spread: 0.8,
+        up: 0.2,
+        size: 0.07,
+        life: 1.6,
+        grav: 0.5,
+        drag: 1.2,
+        flutter: 1.4,
+        z: 1.2,
+      });
+      sfx.play("denStirs", { pan: panAt(x) });
+    };
   // the page answers Kit: what it strikes, the birds it startles, the ink it shakes off, the snow it gets up from under
   const touches = backdrop ? null : createTouches({ fx, sfx, level, snow: white, panAt: (x) => panAt(x) });
   const birds =
@@ -387,7 +409,8 @@ export function createPlay(
         hy = h.ry ?? h.y;
       add(hx - h.w / 2, hy, hx + h.w / 2, hy + h.h);
       for (const g of G.glimmers) if (!g.taken) add(g.x - 0.3, g.y - 0.3, g.x + 0.3, g.y + 0.3);
-      if (G.page && !G.page.taken) add(G.page.x - 0.35, G.page.y - 0.45, G.page.x + 0.35, G.page.y + 0.45);
+      if (G.page && !G.page.taken && !hidingPage(G))
+        add(G.page.x - 0.35, G.page.y - 0.45, G.page.x + 0.35, G.page.y + 0.45);
       for (const e of G.foes) {
         if (e.dead) continue;
         const ex = e.rx ?? e.x,
@@ -1462,6 +1485,25 @@ export function createPlay(
         }
         break;
       }
+      case "denOpen": {
+        // the paper rolls up over Kit, strip by strip, and lets go of the dust of years
+        const cols = e.ch === "R" ? ["#a9afbd", "#c9cfdd", "#8f96a6"] : ["#e9d4ae", "#c99d68", "#fff3d8"];
+        for (const k of [0, 1, 2])
+          fx.scraps(e.x - e.dx * k * 1.3, e.y + (e.dy ? k * 1.2 : 0.6), {
+            n: 7,
+            colors: [...cols, ...air.colors],
+            speed: 2.4,
+            up: 0.6,
+            size: 0.1,
+            life: 1.5,
+            grav: 2,
+            drag: 1.4,
+            flutter: 1.2,
+            z: 1.2,
+          });
+        kick(-e.dx * 0.06, 0.05);
+        break;
+      }
       case "lostPage":
         fx.burst(e.x, e.y, { color: "#fff6dc", size: 5, life: 0.6 });
         fx.scraps(e.x, e.y, { n: 24, colors: ["#fff6dc", "#ffd25e"], speed: 5, up: 3, size: 0.14, life: 1.4, grav: 4 });
@@ -1760,7 +1802,6 @@ export function createPlay(
   const place = followPlaces(G, level.caves); // whose music plays
   const tuneOf = (place) => (snow && place === "cave" ? "icecave" : place);
   if (!backdrop) for (const spot of placesOn(G, level.caves)) app.music.ahead(tuneOf(spot));
-  const air = AIR[def.id] || AIR[snow ? "snow" : "pond"];
   function ambient(dt) {
     ambT += dt;
     const v = stage.view,

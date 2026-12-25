@@ -6,7 +6,7 @@ import { copyText } from "../report.js";
 import { keptSave, saveCode, readCode } from "../save.js";
 import { foxArt, pageArt, storyArt } from "./art.js";
 import { PAPERS, paperOf, paperState, treasure } from "../papers.js";
-import { STORY } from "../story.js";
+import { STORY, WHISPERS } from "../story.js";
 import { KANJI, seal } from "../kanji.js";
 import { blotImage, ensoSVG, strokeImage } from "./brush.js";
 
@@ -410,7 +410,7 @@ export function createScreens(sfx) {
           [head, text] = STORY.lost[l.id];
         const body = have
           ? `<div class="who">${esc(head)}</div><p class="hand">${esc(text)}</p>`
-          : `<div class="who">Still lost</div><p>This page is hidden somewhere on ${save.unlocked.includes(l.id) ? `<b>${esc(l.id)} ${esc(l.name)}</b>` : "a page you haven't opened yet"}.</p>`;
+          : `<div class="who">Still lost</div><p>This page is hidden somewhere on ${save.unlocked.includes(l.id) ? `<b>${esc(l.id)} ${esc(l.name)}</b>` : "a page you haven't opened yet"}.</p>${save.best[l.id] ? `<p class="hand">${esc(WHISPERS[l.id])}</p>` : ""}`;
         const nav = only
           ? ""
           : `<button class="btn" data-v="prev" aria-label="The page before" ${i ? "" : "disabled"}>◀</button><span class="folio">${i + 1} / ${list.length}</span><button class="btn" data-v="more" aria-label="The page after" ${i < list.length - 1 ? "" : "disabled"}>▶</button>`;

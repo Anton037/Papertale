@@ -2,6 +2,7 @@
 // paper and leads on: to the lost page while that is still hidden, else a stretch along the way, and off into the sky.
 // It never hurries Kit and never touches anything: a picture, not a rule. (Kit's own ink does the same: what a brush
 // has painted with care comes alive for a while.)
+import { hidingPage } from "../game/secrets.js";
 import * as GFX from "../engine/index.js";
 import { card, ellipsePts, rectPts, rng, sheet } from "./paper.js";
 import { SHU, SUMI } from "./motifs.js";
@@ -355,10 +356,12 @@ export function createScroll({ G, at, z, still, root, anims }) {
       gx = h.x + Math.cos(a) * 2.2;
       gy = h.y + 1.4 + Math.sin(a) * 1.7;
     } else if (lost && Math.hypot(G.page.x - h.x, G.page.y - h.y) < 9) {
-      // round the lost page, until Kit has it
-      const a = t * 2.2;
-      gx = G.page.x + Math.cos(a) * 1.3;
-      gy = G.page.y + Math.sin(a) * 0.9;
+      // it has lost the scent: somewhere here, and to and fro over the place it goes. The finding is Kit's (and once the
+      // hollow is open, it circles the page)
+      const hid = hidingPage(G),
+        a = t * (hid ? 1.3 : 2.2);
+      gx = G.page.x + Math.cos(a) * (hid ? 5.5 : 1.3);
+      gy = (hid ? h.y + 3 : G.page.y) + Math.sin(a * (hid ? 2 : 1)) * 0.9;
     } else {
       // on ahead, and waiting there
       const way = lost ? Math.sign(G.page.x - h.x) || 1 : 1;

@@ -1,5 +1,6 @@
 // One page being played: the level, the hero, the ink creatures, the shots, the pickups and page marks, the boss,
 // and the events the picture and the sound read each frame. Pure logic, so bots can play it in Node.
+import { inDen, makeDens, updateDens } from "./secrets.js";
 import { parseLevel, cellAt, isSolid } from "./world.js";
 import { makeHero, updateHero, hurtHero, heroHits, C } from "./hero.js";
 import { makeFoe, foeChars, patrol, updateFoes, updateShots, hurtFoe } from "./foes.js";
@@ -77,6 +78,8 @@ export function createGame(def, { unlocks = {}, arts = null, practice = false, s
     shrineFound: !!shrines[def.id],
     maxHp: C.maxHp + heartsOf(Object.keys(shrines).length),
   };
+  G.dens = makeDens(def, L);
+  G.den = null; // (the one Kit is in)
   G.emit = (type, data = {}) => G.events.push({ type, ...data });
 
   const start = L.ents.find((e) => e.ch === "P") || { x: 2, y: 2 };
@@ -311,7 +314,10 @@ export function createGame(def, { unlocks = {}, arts = null, practice = false, s
     G.hero.inv = RESPAWN_INV;
     for (const i of r.taken) if (G.glimmers[i]) G.glimmers[i].taken = true;
     G.stats.glimmers = G.glimmers.filter((g) => g.taken).length;
-    if (r.page && G.page) G.page.taken = G.stats.page = true;
+    if (r.page && G.page) {
+      G.page.taken = G.stats.page = true;
+      for (const d of G.dens) if (inDen(L, d, G.page.x, G.page.y)) d.open = true;
+    }
     for (const k of ["time", "deaths", "hits", "parries", "best"]) G.stats[k] = r[k] || 0;
     return true;
   };
@@ -578,6 +584,7 @@ export function createGame(def, { unlocks = {}, arts = null, practice = false, s
     crumbles(dt);
     for (const l of G.lanterns) if (!l.lit) heroHits(G, l, () => lightLantern(l));
     for (const b of G.bells) heroHits(G, b, () => strikeBell(G, b));
+    updateDens(G);
     updateWonders(G, dt, bow);
     updateTrials(G, dt);
     if (G.state !== "play") return;

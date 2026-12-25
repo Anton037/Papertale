@@ -255,7 +255,7 @@ test("a glimmer close by flies to the hero, but never through a wall", () => {
 
 test("a footman that notices the hero draws once, and again only after losing it", () => {
   const G = game();
-  const e = G.foes.find((f) => f.kind === "footman");
+  const e = G.foes.find((f) => f.kind === "footman" && f.x > 100); // (open ground, no lantern to rest at)
   G.foes = [e];
   G.hero.x = e.x - 15;
   G.hero.y = e.y;
@@ -331,6 +331,7 @@ const perfect = (G) => {
 test("three perfect parries in a row charge a Counter-fold: Act throws it, and it hits and creases the Guardian", () => {
   const G = fight();
   const b = G.boss;
+  for (let i = 0; i < 90 && !G.hero.ground; i++) G.step(STEP, idle); // (its first lunge may have knocked Kit off the ground)
   inTheOpen(b);
   perfect(G);
   perfect(G);
