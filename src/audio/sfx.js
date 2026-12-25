@@ -94,8 +94,8 @@ const MIX = {
   dart: -6,
   breakOut: -5,
   fury: -4,
-  ringOut: -4,
-  ringDown: -4,
+  floorOff: -4,
+  floorDown: -4,
   teeter: -4,
   drumKnock: -3,
   drumBeat: -5,
@@ -629,15 +629,16 @@ export function createSfx(A) {
       rec("foot_grass", 0.3, { rate: 1.25 });
       rec("sheet", 0.16, { rate: 1.5 });
     },
-    // a wrestler goes over the bales: a body on packed sand, and the drum that ends a bout
-    ringOut: () => {
+    // a monk goes over the edge of its floor: the drum, the boards, and the rings of its staff
+    floorOff: () => {
       A.drum("taiko", { gain: 0.42, rate: 0.8 });
       rec("crumple", 0.36, { rate: 0.7 });
-      A.drum("taiko", { when: A.now + 0.22, gain: 0.26, rate: 1.1 });
-      A.drum("taiko", { when: A.now + 0.34, gain: 0.3, rate: 1.1 });
+      A.foley("wooden_resonator", { when: A.now + 0.06, gain: 0.24, rate: r(0.6, 0.05) });
+      for (const [i, rate] of [1.5, 1.72, 1.4].entries())
+        A.drum("triangle", { when: A.now + 0.12 + i * 0.09, gain: 0.07 - i * 0.015, rate });
     },
-    // ...and the thump of all of it on the sand
-    ringDown: () => {
+    // ...and the thump of all of it on the ground
+    floorDown: () => {
       A.drum("taiko", { gain: 0.34, rate: 0.62 });
       rec("crumple", 0.26, { rate: 0.6 });
       rec("foot_grass", 0.3, { rate: 0.7 });
@@ -710,7 +711,7 @@ export function createSfx(A) {
       rec("sheet", 0.3, { rate: 0.9, at: 0.05 });
       A.drum("taiko", { when: A.now + 0.16, gain: 0.3 });
     },
-    // the marshal throws its sword away
+    // the old general throws its sword away
     wardenSwap: () => {
       A.foley("brass_plate", { gain: 0.24, rate: 0.9 });
       A.drum("gong", { when: A.now + 0.12, gain: 0.2, rate: 1 });

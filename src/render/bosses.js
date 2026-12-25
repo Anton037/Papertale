@@ -166,32 +166,33 @@ function makeCreases(parent, lines) {
   };
 }
 
-/** Little paper stars circling a dizzy boss (or a dizzy Kit). */
+/** Gold commas, like those on a drum's skin, circling a dizzy boss (or a dizzy Kit). */
 export function makeDizzy(parent) {
   const g = new GFX.Group();
-  const stars = [];
+  const commas = [];
+  // a round head, and a tail that curls off it and thins out
   const pts = [];
-  for (let i = 0; i < 10; i++) {
-    const a = (i / 10) * TAU + Math.PI / 2,
-      r = i % 2 ? 0.08 : 0.2;
-    pts.push([Math.cos(a) * r, Math.sin(a) * r]);
+  for (let i = 0; i <= 8; i++) {
+    const a = Math.PI * (1 - i / 8) - Math.PI;
+    pts.push([0.1 + Math.cos(a) * 0.1, Math.sin(a) * 0.1]);
   }
-  for (let i = 0; i < 4; i++) {
+  pts.push([0.19, 0.09], [0.1, 0.2], [-0.04, 0.27], [-0.2, 0.26], [-0.08, 0.2], [-0.01, 0.1]);
+  for (let i = 0; i < 3; i++) {
     const s = card(pts, "#ffe28a", {
       depth: 0.03,
       amp: 0,
       mat: paperMat("#ffe28a", { emissive: "#ffb83a", emissiveIntensity: 0.6 }),
     });
     g.add(s);
-    stars.push(s);
+    commas.push(s);
   }
   parent.add(g);
   g.visible = false;
   return {
     g,
     update(t) {
-      stars.forEach((s, i) => {
-        const a = t * 3 + (i / stars.length) * TAU;
+      commas.forEach((s, i) => {
+        const a = t * 3 + (i / commas.length) * TAU;
         s.position.set(Math.cos(a) * 0.9, Math.sin(a) * 0.25, Math.sin(a) * 0.6);
         s.rotation.z = t * 4;
       });

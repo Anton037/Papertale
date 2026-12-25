@@ -770,13 +770,13 @@ export function createPlay(
         fx.ring(e.x, e.y - 0.6, { color: "#b277ff", r0: 0.5, r1: 3, life: 0.45, opacity: 0.6 });
         shake(0.3);
         break;
-      case "ringOut":
-        // over the bales it goes, in a cloud of dust and salt
-        fx.word(e.x, e.y + 1.4, e.last ? "Out of the ring!" : `Out! ${e.n} of ${e.of}`, "big");
+      case "floorOff":
+        // over the edge it goes, in a cloud of dust and splinters
+        fx.word(e.x, e.y + 1.4, e.last ? "Its floor is yours!" : `Over the edge! ${e.n} of ${e.of}`, "big");
         fx.ring(e.x, e.y - 0.8, { color: "#f2b33d", r1: 3, life: 0.4, blend: "normal", outline: true });
         fx.scraps(e.x, e.y - 0.8, {
           n: 18,
-          colors: [...DUST, "#ffffff", "#e3c27a"],
+          colors: [...DUST, "#b5533c", "#a9764c"],
           speed: 6,
           up: 4,
           size: 0.13,
@@ -785,7 +785,7 @@ export function createPlay(
         shake(0.6);
         vibrate(50);
         break;
-      case "ringDown":
+      case "floorDown":
         // and flat on its back it lands
         fx.scraps(e.x, e.y + 0.1, { n: 12, colors: DUST, speed: 4, up: 2, size: 0.12, life: 0.6 });
         shake(0.35);

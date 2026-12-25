@@ -47,7 +47,7 @@ export function wardenStats(fierce, style = "sword") {
     mt: 0,
     fierce,
     style,
-    first: style, // (what it came with: a marshal changes)
+    first: style, // (what it came with: a general changes)
   };
 }
 
@@ -56,8 +56,8 @@ const offGround = (e, x) => x < e.range.lo - 0.8 || x > e.range.hi + 0.8;
 
 /** How much of a blow gets through: all of it while it is open, a scratch while it is on guard. */
 export function wardenTakes(e, n, how, x = e.x) {
-  if (how === "ring") return n;
-  if (e.mode === "tumble" || e.mode === "fallen") return 0; // (nobody strikes a wrestler who is down)
+  if (how === "fall") return n;
+  if (e.mode === "tumble" || e.mode === "fallen") return 0; // (nobody strikes a monk who is down)
   if (e.mode === "open" || (e.mode === "rest" && !e.struck)) {
     // only so many blows fit into an opening: then it shakes Kit off (in updateWarden)
     e.took = (e.took || 0) + 1;

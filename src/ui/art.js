@@ -248,9 +248,9 @@ const CAST = {
       ...(c.wings ? feathers(-3, 8.6, 1.95, 3.3, 6, 18, "#1f3074") : []),
       ...(c.mallet
         ? [
-            stroke(2, 7, 0.95, 17, 1.6, 0, "#6f86c8", true),
-            stroke(7.2, 24.6, -0.62, 11, 7.4, 0, "#1f3074", true),
-            stroke(8.4, 26, -0.62, 10, 1.6, 0, "#a9d4ff", true),
+            stroke(2, 7, 0.95, 17, 1.6, 0, "#8a5a35", true),
+            stroke(6.4, 25.2, -0.62, 13, 6.4, 0, "#c08a52", true),
+            stroke(7.6, 26.6, -0.62, 11, 1.4, 0, "#e6c08a", true),
           ]
         : []),
     ];
@@ -431,7 +431,8 @@ const CAST = {
       ],
     ]),
   ],
-  inkpot: ({ spilt = true } = {}) => [
+  // a brush resting on its ink stone, and the ink that ran out of it
+  inkstone: ({ spilt = true } = {}) => [
     ...(spilt
       ? [
           [
@@ -449,51 +450,79 @@ const CAST = {
       : []),
     [
       [
-        [-6, 0],
-        [2, 0],
-        [2.6, 5],
-        [0.4, 7],
-        [-4.4, 7],
+        [-10, 0],
+        [6, 0],
+        [7.4, 2],
+        [6.4, 4.6],
+        [-8.6, 4.6],
+        [-11, 2.2],
+      ],
+      "#4a4658",
+    ],
+    [
+      [
+        [-8.6, 4.6],
+        [6.4, 4.6],
+        [4.6, 6],
+        [-6.8, 6],
+      ],
+      "#7b768c",
+    ],
+    [
+      [
         [-6.6, 5],
+        [3.6, 5],
+        [3, 5.7],
+        [-5.8, 5.7],
       ],
-      "#6f86ad",
+      "#1d1630",
+    ],
+    // the brush: bamboo, a dark collar, and a full wet tip that rests on the stone
+    [
+      [
+        [-1.5, 10.6],
+        [0.4, 9.6],
+        [10.4, 26.4],
+        [9, 27.2],
+      ],
+      "#d9b778",
     ],
     [
       [
-        [-4.6, 7],
-        [0.6, 7],
-        [1, 8.6],
-        [-5, 8.6],
+        [-0.5, 10.1],
+        [0.4, 9.6],
+        [10.4, 26.4],
+        [9.7, 26.8],
       ],
-      "#8ea6c8",
+      "#b08c4e",
     ],
     [
       [
-        [-6, 0.6],
-        [2, 0.6],
-        [2.3, 3.6],
-        [-6.3, 3.6],
+        [-2, 9.8],
+        [0.1, 8.6],
+        [1, 10.2],
+        [-1.1, 11.4],
       ],
-      "#2b2140",
+      SHU,
     ],
     [
       [
-        [-1.4, 8],
-        [8, 21],
-        [10.4, 25],
-        [5.4, 21.6],
-        [-2.2, 8.4],
+        [-2, 9.8],
+        [0.1, 8.6],
+        [-0.6, 6.4],
+        [-3.6, 4.8],
+        [-3, 7.8],
       ],
       "#fbf6ea",
     ],
     [
       [
-        [-1.4, 8],
-        [8, 21],
-        [10.4, 25],
-        [7, 21],
+        [-2.9, 7.9],
+        [-0.3, 7],
+        [-0.9, 6],
+        [-3.8, 4.6],
       ],
-      "#dfd3bc",
+      "#2b2140",
     ],
   ],
   page: ({ blank = false } = {}) => [
@@ -814,32 +843,34 @@ export function scene({
         k = 5 + r() * 3,
         kind = grove[i % grove.length],
         c = kind === "pine" ? "#6b8f84" : LEAVES[kind][i % 4];
-      if (kind === "pine")
-        for (let t = 0; t < 3; t++) {
-          const w = k * (0.85 - t * 0.2),
-            b = y + t * k * 0.55;
-          out.push(
-            poly(
-              [
-                [x - w, b],
-                [x + w, b],
-                [x, b + k],
-              ],
-              ink(c, 0.2),
-            ),
-          );
-          out.push(
-            poly(
-              [
-                [x - w * 0.5, b + k * 0.5],
-                [x + w * 0.5, b + k * 0.5],
-                [x, b + k],
-              ],
-              ink("#f4f8fd", 0.1),
-            ),
-          );
+      if (kind === "pine") {
+        // an old bent pine under its snow
+        const f = i % 2 ? 1 : -1;
+        out.push(
+          poly(
+            [
+              [x - 0.6, y - 2],
+              [x + 0.6, y - 2],
+              [x + f * k * 0.22 + 0.4, y + k * 0.9],
+              [x + 0.3, y + k * 1.9],
+              [x - 0.3, y + k * 1.9],
+              [x + f * k * 0.22 - 0.4, y + k * 0.9],
+            ],
+            ink("#6d4a3a", 0.2),
+          ),
+        );
+        for (const [a, b, w] of [
+          [0.62, 0.95, 0.62],
+          [-0.5, 1.35, 0.6],
+          [0.26, 1.7, 0.52],
+          [-0.06, 2.1, 0.4],
+        ]) {
+          const cx = x + f * a * k,
+            cy = y + b * k;
+          out.push(poly(lobes(cx, cy, w * k, k * 0.21, 7, 0.2, r, 3), ink(shadeHex(c, 0.92), 0.18)));
+          out.push(poly(lobes(cx - 0.1, cy + k * 0.11, w * k * 0.8, k * 0.11, 6, 0.16, r, 3), ink("#f4f8fd", 0.1)));
         }
-      else {
+      } else {
         out.push(poly(rectPts(x - 0.6, y - 3, 1.2, k), ink("#6d4a3a", 0.15)));
         out.push(poly(lobes(x, y + k * 1.2, k, k * 0.8, 8, 0.14, r, 3), ink(shadeHex(c, 0.92), 0.12)));
         out.push(
@@ -920,7 +951,7 @@ const PAGES = {
   "1-2": {
     hour: "green",
     seed: 2,
-    sights: [["mushrooms", 84, 36, 11]],
+    sights: [["mill", 88, 36, 11]],
     cast: [["fox", 150, 14, 1.5, -1]],
     orbAt: [170, 106],
   },
@@ -953,7 +984,7 @@ const PAGES = {
     seed: 5,
     sights: [
       ["waterfall", 158, 36, 8],
-      ["frogKing", 78, 34, 11],
+      ["frogLord", 78, 34, 11],
     ],
     cast: [["frog", 128, 15, 1.5, -1]],
     orbAt: [126, 106],
@@ -1019,7 +1050,7 @@ const PAGES = {
     land: "snow",
     seed: 12,
     sights: [
-      ["mushrooms", 56, 26, 6],
+      ["gate", 52, 26, 6],
       ["spires", 140, 26, 6.4],
     ],
     cast: [["fox", 98, 14, 1.4]],
@@ -1240,7 +1271,7 @@ const PLAY = {
   wick2: {
     hour: "green",
     seed: 2,
-    sights: [["mushrooms", 130, 34, 9]],
+    sights: [["mill", 132, 34, 8.6]],
     cast: [["wick", 58, 14, 2.4]],
     orbAt: [40, 104],
   },
@@ -1267,7 +1298,7 @@ const PLAY = {
   wick5: {
     hour: "gold",
     seed: 5,
-    sights: [["frogKing", 134, 32, 10]],
+    sights: [["frogLord", 134, 32, 10]],
     cast: [
       ["wick", 56, 14, 2.3],
       ["frog", 84, 14, 1.4],
@@ -1290,7 +1321,7 @@ const PLAY = {
     ground: "#5a3e42",
     cast: [
       ["page", 146, 26, 2.6, 1, { blank: true }],
-      ["inkpot", 74, 20, 3.4],
+      ["inkstone", 74, 22, 3],
     ],
   },
   wick8: {

@@ -11,6 +11,20 @@ offline after the first load. Nothing is ever sent anywhere: progress stays on t
 
 [Play Papertale](https://anton037.github.io/Papertale/)
 
+## Version 19.3
+
+**Everything belongs in the same world.** The whole book was checked for things that don't fit a paper samurai's.
+
+- **The wrestler is gone.** In its place a **warrior monk** in a white cowl has sworn to hold an old temple floor. It shoves
+  with a ringed staff, and every parry drives it back until it goes over the edge. The fight is as hard as it was.
+- **Snow Ridge** has old bent pines under their snow and bamboo white with rime, in the hills and along the path, where it looked like
+  rows of Christmas trees. The snowmen are hares pressed out of snow, with leaves for ears.
+- **Glowworm Banks** has a mill with a turning wheel and lanterns along its eaves, where giant toadstools stood.
+- **The story:** Wick writes with a brush from an ink stone and no longer with a feather, the Moon Hare's mallet is a wooden
+  one for pounding rice, the Frog King is the Frog Lord, and the marshal is the old general.
+- **Small things:** whoever reels sees gold commas instead of cartoon stars, and the sword guards in the earth no longer
+  look like buttons.
+
 ## Version 19.2
 
 **Archers and rollers fight back.** One rushing jump and dash beat them every time without a scratch.
@@ -493,7 +507,7 @@ page 1-4 now). Snow Ridge got the same treatment in 10.1.
   storm master, the still master, the shade and the oni). They guard, parry, dodge and feint, and neighbours of one class
   differ in temper. Hacking at a raised guard gets Kit parried: read the flash, parry, then strike.
 - **Wardens.** Every page after the first ends with a warden behind a curtain of ink, and no two pages in a row with the
-  same fight: a swordsman, a wrestler, an archer captain, a drummer, a chain, twins or a marshal.
+  same fight: a swordsman, a warrior monk, an archer captain, a drummer, a chain, twins or an old general.
 - **Gold and violet.** Gold ink glints before it strikes: paint the ring just in time and it flies back at whoever sent
   it, and a parry in time resets it at once, so parries chain. Every third perfect parry in a row leaves a
   **gold ring**: the next Act throws it, and it strikes hard and creases a Guardian (a hit, or

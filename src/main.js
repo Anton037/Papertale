@@ -671,6 +671,7 @@ async function boot() {
   }
   // a returning player is told once that the book was updated, so they know they are on the newest version
   const NEWS = {
+    19.3: "Papertale 19.3: everything belongs in the paper and ink world now. A warrior monk holds the temple floor where the wrestler stood, old pines carry the snow on Snow Ridge, and a lantern mill turns over Glowworm Banks",
     19.2: "Papertale 19.2: archers and rollers fight back up close. An archer swings its bow (gold: parry it), a roller slams its snowball into the ground (violet: jump or slip), and rushing at them only gets you thrown back",
     19.1: "Papertale 19.1: twelve new levels, each with an idea of its own, and duel grounds that shut behind you. The hills reach all the way up the tall pages now, the avalanche follows the slope, and the whole book is written in one hand",
     18.7: "Papertale 18.7: fights are really hard now. A parry buys you a blow or two and then they break free, the great stroke gets parried, and whoever is nearly beaten gets a second wind",
@@ -682,7 +683,7 @@ async function boot() {
     18.1: "Papertale 18.1: no more sword. Kit fights with its ink tail, and how you move is how you strike: on the run, crouched, in the air, out of a slip, after a parry. Hold the third blow back for an ink stamp",
     "18.0":
       "Papertale 18.0: the pages are ink paintings until Kit brings the colour back. Watch for the hanging scrolls: what is painted on them comes alive and knows the way to a lost page",
-    17.2: "Papertale 17.2: every page ends with its own warden. A wrestler to push out of the ring, a drummer whose beat you parry, an archer captain, a chain, twins and a marshal",
+    17.2: "Papertale 17.2: every page ends with its own warden. A warrior monk to drive off its floor, a drummer whose beat you parry, an archer captain, a chain, twins and an old general",
     17.1: "Papertale 17.1: Kit moves like a fox. New running, landing, sword and parry animations, down to the tip of the tail",
     "17.0":
       "Papertale 17.0: Kit is always the Fox now, and its tail is a brush. Hold Jump to glide on ink wings. In the snow, hold Down for the great leap, and Down with Act in the air swings the moon mallet",

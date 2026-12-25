@@ -245,18 +245,18 @@ function crowMarsh() {
         p.ink(14, 24, 3).ground(18, 20, 5).at(19, 7, "g");
       },
     ],
-    // the wrestler's island: ink on both sides of the bales
+    // the monk's island: an old temple floor, and a warrior monk who has sworn to hold it
     [
       48,
       (p) => {
         p.ground(0, 31, 5)
           .at(2, 5, "K")
-          .sign(6, 5, ["No blow stops a wrestler.", "Every parry shoves it: out of the ring!"]);
+          .sign(6, 5, ["This monk has sworn to hold its floor.", "Every parry drives it back: over the edge!"]);
         p.at(16, 5, "W").at(25, 5, "|").ink(31, 35, 3).ground(35, 48, 4).arc(31, 8, 34, 8, 2, 1).at(43, 4, "F");
       },
     ],
   ]);
-  return { id: "1-3", warden: "wrestler", chapter: 1, name: "Crow Marsh", arts: [], theme: "pond", ...b };
+  return { id: "1-3", warden: "monk", chapter: 1, name: "Crow Marsh", arts: [], theme: "pond", ...b };
 }
 
 /** 1-4, on the wing: from a high bank down into warm air, and as little ground as can be. */

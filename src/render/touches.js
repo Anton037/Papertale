@@ -67,7 +67,7 @@ const THROWS = {
   bamboo: { h: 0.6, n: 6, colors: ["#8fae58", "#dff3fa", "#dff3fa"], size: 0.07, how: chips, sound: "knock" },
   blades: { h: 0.8, n: 0, sound: "steel" },
   rack: { h: 1.2, n: 4, colors: WOOD, size: 0.08, how: chips, sound: "steel" },
-  snowman: { h: 0.7, n: 14, colors: ["#ffffff", "#eef4fb", "#dfe7f2"], size: 0.12, how: chips, sound: "down" },
+  snowhare: { h: 0.4, n: 14, colors: ["#ffffff", "#eef4fb", "#dfe7f2"], size: 0.12, how: chips, sound: "down" },
 };
 /** On the ridge what grows is frosted: it throws ice and snow, not petals. */
 const SNOWY = { flowers: ICE, tuft: FROST, reeds: FROST, cattails: SNOW, bush: SNOW };

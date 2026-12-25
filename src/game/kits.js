@@ -1,14 +1,14 @@
 // What the wardens fight with. They all bar the way behind a curtain of ink, wear the same armour and can be stood up
 // to with one thumb, but no page ends with the fight the page before it ended with:
 //  - the swordsman lunges in strings with uneven beats, slams, and spits ink from afar. (Its moves are in warden.js.)
-//  - the wrestler has no weapon and no guard. Its palms push Kit about, and every parry pushes it: out of the ring it
-//    goes, and that is that.
+//  - the warrior monk has sworn to hold a temple's floor. It shoves with its ringed staff and keeps no guard, and every
+//    parry drives it back: off its floor it goes, until it has lost it for good.
 //  - the archer captain keeps its distance, looses volleys to be sent back, rains arrows, and vaults over whoever
 //    comes close.
 //  - the drummer knocks a rhythm on the rim first, gold and violet, and then beats it for real: every beat rolls out.
 //  - the chain warden whirls an iron weight low (jump it) or casts it (parried, it drags its owner in by the chain).
 //  - the twins are two, one on either side of Kit, and take turns.
-//  - the marshal is a swordsman until half its ink is gone, and then takes up the chain.
+//  - the general is a swordsman until half its ink is gone, and then takes up the chain.
 import { hurtHero } from "./hero.js";
 import { tryParry, shoot } from "./foes.js";
 import { crack, next, rest, set, windUp } from "./warden.js";
@@ -16,11 +16,11 @@ import { crack, next, rest, set, windUp } from "./warden.js";
 const pickOf = (list) => list[Math.floor(Math.random() * list.length)];
 const within = (e, x) => Math.max(e.range.lo, Math.min(e.range.hi, x));
 
-const RING = 4.5; // the wrestler's ring reaches this far to either side of its post (or as far as its ground does)
-const OUTSIDE = 2; // room left beyond the bales, to land in
+const FLOOR = 4.5; // the monk's floor reaches this far to either side of its post (or as far as its ground does)
+const OUTSIDE = 2; // room left beyond its edges, to land in
 const SHOVE = 1.35; // how far a parry pushes it
-/** How often a wrestler has to go over the rope before it has lost. */
-export const boutsOf = (e) => (e.fierce ? 3 : 2);
+/** How often a monk has to be driven off its floor before it has lost. */
+export const fallsOf = (e) => (e.fierce ? 3 : 2);
 const BEAT = 0.44; // the drummer's beat, when it counts
 const KNOCK = 0.3; // ...and when it only knocks the rhythm on the rim
 const CHAIN = 6.4; // how far the weight flies
@@ -43,10 +43,10 @@ const vaulting = ({ e }) => {
   }
 };
 
-/** The ring round a wrestler's post. */
-export const ringOf = (e) => ({
-  lo: Math.max(e.range.lo + OUTSIDE, e.home.x - RING),
-  hi: Math.min(e.range.hi - OUTSIDE, e.home.x + RING),
+/** The floor round a monk's post. */
+export const floorOf = (e) => ({
+  lo: Math.max(e.range.lo + OUTSIDE, e.home.x - FLOOR),
+  hi: Math.min(e.range.hi - OUTSIDE, e.home.x + FLOOR),
 });
 
 const TUNES = ["g.g", "gg.g", "gv", "g.v"];
@@ -55,9 +55,9 @@ const TUNES_FIERCE = ["gg.gv", "g.vg", "vgg", "gg.gg", "gv.g"];
 export const KITS = {
   sword: { name: "Gate warden" },
 
-  wrestler: {
-    name: "Wrestler",
-    skin: 0.4, // (blades hardly matter to it: it is there to be pushed)
+  monk: {
+    name: "Warrior monk",
+    skin: 0.4, // (blades hardly matter to it: it is there to be driven back)
     strings: [
       [0.5, 0.3],
       [0.5, 0.3, 0.3],
@@ -81,7 +81,7 @@ export const KITS = {
       } else return false;
       return true;
     },
-    /** Every parry pushes it, and past the rope it goes over; it climbs back in until it has lost all its bouts. */
+    /** Every parry pushes it, and past the edge it goes over; it climbs back up until it has fallen often enough. */
     parried({ G, e }) {
       e.vx = (-e.face * SHOVE) / 0.2;
       e.hitOnce = true;
@@ -91,15 +91,15 @@ export const KITS = {
     modes: {
       vault: vaulting,
       shoved({ G, e }) {
-        const ring = ringOf(e);
-        if (e.x < ring.lo || e.x > ring.hi) {
-          // over the bales: it is in the air for a moment, and the bout is only counted once it is down
+        const floor = floorOf(e);
+        if (e.x < floor.lo || e.x > floor.hi) {
+          // over the edge: it is in the air for a moment, and the fall only counts once it is down
           e.falls = (e.falls || 0) + 1;
           e.glint = e.str = null;
-          e.vx = (e.x > ring.hi ? 1 : -1) * 3.4;
+          e.vx = (e.x > floor.hi ? 1 : -1) * 3.4;
           e.vy = 10;
           e.face = -Math.sign(e.vx);
-          G.emit("ringOut", { x: e.x, y: e.y + 1, n: e.falls, of: boutsOf(e), last: e.falls >= boutsOf(e) });
+          G.emit("floorOff", { x: e.x, y: e.y + 1, n: e.falls, of: fallsOf(e), last: e.falls >= fallsOf(e) });
           set(e, "tumble");
           return;
         }
@@ -111,19 +111,19 @@ export const KITS = {
       tumble({ G, e, hurtFoe }) {
         if (e.mt < 0.12 || !e.landed) return;
         e.vx = 0;
-        G.emit("ringDown", { x: e.x, y: e.y });
-        const of = boutsOf(e),
+        G.emit("floorDown", { x: e.x, y: e.y });
+        const of = fallsOf(e),
           left = Math.ceil((e.maxHp * (of - e.falls)) / of);
         set(e, "fallen");
-        if (left <= 0) hurtFoe(G, e, e.hp, "ring");
+        if (left <= 0) hurtFoe(G, e, e.hp, "fall");
         else e.hp = Math.min(e.hp, left);
       },
-      // flat on its back in the sand; then it is up, slaps its thighs and jumps back into the ring, angrier
+      // flat on its back in the dirt; then it is up, shakes its staff and jumps back onto its floor, angrier
       fallen({ G, e, h }) {
         e.vx = 0;
         if (e.mt < 1) return;
-        const ring = ringOf(e),
-          mid = (ring.lo + ring.hi) / 2;
+        const floor = floorOf(e),
+          mid = (floor.lo + floor.hi) / 2;
         vault(G, e, mid + Math.sign(mid - h.x || 1) * 1.5, 14, 0.54);
       },
       stamp({ G, e, slow, turn }) {
@@ -135,7 +135,7 @@ export const KITS = {
         G.emit("slam", { x: e.x, y: e.y });
         rest(e);
       },
-      // head down and straight across the ring: whoever lets it past sees it teeter on the rope
+      // staff level and straight across the floor: whoever lets it past sees it teeter on the edge
       brace({ G, e, slow, turn }) {
         slow();
         if (e.mt < 0.5) turn();
@@ -154,12 +154,12 @@ export const KITS = {
         if (!e.hitOnce && c.touches() && h.inv > 0 && !h.dodge) e.hitOnce = e.spared = true;
         if (!e.hitOnce && !gone && tryParry(G, e.x - e.face * 0.2, e.y + 0.8, 2)) {
           c.hurtFoe(G, e, 2, "parry");
-          if (!e.dead) KITS.wrestler.parried(c);
+          if (!e.dead) KITS.monk.parried(c);
           return;
         }
         if (!e.hitOnce && c.touches() && hurtHero(G, 1, { x: e.x, y: e.y, kind: "gold" })) e.hitOnce = true;
-        const ring = ringOf(e);
-        if (e.face > 0 ? e.x < ring.hi - 0.3 : e.x > ring.lo + 0.3) return;
+        const floor = floorOf(e);
+        if (e.face > 0 ? e.x < floor.hi - 0.3 : e.x > floor.lo + 0.3) return;
         e.vx = 0;
         e.glint = e.str = null;
         if (e.hitOnce) rest(e);
@@ -430,8 +430,8 @@ export const KITS = {
     modes: { vault: vaulting },
   },
 
-  marshal: {
-    name: "Marshal",
+  general: {
+    name: "The old general",
     hp: 1.15,
     /** At half its ink it throws the sword away. */
     turns({ G, e }) {

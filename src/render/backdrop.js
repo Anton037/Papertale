@@ -6,7 +6,7 @@
 import { createSkyfolk } from "./skyfolk.js";
 import * as GFX from "../engine/index.js";
 import { card, ellipsePts, glow, glowTexture, grain, keep, rectPts, rng, shapeOf, wobble } from "./paper.js";
-import { fringe, lobes, shade } from "./snip.js";
+import { lobes, shade } from "./snip.js";
 import { SIGHTS, buildSight } from "./landmarks.js";
 import { LEAVES, floraOf } from "./motifs.js";
 
@@ -72,8 +72,36 @@ const HILLS = {
   pond: ["#8dae78", "#93b08e", "#9db3a8", "#b3b5cc"],
   snow: ["#dfe8f3", "#c4d2e6", "#a9bad6", "#94a6c8"],
 };
+const RIME = ["#8fa99c", "#a3baad", "#7f9b8e", "#b8cbc0"]; // (bamboo in the frost)
 const PINES = ["#5f8478", "#6b8f84", "#54786e", "#7a9a90"];
 
+/** An old pine: a bent trunk holding out flat clouds of needles, with `snow` on them up on the ridge. */
+function bentPine(cut, P, c, q, snow = null) {
+  const f = q() < 0.5 ? 1 : -1;
+  cut.add(
+    P([
+      [-0.13, -0.5],
+      [0.13, -0.5],
+      [0.1 + f * 0.24, 1.1],
+      [0.05 - f * 0.05, 2.3],
+      [-0.05 - f * 0.05, 2.3],
+      [-0.1 + f * 0.2, 1.1],
+    ]),
+    "#7a5a48",
+    0.005,
+    0,
+  );
+  for (const [cx, cy, w] of [
+    [f * 0.72, 1.12, 0.72],
+    [-f * 0.6, 1.62, 0.74],
+    [f * 0.34, 2.05, 0.66],
+    [-f * 0.1, 2.5, 0.5],
+  ]) {
+    cut.add(P(lobes(cx, cy, w, 0.27, 8, 0.2, q)), shade(c, 0.86), 0.02, 0);
+    cut.add(P(lobes(cx - 0.05, cy + 0.08, w * 0.78, 0.17, 7, 0.2, q)), shade(c, 1.12), 0.024, 0);
+    if (snow) cut.add(P(lobes(cx - 0.03, cy + 0.15, w * 0.8, 0.13, 7, 0.18, q, 3)), snow, 0.028, 0);
+  }
+}
 function tree(cut, x, y, s, snow, r, q, flora) {
   const kind = snow ? "pine" : flora[Math.floor(q() * flora.length)],
     pal = snow ? PINES : LEAVES[kind],
@@ -92,34 +120,12 @@ function tree(cut, x, y, s, snow, r, q, flora) {
       -0.03,
       0,
     );
-  if (snow) {
-    trunk(0.1, 0.6, "#7a6256");
-    for (let i = 0; i < 3; i++) {
-      const w = 1 - i * 0.26,
-        yy = 0.35 + i * 0.75;
-      cut.add(P([[-w, yy], ...fringe(-w, w, yy, 5, 0.12, q), [w, yy], [0, yy + 1.25]]), c, 0.01 + i * 0.012, 0);
-      // the half turned from the light
-      cut.add(
-        P([
-          [0, yy + 0.06],
-          [w * 0.86, yy + 0.05],
-          [0, yy + 1.2],
-        ]),
-        shade(c, 0.88),
-        0.013 + i * 0.012,
-        0,
-      );
-      const v = w * 0.52;
-      cut.add(
-        P([[-v, yy + 0.6], ...fringe(-v, v, yy + 0.6, 3, 0.12, q), [v, yy + 0.6], [0, yy + 1.27]]),
-        "#f4f8fd",
-        0.016 + i * 0.012,
-        0,
-      );
-    }
-  } else if (r() < 0.2 || kind === "bamboo") {
+  const cane = snow ? q() < 0.22 : false;
+  if (snow && !cane) {
+    bentPine(cut, P, c, q, "#e9f0f8");
+  } else if (cane || r() < 0.2 || kind === "bamboo") {
     // a clump of bamboo, for a break in the skyline
-    const leaf = LEAVES.bamboo;
+    const leaf = snow ? RIME : LEAVES.bamboo;
     for (let i = 0; i < 4; i++) {
       const bx = (i - 1.5) * 0.34 + (q() - 0.5) * 0.16,
         h = 2.5 + q() * 1.4,
@@ -156,30 +162,7 @@ function tree(cut, x, y, s, snow, r, q, flora) {
       }
     }
   } else if (kind === "matsu") {
-    // an old pine: a bent trunk holding out flat clouds of needles
-    const f = q() < 0.5 ? 1 : -1;
-    cut.add(
-      P([
-        [-0.13, -0.5],
-        [0.13, -0.5],
-        [0.1 + f * 0.24, 1.1],
-        [0.05 - f * 0.05, 2.3],
-        [-0.05 - f * 0.05, 2.3],
-        [-0.1 + f * 0.2, 1.1],
-      ]),
-      "#7a5a48",
-      0.005,
-      0,
-    );
-    for (const [cx, cy, w] of [
-      [f * 0.72, 1.12, 0.72],
-      [-f * 0.6, 1.62, 0.74],
-      [f * 0.34, 2.05, 0.66],
-      [-f * 0.1, 2.5, 0.5],
-    ]) {
-      cut.add(P(lobes(cx, cy, w, 0.27, 8, 0.2, q)), shade(c, 0.86), 0.02, 0);
-      cut.add(P(lobes(cx - 0.05, cy + 0.08, w * 0.78, 0.17, 7, 0.2, q)), shade(c, 1.12), 0.024, 0);
-    }
+    bentPine(cut, P, c, q);
   } else {
     trunk(0.1, 1, "#8a6a50");
     const c2 = pal[(pal.indexOf(c) + 1) % pal.length];
