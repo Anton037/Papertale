@@ -20,7 +20,7 @@ export const busy = (e) =>
   !!e.hidden ||
   (e.kind === "crow"
     ? !CROW_CALM.has(e.mode)
-    : !!(e.aimH ? e.glint : e.glint || e.wind > 0 || e.butt > 0 || !CALM.has(e.mode)));
+    : !!(e.aimH ? e.glint : e.glint || e.wind > 0 || e.butt > 0 || e.crouch > 0 || e.leaping || !CALM.has(e.mode)));
 
 /** `speak(who, x)` lets a fighter be heard. */
 export function createTaunts(G, stage, layer, { speak, rand } = {}) {
@@ -63,6 +63,11 @@ export function createTaunts(G, stage, layer, { speak, rand } = {}) {
     }
     return best;
   }
+  /** Whoever has the word lets go of it, and its hands with it: they would go on waving at nothing. */
+  const hush = () => {
+    if (now?.e) now.e.says = null;
+    now = null;
+  };
   const plan = (e, what, wait = 0.3, force = false) => {
     if (!e || (next?.force && !force)) return;
     next = { e, what, wait, force, late: what === "snatch" ? 5 : HOLDS };
@@ -140,7 +145,8 @@ export function createTaunts(G, stage, layer, { speak, rand } = {}) {
         break;
       }
       case "respawn":
-        now = next = foe = null;
+        hush();
+        next = foe = null;
         voices.hush(1.5);
         break;
     }
@@ -176,17 +182,23 @@ export function createTaunts(G, stage, layer, { speak, rand } = {}) {
   function update(dt) {
     const live = G.state === "play" || G.state === "dead";
     voices.tick(dt);
-    if (G.word) now = next = null; // (Kit has the word)
+    if (G.word) {
+      hush(); // (Kit has the word)
+      next = null;
+    }
     if (G.state === "play" && !G.word) watch(dt);
     if (next && (next.wait -= dt) <= 0) {
       const { e, what, force } = next;
       const shy = !e.dead && busy(e) && (e.hidden || e.kind === "crow"); // (nothing at all over these)
       const waits = !e.dead && !isBoss(e) && busy(e) && (next.late -= dt) > 0;
+      // (no gap between the blows to say it in: then it isn't said)
+      const late = !waits && !force && !e.dead && busy(e);
       if (!waits) next = null;
-      if (!waits && !shy && live && (!now || force) && (!e.dead || what === "down")) {
+      if (!waits && !shy && !late && live && (!now || force) && (!e.dead || what === "down")) {
         const v = who(e),
           text = voices.line(v, what, force);
         if (text) {
+          hush();
           now = { e, t: 0, life: 1.3 + text.length * 0.045, last: at(e) };
           e.says = { what, t: 0 };
           words.textContent = text;

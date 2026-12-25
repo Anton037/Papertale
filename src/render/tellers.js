@@ -457,7 +457,9 @@ export function createTellers(root, level, G, { z, touch, snow, dusk, speak, puf
     const s = o.say,
       m = o.bub.m;
     if (s) o.last = s;
-    o.open.to(s ? 1 : 0, s ? 19 : 26, s ? 0.55 : 1, dt);
+    // (Kit's last word is the only thing to be read while it is had)
+    if (G.word) o.open.a = o.open.v = 0;
+    else o.open.to(s ? 1 : 0, s ? 19 : 26, s ? 0.55 : 1, dt);
     const k = o.open.a;
     m.visible = o.g.visible && k > 0.02;
     if (!m.visible) return;

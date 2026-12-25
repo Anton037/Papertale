@@ -329,6 +329,7 @@ const TELLS = new Set([
   "icicleShake",
   "drumSoon",
   "rollerLit",
+  "crowCaw",
   "crowGlint",
   "crowRuffle",
   "crowFan",

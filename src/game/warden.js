@@ -132,6 +132,11 @@ export function crack(G, e) {
 export function wardenWorded(G, e, dir) {
   e.glint = e.str = null;
   e.hitOnce = true;
+  // (what it was in the middle of is over: a chain still on its way back made the next throw one that never left the
+  // hand, and a general struck as it changed weapons kept the sword for good)
+  e.back = e.again = false;
+  e.out = 0;
+  if (e.arms) e.style = e.arms;
   if (KITS[e.style].modes?.shoved) {
     const floor = floorOf(e);
     e.x = dir > 0 ? floor.hi + 0.05 : floor.lo - 0.05;

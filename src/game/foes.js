@@ -12,6 +12,7 @@ import {
   pressed,
   thrownBack,
   duelBusy,
+  duelDue,
   updateDuelist,
   duelWorded,
 } from "./duelist.js";
@@ -339,7 +340,8 @@ export function hurtFoe(G, e, n, how, dir) {
   if (e.kind === "crow") n = crowTakes(n, how);
   e.hp -= n;
   e.flash = G.t;
-  wordBlow(G, how);
+  // (what only scratches a warden on its guard, or an oni, is worth no more than what glances off a Guardian)
+  wordBlow(G, how, n <= 1);
   // a finishing blow (the combo's third slash, or the kill) lands harder: a longer freeze and a bigger shove
   const heavy = e.hp <= 0 || G.hero.atk?.heavy;
   if (e.kind !== "warden" && e.kind !== "crow" && !isDuelist(e)) {
@@ -443,9 +445,11 @@ export function updateFoes(G, dt) {
     h.inv = Math.max(h.inv, 0.12);
     G.emit("pogo", { x: h.x, y: h.y });
   };
-  // crows take turns: whoever strikes keeps the others wheeling
+  // crows take turns: whoever strikes keeps the others wheeling (and one with a blade holds it while a crow dives, and
+  // the other way round: gold from two sides at once can't be read)
   let taken = G.foes.some(crowBusy);
   // one creature throws itself at the hero at a time: every lunge can be read
+  const due = () => G.foes.some((e) => !e.dead && isDuelist(e) && duelDue(e));
   let lunging = G.foes.some((e) => !e.dead && isDuelist(e) && duelBusy(e));
   for (const e of G.foes) {
     e.box = boxOf(e);
@@ -526,7 +530,7 @@ export function updateFoes(G, dt) {
         break;
       }
       case "crow":
-        updateCrow(G, e, dt, { hc, hb, resting, seen: seen(e), taken });
+        updateCrow(G, e, dt, { hc, hb, resting, seen: seen(e), taken: taken || due() });
         taken ||= crowBusy(e);
         if (e.dead) continue;
         break;
@@ -684,7 +688,7 @@ export function updateFoes(G, dt) {
       case "still":
       case "shade":
       case "oni":
-        if (updateDuelist(G, e, dt, { hc, hb, resting, seen, hurtFoe, taken: lunging })) lunging = true;
+        if (updateDuelist(G, e, dt, { hc, hb, resting, seen, hurtFoe, taken: lunging || taken })) lunging = true;
         break;
       case "roller": {
         e.face = dx < 0 ? -1 : 1;

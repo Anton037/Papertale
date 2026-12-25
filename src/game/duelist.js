@@ -21,6 +21,7 @@
 import { move, overlap } from "./world.js";
 import { hurtHero, stunHero, C } from "./hero.js";
 import { tryParry, shoot } from "./foes.js";
+import { crowBusy } from "./crow.js";
 
 export const DUEL = {
   flash: 0.36, // from the flash to the strike, always
@@ -212,7 +213,10 @@ function broken(G, e, len) {
 }
 
 /** Is somebody else already at Kit? Then nobody answers on top of that: one weapon at a time, so it can be read. */
-const othersAt = (G, e) => G.foes.some((o) => o !== e && !o.dead && isDuelist(o) && duelBusy(o));
+const othersAt = (G, e) => G.foes.some((o) => o !== e && !o.dead && ((isDuelist(o) && duelBusy(o)) || crowBusy(o)));
+/** Is a blow of its on the way, or as good as? (A pretence and a quick step in are followed by one.) */
+export const duelDue = (e) =>
+  duelBusy(e) || e.mode === "fake" || (!!e.then && (e.mode === "dart" || e.mode === "skip"));
 
 /**
  * It has been hit often enough: it wrenches itself out of the opening, and Kit is pushed off. What comes next depends on
@@ -265,7 +269,7 @@ function answered(G, e) {
 /** Kit has gone right through it, and it still stands: whatever it was about to do is off. */
 export function duelWorded(G, e) {
   e.str = e.glint = e.then = null;
-  e.stuck = false;
+  e.stuck = e.baited = e.feinted = e.hasty = e.shy = false;
   e.vx = 0;
   e.cd = 1;
   e.press = 0;

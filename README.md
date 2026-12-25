@@ -11,6 +11,21 @@ offline after the first load. Nothing is ever sent anywhere: progress stays on t
 
 [Play Papertale](https://anton037.github.io/Papertale/)
 
+## Version 20.3
+
+**The nights sound like nights.** Every night page has a tune no day page has, animals answer each other in the dark and fall
+silent when a fight is near, and morning breaks once a Guardian is free.
+
+**20.3.1: everything from the last releases, checked together.**
+
+- **The last word turns a fight, it doesn't win it.** A Guardian loses about a sixteenth of its ink to it, not a tenth, and
+  hacking at a raised guard fills the stroke at half the speed.
+- **Wardens stay themselves after it.** The old general still takes up his chain, and a chain warden's next throw reaches as
+  far as ever.
+- **One blow at a time.** A crow holds its dive while a sword or a spear is on its way to Kit, and the other way round.
+- **Words stay out of the way.** Nobody talks over a shinobi's leap or in a rush of blows, whoever is cut short stops
+  gesturing, and the animals' bubbles fold away while Kit has the last word.
+
 ## Version 20.2
 
 **Lost pages are secrets now, and nothing on a page hangs in the air for no reason.**
@@ -56,7 +71,7 @@ offline after the first load. Nothing is ever sent anywhere: progress stays on t
 - **Hold Act near an enemy** when it is full. The page stops and loses its colour, Kit says something, and one stroke of ink
   goes through the line, the picture and whoever it was said to. Some of them have an answer. It comes a moment too late.
 - **Ordinary enemies** come apart into flakes of ink and blow away. Elites and wardens lose a good part of what they have,
-  and a Guardian about a tenth: enough to turn a fight, not to win it.
+  and a Guardian about a sixteenth: enough to turn a fight, not to win it.
 - Another press of Act skips the talking.
 
 ## Version 19.11

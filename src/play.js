@@ -1359,6 +1359,7 @@ export function createPlay(
           hud.toast(
             `Your stroke of ink is full. Hold ${touchPlay() ? "Act" : "J"} near an enemy to have the last word.`,
             6,
+            { high: !!G.boss },
           );
         }
         break;
