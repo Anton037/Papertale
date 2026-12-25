@@ -402,7 +402,12 @@ test("Start over in the settings opens the game as if it had never been played, 
   assert.equal(new URL(page.url()).search, "");
   assert.deepEqual(await game(page, () => window.__papertale.save.unlocked), ["1-1"]);
   assert.deepEqual(await game(page, () => window.__papertale.save.best), {});
-  await turnPages(page, async () => (await page.locator(".shelf").count()) > 0);
+  // the story leads straight into the first page: out to the book from there, which counts nothing yet
+  await turnPages(page, async () => (await mode(page)) === "play");
+  await page.keyboard.press("Escape");
+  await press(page, "book");
+  await page.locator(".shelf").waitFor({ timeout: 30000 });
+  assert.equal(await page.locator('.shelf [data-v="feats"], .shelf .tally').count(), 0);
   await press(page, "settings");
   await press(page, "over");
   const back = page.locator('[data-to="old"]');

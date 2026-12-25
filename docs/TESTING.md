@@ -79,7 +79,7 @@ three machines that share out the page search and the bug sweep, the browser tes
 `tests/game.browser.test.mjs` serves the test build under a sub-path (`/any-folder/`, the way GitHub Pages serves
 the game) and plays it in Chromium with a fresh profile per test:
 
-- a fresh start from the title through Old Moth's prologue into the book, where only the first page is open; the
+- a fresh start from the title through Old Moth's prologue straight into the first page; the
   first page and its story card; the hero runs and jumps; at the finish lantern the page closes into its results card,
   the next page opens and the time is saved;
 - `?lv=2-B`: walking into the arena shuts the gate and the Frost Owl's fight begins, with its name on the boss bar;
