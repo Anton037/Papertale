@@ -138,6 +138,7 @@ function avalanche(G, dt) {
     if (h.x < s.from || h.x > s.to || Math.abs(h.y - s.y) > 6) return;
     s.x = s.from - SLIDE.start;
     s.t = 0;
+    s.missed = false;
     s.back = { x: s.from - 2.5, y: s.y };
     G.emit("avalanche", { x: h.x, y: h.y });
   }
@@ -156,7 +157,9 @@ function avalanche(G, dt) {
     G.emit("slideOver", { x: s.to, y: h.y });
     return;
   }
-  if (h.x - h.w / 2 < s.x) {
+  // (a hollow in the slope is out of its way: it goes over, and has missed whoever sat there)
+  if (G.den && h.x < s.x + 1.5) s.missed = true;
+  if (h.x - h.w / 2 < s.x && !s.missed) {
     G.emit("buried", { x: h.x, y: h.y });
     h.inv = 0;
     G.pit(); // (which begins the run again)

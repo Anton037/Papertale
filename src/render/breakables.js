@@ -312,7 +312,8 @@ export function iceBlock({ x0, x1, y0, y1, depth, z, mat, open, warm = false }) 
 
 // ---------- bamboo ----------
 /** A wall of bamboo one cell wide from y0 to y1, its canes lashed together with straw rope. */
-export function bambooWall({ x, y0, y1, z, snow, free }) {
+export function bambooWall({ x, y0, y1, z, snow, foot = y0 }) {
+  const free = foot < y0;
   const q = rng(x * 2.9 + y0 * 13 + 1),
     s = new Snip(),
     greens = snow ? ["#8fa86a", "#a3ba7c", "#7d9860"] : ["#7fa048", "#93b35a", "#6d9142"];
@@ -349,6 +350,34 @@ export function bambooWall({ x, y0, y1, z, snow, free }) {
     // cut off slantwise, so its hollow shows
     s.flat(ellipsePts(cx, top, w, 0.06, 10, 0.25), "#e6e2b2", zi + 0.006);
     s.flat(ellipsePts(cx, top + 0.004, w * 0.62, 0.034, 8, 0.25), "#5d6636", zi + 0.008);
+  }
+  // its stems: they come up out of the ground behind the path, and out over the top in leaf
+  if (free)
+    for (let i = 0; i < 5; i++) {
+      const cx = x - 0.12 + i * 0.3 + q() * 0.08,
+        bend = (q() - 0.5) * 0.5,
+        zi = -1.25 + (i % 3) * 0.12,
+        c = shade(greens[i % 3], 0.78 + (i % 3) * 0.08),
+        w = 0.1 + q() * 0.03,
+        top = y0 + 0.9;
+      for (let y = foot; y < top;) {
+        const ye = Math.min(top, y + 0.7 + q() * 0.35),
+          at = (v) => cx + bend * (1 - (v - foot) / (top - foot));
+        s.strip(at(y), y, at(ye), ye, w * 1.7, c, zi);
+        s.strip(at(y) - w * 0.4, y, at(ye) - w * 0.4, ye, 0.03, shade(c, 1.3), zi + 0.002);
+        s.strip(at(ye) - w, ye, at(ye) + w, ye, 0.045, "#d5dba6", zi + 0.003);
+        if (q() < 0.35) {
+          const d = q() < 0.5 ? -1 : 1;
+          for (let k = 0; k < 3; k++)
+            s.leaf(at(ye) + d * w, ye, 0.34 + q() * 0.16, d > 0 ? 0.6 - k * 0.6 : Math.PI - 0.6 + k * 0.6, greens[k % 3], zi + 0.006, 0.13); // prettier-ignore
+        }
+        y = ye;
+      }
+    }
+  for (let i = 0; i < 9; i++) {
+    const d = i % 2 ? 1 : -1,
+      a = 0.15 + q() * 0.9;
+    s.leaf(x + 0.5 + d * (0.2 + q() * 0.3), y1 + 0.1 + q() * 0.5, 0.4 + q() * 0.25, d > 0 ? a - 0.5 : Math.PI + 0.5 - a, greens[i % 3], z + 0.03, 0.13); // prettier-ignore
   }
   const zr = z + 0.05;
   for (let ty = y0 + 0.75, k = 0; ty < y1 - 0.2; ty += 2.2, k++) {

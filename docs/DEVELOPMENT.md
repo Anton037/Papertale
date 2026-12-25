@@ -33,6 +33,10 @@ The code is layered so the game can be played without a browser:
   letters are listed at the top of `src/game/wonders.js` (bells, painted bridges, straw, the ferry, avalanches, shrines) and
   of `src/game/trials.js` (the drum's paints, breathing vents, frost blooms, duel grounds, the tide). `locks: true` gives
   every lantern of a page a row of its own in one great gate. Each page has one idea no other page has: keep it so.
+  `den([x0, y0, x1, y1], …)` cuts a hidden hollow out of earth or rock already drawn (rules in `src/game/secrets.js`, picture in
+  `src/render/secrets.js`): put the page inside, give it a line in `WHISPERS` (`src/story.js`), and make sure there is a way out
+  again. `crag(a, y0, b, top)` draws a rock that isn't a box. Nothing may hang in the air: ledges get posts by themselves
+  (`stilts` in `levelView.js`), but a wall of bamboo or stone has to start on the ground or in a cliff.
 - **`src/engine/`**: the engine. `renderer.js` keeps every piece of paper's matrix, colour and glow in a slot of one
   texture, and the corners of all pieces in two buckets (`bucket.js`): the page's, and one for puppets and everything
   else in the scene. Every corner names its slot, so pieces that lie side by side in a bucket are one draw call however

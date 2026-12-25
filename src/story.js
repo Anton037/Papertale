@@ -167,3 +167,19 @@ export const STORY = {
     },
   ],
 };
+
+/** What is whispered about each page still lost, once its road has been walked to the end: where to look, not how. */
+export const WHISPERS = {
+  "1-1": "It slipped down behind a bank, they say. Everybody runs on. Nobody looks back.",
+  "1-2": "Under the square, everybody turns right.",
+  "1-3": "One post in the marsh is wider than the others. Knock on its far side.",
+  "1-4": "Warm air rises where it leads nowhere, right under the first bank.",
+  "1-5": "The cliff keeps something behind the beat.",
+  "1-6": "Somebody used to live under those tiles. The door is on the side of the long glide.",
+  "2-1": "The cellar under the cracked paper has a second room.",
+  "2-2": "In the longest tunnel there is one dry spot. Look up from it.",
+  "2-3": "The archer in the cliff stands in front of something.",
+  "2-4": "When the snow comes, hares go to ground.",
+  "2-5": "The last breath of steam blows past a wall that is hardly a wall.",
+  "2-6": "Fall from the last landing, and let the wind have you.",
+};

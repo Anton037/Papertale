@@ -17,6 +17,7 @@ import {
   keep,
   disposeTree,
 } from "./paper.js";
+import { hidingPage } from "../game/secrets.js";
 import { cellAt } from "../game/world.js";
 import { clamp } from "./origami.js";
 import { unfolding, unfoldAt } from "./unfold.js";
@@ -30,8 +31,9 @@ import { Snip, lobes, shade } from "./snip.js";
 import { bambooWall, crackedRun, iceBlock, wardenSeal, wetInk } from "./breakables.js";
 import { createHouse, isRoof } from "./house.js";
 import { createCaveLife, layCaves } from "./caveLife.js";
-import { buryThings, caveTeeth, findCaves } from "./earth.js";
+import { buryThings, caveTeeth, findCaves, findPits } from "./earth.js";
 import { createWonders } from "./wonders.js";
+import { createSecrets } from "./secrets.js";
 import { createTrials } from "./trials.js";
 import { ventForce } from "../game/trials.js";
 import { GROWS } from "./grows.js";
@@ -289,7 +291,13 @@ function earthTexture(kind) {
 // The page carries on past the level's ends and below its floor, so the camera never sees the card stop.
 const PADX = 18,
   PADY = 9;
-const padCell = (L, x, y) => (y >= L.h ? " " : cellAt(L, Math.max(0, Math.min(L.w - 1, x)), Math.max(0, y)));
+// (a hollow behind the paper counts as what covers it, see secrets.js: nothing gives it away)
+const padCell = (L, x, y) => {
+  if (y >= L.h) return " ";
+  const cx = Math.max(0, Math.min(L.w - 1, x)),
+    cy = Math.max(0, y);
+  return L.hidden?.get(cy * L.w + cx) ?? cellAt(L, cx, cy);
+};
 function traceLoops(L, test, from = -PADX, to = L.w + PADX) {
   // directed boundary edges with the filled side on the left (counter-clockwise around filled cells)
   const edges = new Map();
@@ -583,6 +591,8 @@ const STRIP = 2; // the page stands up out of the book in strips this many cells
 export function createLevelView(stage, G, themeName = "pond", { unfold = false, scenery = false, won = false } = {}) {
   const T = { ...THEMES[themeName], ...landOf(G.def?.id, themeName === "snow"), flora: floraOf(G.def?.id) };
   const L = G.L;
+  L.hidden = new Map(G.dens.flatMap((d) => [...d.cells]));
+  const hollow = (x, y) => x >= 0 && x < L.w && y >= 0 && L.hidden.has(y * L.w + x);
   const root = new GFX.Group();
   stage.scene.add(root);
   const r = rng(L.w * 13 + L.h);
@@ -613,6 +623,8 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
   const dim = (hex, k) => "#" + new GFX.Color(hex).multiplyScalar(k).getHexString();
   // the open space under a rock roof has a back wall: a cave, not a gap with the hills showing through
   const caves = findCaves(L, (x, y) => padCell(L, x, y));
+  const pits = findPits(L, (x, y) => padCell(L, x, y));
+  const walled = (x, y) => caves.has(x, y) || pits.has(x, y);
   const groundGroups = [
     // (front to back, so that a pixel is painted once)
     {
@@ -627,9 +639,8 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
     // daylight between them)
     {
       test: (c, x, y) =>
-        caves.has(x, y) ||
-        ("#RI".includes(c) &&
-          (caves.has(x, y - 1) || caves.has(x, y + 1) || caves.has(x - 1, y) || caves.has(x + 1, y))),
+        walled(x, y) ||
+        ("#RI".includes(c) && (walled(x, y - 1) || walled(x, y + 1) || walled(x - 1, y) || walled(x + 1, y))),
       color: T.wall[0],
       side: T.wall[1],
       tex: "rock",
@@ -666,7 +677,9 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
     geo.setAttribute("color", new GFX.Attribute(a, 3));
   };
   for (const gg of groundGroups) {
-    const loops = traceLoops(L, gg.test);
+    // (what covers a hollow is a piece of its own)
+    const test = (c, x, y) => gg.test(c, x, y) && (gg.wall || !hollow(x, y));
+    const loops = traceLoops(L, test);
     if (!loops.length) continue;
     const shapes = loopsToShapes(loops, gg.color.length * 7);
     const thick = gg.layer ? 0.05 : gg.wall ? 0.2 : Z.front - Z.back,
@@ -684,7 +697,7 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
     // takes over once they are all up; what lies more than a screen under Kit is left out of it)
     if (unfold) {
       const foot = G.hero.y - 18,
-        near = (c, x, y) => y >= foot && gg.test(c, x, y);
+        near = (c, x, y) => y >= foot && test(c, x, y);
       for (let x0 = -PADX; x0 < L.w + PADX; x0 += STRIP) {
         const sl = traceLoops(L, near, x0, Math.min(x0 + STRIP, L.w + PADX));
         if (!sl.length) continue;
@@ -703,12 +716,18 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
 
   // ---------- caps: zigzag grass, drippy snow or worn slabs of stone on every top surface of earth ----------
   const tops = [];
+  const openSky = (x, y) => {
+    for (let k = y + 1; k < L.h; k++) if (padCell(L, x, k) !== " ") return false;
+    return true;
+  };
   for (let y = 0; y < L.h; y++) {
     let x0 = null;
     for (let x = -PADX; x <= L.w + PADX; x++) {
       const c = padCell(L, x, y),
         up = padCell(L, x, y + 1);
-      const top = x < L.w + PADX && c === "#" && !(up === "#" || up === "R" || up === "I" || up === "C");
+      // (and on a crag's shoulders, where there is only sky over them)
+      const sky = c === "R" && y < L.h - 1 && x >= 0 && x < L.w && openSky(x, y);
+      const top = x < L.w + PADX && (c === "#" || sky) && !(up === "#" || up === "R" || up === "I" || up === "C");
       if (top && x0 === null) x0 = x;
       if (!top && x0 !== null) {
         tops.push({ x0, x1: x, y: y + 1 });
@@ -915,7 +934,13 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
         const px = a + q() * (b - a),
           py = t.y - 0.9 - q() * q() * 7,
           w = 0.07 + q() * 0.15;
-        if ([-1, 0, 1].some((i) => padCell(L, Math.floor(px + i * 0.4), Math.floor(py + i * 0.4)) !== "#")) continue;
+        if (
+          [-1, 0, 1].some((i) => {
+            const [cx, cy] = [Math.floor(px + i * 0.4), Math.floor(py + i * 0.4)];
+            return padCell(L, cx, cy) !== "#" || hollow(cx, cy);
+          })
+        )
+          continue;
         const zf2 = Z.front + 0.101,
           deepness = clamp((t.y - py) * 0.12, 0, 0.45);
         const c = shade(
@@ -947,7 +972,7 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
     r,
     snow,
     z: Z.front + 0.105,
-    cell: (x, y) => padCell(L, x, y),
+    cell: (x, y) => (hollow(x, y) ? " " : padCell(L, x, y)),
     anims,
   }))
     still(g);
@@ -1054,21 +1079,95 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
       root.add(hinge(g));
       snowCells.push({ x, y, k: y * L.w + x, g, s: 1, drop: 0 });
     }
-  // a run of snow with nothing at either end hangs on two threads, like the ledges
+  // Nothing hangs in the open air by itself: whatever Kit stands on up there has posts under it, down to the ground or into
+  // the ink, braced where they are tall. Only under a roof do things hang, on threads.
   const threadMat = paperMat("#6a5540");
   const threadGeo = keep(new GFX.CylinderGeometry(0.012, 0.012, 14, 3));
+  const sails = (px) => G.platforms.some((p) => p.ferry && px > p.lo && px < p.hi);
+  /** Two posts under a plank from x to x1 whose upper side is at `top`, drawn into `fine`. `bamboo`: poles, not timber. */
+  function stilts(fine, x, x1, top, q, { bamboo = false, inset = 0.25 } = {}) {
+    const row = Math.floor(top - 0.01),
+      feet = [x + inset, x1 - inset].map((px) => {
+        const cx = Math.floor(px);
+        let y = row - 1;
+        while (y > 0 && " ^epdzZx".includes(L.cells[y * L.w + cx])) y--;
+        return { px, y: y + 1, wet: L.cells[y * L.w + cx] === "w" };
+      });
+    const deep = top - Math.min(...feet.map((f) => f.y));
+    if (
+      (caves.has(Math.floor((x + x1) / 2), row) && caves.roofAt((x + x1) / 2) - row < 15) ||
+      (deep > 9 && indoors((x + x1) / 2, row))
+    ) {
+      for (const { px } of feet) {
+        const th = new GFX.Mesh(threadGeo, threadMat);
+        th.position.set(px, top + 7, -0.4);
+        still(th);
+      }
+      return;
+    }
+    // (a ferry goes by in front of them)
+    const z = feet.some((f) => sails(f.px)) ? -2.05 : -0.75,
+      w = bamboo ? 0.13 : deep > 8 ? 0.2 : 0.14,
+      c = bamboo ? (snow ? "#8fa86a" : "#8aa553") : SHU,
+      c2 = bamboo ? shade(c, 0.72) : SHU_D,
+      zf = z + 0.102;
+    for (const { px, y, wet } of feet) {
+      const foot = y - (wet ? 0.9 : 0),
+        up = top - 0.36,
+        o = px < (x + x1) / 2 ? 1 : -1;
+      if (up - foot < 0.3) continue;
+      const post = card(rectPts(px - w / 2, foot, w, up - foot), c, { depth: 0.1, amp: 0 });
+      post.position.z = z;
+      still(post);
+      if (bamboo)
+        for (let yy = foot + 0.5 + q() * 0.3; yy < up; yy += 0.8 + q() * 0.3)
+          fine.strip(px - w * 0.6, yy, px + w * 0.6, yy, 0.045, "#dfe3b4", zf + 0.002);
+      else {
+        grainPost(fine, px, w, foot, up, c, zf, q);
+        if (!wet) fine.flat(rectPts(px - w / 2 - 0.02, foot, w + 0.04, 0.26), SUMI, zf + 0.003);
+        if (x1 - x > 1.6) fine.strip(px, top - 0.88, px + o * 0.45, top - 0.38, 0.085, c2, zf + 0.004);
+        // a rope wound round it
+        for (let k = 0; k < 3; k++)
+          fine.strip(
+            px - w * 0.7,
+            top - 0.92 + k * 0.055,
+            px + w * 0.7,
+            top - 0.9 + k * 0.055,
+            0.045,
+            k % 2 ? "#c9ab74" : "#e0c68f",
+            zf + 0.008,
+          );
+        shide(into(fine), px, top - 0.9, 0.34, zf + 0.013);
+      }
+    }
+    // tall ones are braced like a watchtower: a bar every few cells, and crosses between
+    const [l, r] = feet;
+    const low = Math.max(l.y, r.y) + 0.6;
+    if (deep > 6)
+      for (let hi = top - 1.6, n = 0; hi - low > 1.6; n++) {
+        const lo = Math.max(low, hi - Math.min(4.2, (r.px - l.px) * 1.3));
+        fine.strip(l.px - 0.18, hi, r.px + 0.18, hi, 0.11, c2, zf + 0.001);
+        if (hi - lo > 1.2) {
+          fine.strip(l.px, lo, r.px, hi, 0.07, shade(c2, 0.86), zf - 0.004);
+          fine.strip(l.px, hi, r.px, lo, 0.07, shade(c2, 0.94), zf - 0.003);
+        }
+        hi = lo;
+      }
+  }
+  // a run of snow with nothing at either end lies on two of its own
   for (let y = 0; y < L.h; y++)
     for (let x = 0; x < L.w; x++) {
       if (L.cells[y * L.w + x] !== "S" || (x > 0 && L.cells[y * L.w + x - 1] === "S")) continue;
       let x1 = x;
       while (x1 < L.w && L.cells[y * L.w + x1] === "S") x1++;
       const held = (c) => c !== " " && c !== "w" && c !== "^";
-      if (!held(cellAt(L, x - 1, y)) && !held(cellAt(L, x1, y)))
-        for (const px of [x + 0.3, x1 - 0.3]) {
-          const th = new GFX.Mesh(threadGeo, threadMat);
-          th.position.set(px, y + 1 + 7, -0.4);
-          still(th);
-        }
+      if (!held(cellAt(L, x - 1, y)) && !held(cellAt(L, x1, y))) {
+        const fine = new Snip();
+        stilts(fine, x, x1, y + 1, rng(x + y), { inset: 0.4 });
+        // (a bar between them, all that is left when the snow has gone)
+        fine.strip(x + 0.2, y + 0.55, x1 - 0.2, y + 0.55, 0.12, SHU_D, -0.64);
+        if (!fine.empty) still(fine.mesh());
+      }
       x = x1;
     }
   function syncBreakables(dt, t) {
@@ -1424,12 +1523,14 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
     }
   });
 
-  // ---------- one-way ledges: card planks on posts, or hung on threads ----------
+  // ---------- one-way ledges: card planks on posts ----------
   for (let y = 0; y < L.h; y++)
     for (let x = 0; x < L.w; x++) {
-      if (cellAt(L, x, y) !== "=" || cellAt(L, x - 1, y) === "=") continue;
+      // (the drum's planks are paint on a frame, see trials.js)
+      const plankAt = (cx) => cx >= 0 && cx < L.w && L.cells[y * L.w + cx] === "=";
+      if (!plankAt(x) || plankAt(x - 1)) continue;
       let x1 = x;
-      while (cellAt(L, x1, y) === "=") x1++;
+      while (plankAt(x1)) x1++;
       const perch = G.def.arena?.perches?.find(([px, py]) => px > x && px < x1 && Math.abs(py - (y + 1)) < 0.5);
       if (perch) {
         still(perchTree(x, x1, y, perch[0] < (G.def.arena.x0 + G.def.arena.x1) / 2 ? -1 : 1));
@@ -1485,37 +1586,7 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
           );
         }
       }
-      // supports: posts down to the ground if it is close, threads up otherwise
-      let below = 0;
-      while (below < 9 && cellAt(L, x, y - below - 1) === " ") below++;
-      const posts = [x + 0.25, x1 - 0.25];
-      for (const px of posts) {
-        if (below < 9 && cellAt(L, Math.floor(px), y - below - 1) !== "w") {
-          const post = card(rectPts(px - 0.07, y - below, 0.14, below + 0.65), SHU, { depth: 0.1 });
-          post.position.z = -0.75;
-          still(post);
-          grainPost(fine, px, 0.14, y - below, y + 0.6, SHU, -0.648, q);
-          fine.flat(rectPts(px - 0.09, y - below, 0.18, 0.26), SUMI, -0.645);
-          const o = px < (x + x1) / 2 ? 1 : -1;
-          if (x1 - x > 1.6) fine.strip(px, y + 0.12, px + o * 0.45, y + 0.62, 0.085, SHU_D, -0.644);
-          // a rope wound round it
-          for (let k = 0; k < 3; k++)
-            fine.strip(
-              px - 0.1,
-              y + 0.08 + k * 0.055,
-              px + 0.1,
-              y + 0.1 + k * 0.055,
-              0.045,
-              k % 2 ? "#c9ab74" : "#e0c68f",
-              -0.64,
-            );
-          shide(into(fine), px, y + 0.1, 0.34, -0.635);
-        } else {
-          const th = new GFX.Mesh(threadGeo, threadMat);
-          th.position.set(px, y + 1 + 7, -0.4);
-          still(th);
-        }
-      }
+      stilts(fine, x, x1, y + 1, q);
       still(fine.mesh());
       x = x1;
     }
@@ -1812,7 +1883,7 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
   for (const t of tops) {
     if (t.y < 1) continue;
     for (let x = t.x0 + 0.4; x < t.x1 - 0.4; x += 0.9 + r() * 1.6) {
-      const cave = caves.has(Math.floor(x), t.y);
+      const cave = walled(Math.floor(x), t.y);
       const kinds = cave ? kindsCave : kindsBack;
       const k = kinds[Math.floor(r() * kinds.length)];
       if ((k === "tree" || k === "pine") && (t.x1 - t.x0 < 4 || r() < 0.4 || nearSign(x, t.y, 4) || inArena(x)))
@@ -1906,6 +1977,33 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
   }
   createCaveLife({ spots: caveSpots, G, back: Z.back, still, move: (o) => root.add(hinge(o)), anims });
   const house = createHouse({ G, still, root, anims, front: Z.front, roof, temples: scenery ? [] : swept });
+  // ---------- the hollows behind the page's own paper ----------
+  const secrets = createSecrets({
+    G,
+    L,
+    root,
+    still,
+    anims,
+    Z,
+    shutters: house.shutters,
+    side: (ch) => paperMat(ch === "R" ? "#7a8090" : T.earthSide),
+    paper(x, y, ch) {
+      const list = [{ color: ch === "R" ? T.rock : T.earth, z: Z.front + 0.006 }];
+      for (const gg of groundGroups)
+        if (gg.layer && gg.test(padCell(L, x, y), x, y))
+          list.push({ color: gg.color, z: Z.front + gg.layer * 0.05 + 0.006 });
+      return list.sort((a, b) => a.z - b.z);
+    },
+    print(rects, color, z) {
+      const geo = new GFX.ShapeGeometry(rects.map(([x0, y0, x1, y1]) => shapeOf(rectPts(x0, y0, x1 - x0, y1 - y0))));
+      earthUV(geo, 0.125);
+      dye(geo, color);
+      const m = new GFX.Mesh(geo, ground);
+      m.receiveShadow = true;
+      m.position.z = z;
+      return m;
+    },
+  });
   const scroll = hung && createScroll({ G, at: hung, z: Z.back + 0.35, still, root, anims });
   // ---------- signs ----------
   const touchUI = matchMedia("(pointer: coarse)").matches;
@@ -2075,6 +2173,7 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
   });
   let pageObj = null;
   if (G.page) {
+    const den = hidingPage(G);
     const g = new GFX.Group();
     const m = card(
       wobble(
@@ -2101,7 +2200,7 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
     g.position.set(G.page.x, G.page.y, 0);
     root.add(hinge(vivid(g)));
     anims.push((t) => {
-      g.visible = !G.page.taken;
+      g.visible = !G.page.taken && (!den || den.open);
       g.rotation.y = Math.sin(t * 1.5) * 0.6;
       g.rotation.z = Math.sin(t * 1.1) * 0.1;
       g.position.y = G.page.y + Math.sin(t * 2) * 0.15;
@@ -2234,7 +2333,10 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
       if (cellAt(L, x, y) !== "Y" || cellAt(L, x, y - 1) === "Y") continue;
       let y1 = y;
       while (cellAt(L, x, y1) === "Y") y1++;
-      still(bambooWall({ x, y0: y, y1, z: Z.front, snow, free: cellAt(L, x, y - 1) === " " }));
+      // (one that starts above the path is the bound part of a clump that grows behind it)
+      let foot = y;
+      while (foot > 0 && cellAt(L, x, foot - 1) === " ") foot--;
+      still(bambooWall({ x, y0: y, y1, z: Z.front, snow, foot }));
       y = y1;
     }
 
@@ -2508,7 +2610,7 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
   }
 
   createWonders({ G, L, snow: white, still, root, anims });
-  createTrials({ G, L, snow, still, root, anims, front: Z.front });
+  createTrials({ G, L, snow, still, root, anims, front: Z.front, stilts });
 
   // ---------- the arena's phase-two platforms fold up out of the pond ----------
   const bossPlats = new Map();
@@ -2832,6 +2934,7 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
     caves,
     caveSpots,
     house,
+    secrets,
     roadside,
     cracks,
     pools,
