@@ -78,6 +78,7 @@ function sanitize(raw) {
   s.layout = DEFAULT.layout;
   if (!s.unlocked.includes("1-1")) s.unlocked.unshift("1-1");
   if (raw.version !== undefined && typeof raw.version !== "string") delete s.version;
+  if (raw.news !== undefined && typeof raw.news !== "string") delete s.news;
   return s;
 }
 

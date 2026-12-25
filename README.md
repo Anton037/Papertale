@@ -11,6 +11,11 @@ offline after the first load. Nothing is ever sent anywhere: progress stays on t
 
 [Play Papertale](https://anton037.github.io/Papertale/)
 
+## Version 20.8
+
+**What's new.** The book has a page that sums up the main improvements of the last few versions in a few lines. A red dot on its
+button says that something in it has not been read yet.
+
 ## Version 20.7
 
 **Everything is what it looks like.** Every bit of ground on all twelve pages looked at once at a phone's size, for things nobody

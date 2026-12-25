@@ -416,6 +416,18 @@ body.touch-play #hud:has(#pageTitle:not(.hidden)) #toast, body.touch-play:has(#p
 .newpaper { display: flex; align-items: center; justify-content: center; gap: 10px; margin-top: 6px; font-size: 15px; animation: cardIn .6s .9s both cubic-bezier(.2,1.4,.4,1); }
 .newpaper .kit { width: 44px; height: 38px; }
 .pmiss { color: #8a6416; font-weight: 600; }
+/* what the last updates brought (nothing here moves: it is only read) */
+.newsbook { max-width: min(860px, 94vw); }
+.newsbook h2 { text-align: center; }
+.newsbook ul { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 28px; margin: 12px 0 0; padding: 0; list-style: none; }
+.newsbook li { display: flex; gap: 12px; align-items: flex-start; }
+.newsbook li .seal { flex: none; font-size: 25px; margin-top: 2px; }
+.newsbook li b { font: 400 19px/1.2 "Zen Antique", serif; }
+.newsbook li p { font-size: 16px; line-height: 1.35; margin: 2px 0 0; }
+.newsbook .ver { font-style: normal; font-size: 13px; font-weight: 600; color: var(--ink-soft); margin-left: 5px; }
+.newsbook .fresh { font-style: normal; font-size: 12px; font-weight: 700; color: #fff3df; background: var(--red); border-radius: 3px; padding: 1px 6px 2px; margin-left: 8px; }
+/* something in there has not been read yet */
+.btn.unread::after { content: ""; display: inline-block; width: 9px; height: 9px; margin-left: 7px; border-radius: 50%; background: var(--red); vertical-align: 1px; }
 /* feat seals: small red stamps, pressed once earned */
 .seals { display: inline-flex; gap: 3px; margin-left: 8px; vertical-align: -1px; }
 .seals i, .feat i, .rfeat i, .pfeat i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; border: 1.5px solid rgba(143,42,31,.45); background: transparent; flex: none; }
@@ -539,8 +551,8 @@ body.touch-play #hud:has(#pageTitle:not(.hidden)) #toast, body.touch-play:has(#p
   .pages .lv { height: calc((100dvh - 168px) / 3); min-height: 62px; }
   .pages .lv .nm { font-size: 10.9px; padding: 2px 4px 0; letter-spacing: -.25px; }
   .pages .lv .meta { font-size: 10.5px; padding: 0 5px 2px; }
-  .shelf > .btns { margin-top: 19px; gap: 7px; }
-  .shelf > .btns .btn { padding: 6px 11px; font-size: 13.5px; min-height: 40px; }
+  .shelf > .btns { margin-top: 19px; gap: 6px; }
+  .shelf > .btns .btn { padding: 6px 9px; font-size: 13.5px; min-height: 40px; }
   .spread { width: min(760px, 94vw); }
   .spread .txt { padding: 16px 20px 14px 26px; }
   .story .txt { min-height: min(300px, 80vh); }
@@ -563,6 +575,13 @@ body.touch-play #hud:has(#pageTitle:not(.hidden)) #toast, body.touch-play:has(#p
   .paper .kit { width: 58px; height: 50px; }
   .paper span { font-size: 11px; }
   .papers p { font-size: 14px; margin-bottom: 6px; }
+  .newsbook { padding-top: 12px; }
+  .newsbook h2 { margin-bottom: 0; }
+  .newsbook ul { gap: 5px 20px; margin-top: 2px; }
+  .newsbook li { gap: 9px; }
+  .newsbook li .seal { font-size: 19px; }
+  .newsbook li b { font-size: 16px; }
+  .newsbook li p { font-size: 13.5px; line-height: 1.25; margin-top: 0; }
   .btn { padding: 8px 16px; font-size: 15px; }
   .card:not(.savecode) > .btns, .card > .btns:last-child { bottom: -16px; margin: 10px -22px -16px; padding: 8px 22px 16px; }
   /* the version note sits at the foot of the page here, clear of the chapter names and the title */
@@ -574,6 +593,11 @@ body.touch-play #hud:has(#pageTitle:not(.hidden)) #toast, body.touch-play:has(#p
   .feat { font-size: 12px; line-height: 1.35; }
   .pinfo { font-size: 13px; line-height: 1.4; }
   .feats-row { font-size: 13px; }
+}
+/* (the book's buttons stay in one row on the narrowest) */
+@media (max-height: 500px) and (max-width: 760px) {
+  .shelf > .btns { gap: 5px; }
+  .shelf > .btns .btn { padding: 6px; font-size: 12.5px; }
 }
 /* the shortest phones (iPhone SE sideways): the pause card lays its buttons in a row, settings drop the legend */
 @media (max-height: 420px) {
