@@ -3,6 +3,8 @@
 import { hidingPage } from "./game/secrets.js";
 import { KIT, STROKES } from "./game/hero.js";
 import { followPlaces, hushOf, placesOn } from "./audio/places.js";
+import { followFeet } from "./audio/footfalls.js";
+import { cellAt } from "./game/world.js";
 import { FREED_LIFT } from "./render/bosses.js";
 import { createGame, STEP } from "./game/game.js";
 import { createLevelView } from "./render/levelView.js";
@@ -57,6 +59,12 @@ const AIR = {
 };
 // fighters who take some beating: the seal goes down when one falls
 const WORTHY = new Set(["blade", "lancer", "master", "warden", "still", "shade", "oni"]);
+// what is heard all over the page, wherever it happens
+const CARRIES = new Set(
+  "avalanche slideOver tideRise tideFalls tideOver ringShut ringWon wave bell bellFades drumSoon drumTurn gate"
+    .concat(" bossStart bossFight bossPhase bossRage bossDown lostPage finish")
+    .split(" "),
+);
 const INK_BITS = ["#2b2140", "#3a2d57", "#160f26", "#5b4a86"];
 
 export function createPlay(
@@ -345,6 +353,15 @@ export function createPlay(
     lastSlipWord = -9;
   // sounds sit a little left or right by where they happen on screen (never further than 0.6 of the way out)
   const panAt = (x) => (Number.isFinite(x) ? clamp((x - stage.view.x) / stage.halfW(), -1, 1) * 0.6 : 0);
+  /** How near something is for the ear: 1 on the screen, fading to a quarter a screen and a half away. */
+  const nearAt = (x, y) => {
+    if (!Number.isFinite(x)) return 1;
+    const hw = stage.halfW();
+    const past =
+      Math.max(Math.abs(x - stage.view.x) / hw, Number.isFinite(y) ? Math.abs(y - stage.view.y) / hw : 0) - 1.05;
+    return clamp(1 - past * 0.75, 0.25, 1);
+  };
+  const footfalls = backdrop ? null : followFeet(G);
   // Old Moth's reminders when the player seems stuck on what a sign taught
   const coach = backdrop ? null : createCoach(G.signs, touchPlay);
   const wonders = backdrop
@@ -381,6 +398,8 @@ export function createPlay(
     sfx.play(e.type, {
       ...e,
       pan: panAt(e.x ?? (e.x0 + e.x1) / 2),
+      warm: T.warm,
+      near: CARRIES.has(e.type) ? 1 : nearAt(e.x, e.y),
       ...(e.type === "land" && e.kind === "#" ? { kind: underfoot(e.x, e.y, "#") } : null),
     });
     if (birds && NOISE[e.type]) birds.alarm(e.x ?? (e.x0 + e.x1) / 2, e.y ?? e.y0, NOISE[e.type]);
@@ -1778,6 +1797,14 @@ export function createPlay(
           });
       }
     }
+    if (footfalls)
+      for (const f of footfalls())
+        sfx.play("foeStep", {
+          kind: underfoot(f.x, f.y, cellAt(G.L, Math.floor(f.x), Math.floor(f.y - 0.5))),
+          weight: f.weight,
+          pan: panAt(f.x),
+          near: nearAt(f.x, f.y) ** 2,
+        });
     // a stamp of the tail lands: a blot of ink on the ground ahead, and the ground feels it
     if (blotT > 0 && (blotT -= dt) <= 0 && h.atk?.move === "blot") {
       const x = h.x + h.face * 1.45;

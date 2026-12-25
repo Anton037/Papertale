@@ -23,6 +23,7 @@ PEAK = 0.89  # ...unless that would take its peak past this
 
 E, K, M = "earshot/{}.mp3", "sfx-kit/{}.flac", "minetest/default_{}.ogg"
 S, SF = "steel/{}.ogg", "steel/{}.flac"
+W = "swishes/swish-{}.wav"
 
 
 def clip(pack, name, start=0.0, dur=9.0, lo=60, hi=0, out=0.06):
@@ -131,6 +132,8 @@ CLIPS = {
     # ---- air and wings ----
     "sheet": [clip(E, "whoosh-cloth", 0.04, 0.33, 100, 0, 0.1), clip(E, "swish-flick", 0.055, 0.16, 200, 0, 0.08)],
     "cut": [clip(E, "swish-fast", 0.02, 0.45, 200, 0, 0.2), clip(E, "swish-flick", 0.055, 0.16, 300, 0, 0.08)],
+    # something light whipped through the air close by, never the same twice: under every stroke of a tail or a blade
+    "whisk": [clip(W, i, 0, 0.25, 260, 0, 0.05) for i in (1, 3, 4, 6, 7, 8, 9, 10)],
     "flutter": [clip(E, "cloth-flag", 0.02, 0.76, 80, 0, 0.2)],
     "wing": [
         clip(E, "wings-flap", 0.01, 0.11, 100, 0, 0.04),

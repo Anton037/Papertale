@@ -9,6 +9,7 @@ import { createInput } from "./input.js";
 import { Audio } from "./audio/audio.js";
 import { createSfx } from "./audio/sfx.js";
 import { Music } from "./audio/music.js";
+import { PAGE_SONG } from "./audio/songs.js";
 import { createHud } from "./ui/hud.js";
 import { createTouch } from "./ui/touch.js";
 import { createScreens, fmtTime } from "./ui/screens.js";
@@ -32,18 +33,7 @@ import { CHAPTER2 } from "./levels/ch2.js";
 const CHAPTERS = [CHAPTER1, CHAPTER2];
 const LEVELS = CHAPTERS.flatMap((c) => c.levels);
 const BOSS_PAR = { heron: 110, owl: 130 };
-// the pages that have a song of their own; the rest play their land's
-const PAGE_SONG = {
-  "1-3": "marsh",
-  "1-5": "marsh",
-  "1-6": "dusk",
-  "1-B": "dusk",
-  "2-5": "cave",
-  "2-6": "summit",
-  "2-B": "summit",
-};
-const landSong = (def) => (def.theme === "snow" ? "snow" : "pond");
-const songOf = (def) => PAGE_SONG[def.id] || landSong(def);
+const songOf = (def) => PAGE_SONG[def.id];
 const BOSS_SONG = { heron: "boss_heron", owl: "boss_owl" };
 const q = new URLSearchParams(location.search);
 
@@ -460,7 +450,7 @@ async function boot() {
       const from = def.id,
         to = def.theme === "snow" ? "snowDay" : "pondDay";
       await tween(3, (k) => stage.blendMood(from, to, k));
-      music.play(landSong(def));
+      music.play(songOf(def));
       if (!practice)
         await screens.story(def.boss === "heron" ? STORY.heronFreed : STORY.owlFreed, save, { freed: first });
     } else await wait(1.9); // (the lanterns go up from the finish)
@@ -687,6 +677,8 @@ async function boot() {
   }
   // a returning player is told once that the book was updated, so they know they are on the newest version
   const NEWS = {
+    "19.10":
+      "Papertale 19.10: new sound. Koto, shamisen, temple bells and taiko drums you can hear on a phone, a tune of its own for every page, and footsteps that tell you who is coming",
     19.9: "Papertale 19.9: crows wheel, dive again, bluff, throw feathers, steal glimmers and call the flock. Rollers dig under the snow, archers shoot from a leap, and a fallen icicle can be knocked at whoever deserves it",
     19.8: "Papertale 19.8: every page has a season and an hour of its own, and everything on it fits. Fireflies on a summer night, plums in the snow, a festival street, and hot springs without a flake of snow",
     19.7: "Papertale 19.7: under a roof the page answers too. Paper screens tear in a fight, the tower has a tiled roof that rattles, its floor chirps underfoot, and somebody is watching from behind the windows",
@@ -735,11 +727,8 @@ async function boot() {
     10.1: "Papertale 10.1: Lantern Pond and Snow Ridge are six pages each now: spring reeds, reed walls, ink frogs, ice to dash through and crumbling snow bridges",
   };
   if (save.version !== __PT_VERSION__) {
-    if (save.seen.prologue)
-      note(
-        NEWS[__PT_VERSION__.slice(0, 4)] || `Papertale was updated to version ${__PT_VERSION__}`,
-        NEWS[__PT_VERSION__.slice(0, 4)] ? 8 : 6,
-      );
+    const news = NEWS[__PT_VERSION__.split(".", 2).join(".")]; // ("19.10" is not 19.1)
+    if (save.seen.prologue) note(news || `Papertale was updated to version ${__PT_VERSION__}`, news ? 8 : 6);
     save.version = __PT_VERSION__;
     writeSave(save);
   }

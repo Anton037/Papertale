@@ -873,7 +873,7 @@ export function updateDuelist(G, e, dt, { hc, hb, resting, seen, hurtFoe, taken 
         e.vy = (C.G * air) / 2;
         e.dashLen = air;
       }
-      if (m.leap) G.emit("frogLeap", { x: e.x, y: e.y });
+      if (m.leap) G.emit("vault", { x: e.x, y: e.y });
       G.emit(m.dash ? "lunge" : "slashFoe", { x: e.x, y: e.y + 0.9, dir: e.face, low: !!m.low });
       break;
     }
