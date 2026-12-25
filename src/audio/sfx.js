@@ -100,6 +100,31 @@ const MIX = {
   spit: -0.5,
   crowCaw: -5,
   swoop: -6.5,
+  rollerDig: -4,
+  rollerLit: -2,
+  rollerBurst: -3,
+  archerSpring: -5,
+  icicleStick: -4,
+  iceShard: -3,
+  crowTakeoff: -5,
+  crowFlit: -7,
+  crowRoll: -5,
+  crowBank: -7,
+  crowGlint: 1,
+  crowBluff: -5,
+  crowRuffle: -3,
+  crowFan: -3,
+  crowCall: -3,
+  flock: -5,
+  birdBurst: -5,
+  crowWild: -4,
+  crowFall: -5,
+  crowLand: -5,
+  crowStall: -5,
+  crowUp: -5,
+  crowSplash: -5,
+  snatch: -3,
+  lootDrop: 0,
   lunge: -5,
   wardenWake: -2,
   dart: -6,
@@ -620,6 +645,81 @@ export function createSfx(A) {
       rec("cut", 0.24, { rate: 0.8, at: 0.05 });
       A.note("celesta", 93, { dur: 0.2, gain: 0.1 });
     },
+    // a roller goes under the snow, shivers there, and is out again
+    rollerDig: () => {
+      rec("foot_snow", 0.44, { rate: 1.1 });
+      rec("crunch", 0.3, { rate: 1.2, at: 0.1 });
+    },
+    rollerLit: () => {
+      rec("foot_snow", 0.3, { rate: 1.5 });
+      A.note("marimba", 55, { dur: 0.3, gain: 0.12 });
+    },
+    rollerBurst: () => {
+      rec("crunch", 0.46, { rate: 0.75 });
+      A.foley("clay_thump", { gain: 0.32, rate: r(0.8, 0.1) });
+      rec("foot_snow", 0.36, { rate: 0.7, at: 0.05 });
+    },
+    archerSpring: () => {
+      rec("sheet", 0.32, { rate: 1.25 });
+      rec("foot_grass", 0.24, { rate: 1.2 });
+    },
+    icicleStick: () => {
+      rec("ice", 0.36, { rate: 0.85 });
+      A.foley("ceramic_knock_000", { gain: 0.22, rate: r(1.1, 0.15) });
+    },
+    iceShard: () => {
+      rec("ice", 0.44, { rate: 1.35 });
+      A.note("celesta", 95, { dur: 0.25, gain: 0.08 });
+    },
+    // ---- the crows (see src/game/crow.js)
+    crowTakeoff: () => {
+      flurry("wing", 4, 0.07, 0.3, { rate: 1 });
+      rec("caw", 0.2, { rate: 1.1, at: 0.05 });
+    },
+    crowFlit: () => flurry("wing", 2, 0.06, 0.26, { rate: 1.3 }),
+    crowRoll: () => {
+      rec("wings", 0.3, { rate: 1.4 });
+      rec("sheet", 0.14, { rate: 1.5 });
+    },
+    crowBank: () => rec("wings", 0.22, { rate: 0.9 }),
+    crowGlint: () => A.note("celesta", 88, { dur: 0.2, gain: 0.09 }),
+    // (a bluff has no bell in it: whoever listens knows)
+    crowBluff: () => rec("wings", 0.32, { rate: 1.25 }),
+    crowRuffle: () => {
+      flurry("wing", 5, 0.09, 0.24, { rate: 0.85 });
+      A.note("celesta", 86, { dur: 0.3, gain: 0.08 });
+    },
+    crowFan: () => {
+      flurry("cut", 3, 0.03, 0.22, { rate: 1.3 });
+      A.note("celesta", 91, { dur: 0.2, gain: 0.07 });
+    },
+    crowCall: ({ n = 1 }) => rec("caw", 0.3 + n * 0.04, { rate: 0.78 + n * 0.04 }),
+    flock: () => {
+      flurry("wing", 7, 0.06, 0.22, { rate: 1.1 });
+      rec("caw", 0.12, { rate: 1.3, at: 0.12 });
+    },
+    birdBurst: () => flurry("wing", 3, 0.04, 0.3, { rate: 1.35 }),
+    crowWild: () => rec("caw", 0.34, { rate: 0.7 }),
+    crowFall: () => flurry("wing", 4, 0.05, 0.28, { rate: 1.15 }),
+    crowLand: () => {
+      A.foley("clay_thump", { gain: 0.3, rate: r(1.15, 0.1) });
+      rec("wings", 0.24, { rate: 1.2, at: 0.05 });
+    },
+    crowStall: () => rec("caw", 0.24, { rate: 1.45 }),
+    crowUp: () => {
+      rec("wings", 0.42, { rate: 0.95 });
+      rec("caw", 0.18, { rate: 1.2, at: 0.08 });
+    },
+    crowSplash: () => {
+      rec("splash", 0.42, { rate: 0.85 });
+      rec("plop", 0.3, { rate: 0.7, at: 0.08 });
+    },
+    // off it goes with something that shines
+    snatch: () => {
+      rec("caw", 0.26, { rate: 1.3 });
+      [86, 81, 74].forEach((m, i) => A.note("celesta", m, { when: A.now + i * 0.07, dur: 0.25, gain: 0.08 }));
+    },
+    lootDrop: () => A.note("celesta", 86, { dur: 0.35, gain: 0.09 }),
     // a creature throws itself at Kit: paper ripping through the air (the big ones with a thump off the ground)
     lunge: ({ big }) => {
       rec("cut", big ? 0.4 : 0.28, { rate: big ? 0.65 : 0.95 });

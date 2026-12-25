@@ -105,7 +105,7 @@ test("a fall never puts the hero back on ice that has shattered", () => {
   assert.ok(G.hero.safe.x < 12, `the safe spot stays on the ground (x ${G.hero.safe.x})`);
 });
 
-test("coming down on a crow's back bounces off it and squashes it", () => {
+test("coming down on a crow's back bounces off it and brings it down", () => {
   const p = page(40, 16);
   p.ground(0, 40, 3).at(2, 3, "P").at(12, 6, "r");
   const G = make(p);
@@ -118,6 +118,6 @@ test("coming down on a crow's back bounces off it and squashes it", () => {
     G.step(STEP, idle);
     bounced = G.hero.vy > 8;
   }
-  assert.ok(bounced && crow.dead);
+  assert.ok(bounced && crow.mode === "down" && crow.hp < crow.maxHp);
   assert.equal(G.stats.hits, 0);
 });
