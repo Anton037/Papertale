@@ -9,10 +9,10 @@ const SNOW = ["#ffffff", "#e9f1fb", "#c4d4ec"];
 /** `tell(key, text)`: a line of advice, shown once a visit. `duck(db, sec)`: the music draws back. */
 export function createWonderFx({ G, fx, hud, level, shake, vibrate, kick, stage, touch, duck, onShrine, poem }) {
   const told = new Set();
-  const tell = (key, text, sec = 5) => {
+  const tell = (key, text, sec = 5, more) => {
     if (told.has(key)) return;
     told.add(key);
-    hud.toast(text, sec);
+    hud.toast(text, sec, more);
   };
   const press = () => (touch() ? "Parry or Act" : "Parry or Act (K or J)");
   const h = G.hero;
@@ -209,6 +209,81 @@ export function createWonderFx({ G, fx, hud, level, shake, vibrate, kick, stage,
         break;
       case "eyes":
         tell("eyes", "Watch for its eyes, and parry as it comes through.", 4);
+        break;
+      // what the Guardians keep back until late (lateActs.js)
+      case "heronLeap":
+        tell("leap", "Parry the beak as it passes over you, then jump the wave.", 4, { high: true });
+        fx.scraps(e.x, e.y + 0.2, { n: 14, colors: SPILL, speed: 5, up: 5, size: 0.12, life: 0.7, grav: 11 });
+        level.stir(e.x, 3, 0.9);
+        break;
+      case "surge":
+        for (const d of [-1, 1])
+          fx.scraps(e.x + d, e.y + 0.2, {
+            n: 7,
+            colors: e.snow ? SNOW : SPILL,
+            speed: 7,
+            up: 3,
+            size: 0.13,
+            life: 0.6,
+            grav: 9,
+            dir: d > 0 ? 0.4 : Math.PI - 0.4,
+            spread: 0.6,
+          });
+        break;
+      case "inkWrite":
+        if (!e.n)
+          tell("write", "What it writes will cut, in the order it was written. Send the gold one back.", 5, {
+            high: true,
+          });
+        fx.scraps(e.x, e.y, { n: 4, colors: SPILL, speed: 2.5, up: 1, size: 0.09, life: 0.6, grav: 7 });
+        break;
+      case "inkCut": {
+        // the page gives along the stroke: torn paper and drops of ink off both sides of it
+        const c = Math.cos(e.a),
+          s = Math.sin(e.a);
+        for (let i = -3; i <= 3; i++)
+          fx.scraps(e.x + c * i * 1.7, e.y + s * i * 1.7, {
+            n: 3,
+            colors: e.kind === "gold" ? ["#ffd25e", "#fff3d8", "#2b1a52"] : VIOLETS,
+            speed: 4,
+            up: 1,
+            size: 0.1,
+            life: 0.6,
+            grav: 5,
+          });
+        shake(0.25);
+        kick(c * 0.12, -Math.abs(s) * 0.12);
+        break;
+      }
+      case "featherRing":
+        tell("ring", "Each feather lights up before it flies. Send them back one by one.", 4.5, { high: true });
+        fx.ring(e.x, e.y, { color: "#ffd25e", r0: 0.5, r1: 3.9, life: 0.45, opacity: 0.6 });
+        break;
+      case "featherLit":
+        if (e.kind === "violet")
+          tell("violetFeather", "A violet feather can't be sent back. Slip!", 2.5, { high: true });
+        fx.ring(e.x, e.y, { color: e.kind === "violet" ? "#a35cff" : "#ffd25e", r0: 1.1, r1: 0.35, life: 0.28 });
+        break;
+      case "owlStands":
+        tell("foot", "It has come down to fight. Send back every cut, and jump the slam.", 4.5, { high: true });
+        break;
+      case "wingCut":
+        fx.slash("cut", e.x - e.face * 0.9, e.y, e.face, { color: "#ffe2a0", scale: 1.9, life: 0.2, ink: true });
+        fx.scraps(e.x, e.y, {
+          n: 6,
+          colors: SNOW,
+          speed: 6,
+          up: 0.6,
+          size: 0.1,
+          life: 0.5,
+          dir: e.face > 0 ? 0 : Math.PI,
+        });
+        fx.stir(e.x, e.y, 2.5, e.face * 7, 0.5, 0.7);
+        break;
+      case "wingSlam":
+        fx.ring(e.x, e.y - 1, { color: "#a35cff", r0: 0.6, r1: 3.6, flat: true, life: 0.4, blend: "normal" });
+        shake(0.6);
+        vibrate(40);
         break;
       case "lastStroke":
         duck(16, 4.5);

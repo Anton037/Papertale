@@ -199,6 +199,15 @@ const MIX = {
   shadowStops: -5,
   tide: -4,
   eyes: -3,
+  heronLeap: -4,
+  surge: -5,
+  inkWrite: -3,
+  inkCut: -4,
+  featherRing: -4,
+  featherLit: -4,
+  owlStands: -3,
+  wingCut: -3,
+  wingSlam: -3,
   lastStroke: -2,
   lastFlash: -2,
   lastCut: -4,
@@ -1215,6 +1224,49 @@ export function createSfx(A) {
     eyes: () => {
       A.note("bassoon", 46, { dur: 0.3, gain: 0.1 });
       rec("wing", 0.2, { rate: 0.7 });
+    },
+    // the Guardians' late acts. The Heron off the water, over and down again
+    heronLeap: () => {
+      rec("splash", 0.4, { rate: 0.85 });
+      flurry("wing", 3, 0.17, 0.32, { at: 0.06, rate: 0.75 });
+    },
+    // something heavy came down, and it runs away from there along the ground
+    surge: ({ snow }) => {
+      if (snow) flurry("ice", 4, 0.07, 0.2, { rate: 1.3 });
+      else rec("splash", 0.34, { rate: 1.25, at: 0.05 });
+      A.noise({ dur: 0.7, freq: 420, sweep: 0.4, q: 0.7, gain: 0.14, type: "lowpass" });
+    },
+    // a wet brush over paper, a little higher with each stroke
+    inkWrite: ({ n = 0 }) => {
+      rec("slide", 0.34, { rate: 0.9 + n * 0.14, vary: 0.04 });
+      A.note("kalimba", 57 + n * 3, { dur: 0.4, gain: 0.08 });
+    },
+    // ...and the paper gives along it
+    inkCut: ({ kind }) => {
+      rec("cut", 0.5, { rate: kind === "gold" ? 1.05 : 0.8 });
+      rec("tear", 0.36, { rate: 1.2, at: 0.02 });
+      if (kind === "gold") rec("blade", 0.2, { rate: 1.1 });
+    },
+    featherRing: () => {
+      flurry("sheet", 6, 0.06, 0.2, { rate: 1.6 });
+      A.note("celesta", 76, { dur: 0.6, gain: 0.07 });
+    },
+    // the feather that is next
+    featherLit: ({ kind }) => S.glint({ kind: kind === "violet" ? "violet" : "gold" }),
+    // both feet in the snow, and it squares up
+    owlStands: () => {
+      A.drum("taiko", { gain: 0.34, rate: 0.9 });
+      A.drum("taiko", { when: A.now + 0.18, gain: 0.26, rate: 1.05 });
+      rec("hoot", 0.24, { rate: 0.8, at: 0.1 });
+    },
+    wingCut: ({ wing = 1 }) => {
+      rec("wing", 0.42, { rate: wing > 0 ? 1.25 : 1.1 });
+      rec("cut", 0.26, { rate: 1.2 });
+    },
+    wingSlam: () => {
+      A.drum("taiko", { gain: 0.44, rate: 0.8 });
+      rec("wings", 0.36, { rate: 0.8 });
+      rec("foot_snow", 0.5, { rate: 0.6 });
     },
     // everything goes quiet but one drum
     lastStroke: () => {

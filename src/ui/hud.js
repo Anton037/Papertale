@@ -81,10 +81,11 @@ export function createHud(app) {
       st.chainT = 2.5;
     } else if (n === 0) el.classList.add("hidden");
   }
-  /** `low`: over the ground, where the Guardian's ribbon is (the ribbon makes way), for a tip about what stands above. */
-  function toast(text, sec = 2.6, { low = false } = {}) {
+  /** `low`: over the ground, where the Guardian's ribbon is (the ribbon makes way), for a tip about what stands above. `high`: along the top edge, clear of a fight. */
+  function toast(text, sec = 2.6, { low = false, high = false } = {}) {
     const el = $("toast");
     el.classList.toggle("low", low);
+    el.classList.toggle("high", high);
     el.textContent = text;
     el.classList.remove("hidden");
     el.style.animation = "none";

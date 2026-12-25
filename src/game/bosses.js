@@ -5,8 +5,9 @@
 import { overlap, boxOf } from "./world.js";
 import { hurtHero, heroHits, heroCentre } from "./hero.js";
 import { tryParry, shoot } from "./foes.js";
+import { cross, script, ring, onFoot, dropRing, surgeTick } from "./lateActs.js";
 
-const RAGE = 0.3; // the share of its ink left when a Guardian goes all out
+const RAGE = 0.35; // the share of its ink left when a Guardian goes all out
 /**
  * The last stroke. A Guardian whose ink runs out doesn't fall yet: it draws itself up, the page goes quiet, and both stand
  * still. One gold flash comes, after a wait nobody can count, and only a press after it (Parry or Act, either will do)
@@ -34,6 +35,9 @@ function baseBoss(G, o) {
     wind: 0,
     dead: false,
     aimH: 2.5,
+    hop: 0, // how high off its feet
+    surges: [], // waves along the ground (lateActs.js)
+    due: null, // the act to open with, as soon as it is free
     ...o,
   };
   b.hurt = (n, how, glance = false) => {
@@ -50,6 +54,7 @@ function baseBoss(G, o) {
     else if (b.phase === 2 && !b.rage && b.hp <= b.maxHp * RAGE && b.hp > 0) {
       // the last stretch: everything comes faster and in longer strings
       b.rage = true;
+      b.due = b.lateAct;
       G.emit("bossRage", { boss: b.id, x: b.x, y: b.y + b.aimH });
     }
     if (b.hp <= 0) b.standOff();
@@ -74,6 +79,8 @@ function baseBoss(G, o) {
     b.mode = "last";
     b.mt = 0;
     G.shots = [];
+    b.surges = [];
+    b.due = null;
     // room between them: the Guardian draws back from Kit, or past it where the arena ends
     const A = G.def.arena,
       side = Math.sign(b.x - H.x) || 1;
@@ -147,7 +154,6 @@ function baseBoss(G, o) {
   const MOVE_STATE = {
     stamped: false,
     hopP: null,
-    hop: 0,
     stampK: 0,
     jabDone: false,
     sweep: null,
@@ -174,6 +180,11 @@ function baseBoss(G, o) {
     pass: null,
     flood: 0,
     rising: 0,
+    leap: null,
+    crouch: 0,
+    script: null,
+    cage: null,
+    bout: null,
   };
   b.endMove = () => Object.assign(b, MOVE_STATE);
   b.toPhase2 = () => {
@@ -184,6 +195,8 @@ function baseBoss(G, o) {
     b.mt = 0;
     b.fold = 0;
     G.shots = G.shots.filter((s) => s.owner === "hero");
+    b.surges = [];
+    b.due = b.halfAct;
     b.onPhase2?.();
     G.emit("bossPhase", { boss: b.id });
   };
@@ -205,6 +218,11 @@ function baseBoss(G, o) {
   };
   b.pick = (pool) => {
     b.endMove();
+    // a new act is shown at once, when it is time for it
+    if (b.due) {
+      pool = [b.due];
+      b.due = null;
+    }
     // never the same move twice running, unless it is the only one asked for (the Heron stamping again on someone
     // still loitering under it): an empty pick left the Guardian frozen with no move at all
     let opts = pool.filter((m) => m !== b.last);
@@ -273,7 +291,7 @@ export function heron(G) {
   const b = baseBoss(G, {
     id: "heron",
     name: "The Ink Heron",
-    hp: 540,
+    hp: 560,
     x: A.x1 - 6,
     y: A.floor,
     face: -1,
@@ -283,8 +301,11 @@ export function heron(G) {
     under: 0,
     sunk: 0,
     rising: 0,
+    halfAct: "cross",
+    lateAct: "script",
   });
   const h = () => G.hero;
+  const air = () => (b.mode === "cross" || b.mode === "recoil" ? b.hop * 1.4 : 0); // how high a leap has carried it
   // its body sits high on long legs: jump to strike it, or catch it staggered or folded over, when it comes low
   // (a dive's height is chosen on its first step: until then the Heron is still standing where it was)
   b.hitBox = () =>
@@ -294,7 +315,12 @@ export function heron(G) {
         ? { x0: b.x - 1.8, x1: b.x + 1.8, y0: b.y, y1: b.y + 3 }
         : b.hidden
           ? { x0: b.x, x1: b.x, y0: -99, y1: -99 }
-          : { x0: b.x - 1.5, x1: b.x + 1.5, y0: b.y + (b.mode === "recoil" ? 1.4 : 2.6), y1: b.y + 5.8 };
+          : {
+              x0: b.x - 1.5,
+              x1: b.x + 1.5,
+              y0: b.y + air() + (b.mode === "recoil" ? 1.4 : 2.6),
+              y1: b.y + air() + 5.8,
+            };
   b.onPhase2 = () => {
     for (const p of A.plats2)
       G.platforms.push({ x0: p[0], x1: p[0] + p[2], y: p[1], baseY: p[1], load: 0, dx: 0, boss: true, rise: 0 });
@@ -310,15 +336,17 @@ export function heron(G) {
     const H = h(),
       hc = heroCentre(H);
     const fast = b.rage ? 0.68 : b.phase === 2 ? 0.8 : 1;
-    if (b.mode !== "dive" && b.mode !== "last") b.face = H.x < b.x ? -1 : 1;
+    if (b.mode !== "dive" && b.mode !== "last" && !b.leap?.up) b.face = H.x < b.x ? -1 : 1;
+    surgeTick(G, b, dt);
+    if (b.mode !== "cross" && b.mode !== "stamp") b.hop = Math.max(0, b.hop - dt * 9); // (knocked out of a leap, it drops)
     if (b.phase === 2 && b.mode !== "last") sinceTide += dt;
     b.sunk = b.mode === "sink" ? b.sunk : 0; // how far under the ink it is, 0 .. 1
     const neck = { x: b.x + b.face * 0.85, y: b.y + 5.1 };
     const rest = { x: neck.x + b.face * 1.0, y: neck.y + 1.75 };
     const body =
-      b.mode === "dive" || b.mode === "last" || b.hidden || b.sunk > 0.2
+      b.mode === "dive" || b.mode === "last" || b.mode === "recoil" || b.hidden || b.sunk > 0.2
         ? null
-        : { x0: b.x - 1.35, x1: b.x + 1.35, y0: b.y + 2.8, y1: b.y + 5.6 };
+        : { x0: b.x - 1.35, x1: b.x + 1.35, y0: b.y + air() + 2.8, y1: b.y + air() + 5.6 };
     b.box = b.hitBox();
     if (body && b.mode !== "folded" && overlap(boxOf(H), body)) hurtHero(G, 1, b);
     heroHits(G, b, (d, how) => b.hurt(d, how), { slip: false }); // a Guardian is beaten by parries, not slips
@@ -329,18 +357,20 @@ export function heron(G) {
         b.x = Math.max(A.x0 + 3, Math.min(A.x1 - 3, b.x));
         // loitering under its body gets you stamped on
         b.under = Math.abs(H.x - b.x) < 1.7 ? b.under + dt : 0;
-        if (b.under > 0.45) {
+        if (b.under > 0.45 && !b.due) {
           b.pick(["stamp"]);
           b.under = 0;
         } else if (b.mt > (b.phase === 1 ? 0.6 : b.rage ? 0.2 : 0.35)) {
-          if (sinceTide > 16) {
+          if (sinceTide > 16 && !b.due) {
             sinceTide = 0;
             b.pick(["tide"]);
           } else
             b.pick(
               b.phase === 1
                 ? ["jab", "volley", "sweep", "rush", "jab", "hunt", "sink"]
-                : ["jab", "volley", "sweep", "rain", "dive", "rush", "hunt", "jab", "sink", "sink"],
+                : b.rage
+                  ? ["cross", "script", "jab", "volley", "sweep", "dive", "rush", "hunt", "sink", "cross", "script"]
+                  : ["cross", "cross", "jab", "volley", "sweep", "rain", "dive", "rush", "hunt", "sink"],
             );
         }
         break;
@@ -452,6 +482,12 @@ export function heron(G) {
         }
         break;
       }
+      case "cross":
+        cross(G, b, { dt, H, hc, rest, fast });
+        break;
+      case "script":
+        script(G, b, { H, hc, rest });
+        break;
       case "stamp": {
         // a foot rises with a violet glint and slams down; then the heron hops away from you
         b.head = { x: rest.x - b.face * 0.4, y: rest.y - 0.3 };
@@ -756,7 +792,7 @@ export function owl(G) {
   const b = baseBoss(G, {
     id: "owl",
     name: "The Frost Owl",
-    hp: 660,
+    hp: 780,
     x: perches[1][0],
     y: perches[1][1],
     face: -1,
@@ -764,6 +800,8 @@ export function owl(G) {
     aimH: 1.5,
     gustMul: 1,
     gust: null,
+    halfAct: "ring",
+    lateAct: "foot",
   });
   const h = () => G.hero;
   b.hitBox = () =>
@@ -787,6 +825,7 @@ export function owl(G) {
   b.onFold = () => {
     // the owl drops to the snow, stunned
     b.foldFrom = { x: b.x, y: b.y };
+    dropRing(G);
     b.wind = 0;
     b.gust = null;
     b.gustMul = 1;
@@ -832,7 +871,8 @@ export function owl(G) {
     const H = h(),
       hc = heroCentre(H);
     const fast = b.rage ? 0.7 : b.phase === 2 ? 0.82 : 1;
-    if (b.mode !== "dive" && b.mode !== "last" && b.mode !== "white") b.face = H.x < b.x ? -1 : 1;
+    if (b.mode !== "dive" && b.mode !== "last" && b.mode !== "white" && b.mode !== "foot") b.face = H.x < b.x ? -1 : 1;
+    surgeTick(G, b, dt);
     b.white += ((b.mode === "white" ? 1 : 0) - b.white) * Math.min(1, dt * (b.mode === "white" ? 4 : 2.5));
     b.box = b.hitBox();
     // gusts: a stretch of slow air, then a rush; every feather in flight follows it
@@ -876,7 +916,9 @@ export function owl(G) {
           b.pick(
             b.phase === 1
               ? ["feathers", "hang", "dive", "gale", "rake", "hop", "white"]
-              : ["feathers", "bolt", "dive", "gale", "hang", "rake", "bolt", "white", "white"],
+              : b.rage
+                ? ["foot", "ring", "bolt", "dive", "gale", "hang", "rake", "white", "foot", "ring"]
+                : ["ring", "ring", "feathers", "bolt", "dive", "gale", "hang", "rake", "white"],
           );
         break;
       case "last":
@@ -945,6 +987,12 @@ export function owl(G) {
         }
         break;
       }
+      case "ring":
+        ring(G, b, { dt, hc, fast });
+        break;
+      case "foot":
+        onFoot(G, b, { dt, H, hc, fast });
+        break;
       case "hop": {
         // fly to the other perch
         if (!b.hopP) {
