@@ -74,16 +74,17 @@ const MOODS = {
 const PAGE_MOODS = {
   // early morning on the reed path
   "1-1": ["pondDay", {}],
-  // the glowworm banks lie in green shade
+  // a warm, moonlit summer night: deep green water, and fireflies over it
   "1-2": [
-    "pondDay",
+    "pondDusk",
     {
-      sky: ["#6fb0b0", "#e6efc4"],
-      mist: "#dcebca",
-      light: "#eef7ea",
-      hemi: ["#eefadf", "#566048", 1.4],
-      sun: ["#fff0b8", 2.35],
-      orb: ["#fff0a8", 0.55, 0, 0.66],
+      sky: ["#0f2a3c", "#4a8a80"],
+      fog: "#2f5a5c",
+      mist: "#4f8480",
+      light: "#5f8f90",
+      hemi: ["#a8d4cc", "#1f3230", 1.0],
+      sun: ["#d2f0e2", 1.7],
+      orb: ["#f2f6d8", 0.95, 0.7, 0.55],
     },
   ],
   // the marsh is misty and the colour of old straw
@@ -162,9 +163,9 @@ const PAGE_MOODS = {
   "2-4": [
     "snowDay",
     {
-      sky: ["#8c93ac", "#f4d8ae"],
-      mist: "#ecdcc4",
-      light: "#e9e3e0",
+      sky: ["#6f7894", "#ecca9a"],
+      mist: "#e2d0b8",
+      light: "#dcd6d6",
       fog: "#e6dccf",
       sun: ["#ffdfae", 2.3],
       hemi: ["#f4f0ee", "#7d7f8c", 1.42],

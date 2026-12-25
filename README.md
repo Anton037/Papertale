@@ -11,6 +11,22 @@ offline after the first load. Nothing is ever sent anywhere: progress stays on t
 
 [Play Papertale](https://anton037.github.io/Papertale/)
 
+## Version 19.8
+
+**Every page is one place now.** Each has a season and an hour of its own, and everything on it belongs there: ground, plants,
+trees, hills, small animals, weather and what people left along the path. The levels and their fights are as they were.
+
+- **Lantern Pond.** The Reed Path is a spring morning under the cherries. **Firefly Banks** (it was Glowworm Banks, in bright
+  daylight) is a moonlit summer night. Crow Marsh is withered, with pampas grass, dead trees and red spider lilies. The Ink
+  Pond is high summer: willows, irises, hydrangeas, lotus and dragonflies, and a tea house on stilts where a giant lotus stood.
+  Maple Hollow lies under fallen leaves, with drums along the way, and Lantern Night has festival stalls and strings of lanterns.
+- **Snow Ridge.** Blue fantasy crystals are gone everywhere; little snow huts with a candle in them light the caves. Plums
+  blossom along the Frozen Brook, temples are built out over the Icicle Cliffs, and fire baskets burn on the road to the
+  summit. Frost spikes are rows of sharpened bamboo.
+- **The Steam Caves are warm.** No snow and no ice in the hot springs any more: wet stone, candles, ferns, wooden pails and
+  honey-coloured stone that breaks like the ice did.
+- **The pictures** in the book show the same places.
+
 ## Version 19.7
 
 **Under a roof, the page answers too.** Lantern Night's tower and the temple floors of the two warrior monks react to the fight.
