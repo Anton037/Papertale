@@ -50,6 +50,8 @@ three machines that share out the page search and the bug sweep, the browser tes
   falls to whoever reads and answers it and never to hammering Attack; every light fighter darts, feints, leaps and cuts
   while stepping back, and three neighbours of a class have three tempers; throwers shoot first, but never at a Kit
   resting at a page mark or a sign; one thumb is enough to parry in a glide.
+- **The Guardians' late acts** (`late196`): each comes when it should, everything about to strike is lit first, each falls
+  to whoever answers it, costs hearts if nobody does, and leaves nothing behind when cut short.
 - **Kit** (`ink170`, `strokes181`, `pose171`): the ink wings, the great leap and the mallet; which of the nine strokes
   comes out of which movement; joints that never leave their range.
 - **Pages and their looks** (`pond10`, `snow101`, `wonders160`, `pages12`, `samurai150`, `painted180`, `plumage184`, `caves185`, `pictures186`): the things

@@ -19,6 +19,7 @@ const SHOT_KINDS = [
   "violet",
   "counter",
   "feather",
+  "featherV",
   "shard",
   "snow",
   "pellet",
@@ -213,7 +214,9 @@ for (const kind of FIGHTERS) BUILD[kind] = (frost) => buildFighter(kind, frost);
 function buildShot(kind) {
   const g = new GFX.Group();
   let core;
-  if (kind === "feather") {
+  if (kind === "feather" || kind === "featherV") {
+    // (the violet one is darker and barbed: it has to be told from the gold ones at a glance)
+    const violet = kind === "featherV";
     const shape = [
       [-0.42, 0],
       [-0.2, 0.08],
@@ -224,7 +227,7 @@ function buildShot(kind) {
     ];
     core = part(
       [
-        { p: shape, c: "#fdf7e6" },
+        { p: shape, c: violet ? "#b79aff" : "#fdf7e6" },
         {
           p: [
             [-0.42, 0],
@@ -232,8 +235,28 @@ function buildShot(kind) {
             [0.25, -0.07],
             [-0.2, -0.08],
           ],
-          c: "#f0d48a",
+          c: violet ? "#5a2fb0" : "#f0d48a",
         },
+        ...(violet
+          ? [
+              {
+                p: [
+                  [-0.5, 0.2],
+                  [-0.12, 0.07],
+                  [0.1, 0.07],
+                ],
+                c: "#3b1f7a",
+              },
+              {
+                p: [
+                  [-0.5, -0.2],
+                  [0.1, -0.07],
+                  [-0.12, -0.07],
+                ],
+                c: "#3b1f7a",
+              },
+            ]
+          : []),
         {
           p: [
             [-0.46, -0.01],
@@ -241,10 +264,10 @@ function buildShot(kind) {
             [0.3, 0.01],
             [-0.46, 0.01],
           ],
-          c: "#b88a2c",
+          c: violet ? "#e6d4ff" : "#b88a2c",
         },
       ],
-      creatureMat({ emissive: "#5a4210" }),
+      creatureMat({ emissive: violet ? "#3a1a7a" : "#5a4210" }),
       { depth: 0.02 },
     );
   } else if (kind === "counter") {
@@ -390,6 +413,7 @@ function buildShot(kind) {
     kind === "violet" ||
     kind === "wave" ||
     kind === "arrowV" ||
+    kind === "featherV" ||
     kind === "beatV" ||
     kind === "snow" ||
     kind === "pellet"
@@ -422,7 +446,9 @@ export function createFoesView(stage, fx = null) {
   }
   const shotKind = (s) =>
     s.feather
-      ? "feather"
+      ? s.kind === "violet"
+        ? "featherV"
+        : "feather"
       : s.wave
         ? "wave"
         : s.beat
@@ -698,7 +724,7 @@ export function createFoesView(stage, fx = null) {
       sv.g.position.set(sx, sy, 0.2);
       const reflected = s.owner === "hero" && !s.wave;
       if (
-        sv.kind === "feather" ||
+        sv.kind.startsWith("feather") ||
         sv.kind === "shard" ||
         sv.kind === "wave" ||
         sv.kind.startsWith("arrow") ||
@@ -716,7 +742,8 @@ export function createFoesView(stage, fx = null) {
       else sv.core.rotation.set(t * 5, t * 7, 0);
       const pulse = 1 + Math.sin(t * 18 + s.born * 7) * 0.12;
       sv.halo.scale.setScalar(
-        (sv.kind === "counter" ? 3.2 : reflected ? 2.4 : sv.kind === "pellet" ? 0.9 : 1.5) * pulse,
+        (sv.kind === "counter" ? 3.2 : reflected ? 2.4 : sv.kind === "pellet" ? 0.9 : s.hold && s.lit ? 2.9 : 1.5) *
+          pulse,
       );
       // the trail keeps the last 12 drawn points (recycled pairs, no garbage per frame)
       const old = sv.hist.length >= 12 ? sv.hist.pop() : [0, 0];

@@ -6,6 +6,7 @@ import { createGame, STEP } from "../src/game/game.js";
 import { heroCentre } from "../src/game/hero.js";
 import { CHAPTER1 } from "../src/levels/ch1.js";
 import { CHAPTER2 } from "../src/levels/ch2.js";
+import { LATE } from "../src/game/lateActs.js";
 
 import { pathToFileURL } from "node:url";
 
@@ -36,7 +37,7 @@ function brain(G, mem) {
     dodge = false,
     jump = false;
   for (const s of G.shots) {
-    if (s.owner !== "foe") continue;
+    if (s.owner !== "foe" || s.hold) continue;
     const dx = s.x - hc.x,
       dy = s.y - hc.y,
       d = Math.hypot(dx, dy);
@@ -82,6 +83,27 @@ function brain(G, mem) {
     mem.pass = pass;
     if (!miss()) parry = true;
   }
+  // the late acts. The stab out of the leap, the wing cuts and the gold stroke are parried as they arrive
+  const L = b.leap,
+    S = b.script,
+    F = b.bout?.str && b.bout;
+  const blow =
+    L?.up && L.t > LATE.cross.air * LATE.cross.stab && L.t < LATE.cross.air * LATE.cross.stab + 0.1
+      ? "leap" + L.n
+      : S?.gold?.k >= 1
+        ? "gold"
+        : F && F.kind === "g" && F.t > F.wind - 0.03 && Math.abs(b.x - h.x) < 3.4
+          ? "wing" + F.n
+          : null;
+  if (blow && mem.blow !== blow && !miss()) parry = true;
+  mem.blow = blow;
+  // waves to either side, and the wings coming down: up over them
+  const low =
+    b.surges.some((s) => (h.x - s.x) * s.dir > -0.5 && (h.x - s.x) * s.dir < 0.9 + LATE.surge.speed * 0.12) ||
+    (F && F.kind === "v" && F.t > F.wind - 0.12 && Math.abs(b.x - h.x) < 3) ||
+    S?.lines.some((l) => l.kind === "l" && !l.cut && b.mt - LATE.script.dip > l.at - 0.12);
+  if (low && h.ground && !mem.low && !miss()) jump = true;
+  mem.low = low;
   // the wave: jump the crest
   if (b.sweep && b.sweep.k < 1) {
     const dist = (h.x - b.x) * b.face - 1;
@@ -111,6 +133,21 @@ function brain(G, mem) {
   if (b.mode === "hunt" && b.hunt) {
     const d = b.hunt.find((d) => !d.done && Math.abs(d.x - h.x) < 1.1);
     if (d) goal = h.x + (d.x > h.x ? -2 : 2) * (h.x < G.def.arena.x0 + 2 ? -1 : 1);
+  }
+  // the ring of feathers: stand still and answer them as they come
+  if (b.mode === "ring" && b.cage) {
+    inp.parry = parry;
+    inp.dodge = dodge || jump;
+    return inp;
+  }
+  // the writing: out from under the next stroke that comes down, and no jumping about
+  if (S) {
+    const l = S.lines.find((l) => !l.cut);
+    if (l?.kind === "f") goal = Math.abs(l.x - h.x) < 1.5 ? h.x + (h.x < l.x ? -2 : 2) : null;
+    inp.x = goal === null ? 0 : Math.sign(goal - h.x);
+    inp.parry = parry;
+    inp.jump = inp.jumpHeld = jump;
+    return inp;
   }
   // the tide: up onto the nearest plank, and stay there
   if (b.mode === "tide") {
