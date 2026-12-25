@@ -128,6 +128,8 @@ const MIX = {
   shatter: -2,
   icicleGrow: -1,
   rollerThrow: -5,
+  ballBurst: -4,
+  ballSlam: -3,
   splat: -6,
   hitFoe: -4,
   foeDown: -4.5,
@@ -758,6 +760,17 @@ export function createSfx(A) {
     rollerThrow: () => {
       rec("sheet", 0.26, { rate: 0.85 });
       rec("foot_snow", 0.3, { rate: 1.15 });
+    },
+    // a snowball held against a blow, and one brought down on the ground with both hands
+    ballBurst: () => {
+      rec("crunch", 0.34, { rate: 1.15 });
+      rec("foot_snow", 0.36, { rate: 1 });
+      A.foley("felt_tap", { gain: 0.24, rate: r(0.8, 0.12) });
+    },
+    ballSlam: () => {
+      rec("crunch", 0.44, { rate: 0.8 });
+      rec("foot_snow", 0.4, { rate: 0.7, at: 0.04 });
+      A.foley("clay_thump", { gain: 0.34, rate: r(0.75, 0.1) });
     },
     splat: () => {
       rec("plop", 0.4, { rate: 0.75 });

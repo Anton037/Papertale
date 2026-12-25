@@ -435,7 +435,7 @@ export function duelTakes(G, e, n, how) {
 }
 
 /** A dash or a great stroke that meets a weapon ends there, and Kit with it. */
-function thrownBack(G) {
+export function thrownBack(G) {
   const h = G.hero;
   h.dash = h.draw = null;
   h.vx = -h.face * 6;

@@ -11,6 +11,17 @@ offline after the first load. Nothing is ever sent anywhere: progress stays on t
 
 [Play Papertale](https://anton037.github.io/Papertale/)
 
+## Version 19.2
+
+**Archers and rollers fight back.** One rushing jump and dash beat them every time without a scratch.
+
+- **An answer up close.** An archer swings its bow (gold: parry it and it reels), a roller lifts its snowball over its head
+  and slams it into the ground (violet: jump over the snow or slip through). It is caught with empty hands right after.
+- **Rushes are met.** A dash, a great stroke or a stomp is caught on the bow or bursts on the snowball, and throws Kit back.
+  It only gets through in the breath after a shot or a blow, and jumping on their heads doesn't get through at all.
+- **Fixed:** once an archer or a roller had been hit a single time, it never dodged again for the rest of the fight.
+- They stand a little more, so sending back one arrow no longer all but ends the fight.
+
 ## Version 19.1
 
 **The whole book, looked over again.** After twelve new levels, everything was played and looked at with fresh eyes.

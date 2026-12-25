@@ -402,7 +402,7 @@ export function createFoesView(stage, fx = null) {
               : "arrow"
             : s.shard
               ? "shard"
-              : s.roll
+              : s.roll || s.ball
                 ? "snow"
                 : s.pellet
                   ? "pellet"

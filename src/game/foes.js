@@ -3,7 +3,7 @@
 import { move, overlap, boxOf, floorBelow, isSolid, cellAt } from "./world.js";
 import { hurtHero, heroHits, heroCentre, C } from "./hero.js";
 import { wardenStats, wardenTakes, wardenReads, updateWarden } from "./warden.js";
-import { isDuelist, duelistStats, duelTakes, pressed, duelBusy, updateDuelist } from "./duelist.js";
+import { isDuelist, duelistStats, duelTakes, pressed, thrownBack, duelBusy, updateDuelist } from "./duelist.js";
 
 const KINDS = {
   b: "footman",
@@ -28,7 +28,11 @@ const KINDS = {
  */
 export const PACE = {
   spit: { first: 0.12, wind: 0.42, close: 0.32, cd: 1, gold: 11, violet: 9, twice: 0.36 },
-  roller: { first: 0.12, wind: 0.42, cd: 1.35, speed: 7.5 },
+  roller: { first: 0.12, wind: 0.42, cd: 1.35, speed: 7.5, up: 4, lob: 11 },
+  // up close: an archer swings its bow (gold), a roller slams its snowball into the ground (violet, along the ground) and
+  // has empty hands for a moment
+  butt: { wind: 0.36, met: 0.3, bow: 2, ball: 2.3, cd: 0.7, empty: 0.5 },
+  breath: 0.42, // after a shot or a blow a thrower is open for this long, to a rush as well
   close: 3.6, // this near, a thrower doesn't wait: it answers at once
   crow: { aim: 0.58, speed: 16, cd: 0.9 },
   shinobi: { crouch: 0.3, star: 0.42, cd: 0.7 },
@@ -74,14 +78,14 @@ export function makeFoe(e, i, { fierce = false, warden } = {}) {
       return { ...base, ...duelistStats(kind, fierce) };
     case "archer":
     case "archerV":
-      return { ...base, w: 0.8, h: 1.6, hp: fierce ? 10 : 6, cd: PACE.spit.first, violet: kind === "archerV", fierce };
+      return { ...base, w: 0.8, h: 1.6, hp: fierce ? 14 : 9, cd: PACE.spit.first, violet: kind === "archerV", fierce };
     case "crow":
       return { ...base, y: e.y + 0.4, w: 0.9, h: 0.7, hp: 1, mode: "hover", fierce, home: { x: e.x, y: e.y + 0.4 } };
     case "icicle": {
       return { ...base, w: 0.5, h: 1.2, hp: 1, mode: "hang", y: e.y - 0.2, home: { x: e.x, y: e.y - 0.2 } };
     }
     case "roller":
-      return { ...base, w: 0.9, h: 1.6, hp: fierce ? 10 : 6, fierce, cd: PACE.roller.first };
+      return { ...base, w: 0.9, h: 1.6, hp: fierce ? 14 : 9, fierce, cd: PACE.roller.first };
     case "shinobi":
       return { ...base, w: 0.8, h: 1.4, hp: fierce ? 12 : 9, fierce, cd: 0.6 + (i % 3) * 0.3, ground: true };
   }
@@ -149,6 +153,7 @@ const LOG = 1.8; // how far past Kit a shinobi is when Kit's blow has hit nothin
  */
 function evades(G, e, how) {
   const h = G.hero;
+  if (meets(G, e, how)) return true;
   if (how !== "slash" && how !== "draw" && how !== "dash" && how !== "stomp") return false;
   if (e.kind === "shinobi" && e.leaping) {
     // (a leap goes through a tail that is only swung at it: it has to be parried)
@@ -168,19 +173,84 @@ function evades(G, e, how) {
     e.crouch = PACE.shinobi.crouch * 0.4; // (it lands already bent to leap)
     return true;
   }
-  if (e.kind !== "archer" && e.kind !== "archerV" && e.kind !== "roller") return false;
-  // (having ducked a blow, it can still get out from under a stomp or a dash, and the other way round)
-  const by = how === "slash" ? "wary" : "waryOf";
-  if (G.t < (e[by] || 0)) return false;
-  e[by] = G.t + PACE.wary;
+  if (!thrower(e) || how !== "slash" || G.t < (e.wary || 0) || G.t < (e.openTill || 0)) return false;
+  e.wary = G.t + PACE.wary;
   const room = roomFor(G, e, away, 2.6);
   e.hopFor = 0.22;
   e.hopV = (away * room) / e.hopFor;
-  e.wind = 0;
+  e.wind = e.butt = 0;
   e.second = false;
   e.cd = 0.24;
   e.quick = true;
   G.emit("duelHop", { x: e.x, y: e.y });
+  return true;
+}
+
+const thrower = (e) => e.kind === "archer" || e.kind === "archerV" || e.kind === "roller";
+const MET = new Set(["slash", "dash", "draw", "stomp", "bounce"]);
+
+/** A thrower raises whatever is in its hands against somebody at arm's length. */
+function raise(G, e, wind) {
+  e.butt = 0.001;
+  e.buttFor = wind;
+  e.wind = e.openTill = 0;
+  e.second = false;
+  e.face = G.hero.x < e.x ? -1 : 1;
+  G.emit("windup", { x: e.x, y: e.y + 1.5, kind: e.kind === "roller" ? "violet" : "gold" });
+}
+
+/**
+ * A thrower at arm's length isn't helpless: a rush, a great stroke, a stomp and whatever is swung at it blindly is caught
+ * on the bow or bursts on the snowball, Kit bounces off, and the answer is already raised. A blow only gets through in
+ * the breath after a shot or a strike of its own, or while it reels. Returns true if this one was met.
+ */
+function meets(G, e, how) {
+  if (!thrower(e) || !MET.has(how) || e.stun > 0) return false;
+  const h = G.hero,
+    above = how === "stomp" || how === "bounce";
+  // (whatever comes down out of the air is seen in any case: only who has been parried doesn't look up)
+  if (!above && (e.stagger > 0 || G.t < (e.openTill || 0))) return false;
+  // (the first blow swung at it finds nothing: it has sprung back)
+  if (how === "slash" && !e.butt && G.t >= (e.wary || 0)) return false;
+  if (how === "dash" || how === "draw") thrownBack(G);
+  else if (above) h.vx = (h.x < e.x ? -1 : 1) * 7;
+  G.emit(e.kind === "roller" ? "ballBurst" : "clash", {
+    x: e.x + Math.sign(h.x - e.x) * 0.5,
+    y: e.y + (above ? 1.6 : 0.9),
+  });
+  if (!e.butt) raise(G, e, PACE.butt.met);
+  return true;
+}
+
+/** The blow of a thrower at arm's length, from the raise to the end of it. Returns true while it is busy with one. */
+function butts(G, e, dt, hc) {
+  if (!e.butt) return false;
+  const B = PACE.butt,
+    ball = e.kind === "roller",
+    h = G.hero;
+  e.butt += dt;
+  if (e.butt < e.buttFor) return true;
+  e.butt = 0;
+  e.swung = G.t;
+  e.cd = B.cd;
+  e.openTill = G.t + (ball ? B.empty : PACE.breath);
+  const struck = (kind) => {
+    if (hurtHero(G, 1, { x: e.x, y: e.y, kind })) e.openTill = 0; // (a blow that struck home leaves nothing to punish)
+  };
+  G.emit(ball ? "ballSlam" : "slashFoe", { x: e.x, y: e.y + (ball ? 0 : 0.9), dir: e.face, r: B.ball });
+  const reach = ball ? B.ball : B.bow,
+    ahead = (hc.x - e.x) * e.face;
+  if (ball) {
+    // it runs out along the ground to both sides: a jump clears it, but not one onto the roller's own head
+    const off = Math.abs(hc.x - e.x),
+      up = h.y - e.y;
+    if ((off < reach && up < 0.7 && up > -1) || (off < 0.8 && up > 0 && up < 2.8)) struck("violet");
+  } else if (ahead > -0.4 && ahead < reach && hc.y > e.y - 0.6 && hc.y < e.y + 3) {
+    if (tryParry(G, hc.x, hc.y)) {
+      e.stun = PACE.stun;
+      e.openTill = 0;
+    } else struck("gold");
+  }
   return true;
 }
 
@@ -198,7 +268,8 @@ function getsAway(G, e, how) {
     dir = -away;
     room = PACE.away + 1;
   }
-  e.press = e.stagger = e.wind = 0;
+  e.press = e.stagger = e.wind = e.butt = 0;
+  e.openTill = 0;
   e.wary = 0; // (and it has its wits about it again)
   if (e.stun) e.stun = 0;
   e.second = false;
@@ -226,13 +297,19 @@ export function hurtFoe(G, e, n, how) {
       return;
     }
   }
+  // (a slip only brushes past a thrower, unless it is open)
+  if (how === "slip" && thrower(e) && !(e.stun > 0) && G.t >= (e.openTill || 0)) n = 1;
   e.hp -= n;
   e.flash = G.t;
   // a finishing blow (the combo's third slash, or the kill) lands harder: a longer freeze and a bigger shove
   const heavy = e.hp <= 0 || G.hero.atk?.heavy;
   if (e.kind !== "warden" && !isDuelist(e)) {
     e.vx = (e.x > G.hero.x ? 1 : -1) * (heavy ? 6 : 4.5);
-    e.stagger = 0.28; // walkers reel back instead of walking straight into the next swing
+    // walkers reel back instead of walking straight into the next swing (but not from a slip)
+    if (!thrower(e) || how !== "slip") {
+      e.butt = 0;
+      e.stagger = 0.28;
+    }
   }
   G.hitstop = Math.max(G.hitstop, heavy ? 0.075 : 0.045);
   G.emit("hitFoe", { x: e.x, y: e.y + e.h / 2, kind: e.kind, how });
@@ -294,6 +371,8 @@ export function updateFoes(G, dt) {
   const seen = (e) => !G.canSee || (G.canSee(e.x, e.y + 0.15) && G.canSee(e.x, e.y + e.h));
   // (an icicle's point is what threatens: its root may well be above the frame, where the cave's ceiling is)
   const seenTip = (e) => !G.canSee || G.canSee(e.x, e.y + 0.15);
+  // near enough for a thrower to strike instead of throwing (and not somebody passing overhead)
+  const close = (e) => Math.abs(hc.x - e.x) < 1.9 && Math.abs(h.y - e.y) < 0.8;
   // standing still at a page mark, or reading a sign, is a rest: nothing starts on the hero there
   const resting =
     !!h.ground &&
@@ -304,6 +383,10 @@ export function updateFoes(G, dt) {
   // coming down on a creature's head, bounces off it and squashes it
   const onHead = (e) => !h.stomp && h.vy < -0.5 && h.y > e.y + e.h * 0.45 && h.hurtT <= 0 && overlap(hb, e.box);
   const bounce = (e) => {
+    if (meets(G, e, "bounce")) {
+      h.vy = 7; // (thrown off, not up: there is no getting a second go out of it)
+      return;
+    }
     hurtFoe(G, e, 2, "bounce");
     h.vy = C.headBounce;
     h.airDodge = true;
@@ -332,6 +415,8 @@ export function updateFoes(G, dt) {
       e.hopFor -= dt;
       e.x += e.hopV * dt;
     }
+    // (a shinobi counts down its own, on the ground; a thrower's used to last for ever, and it never dodged again)
+    if (thrower(e) && e.stagger > 0) e.stagger -= dt;
     const dx = hc.x - e.x,
       dy = hc.y - (e.y + e.h / 2);
     switch (e.kind) {
@@ -342,6 +427,11 @@ export function updateFoes(G, dt) {
         const P = PACE.spit;
         const arm = Math.abs(dx) < PACE.close && Math.abs(dy) < 2.5;
         if (!near) e.cd = P.first;
+        if (e.stun > 0) {
+          e.stun -= dt;
+          break;
+        }
+        if (butts(G, e, dt, hc)) break;
         if (e.wind > 0) {
           e.wind += dt;
           if (e.wind > e.windFor) {
@@ -350,6 +440,7 @@ export function updateFoes(G, dt) {
             const twice = e.fierce && !e.violet && !e.second;
             e.second = twice;
             e.cd = twice ? 0 : P.cd + Math.random() * 0.3;
+            if (!twice) e.openTill = G.t + PACE.breath;
             const sx = e.x + e.face * 0.45,
               sy = e.y + 1.05;
             const sp = e.violet ? P.violet : P.gold;
@@ -378,7 +469,8 @@ export function updateFoes(G, dt) {
           e.cd -= dt;
           // at arm's length it hurries, but never right on top of its last shot
           if (arm && !e.second) e.cd = Math.min(e.cd, P.cd - 0.55);
-          if (e.cd <= 0 && !resting && seen(e)) {
+          if (e.cd <= 0 && !resting && seen(e) && !e.second && close(e)) raise(G, e, PACE.butt.wind);
+          else if (e.cd <= 0 && !resting && seen(e)) {
             e.wind = 0.001;
             e.windFor = e.second ? (Math.random() < 0.4 ? P.twice + 0.3 : P.twice) : arm || e.quick ? P.close : P.wind;
             e.quick = false;
@@ -594,7 +686,10 @@ export function updateFoes(G, dt) {
         e.face = dx < 0 ? -1 : 1;
         const near = Math.abs(dx) < 13 && Math.abs(dy) < 5;
         if (!near) e.cd = PACE.roller.first;
-        if (e.wind > 0) {
+        if (e.stun > 0) e.stun -= dt;
+        else if (butts(G, e, dt, hc)) {
+          // (both hands are busy)
+        } else if (e.wind > 0) {
           e.wind += dt;
           if (e.wind > PACE.roller.wind) {
             e.wind = 0;
@@ -602,14 +697,21 @@ export function updateFoes(G, dt) {
             const twice = e.fierce && !e.second && Math.random() < 0.35;
             e.second = twice;
             e.cd = twice ? 0.12 : PACE.roller.cd + Math.random() * 0.4;
+            if (!twice) e.openTill = G.t + PACE.breath;
+            // whoever comes at it through the air gets it thrown up at them, everybody else rolled at their feet
+            const up = !h.ground && Math.abs(dx) < PACE.roller.up && h.y > e.y + 0.8;
+            const x = e.x + e.face * (up ? 0.3 : 0.7),
+              y = e.y + (up ? 1.7 : 0.35),
+              d = Math.hypot(hc.x - x, hc.y - y) || 1;
             shoot(G, {
-              x: e.x + e.face * 0.7,
-              y: e.y + 0.35,
-              vx: e.face * PACE.roller.speed,
-              vy: 0,
+              x,
+              y,
+              vx: up ? ((hc.x - x) / d) * PACE.roller.lob : e.face * PACE.roller.speed,
+              vy: up ? ((hc.y - y) / d) * PACE.roller.lob : 0,
               r: 0.35,
               kind: "violet",
-              roll: true,
+              roll: !up,
+              ball: true,
               src: e,
               life: 6,
             });
@@ -618,7 +720,10 @@ export function updateFoes(G, dt) {
           }
         } else if (near) {
           e.cd -= dt;
-          if (e.cd <= 0 && !resting && seen(e)) e.wind = 0.001;
+          if (e.cd <= 0 && !resting && seen(e)) {
+            if (!e.second && close(e)) raise(G, e, PACE.butt.wind);
+            else e.wind = 0.001;
+          }
         }
         e.vy -= C.G * dt;
         e.vx *= Math.pow(0.01, dt);
@@ -697,7 +802,10 @@ export function updateShots(G, dt) {
         s.reflected = true;
         continue;
       }
-      if (Math.hypot(s.x - hc.x, s.y - hc.y) < s.r + 0.38 && hurtHero(G, s.dmg || 1, s)) s.life = 0;
+      if (Math.hypot(s.x - hc.x, s.y - hc.y) < s.r + 0.38 && hurtHero(G, s.dmg || 1, s)) {
+        s.life = 0;
+        if (s.src?.openTill) s.src.openTill = 0;
+      }
     } else {
       for (const e of G.foes)
         if (

@@ -1539,10 +1539,16 @@ const SHOVED = at(1.5, 1.5, 1.7, 0.42, 0.04, 0.7, 0.35, 0.25);
 const SWEEP = at(-0.35, 0.1, -0.7, -0.22, 0.24, 0.7, -0.6);
 const CROUCH = at(2.0, 2.6, 1.6, 0.1, 0.32, 0.5, -0.6);
 
+const HEAVE = at(1.95, 0, 1.85, 0.3, 0.02, 0.2, -0.45, 0.2);
+const SLAM = at(-1.0, 0, -0.8, -0.62, 0.34, 0.6, -0.65, -0.2);
+
 /** The poses of those who don't duel: an archer draws, a roller heaves, a shinobi crouches and leaps. */
 function simplePose(e, v, look) {
   const S = POSES[v.type];
   if (e.stun > 0) return REEL;
+  // up close: the bow (or the snowball) goes up over the shoulder, shakes there, and comes down
+  if (e.butt > 0) return v.type === "roller" ? HEAVE : THROW;
+  if (v.swung < 0.22) return v.type === "roller" ? SLAM : THROWN;
   if (e.stagger > 0) return at(-1.2, -0.8, 1.6, 0.3, 0.06, 0.35, -0.2);
   if (e.hopFor > 0) return e.hopV * (e.face || 1) > 0 ? DART_IN : DART_OUT;
   const w = e.wind > 0 ? clamp(e.wind / (e.windFor || 0.42), 0, 1) : 0;
@@ -1711,6 +1717,13 @@ export function poseFighter(e, v, R, dt, t, look, fx = null) {
     v.beatN = (v.beatN || 0) + 1;
   }
   v.lastBeat = e.mode === "knock" || e.mode === "drum" ? e.n : null;
+  // (how long ago an archer or a roller struck at arm's length)
+  if (e.swung === v.swungAt) v.swung = (v.swung ?? 9) + dt;
+  else {
+    v.swungAt = e.swung;
+    v.swung = 0;
+    v.squash.v -= 1.6;
+  }
   const p = poseOf(e, v, look, t),
     j = v.j,
     jv = v.jv;
@@ -1838,11 +1851,11 @@ export function poseFighter(e, v, R, dt, t, look, fx = null) {
   }
   if (v.type === "roller") {
     // the snowball grows in its hands, and is gone for a moment after the throw
-    if (v.was > 0 && !drawn) v.loosed = 0.35;
+    if ((v.was > 0 && !drawn && !(e.butt > 0)) || (v.swung < 0.05 && v.loosed <= 0)) v.loosed = 0.35;
     v.was = drawn;
     v.loosed = Math.max(0, (v.loosed || 0) - dt);
     v.weapon.visible = v.loosed <= 0;
-    v.weapon.scale.setScalar(0.8 + drawn * 0.5);
+    v.weapon.scale.setScalar(0.8 + Math.max(drawn, e.butt > 0 ? 1 : 0) * 0.5);
     v.weapon.rotation.z = 0;
   }
   // the flash at the weapon's tip, and the same colour behind the mask
@@ -1850,13 +1863,17 @@ export function poseFighter(e, v, R, dt, t, look, fx = null) {
     ? null
     : e.mode
       ? e.glint || null
-      : drawn > 0
-        ? v.type === "archer"
-          ? "gold"
-          : "violet"
-        : e.leaping || e.crouch > 0
-          ? "gold"
-          : null;
+      : e.butt > 0
+        ? v.type === "roller"
+          ? "violet"
+          : "gold"
+        : drawn > 0
+          ? v.type === "archer"
+            ? "gold"
+            : "violet"
+          : e.leaping || e.crouch > 0
+            ? "gold"
+            : null;
   const flash = tell && e.mode !== "guard" ? 1 : 0;
   v.tip.visible = !!flash;
   if (flash) {
@@ -1868,12 +1885,15 @@ export function poseFighter(e, v, R, dt, t, look, fx = null) {
   } else if (v.type === "shade" || e.fury) v.eyeM.emissive.set("#ff4a4a");
   v.eyeM.emissiveIntensity = damp(v.eyeM.emissiveIntensity, flash || v.type === "shade" || e.fury ? 1.4 : 0, 25, dt);
   // the bow of light behind the swing
+  const bow = !e.mode && v.type !== "roller" && v.swung < 0.16;
   const cutting =
-    !e.dead && ((e.mode === "strike" && !e.str?.[e.n]?.knife) || e.mode === "lunge" || e.mode === "charge");
+    !e.dead && (bow || (e.mode === "strike" && !e.str?.[e.n]?.knife) || e.mode === "lunge" || e.mode === "charge");
   const len = DUEL.active + (e.dashLen || 0);
   const thrust = v.type === "lancer" || e.mode === "lunge" || e.mode === "charge" || !!e.str?.[e.n]?.dash;
   if (v.chain) poseChain(e, v, dt, t);
-  v.trailM.opacity = cutting ? 0.95 * (1 - clamp((e.mt - len) / 0.1, 0, 1)) : damp(v.trailM.opacity, 0, 14, dt);
+  v.trailM.opacity = cutting
+    ? 0.95 * (1 - clamp(((bow ? v.swung : e.mt) - len) / 0.1, 0, 1))
+    : damp(v.trailM.opacity, 0, 14, dt);
   v.trailInk.opacity = v.trailM.opacity * 0.6;
   const seen = v.trailM.opacity > 0.03;
   if (cutting) v.thrust = thrust;
