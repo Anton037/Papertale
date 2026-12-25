@@ -52,7 +52,8 @@ function choose(el, sfx, { arm = 120 } = {}) {
       clearTimeout(armT);
       removeEventListener("keydown", key);
       if (el.contains(document.activeElement)) document.activeElement.blur();
-      sfx?.play("ui", { press: true });
+      // (going back sounds like going back; the pause has a sheet of its own to lift)
+      if (v !== "resume") sfx?.play("ui", { press: true, back: v === "back" });
       close(el);
       resolve(v);
     };
@@ -548,11 +549,18 @@ export function createScreens(sfx) {
       // the slider's track is inked up to its knob
       const fill = (r) => r.style.setProperty("--v", `${((r.value - r.min) / (r.max - r.min)) * 100}%`);
       el.querySelectorAll("input[type=range]").forEach(fill);
+      let blip = 0;
       const bind = (id, key, num = true) =>
         el.querySelector(id)?.addEventListener("input", (e) => {
           s[key] = num ? Number(e.target.value) : e.target.checked;
           if (num) fill(e.target);
           apply(key);
+          // the sounds' own slider lets you hear how loud they are now, a box says which way it went
+          if (!num) sfx?.play("ui", { on: s[key] });
+          else if (key === "sfx" && performance.now() - blip > 90) {
+            blip = performance.now();
+            sfx?.play("glimmer", { n: 1 + Math.round(s.sfx * 6) });
+          }
         });
       bind("#sMusic", "music");
       bind("#sSfx", "sfx");
