@@ -9,7 +9,7 @@ import { createInput } from "./input.js";
 import { Audio } from "./audio/audio.js";
 import { createSfx } from "./audio/sfx.js";
 import { Music } from "./audio/music.js";
-import { PAGE_SONG } from "./audio/songs.js";
+import { DAWN, PAGE_SONG } from "./audio/songs.js";
 import { createHud } from "./ui/hud.js";
 import { createTouch } from "./ui/touch.js";
 import { createScreens, fmtTime } from "./ui/screens.js";
@@ -449,8 +449,11 @@ async function boot() {
       }
       const from = def.id,
         to = def.theme === "snow" ? "snowDay" : "pondDay";
+      // (the day breaks: the night's animals make way for the morning's, and its tune)
+      const morning = DAWN[def.boss];
+      audio.setLand(def.theme, { page: morning });
       await tween(3, (k) => stage.blendMood(from, to, k));
-      music.play(songOf(def));
+      music.play(PAGE_SONG[morning]);
       if (!practice)
         await screens.story(def.boss === "heron" ? STORY.heronFreed : STORY.owlFreed, save, { freed: first });
     } else await wait(1.9); // (the lanterns go up from the finish)
@@ -677,6 +680,8 @@ async function boot() {
   }
   // a returning player is told once that the book was updated, so they know they are on the newest version
   const NEWS = {
+    20.3:
+      "Papertale 20.3: the nights sound like nights. Frogs and owls answer each other and fall silent when a fight is near, every night page has a tune of its own, and morning breaks once a Guardian is free",
     "19.10":
       "Papertale 19.10: new sound. Koto, shamisen, temple bells and taiko drums you can hear on a phone, a tune of its own for every page, and footsteps that tell you who is coming",
     19.9: "Papertale 19.9: crows wheel, dive again, bluff, throw feathers, steal glimmers and call the flock. Rollers dig under the snow, archers shoot from a leap, and a fallen icicle can be knocked at whoever deserves it",

@@ -7,7 +7,8 @@ Tracks whose recording is not in the folder are left as they are. The recordings
 From https://opengameart.org/content/...: samurai (TAD, CC BY 4.0), kb-lonely-light-in-the-desert (kbmsfx, OGA-BY 3.0),
 liyan (elerya, CC BY 3.0), drums-of-dawn (Magnesus, CC BY 3.0), samurai-nights (Majadroid, CC BY 4.0), ritual
 (brainiac256, CC BY 3.0), shinrin-yoku (Varon Kein, CC BY 4.0), arukas-bloom (TAD, CC BY 4.0),
-tyhosi-garden-3 and jaoan (Tozan, CC0), kawarayu (Yubatake, CC BY 4.0),
+tyhosi-garden-3, jaoan, lapsy-koto and oriental-somber (Tozan, CC0), sakura-variation (WuxiaScrub, CC BY 4.0),
+rpg-misty-mountains (Hitctrl, CC BY 3.0), kawarayu (Yubatake, CC BY 4.0),
 hot-springs-town (Kistol, CC0), taiko-drums-seamless-loop (jobro, CC BY 3.0). The rest are 0 A.D.'s (Wildfire Games,
 CC BY-SA 3.0): the `public.zip` of Ubuntu's `0ad-data` package, audio/music/. Each track is cut at a quiet moment so it stays
 short enough to hold decoded on a phone, evened out a little for a phone's speaker, and brought to one loudness.
@@ -32,6 +33,10 @@ TRACKS = {
     "arukas": ("arukas_bloom_0.mp3", True, {"eq": ["lowshelf=f=180:g=-3"]}),
     "tyhosi": ("tyhosigarden3_0.ogg", True),
     "jaoan": ("Jaoan.ogg", True, {"eq": ["lowshelf=f=180:g=-3"]}),
+    "lapsykoto": ("lapsykoto.ogg", True),
+    "somber": ("orientalsomber.ogg", True),
+    "sakura": ("sakura_variation_0.ogg", True),
+    "misty": ("RPG_-_Misty_Mountains.ogg", True),
     "shinrin": ("Shinrin-Yoku_0.ogg", True),
     "kawarayu": ("Kawarayu.ogg", True),
     "hotspring": ("hot_spring_town.mp3", True),
