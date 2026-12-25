@@ -1,6 +1,6 @@
 // The paper cards over the book: title, the chapter book, Old Moth's story cards, page results, pause and
 // settings. Each screen returns a promise that settles with the player's choice.
-import { isTaleWon, isWon } from "../colour.js";
+import { isNight, isTaleWon, isWon } from "../colour.js";
 import { featsOf, featTally } from "../feats.js";
 import { copyText } from "../report.js";
 import { keptSave, saveCode, readCode } from "../save.js";
@@ -146,7 +146,7 @@ export function createScreens(sfx) {
   return {
     title() {
       const el = mount(
-        `<div class="title">${foxArt()}<div class="name"><h1>Papertale</h1>${seal(KANJI.title, "tall")}</div><div class="sub">the way of the paper samurai</div><div class="press">Press any key or tap to open the book</div></div><div class="version">Version ${__PT_VERSION__}</div>`,
+        `<div class="title${isNight() ? " late" : ""}">${foxArt()}<div class="name"><h1>Papertale</h1>${seal(KANJI.title, "tall")}</div><div class="sub">the way of the paper samurai</div><div class="press">Press any key or tap to open the book</div></div><div class="version">Version ${__PT_VERSION__}</div>`,
         "",
       );
       return new Promise((resolve) => {

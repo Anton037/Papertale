@@ -1,7 +1,7 @@
 // 19.3: the story stays grey, and beating a Guardian wins its chapter's colour back.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { backdropPage, isTaleWon, isWon, newlyWon } from "../src/colour.js";
+import { backdropPage, isNight, isTaleWon, isWon, newlyWon } from "../src/colour.js";
 import { createWash } from "../src/render/wash.js";
 import { loadSave, readCode, saveCode } from "../src/save.js";
 import { STORY } from "../src/story.js";
@@ -51,6 +51,10 @@ test("behind the title: a grey page that stays grey, and a page of the last chap
   s.unlocked = CHAPTERS.flatMap((c) => c.levels).map((l) => l.id);
   s.best["1-B"] = { time: 100 };
   assert.equal(backdropPage(s, CHAPTERS).id, "1-6");
+  // (and by the player's own clock, a page as late as that)
+  assert.equal(backdropPage(s, CHAPTERS, true).id, "1-6");
+  assert.equal(backdropPage(s, CHAPTERS, false).id, "1-5");
+  assert.deepEqual([5, 6, 13, 19, 20, 23].map(isNight), [true, false, false, false, true, true]);
   for (const won of [false, true]) {
     const wash = { k: 0, spills: [], tint: { set() {} } };
     const w = createWash(

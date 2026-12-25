@@ -22,7 +22,7 @@ import { createClock } from "./clock.js";
 import { cellAt, isSolid } from "./game/world.js";
 import { asideSave, bringBack, grade, loadSave, openUpTo, record, startOver, writeSave } from "./save.js";
 import { earnFeats, featsNow, featsOf } from "./feats.js";
-import { backdropPage, isWon, newlyWon } from "./colour.js";
+import { backdropPage, isNight, isWon, newlyWon } from "./colour.js";
 import { newPapers, paperOf, treasure } from "./papers.js";
 import { setKit } from "./ui/art.js";
 import { KANJI } from "./kanji.js";
@@ -161,7 +161,7 @@ async function boot() {
     }
   }
   function backdrop() {
-    open(backdropPage(save, CHAPTERS), { backdrop: true });
+    open(backdropPage(save, CHAPTERS, isNight()), { backdrop: true });
     mode = "menu";
     app.hud.show(false);
     touch.show(false);
@@ -681,6 +681,7 @@ async function boot() {
   }
   // a returning player is told once that the book was updated, so they know they are on the newest version
   const NEWS = {
+    20.1: "Papertale 20.1: Kit has a life of its own. Stand still for a while and it looks about, chases its tail, paints pictures that come alive, watches the moon, warms its paws at a fire, and falls asleep",
     "20.0":
       "Papertale 20.0: Kit has the last word. Parry and strike without being hit to fill the stroke of ink under your hearts, then hold Act near an enemy: the page turns black and white, Kit says something, and one stroke settles it",
     19.11:

@@ -775,7 +775,7 @@ test("the page answers Kit: struck things, birds, ink underneath, company at res
     P.advance(2.5);
     out.shakes = shakes;
     // left to rest, it has a butterfly on its head
-    P.advance(10);
+    P.advance(13);
     out.idle = h.idleT;
     const top = P.app.views.hero.crown.getWorldPosition(P.app.views.hero.root.position.clone());
     out.near = P.play.life.guest() ? Math.hypot(P.play.life.guest().x - top.x, P.play.life.guest().y - top.y) : 9;
