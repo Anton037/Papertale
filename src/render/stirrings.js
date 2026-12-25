@@ -2,6 +2,7 @@
 // or whoever it is fighting), and wild animals that sit about on the open ground, prick up their ears and are off before Kit
 // gets there: frogs on the pond, hares on the ridge, who dive into the snow and look out again a little further on.
 // Picture and sound only.
+import { floorOf } from "./house.js";
 import * as GFX from "../engine/index.js";
 import { buildBeast } from "./beasts.js";
 import { clamp, damp } from "./origami.js";
@@ -64,12 +65,15 @@ export function createStirrings(root, level, G, { colors, snow, fx, indoors, rus
     q = rng(G.L.w + open.length);
   const heaps = [],
     wild = [];
+  // (a monk keeps its temple floor swept)
+  const swept = G.foes.filter((e) => e.first === "monk").map((e) => ({ y: e.home.y, ...floorOf(e) }));
   const duels = (x) => G.rings.some((r) => x > r.x0 - 2 && x < r.x1 + 2);
   for (const p of open) {
     const x = p.x + 2.4 + q() * 2.6;
     const clear =
       x < p.x1 - 1 &&
       !indoors(x, p.y - 0.15) &&
+      !swept.some((f) => Math.abs(f.y - p.y) < 1 && x > f.lo - 1.5 && x < f.hi + 1.5) &&
       ![
         G.finish,
         G.page,

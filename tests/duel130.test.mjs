@@ -3,7 +3,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createGame, STEP } from "../src/game/game.js";
-import { KITS, floorOf } from "../src/game/kits.js";
+import { KITS } from "../src/game/kits.js";
 import { WARDEN } from "../src/game/warden.js";
 import { tryParry, hurtFoe } from "../src/game/foes.js";
 import { page } from "../src/levels/build.js";
@@ -56,16 +56,17 @@ function duel(def, skill, style = "read") {
     } else if (weak(e)) {
       if (far > 1.7 || h.face !== Math.sign(dx)) inp.x = Math.sign(dx);
       inp.act = far <= 1.7 && Math.floor(t * 120) % 16 === 0;
-    } else if (e.mode === "wait" || (["stalk", "knock"].includes(e.mode) && far > 4)) inp.x = Math.sign(dx);
+    } else if (e.mode === "wait" || (e.mode === "stalk" && far > 4)) inp.x = Math.sign(dx);
     if (style === "read") {
       for (const f of live()) {
         const away = Math.abs(f.x - h.x),
           id = `${f.id}${f.mode}${Math.round((t - f.mt) * 20)}`;
         if ((f.mode === "lunge" || f.mode === "charge") && (away - 1.9) / WARDEN.lunge < 0.06) inp.parry = answer(id);
         if (f.mode === "cast" && !f.back && away - 0.6 - f.out < 2.2) inp.parry = answer(id);
-        if (f.mode === "leap" || f.mode === "whirl" || f.mode === "sweep") inp.jumpHeld = true;
+        if (["leap", "whirl", "sweep", "reap", "reaped"].includes(f.mode)) inp.jumpHeld = true;
         if (f.mode === "leap" && f.mt > 0.3) jump(id);
         if (f.mode === "whirl" && f.mt > (f.again ? 0.32 : 0.52) && away < 4) jump(id);
+        if (f.mode === "reap" && f.mt > (f.quick ? 0.4 : 0.54) && away < 3.4) jump(id);
         // (arrows out of the sky: walk on)
         if (f.mode === "rain") inp.x = Math.floor(t * 0.7) % 2 ? 1 : -1;
       }
@@ -130,14 +131,51 @@ function facing(id, mode, dx, extra = {}) {
   return { G, e, h };
 }
 
-test("a monk driven off its floor for the last time has lost, however much ink it had left", () => {
-  const { G, e } = facing("1-3", "lunge", -1.6, { str: [0.5], n: 0, falls: 1 });
-  e.x = floorOf(e).hi - 0.6;
-  G.hero.x = e.x - 1.6;
-  G.step(STEP, { ...idle, parry: true });
-  for (let t = 0; t < 1; t += STEP) G.step(STEP, idle);
-  assert.ok(e.dead);
-  assert.ok(G.events.some((v) => v.type === "floorOff" && v.last));
+test("a monk is fought like any warden: parries crack its guard, and it keeps its ground", () => {
+  for (const id of ["1-3", "2-1"]) {
+    const { G, e, h } = facing(id, "stalk", -1.6);
+    for (let n = 1; n <= e.maxGuard; n++) {
+      for (let t = 0; t < 0.5; t += STEP) G.step(STEP, idle);
+      Object.assign(h, { x: e.x - 1.6, y: e.y, vx: 0, inv: 0, stunT: 0, parryCd: 0, parry: null });
+      Object.assign(e, { mode: "lunge", mt: 0, str: [0.5], n: 0, hitOnce: false, face: -1 });
+      G.step(STEP, { ...idle, parry: true });
+      assert.equal(e.mode, n < e.maxGuard ? "rest" : "open", `${id}: parry ${n} of ${e.maxGuard}`);
+    }
+    assert.ok(e.hp > e.maxHp * 0.7, "and none of that has beaten it yet");
+  }
+});
+
+test("a monk's staff comes low and then at once from above", () => {
+  const play = (jumps) => {
+    const { G, e, h } = facing("1-3", "reap", -1.8, { times: 1, glint: "violet" });
+    const modes = [];
+    for (let t = 0; t < 1.2 && G.stats.hits === 0; t += STEP) {
+      if (modes.at(-1) !== e.mode) modes.push(e.mode);
+      const up = jumps && e.mode === "reap" && e.mt > 0.52;
+      G.step(STEP, { ...idle, jump: up && !!h.ground, jumpHeld: jumps });
+      if (e.mode === "wind" && !jumps) break;
+    }
+    return { modes, hits: G.stats.hits };
+  };
+  assert.equal(play(false).hits, 1, "it sweeps whoever stands there off their feet");
+  assert.deepEqual(play(true).modes.slice(0, 3), ["reap", "reaped", "wind"]);
+});
+
+test("a rush that nobody stops turns round and comes again", () => {
+  for (const id of ["1-3", "2-5", "2-6"]) {
+    const { G, e, h } = facing(id, "brace", -3);
+    const modes = new Set();
+    let hits = 0;
+    for (let t = 0; t < 2; t += STEP) {
+      modes.add(e.mode);
+      const near = e.mode === "charge" && Math.abs(e.x - h.x) < 2.2;
+      G.step(STEP, { ...idle, x: near ? Math.sign(e.x - h.x) : 0, dodge: near && !h.dodge });
+      if (modes.has("wind")) break;
+      hits = G.stats.hits;
+    }
+    assert.equal(hits, 0, id);
+    assert.ok(modes.has("charge") && modes.has("wind"), `${id}: ${[...modes]}`);
+  }
 });
 
 test("a parried chain drags its warden to Kit", () => {

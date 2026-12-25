@@ -80,7 +80,7 @@ export function wordTarget(G) {
   let best = null,
     bd = WORD.reach;
   for (const e of G.foes) {
-    if (e.dead || e.hidden || e.kind === "icicle" || ["vanish", "tumble", "fallen"].includes(e.mode)) continue;
+    if (e.dead || e.hidden || e.kind === "icicle" || e.mode === "vanish") continue;
     const y = e.y + e.h / 2,
       dx = e.x - h.x,
       d = abs(dx) + (dx * h.face < 0 ? 2 : 0) + (e.kind === "crow" ? 1.5 : 0);

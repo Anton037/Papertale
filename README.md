@@ -11,6 +11,25 @@ offline after the first load. Nothing is ever sent anywhere: progress stays on t
 
 [Play Papertale](https://anton037.github.io/Papertale/)
 
+## Version 20.12
+
+**Every fight on the road is a real fight.** Only the two Guardians keep rules of their own. All the others are beaten the way any
+samurai is, by reading, parrying and striking into the opening, and they make up for it with new attacks.
+
+- **The warrior monk is no longer pushed off his floor.** His guard cracks like any warden's, and it takes a parry more. His staff
+  sweeps low (jump) and comes down from above in the same breath (parry), stamps the boards, and runs the whole length of the floor,
+  turning round if nobody stops it. With half his ink gone he stamps and sweeps twice.
+- **The storm master** has no seals over its head any more. It strikes in long strings, spins into its cuts, and goes up with the
+  blade to come down with all its weight.
+- **The still master** no longer waits for one single draw: it draws as it runs past, cuts again after the draw, and sends a
+  crescent off the blade that can be parried back.
+- **The shade** can be struck like anybody else. It steps through smoke to Kit's other side, later twice in a row, and throws its
+  knives in threes.
+- **The oni** can be parried open. It mows along the ground with its club and tears stones out of it for whoever stays away.
+- **The other wardens:** the drummer shows each beat with a raised stick instead of asking for a tune to be remembered, and uses both
+  sticks up close. The archer captain shoots on its way over Kit's head, the chain warden cuts with its sickle, and the twins and the
+  old general charge right across.
+
 ## Version 20.11
 
 **Each Guardian has one great act, with a rule of its own.** It opens the second half of the fight, and may come once more

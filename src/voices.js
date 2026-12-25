@@ -257,7 +257,7 @@ export const TAUNTS = {
     spot: ["I have sworn. Turn round."],
     wait: ["I can stand here for years.", "The floor and I are one."],
     hit: ["Forgive me. No, don't."],
-    parried: ["My footing...!"],
+    parried: ["Hm. A good hand.", "My staff rings. Yours?"],
     flee: ["Peace be with your back."],
     fury: ["My patience had an edge too!"],
     win: ["I shall sweep up."],
@@ -275,7 +275,7 @@ export const TAUNTS = {
     again: ["I counted my arrows again."],
   },
   drummer: {
-    spot: ["Listen first. Then hurt."],
+    spot: ["Mind the beat, little one."],
     wait: ["One, two... you're late."],
     hit: ["Off the beat!", "You dance like a brick."],
     parried: ["Ha! You can keep time!"],

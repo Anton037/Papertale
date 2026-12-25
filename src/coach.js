@@ -52,19 +52,22 @@ const BY = {
     "The shinobi got you. It crouches before it leaps: parry it in the air, or let it miss. Then strike while it skids.",
   shield: "The shield got you. Don't hack at it from the front: parry its strike, or plunge at its feet.",
   lancer: "The spear got you. It reaches further than you: parry the thrust, then step in and strike.",
-  master: "The storm master got you. The seals over its head count its blows: answer every one, and only then strike.",
-  still: "The still master got you. Keep your blows to yourself: one draw comes, and one parry on its flash ends it.",
-  shade: "The shade got you. When it goes up in smoke, turn round: it gathers behind you, eyes first.",
-  oni: "The oni got you. Leap when its club comes down violet. The club sticks fast, and then you strike.",
+  master:
+    "The storm master got you. Its strings are long: parry each blow on its own flash, and strike after the last.",
+  still: "The still master got you. The draw may be held back for long: wait for the gold flash, not for the click.",
+  shade:
+    "The shade got you. When it goes up in smoke, turn round: it steps out behind you, and its blow flashes first.",
+  oni: "The oni got you. Jump the club, over your head or along the ground. Its fists are gold: parry those.",
   crow: "The crow got you. It glints gold before it swoops: parry just then, and strike it on the ground.",
   icicle: "An icicle got you. They shake before they fall: run on under them, or wait until they are down.",
   "warden sword":
     "The gate warden got you. Its lunges come unevenly: parry each on its own flash. Jump the violet slam.",
-  "warden monk": "The monk got you. Don't trade blows: every parry drives it back, and off its floor it loses.",
+  "warden monk":
+    "The monk got you. Its staff sweeps low in violet, then comes down in gold: jump first, then parry at once.",
   "warden archer":
     "The archer captain got you. Parry the arrows back to break its guard, and never stand still in the rain.",
   "warden drummer":
-    "The drummer got you. It taps the tune once before it beats it: remember it. Parry gold, jump violet.",
+    "The drummer got you. The raised stick shows what comes: parry the gold beats, jump the violet ones.",
   "warden chain": "The chain got you. Whirled low, jump it. Thrown, parry it: that drags the warden in to you.",
   "warden twin":
     "The twins got you. They strike by turns: watch the one whose blade flashes, and don't stand between them.",

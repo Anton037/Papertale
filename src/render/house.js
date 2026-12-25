@@ -10,6 +10,12 @@ import { Snip, shade } from "./snip.js";
 import { clamp } from "./origami.js";
 
 // ---------- paper screens ----------
+/** The old temple floor under a monk's post: as far as its boards reach (or as far as its ground does). */
+export const floorOf = (e) => ({
+  lo: Math.max(e.range.lo + 2, e.home.x - 4.5),
+  hi: Math.min(e.range.hi - 2, e.home.x + 4.5),
+});
+
 export const SCREEN = { w: 2.1, h: 1.94 };
 const HALF = SCREEN.w / 2, // one leaf
   STILE = 0.055,
@@ -314,7 +320,7 @@ export function createHouse({ G, still, root, anims, front, roof, temples, dens 
   const place = (s) => (screens.push(buildScreen({ seed: screens.length * 31 + s.x, ...s })), add(screens.at(-1).g));
   if (T) for (const [c, y, picture] of TOWER_SCREENS) place({ x: T.x0 + c, y, z: y > 4 ? -0.78 : -1.5, picture });
   temples.forEach((f, i) => {
-    // two of them behind the monk, on either side of its floor
+    // two of them behind the monk, on either side of its temple's floor
     const m = (f.lo + f.hi) / 2,
       d = (f.hi - f.lo) / 4;
     for (const k of [-1, 1])

@@ -5,8 +5,8 @@ import { unfoldAt } from "./unfold.js";
 import * as GFX from "../engine/index.js";
 import { part, creatureMat, damp, clamp } from "./origami.js";
 import { paperMat, glow, ellipsePts, disposeTree } from "./paper.js";
-import { floorOf } from "../game/kits.js";
-import { DUST, buildFighter, poseFighter, setHour } from "./inkfolk.js";
+import { floorOf } from "./house.js";
+import { DUST, buildFighter, poseFighter, setHour, stoneOf } from "./inkfolk.js";
 
 const FROST = { l: "#4f6c9e", m: "#36507c", d: "#22355a", ice: "#cfeefc", iceD: "#9fd3ee" };
 export const GOLD = "#ffc94d";
@@ -29,6 +29,8 @@ const SHOT_KINDS = [
   "beatV",
   "quill",
   "bird",
+  "crescent",
+  "stone",
 ];
 
 const P2 = (...n) => Array.from({ length: n.length / 2 }, (_, i) => [n[i * 2], n[i * 2 + 1]]);
@@ -343,10 +345,7 @@ function poseCrow(e, v, R, dt, t, G, look, fx) {
   v.glow.scale.setScalar(1.4 + Math.sin(t * 30) * 0.2);
 }
 
-/**
- * The old temple floor a monk has sworn to hold, `w` to either side of its middle: worn boards on a beam, and behind them
- * a red railing with brass caps.
- */
+/** The old temple floor a monk keeps, `w` to either side of its middle: worn boards on a beam. */
 function buildFloor(w) {
   const facets = [],
     N = Math.round(w / 0.75) * 2,
@@ -357,41 +356,6 @@ function buildFloor(w) {
     box(x, -0.13, x + b - 0.035, 0.125, ["#a9764c", "#9b6942", "#b28157"][i % 3], -0.42, 3.56);
   }
   box(-w + 0.1, -0.3, w - 0.1, -0.13, "#5d3b2a", -0.45, 3.4);
-  const back = -1.75,
-    posts = Math.max(2, Math.round((2 * w) / 2.2));
-  box(-w - 0.1, 0.82, w + 0.1, 0.92, "#c8402f", back, 0.1);
-  box(-w, 0.44, w, 0.51, "#a63428", back, 0.07);
-  for (let i = 0; i <= posts; i++) {
-    const x = -w + 0.08 + (i / posts) * (2 * w - 0.16),
-      end = i === 0 || i === posts,
-      h = end ? 1.12 : 0.84;
-    box(x - 0.075, 0, x + 0.075, h, "#c8402f", back, 0.15);
-    if (end)
-      facets.push(
-        { p: P2(x - 0.1, h, x + 0.1, h, x + 0.1, h + 0.07, x - 0.1, h + 0.07), c: "#b8862f", z: back, d: 0.2 },
-        {
-          p: P2(
-            x - 0.07,
-            h + 0.07,
-            x + 0.07,
-            h + 0.07,
-            x + 0.12,
-            h + 0.2,
-            x + 0.06,
-            h + 0.31,
-            x,
-            h + 0.42,
-            x - 0.06,
-            h + 0.31,
-            x - 0.12,
-            h + 0.2,
-          ),
-          c: "#d9a441",
-          z: back,
-          d: 0.18,
-        },
-      );
-  }
   return part(facets, creatureMat({ rough: 0.9 }));
 }
 
@@ -566,6 +530,26 @@ function buildShot(kind) {
       { depth: 0.03 },
     );
     core.scale.setScalar(1.25);
+  } else if (kind === "crescent") {
+    // the draw that flies: one thin new moon of light, gold with a white edge
+    const moon = (r0, r1, tip) => {
+      const pts = [];
+      for (let i = 0; i <= 10; i++)
+        pts.push([Math.cos((i / 5 - 1) * tip) * r1 - 0.4, Math.sin((i / 5 - 1) * tip) * 0.72]);
+      for (let i = 10; i >= 0; i--)
+        pts.push([Math.cos((i / 5 - 1) * tip) * r0 - 0.4, Math.sin((i / 5 - 1) * tip) * 0.715]);
+      return pts;
+    };
+    core = part(
+      [
+        { p: moon(0.42, 0.74, 1.35), c: "#e8a92e" },
+        { p: moon(0.62, 0.75, 1.35), c: "#fff6d6", z: 0.03 },
+      ],
+      creatureMat({ emissive: "#c07a10" }),
+      { depth: 0.04 },
+    );
+  } else if (kind === "stone") {
+    core = stoneOf();
   } else if (kind === "wave") {
     // the violet ink off Kit's tail: a tall crescent, bent forward, pale along its edge
     const arc = (r0, r1, k) => {
@@ -742,13 +726,17 @@ export function createFoesView(stage, fx = null) {
               ? s.kind === "violet"
                 ? "arrowV"
                 : "arrow"
-              : s.shard
-                ? "shard"
-                : s.roll || s.ball
-                  ? "snow"
-                  : s.pellet
-                    ? "pellet"
-                    : s.kind;
+              : s.crescent
+                ? "crescent"
+                : s.stone
+                  ? "stone"
+                  : s.shard
+                    ? "shard"
+                    : s.roll || s.ball
+                      ? "snow"
+                      : s.pellet
+                        ? "pellet"
+                        : s.kind;
 
   let warm = false; // (a page of hot springs: see lands.js)
   function bind(G) {
@@ -873,8 +861,7 @@ export function createFoesView(stage, fx = null) {
           // the knees go, and it topples away from the blow; only then does the ink take it
           const away = (v.fell ||= Math.sign(ex - hx) || 1);
           poseFighter(e, v, R, dt, t, { x: 1, y: 0 }, fx);
-          // (a monk driven off its floor is lying there already)
-          const f = v.lies ? 1 : clamp((k - 0.08) / 0.42, 0, 1),
+          const f = clamp((k - 0.08) / 0.42, 0, 1),
             bump = k > 0.5 && k < 0.66 ? Math.sin(((k - 0.5) / 0.16) * Math.PI) * 0.09 : 0;
           const sink = clamp((k - 0.62) / 0.38, 0, 1),
             s2 = sink * sink * (3 - 2 * sink);
@@ -932,16 +919,6 @@ export function createFoesView(stage, fx = null) {
         case "oni":
           poseFighter(e, v, R, dt, t, { x: lookX, y: lookY }, fx);
           if (e.kind === "roller") poseMound(e, v, R, dt, t, fx);
-          v.lies = e.mode === "tumble" || e.mode === "fallen";
-          if (v.lies) {
-            // over it goes, heels last, and lies where it lands until it rolls back onto its feet
-            const away = -(e.face || 1);
-            const f = e.mode === "tumble" ? clamp(e.mt / 0.42, 0, 1) : 1 - clamp((e.mt - 0.6) / 0.3, 0, 1);
-            v.fell = away;
-            R.rotation.z = -away * f * 1.42;
-            R.position.x += away * 0.35 * f;
-            R.position.y += 0.2 * f;
-          }
           break;
         case "crow": {
           poseCrow(e, v, R, dt, t, G, { x: lookX, y: lookY }, fx);
@@ -1017,6 +994,7 @@ export function createFoesView(stage, fx = null) {
         sv.kind === "quill" ||
         sv.kind === "shard" ||
         sv.kind === "wave" ||
+        sv.kind === "crescent" ||
         sv.kind.startsWith("arrow") ||
         sv.kind.startsWith("beat") ||
         sv.kind === "counter"
@@ -1039,6 +1017,8 @@ export function createFoesView(stage, fx = null) {
         sv.core.rotation.z = -t * 20; // the ring rolls as it flies
       else if (sv.kind.startsWith("arrow")) sv.core.rotation.x = t * 9;
       else if (sv.kind.startsWith("beat")) sv.core.scale.setScalar(1 + Math.sin((G.t - s.born) * 22) * 0.12);
+      else if (sv.kind === "crescent") sv.core.scale.setScalar(Math.min(1.15, 0.4 + (G.t - s.born) * 6));
+      else if (sv.kind === "stone") sv.core.rotation.z = -Math.sign(s.vx) * (G.t - s.born) * 9;
       else if (sv.kind === "wave") sv.core.scale.setScalar(Math.min(1, 0.5 + (G.t - s.born) * 5));
       else if (sv.kind === "snow") sv.core.rotation.z = s.spin || 0;
       else sv.core.rotation.set(t * 5, t * 7, 0);

@@ -1,8 +1,9 @@
-// The elite of the inkfolk: each is beaten in a way of its own, and none of them by hammering.
+// The elite of the inkfolk: fought like any samurai, only harder, each with attacks of its own, and none falls to hammering.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createGame, STEP } from "../src/game/game.js";
 import { DUEL } from "../src/game/duelist.js";
+import { hurtFoe } from "../src/game/foes.js";
 import { page } from "../src/levels/build.js";
 import { CHAPTER1 } from "../src/levels/ch1.js";
 import { CHAPTER2 } from "../src/levels/ch2.js";
@@ -43,62 +44,53 @@ const gold = { kind: "gold", hold: 0.1 },
   low = { kind: "violet", hold: 0.1, low: true };
 const start = (e, str) => Object.assign(e, { str, n: 0, met: 0, mode: "hold", mt: 0 });
 
-test("a storm master parries every blow from every side, and breaks when its whole string is answered", () => {
+/** Answers every blow of its string: gold with a parry, violet with a jump. */
+const answerAll = ({ G, e, h }, secs = 6) =>
+  run(G, secs, () => {
+    if (e.mode === "open" || e.mode === "rest") return null;
+    parryAll(h, e);
+    const m = e.str?.[e.n];
+    const up = m?.kind === "violet" && (e.mode === "strike" || (e.mode === "flash" && e.mt > DUEL.flashViolet - 0.13));
+    return { ...idle, jump: !!up && !!h.ground, jumpHeld: !!up };
+  });
+
+test("every elite is fought like a samurai: the second blow into its guard is parried, a parried string opens it", () => {
+  for (const char of "MANO") {
+    const a = duel(char, 1.4);
+    hurtFoe(a.G, a.e, 3, "slash");
+    hurtFoe(a.G, a.e, 3, "slash");
+    const seen = names(a.G.events);
+    assert.ok(seen.includes("clash") && seen.includes("foeParry"), `${char}: ${[...new Set(seen)]}`);
+    assert.equal(a.e.hp, a.e.maxHp, char);
+
+    const b = duel(char, 1.6);
+    start(b.e, [gold, gold]);
+    answerAll(b);
+    assert.equal(b.e.mode, "open", char);
+    assert.equal(b.e.openFor, DUEL.eliteOpen, char);
+    assert.equal(b.G.stats.hits, 0, char);
+    // ...for a few blows, and then it is away again
+    for (let i = 0; i < DUEL.eliteBlows; i++) hurtFoe(b.G, b.e, 1, "slash");
+    assert.notEqual(b.e.mode, "open", char);
+  }
+});
+
+test("one blow missed doesn't spoil a string: the last one parried still opens it", () => {
   const { G, e, h } = duel("M");
-  for (const side of [-1, 1]) {
-    Object.assign(e, { mode: "guard", mt: 0, cd: 2, face: -1, str: null });
-    Object.assign(h, { x: e.x + side * 1.4, face: -side, stunT: 0, atk: null, inv: 0 });
-    const seen = names(run(G, 0.2, (t) => ({ ...idle, act: t === 0 })));
-    assert.ok(seen.includes("foeParry"), `struck from ${side > 0 ? "behind" : "the front"}`);
-    assert.equal(e.hp, e.maxHp);
-  }
-  for (const n of [3, 4]) {
-    Object.assign(h, { x: e.x - 1.6, stunT: 0, atk: null });
-    start(e, Array(n).fill(gold));
-    const seen = run(G, 8, () => (e.mode === "open" ? null : (parryAll(h, e), idle)));
-    assert.deepEqual(
-      seen.filter((v) => v.type === "poise").map((v) => `${v.n}/${v.of}`),
-      Array.from({ length: n }, (_, i) => `${i + 1}/${n}`),
-    );
-    assert.equal(e.mode, "open");
-    // the longer the string, the longer it is open
-    assert.ok(Math.abs(e.openFor - DUEL.broken - DUEL.perBlow * n) < 1e-9);
-  }
-  assert.equal(G.stats.hits, 0);
+  start(e, [gold, gold, gold]);
+  run(G, 6, () => {
+    if (e.mode === "open") return null;
+    if (e.n > 0) parryAll(h, e);
+    return idle;
+  });
+  assert.equal(G.stats.hits, 1);
+  assert.equal(e.mode, "open");
 });
 
-test("a low blow jumped counts for a storm's string, and one blow missed spoils it", () => {
-  const a = duel("M");
-  start(a.e, [gold, low, gold]);
-  run(a.G, 6, () => {
-    parryAll(a.h, a.e);
-    if (a.e.mode === "open") return null;
-    const m = a.e.str?.[a.e.n];
-    const up = m?.low && (a.e.mode === "strike" || (a.e.mode === "flash" && a.e.mt > DUEL.flashViolet - 0.12));
-    return { ...idle, jump: !!up && a.h.ground, jumpHeld: !!up };
-  });
-  assert.equal(a.e.mode, "open", "gold, violet, gold: all answered");
-  assert.equal(a.G.stats.hits, 0);
-
-  const b = duel("M");
-  start(b.e, [gold, gold, gold]);
-  run(b.G, 6, () => {
-    if (b.e.n > 0) parryAll(b.h, b.e);
-    return ["hold", "flash", "strike"].includes(b.e.mode) ? idle : null;
-  });
-  assert.equal(b.G.stats.hits, 1);
-  assert.notEqual(b.e.mode, "open", "the first one landed, so the rest don't break it");
-});
-
-test("a still master: a blow into its silence is answered with the draw, a parried draw opens it, and it hurts twice", () => {
-  const a = duel("A", 1.4);
-  assert.ok(names(run(a.G, 0.2, (t) => ({ ...idle, act: t === 0 }))).includes("foeParry"));
-  assert.equal(a.e.hp, a.e.maxHp);
-  assert.ok(a.e.str?.[0].heavy, "its answer is the draw itself");
-
+test("a still master's draw hurts twice, after a click that means nothing, and its crescent can be sent back", () => {
   const b = duel("A", 2);
   start(b.e, [{ kind: "gold", hold: 0.3, heavy: true, long: true, feint: 0.1 }]);
-  const seen = names(run(b.G, 3, () => (b.e.mode === "open" ? null : (parryAll(b.h, b.e), idle))));
+  const seen = names(answerAll(b, 3));
   assert.ok(
     seen.indexOf("feint") >= 0 && seen.indexOf("feint") < seen.indexOf("windup"),
     "the click comes before the gold",
@@ -110,52 +102,62 @@ test("a still master: a blow into its silence is answered with the draw, a parri
   start(c.e, [{ kind: "gold", hold: 0.3, heavy: true, long: true }]);
   run(c.G, 2, () => (c.G.stats.hits ? null : idle));
   assert.equal(c.h.hp, hp - 2);
-});
 
-test("a shade can't be struck on guard; its smoke gathers near Kit and is caught only once its eyes are open", () => {
-  const { G, e, h } = duel("N", 1.3);
-  assert.ok(names(run(G, 0.3, (t) => ({ ...idle, act: t === 0 }))).includes("vanish"));
-  assert.equal(e.hp, e.maxHp);
-  const met = names(run(G, 3, () => (e.mode === "gather" ? null : idle)));
-  assert.ok(met.includes("gather"));
-  assert.ok(Math.abs(e.x - h.x) < 2.2 && Math.abs(e.x - h.x) > 1.2, "beside Kit, never on top");
-  // too soon: there is nothing there yet
-  const strike = () => {
-    Object.assign(h, { face: Math.sign(e.x - h.x), atk: null });
-    return run(G, 0.12, (t) => ({ ...idle, act: t === 0, x: 0 }));
-  };
-  strike();
-  assert.equal(e.hp, e.maxHp);
-  assert.equal(e.mode, "vanish");
-  // with its eyes open: caught
-  Object.assign(e, { mode: "gather", mt: DUEL.form, hasty: false, x: h.x + 1.3 });
-  strike();
-  assert.equal(e.mode, "open");
-  assert.ok(e.hp < e.maxHp);
-});
-
-test("an oni shrugs blows off, and its club sticks only when the slam finds nobody", () => {
-  const slam = { kind: "violet", hold: 0.1, slam: true };
-  const a = duel("O", 1.6);
-  run(a.G, 0.2, (t) => ({ ...idle, act: t === 0 }));
-  assert.equal(a.e.maxHp - a.e.hp, 1, "a scratch");
-  assert.equal(a.e.mode, "guard");
-
-  start(a.e, [slam]);
-  const seen = run(a.G, 2, () => {
-    if (a.e.mode === "open") return null;
-    const up = a.e.mode === "strike" || (a.e.mode === "flash" && a.e.mt > DUEL.flashViolet - 0.15);
-    return { ...idle, jump: up && a.h.ground, jumpHeld: up };
+  const d = duel("A", 6);
+  start(d.e, [{ kind: "gold", hold: 0.1, knife: true, crescent: true }]);
+  run(d.G, 2, () => {
+    const s = d.G.shots.find((q) => q.crescent && q.owner === "foe");
+    return { ...idle, parry: !!s && Math.hypot(s.x - d.h.x, s.y - d.h.y - 0.55) < 1.6 };
   });
-  assert.ok(seen.find((v) => v.type === "slam").stuck);
-  assert.ok(a.e.stuck && a.e.mode === "open");
-  assert.equal(a.G.stats.hits, 0);
+  assert.equal(d.G.stats.hits, 0);
+  assert.ok(d.e.hp < d.e.maxHp, "it comes home");
+});
 
-  const b = duel("O", 1.6);
-  start(b.e, [slam]);
-  run(b.G, 1.5);
-  assert.equal(b.G.stats.hits, 1);
-  assert.ok(!b.e.stuck);
+test("a shade steps through smoke to Kit's side and strikes from there, as often as it means to", () => {
+  const { G, e, h } = duel("N", 1.3);
+  Object.assign(e, { mode: "vanish", mt: 0, steps: 2, str: null });
+  let gathers = 0,
+    was = "";
+  run(G, 6, () => {
+    if (e.mode === "open" || e.mode === "guard") return null;
+    if (e.mode === "gather" && was !== "gather") {
+      gathers++;
+      const off = Math.abs(e.x - h.x);
+      assert.ok(off < 2.2 && off > 1.2, "beside Kit, never on top");
+    }
+    was = e.mode;
+    parryAll(h, e);
+    return idle;
+  });
+  assert.equal(gathers, 2);
+  assert.equal(e.mode, "open", "the last of its blows, parried, opens it");
+  assert.equal(G.stats.hits, 0);
+});
+
+test("an oni's club sticks for a moment when it finds nobody, its sweep is jumped, its stone comes home", () => {
+  for (const m of [
+    { kind: "violet", hold: 0.1, slam: true },
+    { kind: "violet", hold: 0.1, low: true, wide: true },
+  ]) {
+    const a = duel("O", 1.6);
+    start(a.e, [m]);
+    answerAll(a, 2);
+    assert.equal(a.e.mode, "rest");
+    assert.equal(a.e.stuck, !!m.slam);
+    assert.equal(a.G.stats.hits, 0);
+    const b = duel("O", 1.6);
+    start(b.e, [m]);
+    run(b.G, 1.5);
+    assert.equal(b.G.stats.hits, 1);
+    assert.ok(!b.e.stuck);
+  }
+  const c = duel("O", 6);
+  start(c.e, [{ kind: "gold", hold: 0.1, knife: true, stone: true }]);
+  run(c.G, 2, () => {
+    const s = c.G.shots.find((q) => q.stone && q.owner === "foe");
+    return { ...idle, parry: !!s && Math.hypot(s.x - c.h.x, s.y - c.h.y - 0.55) < 1.6 };
+  });
+  assert.ok(c.e.hp < c.e.maxHp);
 });
 
 test("landing on an outstretched spear pins it", () => {
@@ -163,7 +165,7 @@ test("landing on an outstretched spear pins it", () => {
   Object.assign(e, { mode: "rest", mt: 0 });
   Object.assign(h, { y: e.y + 1, vy: -6, ground: null });
   const seen = run(G, 0.3, () => (e.mode === "open" ? null : idle));
-  assert.equal(seen.find((v) => v.type === "masterDown")?.kind, "lancer");
+  assert.equal(seen.find((v) => v.type === "guardDown")?.word, "Pinned!");
   assert.ok(h.vy > 0, "and Kit springs off it");
 });
 
