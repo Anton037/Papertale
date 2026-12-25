@@ -19,7 +19,12 @@ const midiHz = (m) => 440 * 2 ** ((m - 69) / 12);
 // the one-shots by name, whichever bank they are in: name -> [[bank, region], ...], every take of it. A sound
 // recorded in several takes (`crinkle_0`, `crinkle_1`, ...) plays as one name, `crinkle`.
 const TAKES = {};
-for (const [from, clips] of Object.entries({ foley: FOLEY_CLIPS, paper: PAPER_CLIPS, ambience: AIR_CLIPS }))
+for (const [from, clips] of Object.entries({
+  foley: FOLEY_CLIPS,
+  paper: PAPER_CLIPS,
+  ambience: AIR_CLIPS,
+  inst: PERCUSSION_CLIPS,
+}))
   for (const [k, region] of Object.entries(clips)) (TAKES[k.replace(/_\d$/, "")] ||= []).push([from, region]); // (one digit: `stylus_tap_001` is a single recording)
 // The lands' air: single sounds near or far with quiet between them, never a running loop (wind, a river or rain on
 // repeat is only hiss on a phone). Names from TAKES, how loud they are and how fast they play.
@@ -78,10 +83,14 @@ const CAVE_AIR = [
   ["drip", 0.6, 1.3],
   ["ice", 0.35, 0.5],
 ];
-// at most this many effect voices at once (a pile of hits, a long tear): past it, new effect voices are skipped
+// at most this many effect voices at once (a pile of hits, a long tear): past it, new effect voices are skipped,
+// except a warning's or a parry's
 const MAX_VOICES = 40;
 // music bus level for volumes.music = 1 (the songs sit a little under the effects' big moments)
 const MUSIC_BUS = 0.5;
+
+// the scale the jingles keep to where no melody plays (a fight's drums, the quiet between two pieces): a koto's
+const KOTO = [0, 2, 3, 7, 8];
 
 /** Fetch the banks as soon as the game loads, so they are ready to decode the moment the first gesture unlocks
  *  sound (the title's first tap and its sounds are not lost to a 2 MB download). */
@@ -120,7 +129,7 @@ export class Audio {
     this.voices = 0;
     this.scope = null; // set by the sfx while one recipe plays: { name, gain, pan, pitch, dry, tune }
     this.keyShift = 0; // jingles follow the song: semitones and the scale to snap to (see setKey)
-    this.keyScale = null;
+    this.keyScale = KOTO;
     this.toneHz = 18000;
     this.paused = false;
     this.fetched = prefetch();
@@ -320,10 +329,10 @@ export class Audio {
     this.toneHz = hz;
     if (!this.paused) this.musicTone.frequency.setTargetAtTime(hz, this.ctx.currentTime, 0.4);
   }
-  /** The song's key, for the jingles: `shift` semitones, then snapped onto `scale` (pitch classes) if given. */
+  /** The song's key, for the jingles: `shift` semitones, then snapped onto `scale` (pitch classes; the koto's own if none). */
   setKey(shift = 0, scale = null) {
     this.keyShift = shift;
-    this.keyScale = scale;
+    this.keyScale = scale || KOTO;
   }
   tune(midi) {
     let m = midi + this.keyShift;
@@ -355,7 +364,7 @@ export class Audio {
   /** Counts an effect voice; false when too many are already sounding (music and ambience are never capped). */
   _voice(src, dest) {
     if (dest) return true;
-    if (this.voices >= MAX_VOICES) return false;
+    if (this.voices >= MAX_VOICES && !this.scope?.vital) return false;
     this.voices++;
     src.onended = () => this.voices--;
     return true;
@@ -421,9 +430,10 @@ export class Audio {
       release: Math.min(0.35, dur * 0.5),
     });
   }
-  drum(name, { when, gain = 0.5, pan = 0, rate = 1, dest } = {}) {
+  drum(name, { when, gain = 0.5, pan = 0, rate = 1, dest, dur } = {}) {
     if (!dest) rate *= this._pitch();
-    this.clip("inst", PERCUSSION_CLIPS[name], { when, gain, pan, rate, dest });
+    const [bank, region] = this.take(name);
+    this.clip(bank, region, { when, gain, pan, rate, dest, dur, attack: 0.001, release: dur ? 0.2 : 0.08 });
   }
   /** One take of a recorded one-shot: a random one, never the one it played last, so a run of footsteps or a flurry of
    *  blows never repeats the same sample twice in a row. Returns [bank, region]. */

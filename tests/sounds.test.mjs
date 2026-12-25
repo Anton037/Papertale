@@ -7,8 +7,9 @@ import { createSfx } from "../src/audio/sfx.js";
 import { FOLEY_CLIPS } from "../src/audio/foley-bank.js";
 import { AIR_CLIPS } from "../src/audio/ambience-bank.js";
 import { Music, chordOf } from "../src/audio/music.js";
-import { SONGS } from "../src/audio/songs.js";
+import { PAGE_SONG, SONGS } from "../src/audio/songs.js";
 import { TRACKS } from "../src/audio/tracks.js";
+import { followFeet } from "../src/audio/footfalls.js";
 import { followPlaces, hushOf, placeOf, placesOn } from "../src/audio/places.js";
 import { createGame } from "../src/game/game.js";
 import { cellAt } from "../src/game/world.js";
@@ -63,7 +64,7 @@ test("every sound a recipe asks for is in the banks", () => {
         assert.ok(o.gain > 0 && o.gain < 1.5, `${name}: a sane gain (${how} ${what} ${o.gain})`);
         if (how === "foley") assert.equal(bank.take(what).length, 2, `${name}: the recording "${what}" exists`);
         if (how === "note") assert.ok(INSTRUMENT_CLIPS[what], `${name}: the instrument "${what}" exists`);
-        if (how === "drum") assert.ok(PERCUSSION_CLIPS[what], `${name}: the drum "${what}" exists`);
+        if (how === "drum") assert.ok(bank.take(what).length, `${name}: the drum "${what}" exists`);
       }
     }
 });
@@ -82,7 +83,13 @@ test("a sound with several takes never plays the same one twice running", () => 
 
 test("no recording is shipped without being played", () => {
   const code = source + fs.readFileSync(new URL("../src/audio/audio.js", import.meta.url), "utf8");
-  for (const k of [...Object.keys(FOLEY_CLIPS), ...Object.keys(PAPER_CLIPS), ...Object.keys(AIR_CLIPS)])
+  for (const k of [
+    ...Object.keys(FOLEY_CLIPS),
+    ...Object.keys(PAPER_CLIPS),
+    ...Object.keys(AIR_CLIPS),
+    ...Object.keys(PERCUSSION_CLIPS),
+    ...Object.keys(INSTRUMENT_CLIPS),
+  ])
     assert.ok(code.includes(`"${k.replace(/_\d$/, "")}"`), `${k} is played somewhere`);
 });
 
@@ -147,7 +154,7 @@ const settle = () => new Promise((r) => setTimeout(r));
 
 test("a Guardian's second half gets its own recording, and a retry starts the fight's music over", async () => {
   const { ctx, music, started } = stage();
-  music.play("dusk");
+  music.play("fireflies");
   await settle();
   ctx.currentTime = 30;
   music.play("boss_heron");
@@ -158,7 +165,7 @@ test("a Guardian's second half gets its own recording, and a retry starts the fi
   ctx.currentTime = 60;
   started.at(-1)[2].onended(); // the drums run on without a break
   await settle();
-  music.play("dusk"); // back at the mark: the land's music goes on from where it was
+  music.play("fireflies"); // back at the mark: the land's music goes on from where it was
   await settle();
   music.play("boss_heron");
   await settle();
@@ -178,20 +185,20 @@ test("a Guardian's second half gets its own recording, and a retry starts the fi
 
 test("a song asked for while another still loads is the one that plays", async () => {
   const { music, started } = stage();
-  music.play("pond");
-  music.play("snow");
+  music.play("spring");
+  music.play("drifts");
   music.play("cave");
   await settle();
   assert.deepEqual(
     started.map(([n]) => n),
-    ["mirage"],
+    ["liyan"],
   );
   music.stop();
 });
 
 test("the music melts into a cave's and back to where the page's was, and a fight's drums come in over either", async () => {
   const { ctx, music, started } = stage();
-  music.play("snow");
+  music.play("drifts");
   await settle();
   ctx.currentTime = 20;
   for (const at of ["cave", "cave", null, "cave"]) music.visit(at); // (back and forth while it loads)
@@ -208,15 +215,16 @@ test("the music melts into a cave's and back to where the page's was, and a figh
     started.map(([n, at]) => [n, Math.round(at)]),
     [
       ["midwinter", 0],
-      ["mirage", 0],
+      ["liyan", 0],
       ["dawn", 0],
-      ["mirage", 30],
+      ["liyan", 30],
       ["midwinter", 20],
     ],
   );
   // a page that is all cave has that music already, and a Guardian's fight and the menu listen to no place
   for (const [song, place] of [
     ["cave", "cave"],
+    ["springs", "cave"],
     ["boss_owl", "cave"],
     ["title", "duel"],
   ]) {
@@ -233,12 +241,12 @@ test("the music melts into a cave's and back to where the page's was, and a figh
 
 test("a place whose recording can't be had leaves the page's music playing", async () => {
   const { music, started } = stage();
-  music.play("snow");
+  music.play("drifts");
   await settle();
   music.decode = async () => null;
   music.visit("cave");
   await settle();
-  assert.equal(music.current.id, "snow");
+  assert.equal(music.current.id, "drifts");
   assert.equal(started.length, 1);
   music.stop();
 });
@@ -326,4 +334,87 @@ test("the music holds its breath by a hidden shrine and before a still master", 
     still = tower.foes.find((f) => f.kind === "still");
   Object.assign(tower.hero, { x: still.x - 5, y: still.y });
   assert.equal(hushOf(tower), 1);
+});
+
+test("every page has a tune of its own, and no two pages in a row share one", () => {
+  const tunes = PAGES.filter((d) => !d.boss).map((d) => PAGE_SONG[d.id]);
+  for (const id of PAGES.map((d) => PAGE_SONG[d.id])) assert.ok(SONGS[id], `${id} is a song`);
+  assert.equal(new Set(tunes).size, tunes.length);
+});
+
+test("whatever happens in the game can be heard", () => {
+  const dir = new URL("../src/game/", import.meta.url);
+  const said = new Set();
+  for (const f of fs.readdirSync(dir))
+    for (const m of fs.readFileSync(new URL(f, dir), "utf8").matchAll(/\bemit\(\s*"(\w+)"/g)) said.add(m[1]);
+  assert.ok(said.size > 80, `found the events (${said.size})`);
+  assert.deepEqual([...said].filter((e) => !names.includes(e)).sort(), []);
+});
+
+/** The recipes on a real sound engine whose voices are only counted. */
+function counted() {
+  const A = listener();
+  A.ctx.state = "running";
+  const gains = [];
+  const see = (how) => (name) => gains.push([how, name, A.scope.gain, !!A.scope.vital]);
+  for (const how of ["foley", "note", "drum"]) A[how] = see(how);
+  let ducked = 0;
+  A.duck = () => ducked++;
+  return { A, gains, ducks: () => ducked };
+}
+
+test("a warning always sounds: it is marked to, the music gives way, and what starts with it is softer", () => {
+  const loudest = (first) => {
+    const { A, gains, ducks } = counted();
+    const sfx = createSfx(A);
+    let sum = 0;
+    for (let i = 0; i < 40; i++) {
+      A.now = i;
+      if (first) sfx.play("windup", { kind: "gold" });
+      if (first) assert.ok(gains.at(-1)[3], "a warning is vital");
+      sfx.play("clash");
+      sum += gains.at(-1)[2];
+      assert.ok(!gains.at(-1)[3]);
+    }
+    if (first) assert.equal(ducks(), 40);
+    return sum / 40;
+  };
+  assert.ok(loudest(true) < 0.8 * loudest(false));
+  const voices = new Audio();
+  voices.voices = 1000;
+  voices.scope = { vital: false };
+  assert.equal(voices._voice({}), false);
+  voices.scope = { vital: true };
+  assert.equal(voices._voice({}), true);
+});
+
+test("what happens off the page is fainter, a warning from there less so", () => {
+  const mean = (name, near) => {
+    const { A, gains } = counted();
+    const sfx = createSfx(A);
+    for (let i = 0; i < 60; i++) {
+      A.now = i;
+      sfx.play(name, { near, kind: "gold" });
+    }
+    return gains.reduce((s, g) => s + g[2], 0) / gains.length;
+  };
+  assert.ok(Math.abs(mean("clash", 0.25) / mean("clash", 1) - 0.25) < 0.04);
+  assert.ok(Math.abs(mean("windup", 0.25) / mean("windup", 1) - 0.625) < 0.06);
+});
+
+test("fighters are heard walking, a stride at a time, and the shade never is", () => {
+  const foe = (kind) => ({ kind, x: 0, y: 0, vx: 3, dead: false });
+  const G = { state: "play", foes: [foe("footman"), foe("warden"), foe("shade")] };
+  const next = followFeet(G);
+  const heard = {};
+  for (let i = 0; i < 240; i++) {
+    for (const f of G.foes) f.x += 3 / 60;
+    for (const s of next()) heard[s.weight] = (heard[s.weight] || 0) + 1;
+  }
+  assert.equal(Object.keys(heard).length, 2);
+  assert.ok(heard[0.35] >= 9 && heard[0.35] <= 11, "twelve cells, a step a bit over one");
+  assert.ok(heard[0.85] < heard[0.35], "the warden treads slower");
+  G.foes[0].vx = 20;
+  G.foes[0].x += 5;
+  assert.equal(next().length, 0, "a dash is not a walk");
 });

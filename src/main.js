@@ -9,6 +9,7 @@ import { createInput } from "./input.js";
 import { Audio } from "./audio/audio.js";
 import { createSfx } from "./audio/sfx.js";
 import { Music } from "./audio/music.js";
+import { PAGE_SONG } from "./audio/songs.js";
 import { createHud } from "./ui/hud.js";
 import { createTouch } from "./ui/touch.js";
 import { createScreens, fmtTime } from "./ui/screens.js";
@@ -32,18 +33,7 @@ import { CHAPTER2 } from "./levels/ch2.js";
 const CHAPTERS = [CHAPTER1, CHAPTER2];
 const LEVELS = CHAPTERS.flatMap((c) => c.levels);
 const BOSS_PAR = { heron: 110, owl: 130 };
-// the pages that have a song of their own; the rest play their land's
-const PAGE_SONG = {
-  "1-3": "marsh",
-  "1-5": "marsh",
-  "1-6": "dusk",
-  "1-B": "dusk",
-  "2-5": "cave",
-  "2-6": "summit",
-  "2-B": "summit",
-};
-const landSong = (def) => (def.theme === "snow" ? "snow" : "pond");
-const songOf = (def) => PAGE_SONG[def.id] || landSong(def);
+const songOf = (def) => PAGE_SONG[def.id];
 const BOSS_SONG = { heron: "boss_heron", owl: "boss_owl" };
 const q = new URLSearchParams(location.search);
 
@@ -460,7 +450,7 @@ async function boot() {
       const from = def.id,
         to = def.theme === "snow" ? "snowDay" : "pondDay";
       await tween(3, (k) => stage.blendMood(from, to, k));
-      music.play(landSong(def));
+      music.play(songOf(def));
       if (!practice)
         await screens.story(def.boss === "heron" ? STORY.heronFreed : STORY.owlFreed, save, { freed: first });
     } else await wait(1.9); // (the lanterns go up from the finish)
