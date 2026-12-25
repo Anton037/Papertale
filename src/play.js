@@ -49,10 +49,12 @@ const AIR = {
   pond: { rate: 4, colors: ["#ffd6e4", "#fbe4ea", "#f6b7c9"], size: 0.09, fall: 0.6, flutter: 1.8 }, // cherry petals
   snow: { rate: 9, colors: ["#ffffff", "#eef4ff"], size: 0.07, fall: 1.2, flutter: 1.2 },
   "1-2": { rate: 2.4, colors: ["#c5e08e", "#9cc866", "#e6f2b8"], size: 0.1, fall: 0.45, flutter: 2 }, // bamboo leaves
+  "1-4": { rate: 1.6, colors: ["#8fbc5e", "#a6cc74"], size: 0.08, fall: 0.5, flutter: 2 }, // a willow leaf or two
   "1-3": { rate: 2.6, colors: ["#d8b878", "#b98a4e", "#8f6a42"], size: 0.12, fall: 0.9, flutter: 1.9 }, // dry leaves
   "1-5": { rate: 3.6, colors: ["#e2572f", "#f2a93c", "#c8402f"], size: 0.12, fall: 0.7, flutter: 2 }, // maple leaves
+  "2-2": { rate: 6, colors: ["#ffffff", "#f3a9bb", "#ffffff", "#ea7f98"], size: 0.08, fall: 0.8, flutter: 1.7 }, // plum
   "2-3": { rate: 6, colors: ["#ffffff", "#cfeaff"], size: 0.05, fall: 0.7, flutter: 0.9 }, // bright, thin frost
-  "2-4": { rate: 16, colors: ["#ffffff", "#f3e8d8"], size: 0.08, fall: 1.9, flutter: 1.4 }, // the storm coming in
+  "2-4": { rate: 24, colors: ["#ffffff", "#f3e8d8"], size: 0.08, fall: 2.3, flutter: 1.4 }, // the storm coming in
 };
 // fighters who take some beating: the seal goes down when one falls
 const WORTHY = new Set(["blade", "lancer", "master", "warden", "still", "shade", "oni"]);
@@ -109,7 +111,7 @@ export function createPlay(
         sfx.play("knockBamboo", { pan: panAt(x) });
     };
   // running into grass, flowers or reeds: a soft rustle (frosted blades in the snow sound crisper)
-  if (!backdrop) level.onBrush = (x, k) => sfx.play("rustle", { k, snow: def.theme === "snow", pan: panAt(x) });
+  if (!backdrop) level.onBrush = (x, k) => sfx.play("rustle", { k, snow: level.theme.snowy, pan: panAt(x) });
   // a thump by a snowy pine: a little snow slides off its boughs and sifts down
   if (!backdrop)
     level.onSnowFall = (x, y, s) =>
@@ -127,9 +129,10 @@ export function createPlay(
       });
   const wash = createWash(stage, G, { backdrop, won, dusk: !!def.dusk });
   const T = level.theme;
-  const snow = def.theme === "snow";
+  const snow = def.theme === "snow",
+    white = snow && T.snowy; // (no snow lies in the hot springs' caves)
   // the page answers Kit: what it strikes, the birds it startles, the ink it shakes off, the snow it gets up from under
-  const touches = backdrop ? null : createTouches({ fx, sfx, level, snow, panAt: (x) => panAt(x) });
+  const touches = backdrop ? null : createTouches({ fx, sfx, level, snow: white, panAt: (x) => panAt(x) });
   const birds =
     backdrop || def.dusk
       ? null
@@ -242,7 +245,7 @@ export function createPlay(
   };
   // ground dust: one light and one dark tone, so a puff always reads against the cap it was kicked from
   const SNOWBALL = ["#ffffff", "#e6eef8", "#cdbdf0"];
-  const DUST = [snow ? "#8c9bb3" : "#f3e3c4", T.capDark];
+  const DUST = [white ? "#8c9bb3" : "#f3e3c4", T.capDark];
   // flat shock rings on the ground: pale on the pond's grass, slate on snow
   const SHOCK = snow ? "#7d8eab" : "#fff4dc";
   stage.view.bounds = { x0: 0, x1: G.L.w, y0: -1.4, y1: G.L.h + 5 };
@@ -371,7 +374,8 @@ export function createPlay(
       });
   if (!backdrop) level.house.wire({ fx, sfx, panAt, eye: () => stage.camera.position });
   /** What Kit's feet are on, for the ear: the cell, or what the page has laid over it. */
-  const underfoot = (x, y, cell) => level.house.ground(x, y) ?? (cell === "I" || snow ? "snow" : cell);
+  const underfoot = (x, y, cell) =>
+    level.house.ground(x, y) ?? (cell === "I" || white ? "snow" : T.warm && cell === "#" ? "R" : cell);
   function onEvent(e) {
     const h = G.hero;
     // (no turf flies up off boards and tiles)
@@ -643,13 +647,13 @@ export function createPlay(
           for (let y = e.y0; y < e.y1; y += 1)
             fx.scraps(x + 0.25, y + 0.5, {
               n: 2,
-              colors: ["#e9fbff", "#bfe3f2", "#8fc6dd"],
+              colors: T.warm ? ["#fff6e2", "#e9d0a4", "#cfae7a"] : ["#e9fbff", "#bfe3f2", "#8fc6dd"],
               speed: 5,
               up: 2,
               size: 0.16,
               life: 0.9,
             });
-        fx.ring((e.x0 + e.x1) / 2, (e.y0 + e.y1) / 2, { color: "#e9fbff", r1: 1.6, life: 0.25 });
+        fx.ring((e.x0 + e.x1) / 2, (e.y0 + e.y1) / 2, { color: T.warm ? "#fff6e2" : "#e9fbff", r1: 1.6, life: 0.25 });
         level.nudge((e.x0 + e.x1) / 2, e.y0 + 1, 3, 1);
         shake(0.35);
         break;
@@ -1006,7 +1010,7 @@ export function createPlay(
       case "icicleShake":
         fx.scraps(e.x, e.y - 0.1, {
           n: 4,
-          colors: ["#e9fbff", "#bfe3f2"],
+          colors: T.warm ? ["#d9cdbb", "#8c7e70"] : ["#e9fbff", "#bfe3f2"],
           speed: 0.6,
           up: 0,
           size: 0.06,
@@ -1015,7 +1019,7 @@ export function createPlay(
         });
         break;
       case "icicleGrow":
-        fx.burst(e.x, e.y, { color: "#e9fbff", size: 0.9, life: 0.3, opacity: 0.6 });
+        fx.burst(e.x, e.y, { color: T.warm ? "#d9cdbb" : "#e9fbff", size: 0.9, life: 0.3, opacity: 0.6 });
         break;
       case "shiver":
         // snow sifts off a bridge that's about to give
