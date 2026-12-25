@@ -63,6 +63,62 @@ export const STORY = {
       "It needed a light, so I gave it mine. It doesn't hurt. If you are reading this, little fox, you found all my pages, and you are the ending I couldn't write. Go and find the Hush. Your ink is for the road. Don't strike the Hush with it. Read to it.",
     ],
   },
+  /** What is read aloud to the Hush, a line or two out of every lost page (ui/reading.js). */
+  read: [
+    "My name is Wick. I hold the ladder while the others light the lamps.",
+    "A page that is read to stays awake: its ponds ripple, its mill wheels turn.",
+    "The crows told me the book has a last page, and that it is blank.",
+    "It was so white. It felt like it was waiting.",
+    "A story without an ending is only holding its breath.",
+    "I wrote seven endings, and none of them was right.",
+    "When I woke, the ink was on the page. It was only dark. I said sorry to it.",
+    "It wasn't angry. It was lost, the way I was lost.",
+    "They counted heads at the top. They counted wrong. I had gone back.",
+    "If you meet them, please be gentle. They are holding a door shut.",
+    "So I folded it: two ears, a nose, a tail like a flame.",
+    "If you are reading this, you are the ending I couldn't write.",
+  ],
+  /** What the Hush says after each sitting: it only ever had the one word. */
+  asks: ["more?", "that is me.", "and then?"],
+  lastPage: [
+    {
+      art: "allPages",
+      who: "Old Moth",
+      text: "Twelve pages. You found every one. I have known this book all my life, little Kit, and nobody ever told me where the ink came from. Nobody ever told me about Wick.",
+    },
+    {
+      art: "blankPage",
+      who: "Old Moth",
+      text: "So there is a last page after all. Tuck the diary into your scarf and go. The Hush is afraid, and what is afraid lashes out. Turn its blows if you must, but don't strike it. Stay close, and read.",
+    },
+  ],
+  ending: [
+    {
+      art: "heldHand",
+      who: "The last page",
+      text: "It held on to Kit's paw for a long time. It had been spilled, and shouted at, and run away from. Nobody had ever stayed to the end of the page.",
+    },
+    {
+      art: "andThen",
+      who: "Wick's eighth ending",
+      text: "Then it let go of everything it had been holding. It ran back into the paper, line after line, and it wasn't a stain any more. It was writing.",
+    },
+    {
+      art: "ladders",
+      who: "Old Moth",
+      text: "The ladders came down over the rope bridge that same night, and the lanterns after them. Somebody small ran ahead of all the others, with no lantern to hold. Kit knew who it was at once.",
+    },
+    {
+      art: "twoLights",
+      who: "Wick",
+      text: "“You kept it lit,” said Wick, and wanted nothing back. So Kit leaned in, forehead to forehead, until there was a light in both of them. It didn't hurt. There was enough for two.",
+    },
+    {
+      art: "readAgain",
+      who: "Old Moth",
+      text: "And the next night they opened the book again, and read it from the first page. If you look closely at the last one, there is a small drop of ink in the corner. It is listening.",
+    },
+  ],
   prologue: [
     {
       art: "lamplight",

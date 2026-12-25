@@ -36,6 +36,8 @@ export const SONGS = {
   summit: { tracks: ["lonely"] },
   // the summit before the Owl comes: singing bowls, a flute far off
   owlnight: { tracks: ["mirage"] },
+  // the last page: the tune every tale is told over, because here one is told
+  lastpage: { tracks: ["shinrin"] },
   cave: { tracks: ["liyan"], under: true },
   // under the snow: the bowls ring off the ice
   icecave: { tracks: ["mirage", "liyan"], under: true },
@@ -66,6 +68,7 @@ export const PAGE_SONG = {
   "2-5": "springs",
   "2-6": "summit",
   "2-B": "owlnight",
+  "3-1": "lastpage",
 };
 /** The page whose tune and air a Guardian's page takes on once it is freed and the day breaks. */
 export const DAWN = { heron: "1-1", owl: "2-2" };

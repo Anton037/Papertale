@@ -119,6 +119,7 @@ const PAGES = {
     front: ["rock"],
     cave: ["rock", "candles", "fern", "rock", "pails", "candles", "rock"],
   },
+  "3-1": { petals: ["#f3c34a", "#fbf5e6", "#f2a3b8", "#8fa8e8"], back: ["tree", "flowers", "bush", "tuft", "flowers"], fliers: null },
   "2-6": { back: ["pine", "pine", "rock", "sasa", "bush", "sasa"] },
 };
 export const landOf = (id, snow) => ({ ...(snow ? WHITE : GREEN), ...PAGES[id] });

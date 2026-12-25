@@ -36,7 +36,7 @@ export const wordFull = (G) => G.brush.ink >= WORD.full;
 
 function gain(G, n) {
   const w = G.brush;
-  if (G.word || wordFull(G)) return;
+  if (G.word || wordFull(G) || G.hush) return;
   w.at = G.t;
   w.ink = min(WORD.full, w.ink + n);
   if (wordFull(G)) G.emit("wordFull", { x: G.hero.x, y: G.hero.y + 0.6 });

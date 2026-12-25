@@ -1808,13 +1808,16 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
   const back = createBackdrop({ root: behind, stage, G, snow, r, anims, id: G.def.id, yref, won: won && !G.def.arena });
   // the page wakes as Kit passes: windows, lamps and roadside lanterns light behind the farthest point reached
   let reached = scenery ? Infinity : -Infinity;
-  const woken = (x) => reached > x - 2 || G.state === "done" || (G.boss ? G.boss.dead : false);
+  // (on the last page nobody is at home until it is told)
+  const woken = (x) =>
+    G.hush ? G.hush.mode === "held" : reached > x - 2 || G.state === "done" || (G.boss ? G.boss.dead : false);
 
   // ---------- props along the surfaces ----------
   // the row in front of the play line stays low, so nothing ever hides the hero
   const { back: kindsBack, front: kindsFront, cave: kindsCave } = T;
   const blocked = (x, y) => L.ents.some((e) => Math.abs(e.x - x) < 1.2 && Math.abs(e.y - y) < 1);
-  const inArena = (x) => A && x > A.x0 - 2 && x < A.x1 + 2; // the fight's floor stays open: the boss needs the room
+  const quiet = A || G.def.hush; // (the Hush stands on bare paper, too)
+  const inArena = (x) => quiet && x > quiet.x0 - 2 && x < quiet.x1 + 2; // the fight's floor stays open: the boss needs the room
   const nearSign = (x, y, d) => G.signs.some((s) => Math.abs(s.x - x) < d && Math.abs(s.y - y) < 2);
   // the finish lantern and the page marks must always read: no tree, pine or bush stands in front of or behind them,
   // and no roadside lantern stands near the finish to be mistaken for it
@@ -1827,7 +1830,7 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
   // (in the open; on a page that is all caves, on a cave's wall)
   const open = (x, y) => !caves.has(Math.floor(x), y) && !underLedge(x, y) && !indoors(x, y);
   const hung =
-    A || scenery
+    quiet || scenery
       ? null
       : scrollSpot(G, tops, open) || scrollSpot(G, tops, (x, y) => !underLedge(x, y + 1) && !indoors(x, y));
   const posts = G.rings.flatMap((r) => [r.x0 + 0.5, r.x1 - 0.5].map((x) => ({ x, y: r.y })));
@@ -1843,7 +1846,7 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
   const onFloor = (x, y, w = 0) => swept.some((f) => f.y === y && x > f.lo - 0.4 - w && x < f.hi + 0.4 + w);
   // what people left along the path (wares.js) gets its places first, and what grows leaves them room
   const looks = rng(L.w * 7 + 3);
-  const wares = A
+  const wares = quiet
     ? []
     : layWares(
         G.def.id,
