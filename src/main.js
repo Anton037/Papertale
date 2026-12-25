@@ -680,8 +680,7 @@ async function boot() {
   }
   // a returning player is told once that the book was updated, so they know they are on the newest version
   const NEWS = {
-    20.3:
-      "Papertale 20.3: the nights sound like nights. Frogs and owls answer each other and fall silent when a fight is near, every night page has a tune of its own, and morning breaks once a Guardian is free",
+    20.3: "Papertale 20.3: the nights sound like nights. Frogs and owls answer each other and fall silent when a fight is near, every night page has a tune of its own, and morning breaks once a Guardian is free",
     19.11:
       "Papertale 19.11: small animals sit by the road and tell you what they know, fighters talk back, leaves fly when you run through them, and the grass you cut grows again",
     "19.10":

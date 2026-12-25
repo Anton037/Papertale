@@ -74,25 +74,25 @@ The lands also borrow a frog, an owl, a crow, drips, ice and twigs from the pape
 
 Seventeen recordings from OpenGameArt.org:
 
-| File (`music-...`) | Recording                                                                                       | Made by     | Licence    | Plays on                               |
-| ------------------ | ----------------------------------------------------------------------------------------------- | ----------- | ---------- | -------------------------------------- |
-| `arukas`           | Arukas Bloom (https://opengameart.org/content/arukas-bloom)                                     | TAD         | CC BY 4.0  | The Reed Path (spring)                 |
-| `tyhosi`           | Tyhosi Garden 3 (https://opengameart.org/content/tyhosi-garden-3)                               | Tozan       | CC0        | Maple Hollow                           |
-| `jaoan`            | Jaoan (https://opengameart.org/content/jaoan)                                                   | Tozan       | CC0        | Lantern Night                          |
-| `sakura`           | Sakura (Variation) (https://opengameart.org/content/sakura-variation)                           | WuxiaScrub  | CC BY 4.0  | Lantern Night, in turns                |
-| `lapsykoto`        | Lapsy Koto (https://opengameart.org/content/lapsy-koto)                                         | Tozan       | CC0        | Firefly Banks                          |
-| `somber`           | Oriental Somber (https://opengameart.org/content/oriental-somber)                               | Tozan       | CC0        | before the Ink Heron                   |
-| `misty`            | RPG - Misty Mountains (https://opengameart.org/content/rpg-misty-mountains)                     | Hitctrl     | CC BY 3.0  | Icicle Cliffs                          |
-| `shinrin`          | Shinrin-Yoku (https://opengameart.org/content/shinrin-yoku)                                     | Varon Kein  | CC BY 4.0  | the story cards, Frozen Brook          |
-| `samurai`          | Samurai (https://opengameart.org/content/samurai)                                               | TAD         | CC BY 4.0  | the title                              |
-| `lonely`           | KB - Lonely Light in the desert (https://opengameart.org/content/kb-lonely-light-in-the-desert) | kbmsfx      | OGA-BY 3.0 | the title, in turns, and Summit Night  |
-| `liyan`            | Liyan (https://opengameart.org/content/liyan)                                                   | elerya      | CC BY 3.0  | caves                                  |
-| `dawn`             | Drums of Dawn (https://opengameart.org/content/drums-of-dawn)                                   | Magnesus    | CC BY 3.0  | duel grounds and elite fighters        |
-| `nights`           | Samurai Nights (https://opengameart.org/content/samurai-nights)                                 | Majadroid   | CC BY 4.0  | the wardens                            |
-| `ritual`           | Ritual (https://opengameart.org/content/ritual)                                                 | brainiac256 | CC BY 3.0  | the ink climbing the tower, avalanches |
-| `hotspring`        | Hot Springs Town (https://opengameart.org/content/hot-springs-town)                             | Kistol      | CC0        | the Steam Caves                        |
-| `kawarayu`         | Kawarayu (https://opengameart.org/content/kawarayu)                                             | Yubatake    | CC BY 4.0  | Crow Marsh                             |
-| `festival`         | Taiko drums (https://opengameart.org/content/taiko-drums-seamless-loop)                         | jobro       | CC BY 3.0  | the Ink Heron                          |
+| File (`music-...`) | Recording | Made by | Licence | Plays on |
+| --- | --- | --- | --- | --- |
+| `arukas` | Arukas Bloom (https://opengameart.org/content/arukas-bloom) | TAD | CC BY 4.0 | The Reed Path (spring) |
+| `tyhosi` | Tyhosi Garden 3 (https://opengameart.org/content/tyhosi-garden-3) | Tozan | CC0 | Maple Hollow |
+| `jaoan` | Jaoan (https://opengameart.org/content/jaoan) | Tozan | CC0 | Lantern Night |
+| `sakura` | Sakura (Variation) (https://opengameart.org/content/sakura-variation) | WuxiaScrub | CC BY 4.0 | Lantern Night, in turns |
+| `lapsykoto` | Lapsy Koto (https://opengameart.org/content/lapsy-koto) | Tozan | CC0 | Firefly Banks |
+| `somber` | Oriental Somber (https://opengameart.org/content/oriental-somber) | Tozan | CC0 | before the Ink Heron |
+| `misty` | RPG - Misty Mountains (https://opengameart.org/content/rpg-misty-mountains) | Hitctrl | CC BY 3.0 | Icicle Cliffs |
+| `shinrin` | Shinrin-Yoku (https://opengameart.org/content/shinrin-yoku) | Varon Kein | CC BY 4.0 | the story cards, Frozen Brook |
+| `samurai` | Samurai (https://opengameart.org/content/samurai) | TAD | CC BY 4.0 | the title |
+| `lonely` | KB - Lonely Light in the desert (https://opengameart.org/content/kb-lonely-light-in-the-desert) | kbmsfx | OGA-BY 3.0 | the title, in turns, and Summit Night |
+| `liyan` | Liyan (https://opengameart.org/content/liyan) | elerya | CC BY 3.0 | caves |
+| `dawn` | Drums of Dawn (https://opengameart.org/content/drums-of-dawn) | Magnesus | CC BY 3.0 | duel grounds and elite fighters |
+| `nights` | Samurai Nights (https://opengameart.org/content/samurai-nights) | Majadroid | CC BY 4.0 | the wardens |
+| `ritual` | Ritual (https://opengameart.org/content/ritual) | brainiac256 | CC BY 3.0 | the ink climbing the tower, avalanches |
+| `hotspring` | Hot Springs Town (https://opengameart.org/content/hot-springs-town) | Kistol | CC0 | the Steam Caves |
+| `kawarayu` | Kawarayu (https://opengameart.org/content/kawarayu) | Yubatake | CC BY 4.0 | Crow Marsh |
+| `festival` | Taiko drums (https://opengameart.org/content/taiko-drums-seamless-loop) | jobro | CC BY 3.0 | the Ink Heron |
 
 Eight recordings from the soundtrack of **0 A.D.** (https://play0ad.com/), Copyright Wildfire Games
 (https://www.wildfiregames.com/), licensed under CC BY-SA 3.0 (https://creativecommons.org/licenses/by-sa/3.0/). Composed
@@ -100,16 +100,16 @@ by Omri Lahav with Allan Brown, Sam Gossner, Boris Hansen, Jeff Willet, Mike Ska
 players are named in 0 A.D.'s own credits. Changes made for Papertale, to all of them: cut shorter with a fade, evened out a little and set to one loudness; the
 drums and `lonely` also have less bass.
 
-| File (`music-...`) | Recording             | Plays on                                       |
-| ------------------ | --------------------- | ---------------------------------------------- |
-| `fledgling`        | The Fledgling Kingdom | The Ink Pond (high summer)                     |
-| `waters`           | Water's Edge          | The Ink Pond, in turns                         |
-| `midwinter`        | Midwinter             | Crumbling Drifts                               |
-| `mirage`           | Mirage                | before the Frost Owl, and caves under the snow |
-| `highland`         | Highland Mist         | Windy Steps                                    |
-| `taiko1`           | Taiko 1               | the Ink Heron's second half                    |
-| `karmic`           | Karmic Confluence     | the Frost Owl                                  |
-| `taiko2`           | Taiko 2               | the Frost Owl's second half                    |
+| File (`music-...`) | Recording | Plays on |
+| --- | --- | --- |
+| `fledgling` | The Fledgling Kingdom | The Ink Pond (high summer) |
+| `waters` | Water's Edge | The Ink Pond, in turns |
+| `midwinter` | Midwinter | Crumbling Drifts |
+| `mirage` | Mirage | before the Frost Owl, and caves under the snow |
+| `highland` | Highland Mist | Windy Steps |
+| `taiko1` | Taiko 1 | the Ink Heron's second half |
+| `karmic` | Karmic Confluence | the Frost Owl |
+| `taiko2` | Taiko 2 | the Frost Owl's second half |
 
 0 A.D.'s untouched files are in Ubuntu's `0ad-data` package (in `public.zip`, `audio/music/`);
 `python3 -I tools/build-music.py <folder with the recordings>` builds the MP3s and `src/audio/tracks.js` (each recording's harmony).

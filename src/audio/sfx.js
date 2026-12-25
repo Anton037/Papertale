@@ -231,8 +231,8 @@ const MIX = {
   knock: -6.5,
   ring: -4,
   birdsong: -8,
-  chatter: -6,
-  bolt: -5,
+  chatter: -3.5,
+  bolt: -3,
   taunt: -1.5,
   birdsOff: -3,
   shakeDry: -6,
@@ -1152,6 +1152,10 @@ export function createSfx(A) {
       // (a rough voice, not a round one: a phone has nothing to play a round low note with)
       A.tone({ freq: f * r(1, 0.08), glide: 0.8, dur: 0.1, gain: 0.05, type: "sawtooth" });
       A.tone({ freq: f * 1.15, glide: 0.65, dur: 0.15, gain: 0.045, type: "sawtooth", when: A.now + 0.12 });
+      // the mouth it comes out of, opening and closing: what a phone's speaker has of a big one's voice
+      const mouth = 520 + f * 1.6;
+      A.noise({ dur: 0.1, freq: mouth, q: 5, gain: 0.3, sweep: 1.4 });
+      A.noise({ dur: 0.16, freq: mouth * 1.5, q: 5, gain: 0.34, sweep: 0.55, when: A.now + 0.12 });
     },
     // shaking the ink out of its folds
     shakeDry: () => {
