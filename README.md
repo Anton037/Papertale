@@ -11,10 +11,39 @@ offline after the first load. Nothing is ever sent anywhere: progress stays on t
 
 [Play Papertale](https://anton037.github.io/Papertale/)
 
+## Version 20.10
+
+**A smooth menu.** The title and the book ran worse on a phone than the levels did. They look the same and cost far less.
+
+- **Title.** Kit's portrait and the line to press are painted on small canvases. Moved by CSS over the drifting page, they
+  cost Firefox more than twice as much as a whole level.
+- **Book.** It opens at once: the page behind it is no longer built a second time, and its fourteen pictures are made ready
+  while the title shows. Behind the open book the scene is drawn thirty times a second instead of 120.
+- **Last heart.** The beating red edge doubled the cost of every frame, in the hardest moments of a fight. It is a tiny
+  picture now that is stretched over the screen, and so are the glows round the buttons.
+
+## Version 20.9
+
+**The last word is easier to have.**
+
+- **A red seal** stamps itself beside the buttons (`E` on a keyboard) the moment the stroke of ink is full. Pressing it has the
+  last word; holding Strike is always the great stroke again. The seal glows while somebody is within reach, shakes when
+  nobody is, and a press in the middle of a jump comes as Kit lands.
+- **A hit washes off a little of the ink,** as much as one parry brings, instead of all of it. The stroke fills a little sooner
+  and stays wet longer. Fights stay about as hard as they were: it comes round more often, but takes no more from anybody.
+- **Signs fold flat** while Kit speaks, so there is one thing to read, and spring up again with the colour.
+
 ## Version 20.8
 
 **What's new.** The book has a page that sums up the main improvements of the last few versions in a few lines. A red dot on its
 button says that something in it has not been read yet.
+
+**20.8.1: the shinobi learns.**
+
+- **No single trick beats a shinobi any more.** A rush or a great stroke finds a log every time, a slip only brushes past it, and
+  it leaps to where Kit is going. Parry the leap, or let it miss: then it skids, and that is the moment to strike.
+- **Tips can be read in peace.** Nobody sneers over an animal's speech bubble.
+- **One mole to a page.** It is a neighbour to find, not a pattern in the ground.
 
 ## Version 20.7
 
@@ -795,7 +824,7 @@ page 1-4 now). Snow Ridge got the same treatment in 10.1.
 | Crouch, drop  | Pull the pad down       | `S` / down                |
 | Strike        | Strike                  | `J` / `X` / left click    |
 | Great stroke  | Hold Strike, let go     | Hold the same, let go     |
-| Last word     | Ink full: hold Strike   | Ink full: hold the same   |
+| Last word     | Ink full: the red seal  | Ink full: `E` / `I` / `V` |
 | Low sweep     | Pull down, Strike       | Hold Down, Strike         |
 | Parry         | Parry                   | `K` / `C` / right click   |
 | Slip          | Slip                    | `L` / `Shift` / `Z`       |

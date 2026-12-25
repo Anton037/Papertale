@@ -63,13 +63,14 @@ export function createHud(app) {
       was = st.ink ?? 0,
       full = wordFull(G);
     st.ink = ink;
-    // (a hit washes it out: it runs off the paper as it was)
+    // (a hit washes some of it off: a drop runs down from where it ended. The last of it takes the paper along)
     el.classList.toggle("lost", ink === 0 && was > 0 && !G.word);
     if (ink > 0 || G.word) el.style.setProperty("--k", (ink / WORD.full).toFixed(3));
     el.classList.toggle("hidden", ink === 0 && !el.classList.contains("lost"));
     el.classList.toggle("full", full);
-    if (full) el.lastChild.textContent = document.body.classList.contains("touch-play") ? "Hold Strike" : "Hold J";
+    if (full) el.lastChild.textContent = document.body.classList.contains("touch-play") ? "Press the seal" : "Press E";
     if (ink > was) again(el, "wet");
+    else if (was - ink > 0.4 && ink > 0) again(el, "spill");
   }
   function boss(G, start = false) {
     const b = G.boss;

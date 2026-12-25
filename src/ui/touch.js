@@ -1,5 +1,5 @@
 // Touch controls for phones and tablets: a floating stick on the left (left, right, and down to crouch or drop)
-// and buttons on the right: Jump, Strike, Parry and Slip.
+// and buttons on the right: Jump, Strike, Parry and Slip, and the red seal of the last word while it is to be had.
 //
 // A player who picks up a keyboard (an iPad with a keyboard case, a touch laptop) sees the page without the buttons;
 // the next touch brings them back.
@@ -83,6 +83,9 @@ export function createTouch(input, settings = {}) {
   const btns = [...pad.querySelectorAll(".tb")];
   const holding = new Map(); // pointer id -> the button that finger holds now
   const REACH = 30; // px past a button's edge that still counts as pressing it
+  // (the seal comes and goes and is spent by one press: only a thumb that means it presses it)
+  const isSeal = (b) => b.dataset.a === "word",
+    gone = (b) => b.classList.contains("hidden");
   function geo(b) {
     const r = b.getBoundingClientRect();
     return { x: r.left + r.width / 2, y: r.top + r.height / 2, r: r.width / 2 };
@@ -91,8 +94,10 @@ export function createTouch(input, settings = {}) {
     let best = null,
       bd = Infinity;
     for (const b of btns) {
+      if (gone(b)) continue;
       const g = geo(b);
       const d = Math.hypot(x - g.x, y - g.y) - g.r;
+      if (isSeal(b) && d > 6) continue;
       if (d < bd) ((bd = d), (best = b));
     }
     return bd <= REACH ? best : null;
@@ -122,7 +127,7 @@ export function createTouch(input, settings = {}) {
     const cur = holding.get(e.pointerId);
     if (!cur) return;
     for (const to of btns) {
-      if (to === cur) continue;
+      if (to === cur || isSeal(to)) continue;
       const g = geo(to);
       if (Math.hypot(e.clientX - g.x, e.clientY - g.y) > g.r * 0.85) continue;
       holding.delete(e.pointerId);

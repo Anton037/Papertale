@@ -1,45 +1,73 @@
-// A glow round a button that swells and fades for as long as it is on. It is painted on a tiny canvas: a shadow that CSS
+// A glow round a button that swells and fades for as long as it is on. It is painted on a small canvas: a shadow that CSS
 // faded cost Firefox a fifth of a level's frame (see portrait.js).
 import { sway } from "./sway.js";
 
-const N = 64; // the sheet's width and height
-/**
- * `canvas` lies over the button and `reach` pixels beyond it; `color` is "r,g,b". Returns a function that turns it on (with
- * how many seconds a breath takes) or, with 0, off.
- */
-export function createGlow(canvas, color, reach = 26) {
-  const g = canvas?.getContext("2d");
+const RING = 2, // a clear line round the button, and the light beyond it
+  SPREAD = 6,
+  BLUR = 18,
+  REACH = SPREAD + BLUR;
+/** `button` has a canvas.glow in it. `color` is "r,g,b"; `ring`: that of a line round it, if it has one. Returns a
+ *  function that turns the glow on (with how many seconds a breath takes, in and out) or, with 0, off. */
+export function createGlow(button, color, ring = null) {
+  const canvas = button?.querySelector(".glow"),
+    g = canvas?.getContext("2d");
   if (!g) return () => {};
-  canvas.width = canvas.height = N;
-  canvas.style.inset = `${-reach}px`;
-  canvas.style.width = canvas.style.height = `calc(100% + ${reach * 2}px)`;
   let len = 0,
     going = false,
     began = 0,
-    glow = null;
+    light = null;
+  /** The glow at its brightest, in the button's own shape and with nothing over the button itself. */
+  function make() {
+    const w = button.offsetWidth || 60,
+      h = button.offsetHeight || 60,
+      round = getComputedStyle(button).borderTopLeftRadius,
+      r = round.endsWith("%") ? Math.min(w, h) / 2 : Math.min(parseFloat(round) || 0, w / 2, h / 2);
+    const sheet = document.createElement("canvas"),
+      s = sheet.getContext("2d");
+    sheet.width = w + REACH * 2;
+    sheet.height = h + REACH * 2;
+    const shape = (grow) => {
+      s.beginPath();
+      s.roundRect(REACH - grow, REACH - grow, w + grow * 2, h + grow * 2, r + grow);
+      s.fill();
+    };
+    s.shadowColor = s.fillStyle = `rgba(${color},.9)`;
+    s.shadowBlur = BLUR;
+    s.shadowOffsetX = sheet.width * 2;
+    s.translate(-sheet.width * 2, 0); // (only its shadow falls on the sheet)
+    shape(SPREAD);
+    s.setTransform(1, 0, 0, 1, 0, 0);
+    s.shadowColor = "transparent";
+    if (ring) {
+      s.fillStyle = `rgb(${ring})`;
+      shape(RING);
+    }
+    s.globalCompositeOperation = "destination-out";
+    s.fillStyle = "#000";
+    shape(0);
+    canvas.width = sheet.width;
+    canvas.height = sheet.height;
+    Object.assign(canvas.style, {
+      left: `${(button.clientWidth - sheet.width) / 2}px`,
+      top: `${(button.clientHeight - sheet.height) / 2}px`,
+    });
+    return sheet;
+  }
   function paint(now) {
     going = len > 0;
     canvas.classList.toggle("hidden", !going);
     if (!going) return;
     requestAnimationFrame(paint);
-    if (!glow) {
-      // (nothing over the button itself: the glow begins at its edge)
-      const wide = canvas.parentElement.offsetWidth || 60,
-        edge = wide / (wide + reach * 2);
-      glow = g.createRadialGradient(N / 2, N / 2, 0, N / 2, N / 2, N / 2);
-      glow.addColorStop(0, `rgba(${color},0)`);
-      glow.addColorStop(edge * 0.95, `rgba(${color},0)`);
-      for (const [k, a] of [[0, 0.95], [0.3, 0.7], [0.6, 0.26], [0.85, 0.05], [1, 0]]) glow.addColorStop(edge + (1 - edge) * k, `rgba(${color},${a})`); // prettier-ignore
-    }
-    g.clearRect(0, 0, N, N);
+    light ??= make();
+    g.clearRect(0, 0, canvas.width, canvas.height);
     g.globalAlpha = sway([[0, 0.25], [0.5, 1], [1, 0.25]], len, Math.max(0, now - began) / 1000); // prettier-ignore
-    g.fillStyle = glow;
-    g.fillRect(0, 0, N, N);
+    g.drawImage(light, 0, 0);
   }
   return (sec) => {
     len = sec;
     if (!sec || going) return;
     going = true;
+    light = null; // (the button may have another size by now)
     began = performance.now();
     requestAnimationFrame(paint);
   };

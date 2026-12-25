@@ -10,7 +10,8 @@ import { followFeet } from "./audio/footfalls.js";
 import { cellAt } from "./game/world.js";
 import { FREED_LIFT } from "./render/bosses.js";
 import { createGame, STEP } from "./game/game.js";
-import { wordFull } from "./game/lastWord.js";
+import { again } from "./ui/hud.js";
+import { wordFull, wordTarget } from "./game/lastWord.js";
 import { Z, createLevelView } from "./render/levelView.js";
 import { createLife } from "./render/life.js";
 import { createFreed } from "./render/freed.js";
@@ -225,6 +226,7 @@ export function createPlay(
     ? null
     : createTaunts(G, stage, document.getElementById("fxLayer"), {
         speak: (who, x) => sfx.play("taunt", { who, pan: panAt(x) }),
+        quiet: () => tellers.list.some((o) => o.say),
       });
   if (!backdrop) {
     views.hero.onShake = (x, y) => {
@@ -797,7 +799,16 @@ export function createPlay(
           });
         break;
       case "shinobiLand":
-        fx.scraps(e.x, e.y + 0.05, { n: 4, colors: INK_BITS, speed: 2, up: 1, size: 0.08, life: 0.4, grav: 8 });
+        // (more of it when it lands off balance and skids)
+        fx.scraps(e.x, e.y + 0.05, {
+          n: e.missed ? 9 : 4,
+          colors: INK_BITS,
+          speed: e.missed ? 3.4 : 2,
+          up: 1,
+          size: 0.08,
+          life: 0.4,
+          grav: 8,
+        });
         break;
       case "shinobiLeap":
         // a shinobi pushes off: drops of ink flick back off its feet
@@ -1360,15 +1371,21 @@ export function createPlay(
         if (!app.save.seen.word && !toldWord) {
           toldWord = true;
           hud.toast(
-            `Your stroke of ink is full. Hold ${touchPlay() ? "Strike" : "J"} near an enemy to have the last word.`,
+            `Your stroke of ink is full. ${touchPlay() ? "Tap the red seal" : "Press E"} near an enemy to have the last word.`,
             6,
             { high: !!G.boss },
           );
         }
         break;
+      case "wordNone":
+        // pressed with nobody in reach: the seal shakes its head, and the ink is kept
+        again(sealBtn, "none");
+        fx.word(e.x, e.y, "Nobody near", "");
+        break;
       case "wordSaid":
         app.save.seen.word = true;
         if (toldWord) hud.hush();
+        level.hushSigns(true, h.x);
         vibrate(20);
         break;
       case "wordCut":
@@ -1378,6 +1395,7 @@ export function createPlay(
         break;
       case "wordDone":
         // all that was held back is let go at once
+        level.hushSigns(false);
         shake(0.9);
         fx.stir(e.x, e.y, 6, e.dir * 9, 3, 1, 5);
         level.nudge(e.x, h.y, 5, 1.4);
@@ -1896,15 +1914,17 @@ export function createPlay(
 
   const actBtn = document.getElementById("tAct"),
     parryBtn = document.getElementById("tParry"),
-    actGold = createGlow(actBtn?.querySelector(".glow"), "255,200,90"),
-    actWhite = createGlow(actBtn?.querySelector(".glow"), "255,248,232"),
-    parryGold = createGlow(parryBtn?.querySelector(".glow"), "255,200,90");
+    sealBtn = document.getElementById("tWord"), // the last word's
+    actGlow = createGlow(actBtn, "255,200,90"),
+    parryGlow = createGlow(parryBtn, "255,200,90"),
+    sealGlow = createGlow(sealBtn, "255,120,90", "255,243,223");
   let tension = 0,
     drawn = 0, // seconds until the tail shakes the last ink off
     blotT = 0; // until a stamp of it lands
   let wasCharged = false,
     wasCaught = false,
     wasFull = false,
+    nearT = 0,
     toldWord = false,
     lag = 0; // how long the page has stood still for a last word
   // Every part of a frame stands on its own: one that fails is left out this time and noted (trouble.js), and the rest
@@ -2174,14 +2194,25 @@ export function createPlay(
     // a charged Counter-fold lights the Strike button gold (touch), and locked blades the Parry button: that is the way out
     const charged = G.hero.counter > 0 && G.state === "play";
     const full = wordFull(G) && G.state === "play" && !G.word;
-    if (full !== wasFull || charged !== wasCharged) {
-      actWhite(full ? 1.4 : 0);
-      actGold(charged && !full ? 1 : 0);
+    if (full !== wasFull) {
+      wasFull = full;
+      sealBtn.classList.toggle("hidden", !full);
+      sealBtn.classList.toggle("stamped", full);
+      sealBtn.classList.remove("none", "none2");
+      if (!full) sealGlow(0);
+      nearT = 0;
     }
-    if (full !== wasFull) actBtn?.classList.toggle("full", (wasFull = full));
+    // (it glows while somebody is within reach of it)
+    if (full && (nearT -= dt) <= 0) {
+      nearT = 0.12;
+      const near = !!wordTarget(G);
+      sealBtn.classList.toggle("near", near);
+      sealGlow(near ? 1.4 : 0);
+    }
     const caught = G.hero.locked && G.state === "play";
-    if (caught !== wasCaught) parryGold(caught ? 1 : 0);
+    if (caught !== wasCaught) parryGlow(caught ? 1 : 0);
     if (caught !== wasCaught) parryBtn?.classList.toggle("charged", (wasCaught = caught));
+    if (charged !== wasCharged) actGlow(charged ? 1 : 0);
     if (charged !== wasCharged) actBtn?.classList.toggle("charged", (wasCharged = charged));
   }
   /** How deep under a roof Kit is: the light and the sound of it. */
@@ -2209,9 +2240,10 @@ export function createPlay(
     if (!backdrop) app.music.setDeep(0);
     marks.forEach((el) => el.remove());
     inkFade.style.opacity = "0";
-    actBtn?.classList.remove("charged", "full");
+    actBtn?.classList.remove("charged");
+    sealBtn.classList.add("hidden");
     parryBtn?.classList.remove("charged");
-    for (const off of [actGold, actWhite, parryGold]) off(0);
+    for (const glow of [actGlow, parryGlow, sealGlow]) glow(0);
     lastWord?.dispose();
     for (const c of coverEls) c.el.classList.remove("under");
     tellers?.dispose();
