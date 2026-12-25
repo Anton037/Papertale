@@ -92,6 +92,12 @@ const LIST = [
   ].map((name) => S(name)),
   S("rustle", { k: 0.6 }),
   ...["snip", "down", "leaves", "chink", "knock", "birdsong", "birdsOff", "shakeDry", "shed"].map((name) => S(name)),
+  ...["sparrow", "frog", "tanuki", "turtle", "squirrel", "cat", "hare", "ermine"].map((who) =>
+    S("chatter", { who, n: 3 }, `chatter ${who}`),
+  ),
+  ...["footman", "oni", "crow", "guardian"].map((who) => S("taunt", { who }, `taunt ${who}`)),
+  S("bolt"),
+  S("bolt", { snow: true }, "bolt snow"),
   S("ring", { n: 2 }, "ring shroom"),
   S("ring", { n: 2, glass: true }, "ring crystal"),
   ...["footman", "crow", "icicle", "roller", "shield"].map((kind) => S("hitFoe", { kind }, `hitFoe ${kind}`)),

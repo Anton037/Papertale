@@ -128,6 +128,18 @@ button { font: inherit; color: inherit; }
 .pop.violet { color: #d7b8ff; }
 .pop.frost { color: #dff3ff; }
 .pop.spot { font-size: 26px; font-weight: 700; }
+/* what an ink creature says: a torn scrap of dark paper with its words in pale ink */
+.say { position: absolute; left: 0; top: 0; transform-origin: calc(50% + var(--tail, 0px)) 100%; padding: 5px 13px 6px; margin-top: -9px; font: 400 16px/1.25 "Zen Antique", serif; color: #f8edd4; background: #241b33; border-radius: 5px 11px 6px 12px / 10px 5px 12px 6px; box-shadow: 0 0 0 1.5px rgba(248,237,212,.8), 0 3px 8px rgba(20,10,30,.35); white-space: nowrap; will-change: transform, opacity; }
+.say b { font-weight: 400; }
+.say i { position: absolute; left: calc(50% + var(--tail, 0px) - 6px); bottom: -9px; width: 13px; height: 10px; background: #241b33; clip-path: polygon(0 0, 100% 0, 35% 100%); }
+.say.under { margin-top: 9px; transform-origin: calc(50% + var(--tail, 0px)) 0; }
+.say.under i { bottom: auto; top: -9px; clip-path: polygon(0 100%, 100% 100%, 35% 0); }
+.say.oni { font-size: 21px; letter-spacing: .02em; background: #5e1f1c; }
+.say.oni i { background: #5e1f1c; }
+.say.shade, .say.shinobi, .say.still { font-size: 15px; opacity: .9; letter-spacing: .05em; }
+.say.loud { color: #ffd9a0; font-size: 19px; }
+.say.guardian { font-size: 20px; padding: 7px 18px 8px; background: #1b2140; }
+.say.guardian i { background: #1b2140; }
 .pop.stamp { font-family: "Yuji Boku", serif; font-weight: 400; font-size: 25px; line-height: 1; letter-spacing: 0; padding: 5px; border-radius: 5px; color: #fff3df; background: #b8321f; box-shadow: inset 0 0 0 1.5px rgba(255,243,223,.75), 0 2px 6px rgba(40,20,30,.35); text-shadow: none; }
 .pop.zz { font-family: "Zen Antique", serif; font-size: 18px; color: rgba(255,248,232,.85); }
 

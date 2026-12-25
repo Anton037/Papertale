@@ -29,6 +29,20 @@ offline after the first load. Nothing is ever sent anywhere: progress stays on t
   now and then a star falls.
 - **On the title page** it wags its tail, flicks its ears and winks. Late in the evening, by your own clock, it is asleep.
 
+## Version 19.11
+
+**The world talks to Kit, and answers it.**
+
+- **Small animals tell what others wrote on boards.** A sparrow, a frog, an old turtle, a tanuki, a mouse, a squirrel, a
+  paper cat, a hare, an ermine and a monkey sit by the road. Come near and a speech bubble opens. Stay, and they chat. Strike
+  at them and they duck and complain; win a fight beside them and they cheer; fall and come back, and they remember.
+- **Fighters talk back.** They call out when they spot Kit, sneer after a hit, grumble when they are parried, jeer when Kit
+  runs and mourn a fallen friend, each kind in its own voice and with a gesture. One at a time, seldom, and the words fade
+  the moment a blow is coming. The Guardians have a few words too.
+- **Heaps burst.** Leaves, petals and snow lie in heaps and fly when Kit runs through them.
+- **Frogs and hares bolt** when Kit comes too close, and hares peek out of the snow to see whether it has gone.
+- **Grass, reeds and flowers can be cut,** and grow back after a while.
+
 ## Version 19.9
 
 **Crows are a fight now, and so are the others who only ever did one thing.**
