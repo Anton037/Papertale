@@ -2,6 +2,7 @@
 // Owl's night air, the hero's breath in the cold, paw prints that stay a while in the snow, and inky prints for a
 // few strides after the hero climbs out of an ink pool.
 // Everything is pooled and lives in the level's root, so it goes when the page goes.
+import { landOf } from "./lands.js";
 import * as GFX from "../engine/index.js";
 import { glowTexture, paperMat, shapeOf } from "./paper.js";
 import { isSolid } from "../game/world.js";
@@ -13,11 +14,20 @@ const FIREFLIES = 16,
   BUTTERFLIES = 5;
 const WISPS = 5;
 /** The pages that lie in mist, and its colour. */
-const MIST = { "1-1": "#fff3dc", "1-3": "#f7e8c8", "1-6": "#c9a4c8", "2-2": "#ffeef0", "2-6": "#a9c4e6" };
+const MIST = {
+  "1-1": "#fff3dc",
+  "1-2": "#7fb8ae",
+  "1-3": "#f7e8c8",
+  "1-6": "#c9a4c8",
+  "2-2": "#ffeef0",
+  "2-5": "#e8dcd0",
+  "2-6": "#a9c4e6",
+};
 const WING_COLORS = ["#f6b8c8", "#ffe08a", "#bfe3f2", "#f7c896", "#d9c8ea"];
 
 export function createLife(root, def) {
-  const snow = def.theme === "snow";
+  const land = landOf(def.id, def.theme === "snow"),
+    snow = def.theme === "snow" && land.snowy; // (in the hot springs' caves nobody sees their breath)
   const glow = glowTexture();
   const sprite = (color, additive = true, reach = 0) => {
     const s = new GFX.Sprite(
@@ -37,12 +47,12 @@ export function createLife(root, def) {
 
   // fireflies (pond at dusk) or frost motes (snow at night): each drifts round a home that keeps near the view
   const flies = [];
-  const worms = def.id === "1-2"; // (the glowworms the banks are named after, small and green, awake in the shade)
-  const nFly = def.dusk ? (snow ? MOTES : FIREFLIES) : worms ? 10 : 0;
+  const banks = def.id === "1-2"; // (the night that is named after them: more of them, and green)
+  const nFly = def.dusk ? (snow ? MOTES : banks ? FIREFLIES * 2 : FIREFLIES) : 0;
   for (let i = 0; i < nFly; i++)
     flies.push({
       // in a Guardian's arena the fireflies are pale green, so they are never mistaken for its gold ink
-      s: sprite(snow ? "#d8ecff" : worms ? "#b8ff7a" : def.arena ? "#d8ffb0" : "#f2ff6e", true, snow ? 0 : 5),
+      s: sprite(snow ? "#d8ecff" : banks ? "#c4ff7a" : def.arena ? "#d8ffb0" : "#f2ff6e", true, snow ? 0 : 5),
       hx: 0,
       hy: 0,
       ph: Math.random() * 100,
@@ -51,16 +61,23 @@ export function createLife(root, def) {
       placed: false,
     });
 
-  // paper butterflies by day on the pond: they flutter over the ground near the view, and lift away when Kit
-  // comes close
+  // paper butterflies by day on the pond, dragonflies over it in high summer and in autumn: they
+  // flutter over the ground near the view, and lift away when Kit comes close
+  const dragon = Array.isArray(land.fliers);
   const wingShape = new GFX.Shape();
-  wingShape.moveTo(0, 0);
-  wingShape.bezierCurveTo(0.05, 0.2, 0.22, 0.24, 0.24, 0.12);
-  wingShape.bezierCurveTo(0.26, 0.02, 0.16, -0.04, 0.12, -0.06);
-  wingShape.bezierCurveTo(0.14, -0.14, 0.04, -0.16, 0, 0);
+  if (dragon) {
+    // two long, narrow wings, and this side's half of a body as thin as a needle
+    [[0, 0.2], [0.05, 0.2], [0.05, 0.13], [0.24, 0.19], [0.4, 0.17], [0.42, 0.12], [0.3, 0.08], [0.03, 0.07], [0.26, 0.03], [0.38, -0.02], [0.36, -0.07], [0.22, -0.06], [0.028, 0.01], [0.02, -0.4], [0, -0.42]] // prettier-ignore
+      .forEach(([x, y], i) => (i ? wingShape.lineTo(x, y) : wingShape.moveTo(x, y)));
+  } else {
+    wingShape.moveTo(0, 0);
+    wingShape.bezierCurveTo(0.05, 0.2, 0.22, 0.24, 0.24, 0.12);
+    wingShape.bezierCurveTo(0.26, 0.02, 0.16, -0.04, 0.12, -0.06);
+    wingShape.bezierCurveTo(0.14, -0.14, 0.04, -0.16, 0, 0);
+  }
   const wingGeo = new GFX.ShapeGeometry(wingShape);
   const flutters = [];
-  for (let i = 0; !snow && !def.dusk && !def.arena && i < BUTTERFLIES; i++) {
+  for (let i = 0; land.fliers && !def.dusk && !def.arena && i < BUTTERFLIES; i++) {
     const g = new GFX.Group();
     const wl = new GFX.Object3D(),
       wr = new GFX.Object3D();
@@ -74,7 +91,7 @@ export function createLife(root, def) {
   if (flutters.length) {
     wings = new GFX.InstancedMesh(wingGeo, new GFX.LitMaterial({ side: GFX.DOUBLE }), flutters.length * 2);
     flutters.forEach((b, i) => {
-      const c = new GFX.Color(WING_COLORS[i % WING_COLORS.length]);
+      const c = new GFX.Color((dragon ? land.fliers : WING_COLORS)[i % (dragon ? land.fliers : WING_COLORS).length]);
       wings.setColorAt(i * 2, c);
       wings.setColorAt(i * 2 + 1, c);
     });
@@ -222,7 +239,7 @@ export function createLife(root, def) {
         : Math.max(0, Math.sin(((f.blink % 4.5) / 4.5) * Math.PI * 2)) * 1;
       // and they dim while a Guardian fights, so the shots stand out
       f.s.material.opacity = on * (G.boss && !G.boss.dead ? 0.6 : 1) * (snow ? 1 : 1 - gather * 0.4);
-      f.s.scale.setScalar(snow ? 0.2 + on * 0.12 : 0.5 + on * 0.35);
+      f.s.scale.setScalar(snow ? 0.2 + on * 0.12 : (banks ? 0.4 : 0.5) + on * 0.3);
     }
 
     for (const m of mists) {
@@ -299,19 +316,21 @@ export function createLife(root, def) {
         b.vy *= 1 - dt * 0.8;
       }
       const flap = Math.sin(t * (b.fly > 0 ? 34 : 16) + b.ph * 3);
-      b.wl.rotation.y = 0.2 + flap * 1.1;
-      b.wr.rotation.y = -0.2 - flap * 1.1;
+      // (a dragonfly holds its wings out and only shivers them)
+      const open = dragon ? 0.25 : 1.1;
+      b.wl.rotation.y = 0.2 + flap * open;
+      b.wr.rotation.y = -0.2 - flap * open;
       // (behind a sign's board, never over its words)
       const read = G.signs.some((s) => Math.abs(s.x - x) < 5 && y > s.y + 1.2 && y < s.y + 4);
       b.z += ((read ? -1.6 : 0.5) - b.z) * Math.min(1, dt * 5);
       b.g.position.set(x, y, b.z + Math.sin(b.ph * 0.6) * (read ? 0.1 : 0.4));
-      b.g.rotation.z = Math.sin(b.ph * 0.8 + 1.5) * 0.3;
+      b.g.rotation.z = dragon ? -Math.cos(b.ph * 0.8) * 1.1 : Math.sin(b.ph * 0.8 + 1.5) * 0.3;
     }
 
     if (wings) {
       let n = 0;
       for (const b of flutters) {
-        b.g.scale.setScalar(b.g.visible ? 1 : 0);
+        b.g.scale.setScalar(b.g.visible ? (dragon ? 0.78 : 1) : 0);
         b.g.updateWorldMatrix(false, true);
         wings.setMatrixAt(n++, b.wl.matrixWorld);
         wings.setMatrixAt(n++, b.wr.matrixWorld);

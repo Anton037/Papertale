@@ -1,5 +1,6 @@
 // The Hush's creatures as folded ink-paper puppets (the crows and the ice; its fighters are in inkfolk.js), and every shot in
 // flight. Gold always means "parry me", violet always means "get out of the way".
+import { landOf } from "./lands.js";
 import { unfoldAt } from "./unfold.js";
 import * as GFX from "../engine/index.js";
 import { part, creatureMat, damp, clamp } from "./origami.js";
@@ -392,10 +393,11 @@ function buildFloor(w) {
   return part(facets, creatureMat({ rough: 0.9 }));
 }
 
-function buildIcicle() {
+/** What hangs from a cave's roof and lets go: ice, or in the hot springs' caves stone with a drop at its tip. */
+function buildIcicle(frost, style, warm) {
   const mat = creatureMat({ rough: 0.3 });
   const root = new GFX.Group();
-  const P = FROST;
+  const [light, dark, edge] = warm ? ["#b8aa98", "#8c7e70", "#d9cdbb"] : [FROST.ice, FROST.iceD, "#ffffff"];
   const body = part(
     [
       {
@@ -404,7 +406,7 @@ function buildIcicle() {
           [0.0, 1.2],
           [0.0, 0.0],
         ],
-        c: P.ice,
+        c: light,
       },
       {
         p: [
@@ -412,7 +414,7 @@ function buildIcicle() {
           [0.26, 1.2],
           [0.0, 0.0],
         ],
-        c: P.iceD,
+        c: dark,
       },
       {
         p: [
@@ -420,14 +422,14 @@ function buildIcicle() {
           [0.0, 1.2],
           [-0.04, 0.5],
         ],
-        c: "#ffffff",
+        c: edge,
       },
     ],
     mat,
     { depth: 0.3 },
   );
   root.add(body);
-  mat.emissive = new GFX.Color("#3d8fc4");
+  mat.emissive = new GFX.Color(warm ? "#a8683c" : "#3d8fc4");
   mat.emissiveIntensity = 0.18;
   return { root, body, mat };
 }
@@ -743,13 +745,20 @@ export function createFoesView(stage, fx = null) {
                     ? "pellet"
                     : s.kind;
 
+  let warm = false; // (a page of hot springs: see lands.js)
   function bind(G) {
     if (bound === G.foes) return;
+    warm = !!landOf(G.def.id, G.def.theme === "snow").warm;
     // the same creatures come back after a respawn: reuse the puppets by index
     G.foes.forEach((e, i) => {
       if (!views[i] || views[i].kind !== e.kind || views[i].style !== (e.first || null)) {
         if (views[i]) drop(views[i]);
-        views[i] = { ...BUILD[e.kind](G.def.chapter > 1, e.first), kind: e.kind, style: e.first || null, grow: 1 };
+        views[i] = {
+          ...BUILD[e.kind](G.def.chapter > 1, e.first, warm),
+          kind: e.kind,
+          style: e.first || null,
+          grow: 1,
+        };
         root.add(views[i].root);
         if (e.first === "monk") {
           const own = floorOf(e);
@@ -916,7 +925,7 @@ export function createFoesView(stage, fx = null) {
               if (fx && Math.random() < dt * 14)
                 fx.scraps(e.x + (Math.random() - 0.5) * 0.4, e.y + (e.h || 1.2), {
                   n: 2,
-                  colors: ["#ffffff", "#dfe7f2"],
+                  colors: warm ? ["#d9cdbb", "#8c7e70"] : ["#ffffff", "#dfe7f2"],
                   speed: 0.6,
                   up: 0,
                   size: 0.06,
