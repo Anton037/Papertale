@@ -639,6 +639,84 @@ test("the tower answers Kit: screens tear and are cut in two, tiles rattle and s
   await context.close();
 });
 
+test("small animals speak up, take offence and cheer; fighters talk back; heaps burst and cut plants grow again", async () => {
+  const context = await browser.newContext({ viewport: VIEW });
+  const { page, errors } = await open(context, "?lv=1-1&skip&unlock=all");
+  await page.waitForFunction(() => window.__papertale?.mode === "play", null, { timeout: 60000 });
+  const r = await game(page, () => {
+    window.__hold = true;
+    const P = window.__papertale,
+      { G, level, tellers, taunts, stirrings } = P.play,
+      h = G.hero,
+      out = {};
+    const put = (x, y, s = 0.5) => (Object.assign(h, { x, y, vx: 0, vy: 0, inv: 99 }), P.advance(s));
+    const o = tellers.list.find((q) => q.who === "frog"),
+      foes = G.foes.splice(0);
+    put(o.x - 16, o.y, 1);
+    out.silent = o.say === null && !o.bub.m.visible;
+    put(o.x - 3, o.y, 3);
+    out.says = o.say?.lines.join(" ");
+    out.open = o.bub.m.visible && o.open.a > 0.9;
+    out.gaze = Math.abs((G.gaze?.x ?? -99) - o.x) < 0.1;
+    tellers.strike(o.x - 1, o.x + 1, o.y + 0.5);
+    P.advance(0.3);
+    out.struck = o.say.lines.join(" ");
+    out.low = o.squash.a;
+    P.advance(4);
+    out.tipAgain = o.say.lines.join(" ") === out.says;
+    G.emit("foeDown", { x: o.x + 2, y: o.y, kind: "footman" });
+    let up = 0;
+    for (let i = 0; i < 40; i++) (P.advance(0.025), (up = Math.max(up, o.hop.a)));
+    out.hop = up;
+    put(o.x - 16, o.y, 1.5);
+    out.gone = o.say === null && !o.bub.m.visible;
+    // a heap of petals bursts under a runner, and only once
+    const heap = stirrings.heaps[0];
+    if (heap) {
+      put(heap.x - 3, heap.y + 0.1, 1);
+      out.whole = heap.left;
+      P.advance(0.8, () => ({ x: 1 }));
+      out.burst = heap.left;
+    }
+    // a plant is cut, stands short, and grows back to what it was
+    const p = level.pops.find((q) => q.x > 1 && (q.kind === "tuft" || q.kind === "reeds" || q.kind === "cattails"));
+    put(p.x - 1, p.y, 1);
+    const tall = p.obj.scale.y;
+    level.strike(p.x - 0.1, p.x + 0.1, p.y + 0.2);
+    P.advance(0.5);
+    out.cut = p.obj.scale.y / tall;
+    P.advance(26);
+    out.grown = p.obj.scale.y / tall;
+    // whoever hits Kit has something to say about it, sooner or later
+    G.foes.push(...foes);
+    const f = G.foes.find((e) => e.kind === "footman" && !e.dead);
+    f.mode = "guard";
+    put(f.x - 3, f.y, 0.1);
+    for (let i = 0; i < 40 && !out.taunt; i++) {
+      h.hp = h.maxHp;
+      G.emit("hurt", { x: h.x, y: h.y, fromX: f.x, fromY: f.y });
+      for (let k = 0; k < 10 && !out.taunt; k++) (P.advance(0.1), (out.taunt = taunts.saying));
+      put(f.x - 3, f.y, 0);
+    }
+    const say = document.querySelector(".say").getBoundingClientRect();
+    out.onScreen = say.left >= 0 && say.right <= innerWidth && say.top >= 0;
+    return out;
+  });
+  assert.ok(r.silent, "it keeps quiet while Kit is far away");
+  assert.match(r.says, /reed/);
+  assert.ok(r.open && r.gaze, "its bubble is open and Kit looks at it");
+  assert.notEqual(r.struck, r.says, "struck, it complains");
+  assert.ok(r.low < -0.03, `and ducks (${r.low})`);
+  assert.ok(r.tipAgain, "then it gives its tip again");
+  assert.ok(r.hop > 0.1, `it hops for joy (${r.hop})`);
+  assert.ok(r.gone, "and stops talking when Kit has gone on");
+  if (r.whole) assert.ok(r.burst < r.whole, "a heap bursts");
+  assert.ok(r.cut < 0.6 && Math.abs(r.grown - 1) < 0.01, `cut plants grow back (${r.cut}, ${r.grown})`);
+  assert.ok(r.taunt && r.onScreen, `a taunt that can be read (${r.taunt})`);
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
 test("the page answers Kit: struck things, birds, ink underneath, company at rest, and shaking dry", async () => {
   const context = await browser.newContext({ viewport: VIEW });
   const { page, errors } = await open(context, "?lv=1-4&skip&unlock=all");

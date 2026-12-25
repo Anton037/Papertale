@@ -21,7 +21,7 @@ export function createLastWord(stage) {
     halves = [...kit.children];
   const st = { k: 0, push: 0, word: null, off: 0, at: null, after: 0 };
   const phase = (name) => {
-    root.classList.remove("say", "cutting", "hush", "after");
+    root.classList.remove("speaking", "cutting", "hush", "after");
     if (name) root.classList.add(name);
   };
 
@@ -42,7 +42,7 @@ export function createLastWord(stage) {
     mark.classList.toggle("none", st.at.boss);
     st.wide = kit.offsetWidth / 2 + 14;
     document.body.classList.add("wording");
-    phase("say");
+    phase("speaking");
   }
 
   const pt = { x: 0, y: 0 };

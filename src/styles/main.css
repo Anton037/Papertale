@@ -86,21 +86,21 @@ button { font: inherit; color: inherit; }
 #hud, #touch, #fxLayer, #edgeMarks { transition: opacity .12s; }
 .wording #hud, .wording #touch, .wording #fxLayer, .wording #edgeMarks { opacity: 0; }
 #word { overflow: hidden; visibility: hidden; }
-#word.say, #word.cutting, #word.hush, #word.after { visibility: visible; }
+#word.speaking, #word.cutting, #word.hush, #word.after { visibility: visible; }
 #word .bar { position: absolute; left: 0; right: 0; height: 9%; background: #120d18; transform: scaleY(0); transition: transform .22s cubic-bezier(.2,.9,.3,1); }
 #word .bar.top { top: 0; transform-origin: 0 0; }
 #word .bar.low { bottom: 0; transform-origin: 0 100%; }
-#word.say .bar, #word.cutting .bar, #word.hush .bar { transform: none; }
+#word.speaking .bar, #word.cutting .bar, #word.hush .bar { transform: none; }
 #word .line { position: absolute; left: 0; top: 0; width: max-content; will-change: transform; }
 #word .line p { margin: 0; padding: 12px 40px 14px; font-size: clamp(24px, 4.4vw, 46px); line-height: 1.1; white-space: nowrap; color: #fbf4e6; background: var(--stroke-ink) center / 100% 100% no-repeat; }
 #word .kit, #word .them { margin-left: 0; }
 #word .kit p { translate: -50% -50%; rotate: -2.5deg; opacity: 0; }
 #word .kit p + p { position: absolute; inset: 0; }
 #word .kit p b { display: inline-block; font-weight: 400; }
-#word.say .kit p { opacity: 1; }
-#word.say .kit p + p { opacity: 0; }
-#word.say .kit p { animation: wordBrush .3s cubic-bezier(.3,.8,.3,1) both; }
-#word.say .kit b { animation: wordSet .22s calc(.12s + var(--i) * .06s) cubic-bezier(.2,.9,.3,1.2) both; }
+#word.speaking .kit p { opacity: 1; }
+#word.speaking .kit p + p { opacity: 0; }
+#word.speaking .kit p { animation: wordBrush .3s cubic-bezier(.3,.8,.3,1) both; }
+#word.speaking .kit b { animation: wordSet .22s calc(.12s + var(--i) * .06s) cubic-bezier(.2,.9,.3,1.2) both; }
 @keyframes wordBrush { from { clip-path: inset(-10px 100% -10px 0); } to { clip-path: inset(-10px -10px -10px 0); } }
 @keyframes wordSet { from { opacity: 0; transform: translateY(-.35em) scale(1.5); } to { opacity: 1; transform: none; } }
 /* the stroke goes through the line as well: its halves slide off each other */
@@ -183,6 +183,18 @@ button { font: inherit; color: inherit; }
 .pop.violet { color: #d7b8ff; }
 .pop.frost { color: #dff3ff; }
 .pop.spot { font-size: 26px; font-weight: 700; }
+/* what an ink creature says: a torn scrap of dark paper with its words in pale ink */
+.say { position: absolute; left: 0; top: 0; transform-origin: calc(50% + var(--tail, 0px)) 100%; padding: 5px 13px 6px; margin-top: -9px; font: 400 16px/1.25 "Zen Antique", serif; color: #f8edd4; background: #241b33; border-radius: 5px 11px 6px 12px / 10px 5px 12px 6px; box-shadow: 0 0 0 1.5px rgba(248,237,212,.8), 0 3px 8px rgba(20,10,30,.35); white-space: nowrap; will-change: transform, opacity; }
+.say b { font-weight: 400; }
+.say i { position: absolute; left: calc(50% + var(--tail, 0px) - 6px); bottom: -9px; width: 13px; height: 10px; background: #241b33; clip-path: polygon(0 0, 100% 0, 35% 100%); }
+.say.under { margin-top: 9px; transform-origin: calc(50% + var(--tail, 0px)) 0; }
+.say.under i { bottom: auto; top: -9px; clip-path: polygon(0 100%, 100% 100%, 35% 0); }
+.say.oni { font-size: 21px; letter-spacing: .02em; background: #5e1f1c; }
+.say.oni i { background: #5e1f1c; }
+.say.shade, .say.shinobi, .say.still { font-size: 15px; opacity: .9; letter-spacing: .05em; }
+.say.loud { color: #ffd9a0; font-size: 19px; }
+.say.guardian { font-size: 20px; padding: 7px 18px 8px; background: #1b2140; }
+.say.guardian i { background: #1b2140; }
 .pop.stamp { font-family: "Yuji Boku", serif; font-weight: 400; font-size: 25px; line-height: 1; letter-spacing: 0; padding: 5px; border-radius: 5px; color: #fff3df; background: #b8321f; box-shadow: inset 0 0 0 1.5px rgba(255,243,223,.75), 0 2px 6px rgba(40,20,30,.35); text-shadow: none; }
 .pop.zz { font-family: "Zen Antique", serif; font-size: 18px; color: rgba(255,248,232,.85); }
 
