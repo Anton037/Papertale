@@ -1,5 +1,5 @@
-// What the page keeps under and around the path: things folded into the earth long ago (sword guards, old blades, a
-// helmet, lost lanterns, a mole asleep in its burrow), and the rock teeth and glowing crystals of the caves.
+// What the page keeps under and around the path: things folded into the earth long ago (letters, old blades, a
+// helmet, a jar, the odd shell, a mole asleep in its burrow), and the rock teeth and glowing crystals of the caves.
 import * as GFX from "../engine/index.js";
 import { shade } from "./snip.js";
 import { ellipsePts, glow, paperMat, rectPts, sheet } from "./paper.js";
@@ -28,29 +28,23 @@ function buried(kind, C, r) {
   };
   switch (kind) {
     case "shell": {
-      // a sword guard: old iron cut like a flower of four petals, a slot for the blade and two smaller ones beside it
-      const petals = (R) =>
-        Array.from({ length: 40 }, (_, i) => {
-          const a = (i / 40) * TAU,
-            k = R * (0.86 + 0.14 * Math.sqrt(Math.abs(Math.cos(a * 2))));
-          return [0.02 + Math.cos(a) * k, 0.02 + Math.sin(a) * k];
-        });
-      add(petals(1.02), C.hollow);
-      add(petals(0.9), C.bone);
-      add(petals(0.78), C.line);
-      add(petals(0.72), C.bone);
-      add(
-        [
-          [0.02, -0.4],
-          [0.12, -0.26],
-          [0.1, 0.3],
-          [0.02, 0.42],
-          [-0.06, 0.3],
-          [-0.08, -0.26],
-        ],
-        C.hollow,
-      );
-      for (const f of [-1, 1]) add(ellipsePts(0.02 + f * 0.3, 0.02, 0.085, 0.2, 12), C.hollow);
+      // a snail's shell from when all this was sea: three turns of it, and its mouth
+      const turn = (a) => 0.09 * 1.2 ** (a * 1.62),
+        at = (a, k) => [Math.cos(a) * turn(a) * k, Math.sin(a) * turn(a) * k];
+      const END = TAU * 1.22,
+        rim = [];
+      for (let k = 0; k <= 26; k++) rim.push(at(END - TAU + (k / 26) * TAU, 1));
+      both(rim, 1.12);
+      // (the groove between the turns, and the ribs across the last one)
+      for (let k = 0; k < 22; k++) {
+        const a = END - TAU - 0.02 - (k / 22) * TAU * 1.1,
+          b = a - (TAU * 1.1) / 22;
+        add([at(a, 1.05), at(b, 1.05), at(b, 0.86), at(a, 0.86)], C.hollow, 0.001);
+      }
+      for (let k = 1; k < 13; k++) {
+        const a = END - (k / 13) * TAU * 0.98;
+        add([at(a, 0.93), at(a - 0.07, 0.93), at(a - 0.13, 0.5), at(a - 0.09, 0.5)], C.line, 0.001);
+      }
       break;
     }
     case "fish": {
@@ -103,45 +97,66 @@ function buried(kind, C, r) {
       }
       break;
     }
-    case "lantern": {
+    case "jar": {
+      // a storage jar with its lid tied on, and a crack down its side
+      both([
+        [-0.3, -0.7],
+        [0.3, -0.7],
+        [0.6, -0.18],
+        [0.58, 0.18],
+        [0.34, 0.44],
+        [-0.34, 0.44],
+        [-0.58, 0.18],
+        [-0.6, -0.18],
+      ]);
       both(
         [
-          [-0.34, -0.62],
-          [0.34, -0.62],
-          [0.52, 0.05],
-          [0.3, 0.56],
-          [-0.3, 0.56],
-          [-0.52, 0.05],
-        ],
-        1.16,
-      );
-      add(rectPts(-0.3, 0.52, 0.6, 0.12), C.line);
-      add(rectPts(-0.34, -0.7, 0.68, 0.12), C.line);
-      for (const x of [-0.17, 0.12]) add(rectPts(x, -0.6, 0.05, 1.1), C.line, 0.001);
-      break;
-    }
-    case "boat": {
-      both(
-        [
-          [-1, 0.1],
-          [-0.35, 0.1],
-          [0, 0.62],
-          [0.35, 0.1],
-          [1, 0.1],
-          [0.6, -0.42],
-          [-0.6, -0.42],
+          [-0.4, 0.42],
+          [0.4, 0.42],
+          [0.32, 0.68],
+          [-0.32, 0.68],
         ],
         1.12,
       );
+      add(rectPts(-0.36, 0.38, 0.72, 0.09), C.hollow);
+      add(rectPts(-0.57, 0.06, 1.14, 0.07), C.line);
+      add(rectPts(-0.59, -0.1, 1.18, 0.07), C.line);
       add(
         [
-          [-1, 0.1],
-          [0, -0.12],
-          [0, -0.42],
-          [-0.6, -0.42],
+          [0.3, 0.36],
+          [0.36, 0.34],
+          [0.24, 0.02],
+          [0.38, -0.2],
+          [0.22, -0.5],
+          [0.3, -0.2],
+          [0.17, 0.02],
         ],
-        C.line,
+        C.hollow,
       );
+      break;
+    }
+    case "fan": {
+      // a folding fan left open: its paper, its sticks and the pin that holds them
+      const N = 9,
+        ray = (k, R) => {
+          const a = 0.42 + (k / N) * (Math.PI - 0.84);
+          return [Math.cos(a) * R, -0.62 + Math.sin(a) * R];
+        };
+      const leaf = [];
+      for (let k = 0; k <= N; k++) leaf.push(ray(k, 1.3));
+      for (let k = N; k >= 0; k--) leaf.push(ray(k, 0.58));
+      for (let k = 0; k <= N; k += 1.5) {
+        const [a, b] = ray(k, 0.62),
+          [c, d] = [(b + 0.62) * 0.06, -a * 0.06];
+        add([[-c, -0.62 - d], [a - c, b - d], [a + c, b + d], [c, -0.62 + d]], C.line, 0.001); // prettier-ignore
+      }
+      add(
+        leaf.map(([a, b]) => [a * 1.05 - 0.03, b * 1.05]),
+        C.hollow,
+      );
+      add(leaf, C.bone);
+      for (let k = 1; k < N; k += 2) add([ray(k, 1.28), ray(k + 1, 1.28), ray(k + 1, 0.6), ray(k, 0.6)], C.line, 0.001);
+      add(ellipsePts(0, -0.62, 0.09, 0.09, 10), C.bone);
       break;
     }
     case "key": {
@@ -164,13 +179,13 @@ function buried(kind, C, r) {
           [-0.42, 0.08],
           [-1.15, 0.03],
         ],
-        C.line,
+        C.hollow,
       );
-      for (let k = 0; k < 4; k++) add(ellipsePts(-1.02 + k * 0.17, -0.045 + k * 0.011, 0.055, 0.05, 4), C.bone, 0.001);
+      for (let k = 0; k < 4; k++) add(ellipsePts(-1.02 + k * 0.17, -0.045 + k * 0.011, 0.07, 0.065, 4), C.bone, 0.001);
       break;
     }
     case "ribs": {
-      // a helmet from the old wars, its neck guard fanned out in rows, one horn left on it
+      // a helmet from the old wars, its neck guard fanned out in rows, two horns on its brow
       const dome = [];
       for (let k = 0; k <= 12; k++) {
         const a = (k / 12) * Math.PI;
@@ -193,21 +208,24 @@ function buried(kind, C, r) {
       both(dome, 1.08);
       for (const x of [-0.56, -0.2, 0.2, 0.56])
         add(rectPts(x - 0.025, 0.04, 0.05, 0.78 - Math.abs(x) * 0.45), C.line, 0.001);
-      add(
-        [
-          [0.1, 0.16],
-          [0.5, 0.14],
-          [1.2, 0.62],
-          [1.42, 1.22],
-          [0.95, 0.8],
-        ],
-        C.bone,
-      );
+      for (const f of [-1, 1])
+        both(
+          [
+            [f * 0.06, 0.2],
+            [f * 0.34, 0.16],
+            [f * 0.86, 0.62],
+            [f * 0.98, 1.36],
+            [f * 0.6, 0.78],
+          ],
+          1.1,
+        );
       add(rectPts(-0.98, -0.02, 1.96, 0.13), C.bone);
+      add(ellipsePts(0, 0.24, 0.17, 0.17, 14), C.line);
+      add(ellipsePts(0, 0.24, 0.11, 0.11, 12), C.bone);
       break;
     }
     case "mole": {
-      // a burrow with a mole asleep under a leaf, a candle stub by its bed
+      // a burrow with a mole asleep under its quilt, a candle stub by its bed
       add(ellipsePts(0, 0.12, 1.55, 0.95, 26), C.hollow);
       add(ellipsePts(0, 0.1, 1.36, 0.78, 26), C.den);
       add(
@@ -219,20 +237,41 @@ function buried(kind, C, r) {
         ],
         "#c79a5c",
       );
-      add(ellipsePts(-0.12, -0.12, 0.66, 0.4, 18), "#5a4a55");
-      add(ellipsePts(-0.62, -0.2, 0.3, 0.24, 14), "#6d5b66");
-      add(ellipsePts(-0.92, -0.24, 0.09, 0.08, 8), "#f0a0a0");
-      add(rectPts(-0.72, -0.14, 0.16, 0.035), "#2f242c");
+      // (its pillow, its round back, and a quilt drawn up to its chin)
+      add(ellipsePts(-0.66, -0.36, 0.42, 0.13, 14), "#f6ecd6");
+      add(ellipsePts(0.08, -0.12, 0.66, 0.42, 20), "#5a4a55");
       add(
         [
-          [-0.3, -0.4],
-          [0.75, -0.4],
-          [0.62, 0.08],
-          [0.1, 0.34],
-          [-0.28, 0.16],
+          [-0.34, -0.42],
+          [0.76, -0.42],
+          [0.74, 0.02],
+          [0.44, 0.33],
+          [0.02, 0.36],
+          [-0.26, 0.16],
         ],
-        C.leaf,
+        C.quilt,
       );
+      for (const [x, y] of [
+        [0.02, 0.14],
+        [0.3, -0.04],
+        [0.52, 0.12],
+        [0.02, -0.22],
+        [0.56, -0.26],
+      ])
+        add(ellipsePts(x, y, 0.055, 0.055, 8), "#f6ecd6", 0.001);
+      add(ellipsePts(-0.56, -0.08, 0.36, 0.3, 16), "#7a6673");
+      add(
+        [
+          [-0.76, 0.1],
+          [-1.12, -0.12],
+          [-1.1, -0.24],
+          [-0.72, -0.3],
+        ],
+        "#7a6673",
+      );
+      add(ellipsePts(-1.12, -0.17, 0.1, 0.09, 10), "#f5a3a3");
+      add(rectPts(-0.76, -0.06, 0.2, 0.045), "#2f242c");
+      add(ellipsePts(-0.4, -0.32, 0.13, 0.08, 10), "#f5a3a3");
       add(rectPts(0.82, -0.42, 0.12, 0.26), "#f6ecd6");
       const f = add(ellipsePts(0.88, -0.06, 0.055, 0.1, 8), "#ffcf6b");
       f.material = paperMat("#ffcf6b", { emissive: "#ffb347", emissiveIntensity: 1.8, side: GFX.FRONT });
@@ -242,28 +281,26 @@ function buried(kind, C, r) {
       g.userData.sleeper = gl;
       break;
     }
-    case "vein": {
-      // a thread of old ink that never dried
-      let x = -1.3,
-        y = 0.2;
-      for (let i = 0; i < 7; i++) {
-        const nx = x + 0.38,
-          ny = y + (r() - 0.5) * 0.5,
-          w = 0.05 + r() * 0.05;
-        add(
-          [
-            [x, y - w],
-            [nx, ny - w],
-            [nx, ny + w],
-            [x, y + w],
-          ],
-          C.ink,
-          0.001,
-        );
-        if (r() < 0.6)
-          add(ellipsePts(nx, ny - 0.12 - r() * 0.15, 0.07 + r() * 0.07, 0.1 + r() * 0.08, 10), C.ink, 0.001);
-        x = nx;
-        y = ny;
+    case "scroll": {
+      // a letter that never arrived: half unrolled, a few strokes of the brush still on it
+      const wave = (x) => Math.sin(x * 2.6) * 0.07,
+        up = [],
+        low = [];
+      for (let k = 0; k <= 8; k++) {
+        const x = -0.95 + (k / 8) * 1.9;
+        up.push([x, 0.4 + wave(x)]);
+        low.unshift([x, -0.4 + wave(x)]);
+      }
+      both([...up, ...low], 1.1);
+      for (let k = 0; k < 5; k++) {
+        const x = 0.66 - k * 0.27,
+          len = [0.56, 0.42, 0.52, 0.3, 0.16][k];
+        add(rectPts(x - 0.035, 0.27 + wave(x) - len, 0.07, len), k === 4 ? C.seal : C.ink, 0.002);
+      }
+      for (const x of [-1.02, 1.02]) {
+        add(rectPts(x - 0.13, -0.6 + wave(x), 0.26, 1.2), C.hollow);
+        add(rectPts(x - 0.05, -0.58 + wave(x), 0.1, 1.16), C.line);
+        add(rectPts(x - 0.1, -0.44 + wave(x), 0.2, 0.88), C.bone);
       }
       break;
     }
@@ -281,14 +318,14 @@ function buried(kind, C, r) {
   return g;
 }
 const SIZE = {
-  shell: [1.1, 1.05],
+  shell: [0.85, 0.8],
   fish: [1.5, 0.6],
-  lantern: [0.65, 0.8],
-  boat: [1.1, 0.7],
+  jar: [0.75, 0.85],
+  fan: [1.35, 0.8],
   key: [1.3, 0.5],
-  ribs: [1.8, 1],
+  ribs: [1.8, 1.3],
   mole: [1.65, 1.15],
-  vein: [1.5, 0.6],
+  scroll: [1.3, 0.75],
   stones: [1.2, 0.5],
   coins: [1.25, 0.45],
 };
@@ -301,8 +338,9 @@ export function buryThings({ L, tops, r, snow, z, cell, anims }) {
         bone: "#e8e2d8",
         line: "#a4978a",
         den: "#75675c",
-        leaf: "#8fa8b8",
-        ink: "#2c3757",
+        quilt: "#56799a",
+        seal: "#b5493a",
+        ink: "#5d5148",
         stone: "#c2b9ae",
       }
     : {
@@ -310,11 +348,12 @@ export function buryThings({ L, tops, r, snow, z, cell, anims }) {
         bone: "#f3dfb6",
         line: "#b98f58",
         den: "#94683c",
-        leaf: "#7fae58",
-        ink: "#3a2456",
+        quilt: "#4f6f92",
+        seal: "#c0452f",
+        ink: "#6b4826",
         stone: "#d9b98a",
       };
-  const bag = ["stones", "shell", "vein", "fish", "stones", "lantern", "boat", "coins", "key", "ribs", "mole", "vein"];
+  const bag = ["stones", "scroll", "fish", "shell", "stones", "key", "mole", "coins", "fan", "ribs", "jar"];
   const out = [],
     used = [];
   let n = Math.floor(r() * bag.length);
@@ -376,8 +415,9 @@ export function buryThings({ L, tops, r, snow, z, cell, anims }) {
   return out;
 }
 
-/** The roofed parts of a page: for each column, the open cells under rock. Overhangs a few cells wide don't count. */
-export function findCaves(L, cell) {
+/** The roofed parts of a page: for each column, the open cells under rock. Overhangs a few cells wide don't count.
+ * (`house(x)`: is column x inside a building? That has walls of its own.) */
+export function findCaves(L, cell, house = null) {
   const solid = (c) => c === "#" || c === "R" || c === "I";
   const cols = [];
   for (let x = 0; x < L.w; x++) {
@@ -387,7 +427,7 @@ export function findCaves(L, cell) {
         roof = y;
         break;
       }
-    cols.push(roof);
+    cols.push(house?.(x) ? -1 : roof);
   }
   // (a surface with open sky above it is ground, not roof: it must have something open below and floor under that)
   for (let x = 0; x < L.w; x++) {
@@ -431,7 +471,7 @@ export function findCaves(L, cell) {
  * The open cells of pits, clefts and chimneys: walled in on both sides well over their floor. No hills show through there
  * either: a hole in the ground has earth behind it. (Ponds are no pits, and neither is a valley.)
  */
-export function findPits(L, cell) {
+export function findPits(L, cell, house = null) {
   const solid = (c) => "#RICX".includes(c),
     out = new Set();
   const wall = (x, y, d) => {
@@ -443,6 +483,7 @@ export function findPits(L, cell) {
     return y;
   };
   for (let x = 0; x < L.w; x++) {
+    if (house?.(x)) continue;
     for (let floor = 1; floor < L.h; floor++) {
       if (solid(cell(x, floor)) || !solid(cell(x, floor - 1))) continue;
       // from the lowest rim down (a cleft may be open to one side at its foot); and all that lies under a brittle lid
@@ -491,5 +532,39 @@ export function caveTeeth({ caves, r, z, color = "#4c556b" }) {
       }
       if (g.children.length) out.push(g);
     }
+  return out;
+}
+
+/** Blocks of ground that touch neither the page's edge nor any other ground, a ledge's size: { x0, x1, y (underside) }. */
+export function loneBlocks(L) {
+  const seen = new Set(),
+    out = [],
+    ground = (k) => "#RICXYSuH".includes(L.cells[k]);
+  for (let k = 0; k < L.w * L.h; k++) {
+    if (L.cells[k] !== "#" || seen.has(k)) continue;
+    const todo = [k],
+      b = { x0: L.w, x1: 0, y: L.h };
+    let n = 0,
+      held = false;
+    seen.add(k);
+    while (todo.length) {
+      const c = todo.pop(),
+        x = c % L.w,
+        y = Math.floor(c / L.w);
+      n++;
+      b.x0 = Math.min(b.x0, x);
+      b.x1 = Math.max(b.x1, x + 1);
+      b.y = Math.min(b.y, y);
+      if (x === 0 || y === 0 || x === L.w - 1) held = true;
+      for (const [q, ok] of [
+        [c - 1, x > 0],
+        [c + 1, x < L.w - 1],
+        [c - L.w, y > 0],
+        [c + L.w, y < L.h - 1],
+      ])
+        if (ok && !seen.has(q) && ground(q)) (seen.add(q), todo.push(q));
+    }
+    if (!held && n < 40) out.push(b);
+  }
   return out;
 }

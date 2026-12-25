@@ -264,7 +264,8 @@ export function createScroll({ G, at, z, still, root, anims }) {
     // the cord, and what stays behind on the paper: a few lines of water or wind, and a red seal
     strip(-W / 2, H / 2 + 0.14, 0, H / 2 + 0.75, 0.035, SUMI, 0.03);
     strip(W / 2, H / 2 + 0.14, 0, H / 2 + 0.75, 0.035, SUMI, 0.03);
-    strip(0, H / 2 + 0.75, 0, H / 2 + 14, 0.03, SUMI, 0.03);
+    // (it hangs from over the page: its end is never seen, however high Kit climbs)
+    strip(0, H / 2 + 0.75, 0, Math.max(14, G.L.h + 14 - mid), 0.03, SUMI, 0.03);
     const line = night ? "#8f8ab4" : "#a89c94";
     for (let i = 0; i < 4; i++) {
       const y = -H / 2 + 0.3 + i * 0.13,

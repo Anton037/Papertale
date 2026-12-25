@@ -11,6 +11,20 @@ offline after the first load. Nothing is ever sent anywhere: progress stays on t
 
 [Play Papertale](https://anton037.github.io/Papertale/)
 
+## Version 20.7
+
+**Everything is what it looks like.** Every bit of ground on all twelve pages looked at once at a phone's size, for things nobody
+could name, things in the wrong place and things that hang on nothing. Maps, fights and difficulty are unchanged.
+
+- **In the ground** lie half-unrolled letters, fans, jars, snail shells, old blades and horned helmets instead of threads of
+  ink and shapes nobody could tell, and the mole sleeps under a proper quilt.
+- **Springs** are paper umbrellas now, standing open: they fold under Kit and throw it up.
+- **The tower** of the lantern festival is a house all the way in: no more cave wall and mushrooms between its boards.
+- **Bamboo and straw** have sides of cane and straw, not of plain card. What hangs in a cave hangs on ropes that reach its roof,
+  and the ledge in the middle of the cliff temple's shaft grows out of the wall.
+- **Fixed:** every second stone fox stood there almost invisible; the crest on a page mark's banner sank into the cloth;
+  the ink behind a beaten warden vanished instead of rolling up; the bamboo pipe knocked without ever tipping.
+
 ## Version 20.6
 
 **Steadier frames.** Everything looks and plays as it did; a phone has less to do for it.
