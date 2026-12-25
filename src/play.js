@@ -1345,7 +1345,6 @@ export function createPlay(
             flutter: 1.2,
             z: 1.2,
           });
-        sfx.play("denOpens", { pan: panAt(e.x) });
         kick(-e.dx * 0.06, 0.05);
         break;
       }

@@ -11,7 +11,7 @@ offline after the first load. Nothing is ever sent anywhere: progress stays on t
 
 [Play Papertale](https://anton037.github.io/Papertale/)
 
-## Version 19.10
+## Version 19.11
 
 **Lost pages are secrets now, and nothing on a page hangs in the air for no reason.**
 
@@ -27,6 +27,11 @@ offline after the first load. Nothing is ever sent anywhere: progress stays on t
   watchtowers, boulders are crags instead of boxes, and shafts and cellars have a back wall. Many stretches were rebuilt
   for it: the bank on the Reed Path, the split rock in Crow Marsh, the cliffs of the Ink Pond, the tower of Lantern Night.
 - **An avalanche passes over** whoever sits in a hollow under it.
+
+## Version 19.10
+
+**A sound of its own.** Japanese instruments, drums a phone's speaker can play, warnings that are never drowned out,
+footsteps, and a tune for every page.
 
 ## Version 19.9
 

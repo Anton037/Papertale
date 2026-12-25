@@ -331,6 +331,7 @@ const perfect = (G) => {
 test("three perfect parries in a row charge a Counter-fold: Act throws it, and it hits and creases the Guardian", () => {
   const G = fight();
   const b = G.boss;
+  for (let i = 0; i < 90 && !G.hero.ground; i++) G.step(STEP, idle); // (its first lunge may have knocked Kit off the ground)
   inTheOpen(b);
   perfect(G);
   perfect(G);
