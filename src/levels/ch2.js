@@ -29,8 +29,8 @@ function windySteps() {
         p.ground(0, 34, 9).sign(
           5,
           9,
-          ["The mallet: hold Down, Act in the air.", "Cracked paper gives way."],
-          ["The mallet: pull down, Act in the air.", "Cracked paper gives way."],
+          ["The mallet: hold Down, Strike in the air.", "Cracked paper gives way."],
+          ["The mallet: pull down, Strike in the air.", "Cracked paper gives way."],
         );
         p.at(13, 9, "b").clear(20, 4, 28, 9).block(20, 7, 28, 9, "C").arc(21, 5, 26, 5, 3, 0.5);
         // (the lost page: the cellar has a second room)
@@ -42,7 +42,12 @@ function windySteps() {
     [
       48,
       (p) => {
-        p.ground(0, 6, 9).sign(2, 9, ["Gusts! Hold Down to dig in.", "Open wings get blown back."]);
+        p.ground(0, 6, 9).sign(
+          2,
+          9,
+          ["Gusts! Hold Down to dig in.", "Open wings get blown back."],
+          ["Gusts! Pull down to dig in.", "Open wings get blown back."],
+        );
         p.wind(4, 46, { power: -30 }).ink(6, 48, 6);
         p.ground(11, 18, 9).ground(23, 28, 10).ground(33, 41, 9);
         p.arc(7, 12, 10, 12, 2, 1).arc(19, 13, 22, 13, 2, 1).arc(29, 12, 32, 12, 2, 1).at(37, 9, "f").at(25, 13, "g");
@@ -119,8 +124,8 @@ function frozenBrook() {
         p.sign(
           8,
           6,
-          ["Ice blocks: hop, then dash into them.", "Act in the air to dash."],
-          ["Ice blocks: hop, then dash into them.", "Tap Act in the air to dash."],
+          ["Ice blocks: hop, then dash into them.", "Strike in the air to dash."],
+          ["Ice blocks: hop, then dash into them.", "Tap Strike in the air to dash."],
         );
         p.crag(18, 11, 34, 27).block(24, 6, 26, 11, "X").at(22, 7, "g").at(31, 6, "b");
       },
@@ -156,7 +161,12 @@ function frozenBrook() {
       (p) => {
         p.ground(0, 36, 10)
           .at(8, 10, "n")
-          .sign(13, 10, ["Ice cracks under the mallet too:", "Down and Act in the air."]);
+          .sign(
+            13,
+            10,
+            ["Ice cracks under the mallet too:", "Down and Strike in the air."],
+            ["Ice cracks under the mallet too:", "pull down and Strike in the air."],
+          );
         p.clear(17, 3, 33, 8).clear(17, 8, 23, 10).block(17, 9, 23, 10, "X").block(26, 3, 27, 8, "X");
         p.at(30, 3, "h").arc(18, 4, 22, 4, 3, 0.5);
       },

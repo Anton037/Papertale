@@ -1,5 +1,5 @@
 // Touch controls for phones and tablets: a floating stick on the left (left, right, and down to crouch or drop)
-// and buttons on the right: Jump, Act, Parry and Slip.
+// and buttons on the right: Jump, Strike, Parry and Slip.
 //
 // A player who picks up a keyboard (an iPad with a keyboard case, a touch laptop) sees the page without the buttons;
 // the next touch brings them back.

@@ -427,7 +427,7 @@ export function duelTakes(G, e, n, how) {
       riposte(G, e);
       return 0;
     }
-    if (guard !== "parry" && h.ground && !othersAt(G, e)) {
+    if (guard !== "parry" && h.ground && !e.green && !othersAt(G, e)) {
       lock(G, e);
       return 0;
     }
@@ -612,7 +612,9 @@ const passes = (e, h) => {
 /** What it does next, from where the hero is and what the hero has just done. */
 function choose(G, e, far, dy) {
   const h = G.hero;
-  const list = MOVES[e.kind + (e.fierce ? "Fierce" : "")];
+  let list = MOVES[e.kind + (e.fierce ? "Fierce" : "")];
+  // (a page before the first word about violet keeps to gold)
+  if (G.def.violet === false) list = list.filter((s) => s.every((m) => m.kind !== "violet"));
   const pick = (l) => l[Math.floor(Math.random() * l.length)];
   const master = e.kind === "master",
     plain = e.kind === "footman" || e.kind === "shield"; // (no tricks: they walk up and swing)

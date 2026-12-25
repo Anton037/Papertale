@@ -181,6 +181,8 @@ button { font: inherit; color: inherit; }
 .pop.gold { color: var(--gold); font-size: 26px; }
 .pop.big { font-size: 34px; color: var(--gold); }
 .pop.violet { color: #d7b8ff; }
+/* a parry that missed its moment: small, but clear over a sign or the sky */
+.pop.miss { font-size: 22px; color: #ffc9b8; text-shadow: -1.5px 0 0 #2a1620, 1.5px 0 0 #2a1620, 0 -1.5px 0 #2a1620, 0 2.5px 0 #2a1620, 0 0 9px rgba(20,8,16,.75); }
 .pop.frost { color: #dff3ff; }
 .pop.spot { font-size: 26px; font-weight: 700; }
 /* what an ink creature says: a torn scrap of dark paper with its words in pale ink */
@@ -230,7 +232,7 @@ button { font: inherit; color: inherit; }
 /* spaced out so a thumb meant for one button is never closer to another: at least 18px between any two */
 .tb.big { width: 92px; height: 92px; right: 8px; bottom: 8px; font-size: 16px; }
 #tAct { --turn: 80deg; right: 118px; bottom: 6px; width: 74px; height: 74px; }
-#tAct.charged { background: rgba(255,214,110,.8); animation: charged .5s ease-in-out infinite alternate; }
+#tAct.charged, #tParry.charged { background: rgba(255,214,110,.8); animation: charged .5s ease-in-out infinite alternate; }
 @keyframes charged { from { box-shadow: 0 3px 0 rgba(120,90,60,.45), 0 0 6px 2px rgba(255,200,90,.55); } to { box-shadow: 0 3px 0 rgba(120,90,60,.45), 0 0 18px 6px rgba(255,200,90,.9); } }
 #tAct.full { background: #17101d; animation: wordReady .7s ease-in-out infinite alternate; }
 #tAct.full svg { fill: #fff8e8; stroke: #fff8e8; filter: none; }

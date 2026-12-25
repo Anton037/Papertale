@@ -26,10 +26,10 @@ three machines that share out the page search and the bug sweep, the browser tes
   ink that isn't parried hurts; violet ink can't be parried, but a slip lets it pass; a press made during hit-stop, or a moment before the next slash can start, still counts; an ink
   creature never starts an attack while the player can't see it (off screen, under a button or the HUD); Guardian
   grades and personal bests (only better times and grades replace old ones); three perfect parries in a row leave a
-  gold ring that Act throws, and it hits and creases the Guardian; a jump pressed mid-slip comes out after it and
-  Act mashed while turning round strikes the new way; a head that clips a ceiling's corner slides round it and a fold
+  gold ring that Strike throws, and it hits and creases the Guardian; a jump pressed mid-slip comes out after it and
+  Strike mashed while turning round strikes the new way; a head that clips a ceiling's corner slides round it and a fold
   that won't fit under a ceiling is refused; a fall into ink puts the hero back on firm ground (never on a ledge's
-  lip) and a creature knocked into a pit is gone; after a fall into ink the hero is put back a step from the edge, a held direction doesn't walk it straight back in and an Act mashed mid-fall doesn't fire a dive; a glimmer close by flies to the hero but never through a wall; an ink creature hops once when it notices the hero; a try after a fall in a Guardian's second half starts the fight
+  lip) and a creature knocked into a pit is gone; after a fall into ink the hero is put back a step from the edge, a held direction doesn't walk it straight back in and a Strike mashed mid-fall doesn't fire a dive; a glimmer close by flies to the hero but never through a wall; an ink creature hops once when it notices the hero; a try after a fall in a Guardian's second half starts the fight
   without its second-half platforms; a hit, or four seconds unused, loses the
   charge; practice starts a Guardian in its second half (Guardian pages only); feats are earned once and kept, three
   per page; a save from when the game was called
@@ -79,7 +79,7 @@ three machines that share out the page search and the bug sweep, the browser tes
 `tests/game.browser.test.mjs` serves the test build under a sub-path (`/any-folder/`, the way GitHub Pages serves
 the game) and plays it in Chromium with a fresh profile per test:
 
-- a fresh start from the title through Old Moth's prologue into the book, where only the first page is open; the
+- a fresh start from the title through Old Moth's prologue straight into the first page; the
   first page and its story card; the hero runs and jumps; at the finish lantern the page closes into its results card,
   the next page opens and the time is saved;
 - `?lv=2-B`: walking into the arena shuts the gate and the Frost Owl's fight begins, with its name on the boss bar;
@@ -93,8 +93,8 @@ the game) and plays it in Chromium with a fresh profile per test:
   ink rings and ground doesn't, Kit shakes itself dry once, and a butterfly settles on its head at rest;
 - on a phone the Guardian fight keeps the hero between the stick and the buttons wherever it stands, and a glimmer under
   the Jump button fades the button to a ghost until it is clear;
-- on a phone a tap on each button (Jump, Act, Parry, Slip) is read by the game, a tap just outside a button still
-  counts, a thumb rolled from Jump onto Act strikes and lets Jump go, and a button held while the page pauses is let
+- on a phone a tap on each button (Jump, Strike, Parry, Slip) is read by the game, a tap just outside a button still
+  counts, a thumb rolled from Jump onto Strike strikes and lets Jump go, and a button held while the page pauses is let
   go, so the next tap works;
 - on the smallest phones the results after a Guardian show every button without scrolling;
 - the service worker installs every file for offline play (sound banks and fonts included) and the game opens again

@@ -380,6 +380,7 @@ export function tryParry(G, x, y, reach = 1.45) {
   }
   h.parry = null;
   h.parryCd = 0;
+  h.triedAt = -9;
   h.openT = C.afterParry;
   h.inv = Math.max(h.inv, 0.22);
   G.stats.parries++;

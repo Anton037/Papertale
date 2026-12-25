@@ -146,7 +146,7 @@ export function createScreens(sfx) {
   return {
     title() {
       const el = mount(
-        `<div class="title${isNight() ? " late" : ""}">${foxArt()}<div class="name"><h1>Papertale</h1>${seal(KANJI.title, "tall")}</div><div class="sub">the way of the paper samurai</div><div class="press">Press any key or tap to open the book</div></div><div class="version">Version ${__PT_VERSION__}</div>`,
+        `<div class="title${isNight() ? " late" : ""}">${foxArt()}<div class="name"><h1>Papertale</h1>${seal(KANJI.title, "tall")}</div><div class="sub">the way of the paper samurai</div><div class="press">${matchMedia("(pointer: coarse)").matches ? "Tap" : "Press any key"} to open the book</div></div><div class="version">Version ${__PT_VERSION__}</div>`,
         "",
       );
       return new Promise((resolve) => {
@@ -198,6 +198,8 @@ export function createScreens(sfx) {
       const open1 = all.filter((l) => save.unlocked.includes(l.id));
       // (a page left part way, at a page mark, comes first: it carries on from there)
       const resume = save.resume && open1.find((l) => l.id === save.resume.id);
+      // (a book nobody has finished a page of yet has nothing to count)
+      const fresh = !Object.keys(save.best).length;
       const next = resume || open1.find((l) => !save.best[l.id]) || open1[open1.length - 1];
       const html = chapters
         .map((ch, ci) => {
@@ -232,7 +234,7 @@ export function createScreens(sfx) {
                   : b && l.id === restored
                     ? painted(art)
                     : art;
-              return `<button class="btn lv${l === next ? " next" : ""}${l.boss ? " boss" : ""}${b ? " done" : ""}" data-v="${l.id}" ${ok ? "" : "disabled"}><span class="pic">${pic}</span>${b ? seal(KANJI.done) : ok ? "" : seal(KANJI.shut)}<span class="nm">${esc(l.id)} ${esc(l.name)}</span><span class="meta">${[ok ? meta || (l === next ? "next" : "") : "locked", holds].filter(Boolean).join(" · ")}</span></button>`;
+              return `<button class="btn lv${l === next ? " next" : ""}${l.boss ? " boss" : ""}${b ? " done" : ""}" data-v="${l.id}" ${ok ? "" : "disabled"}><span class="pic">${pic}</span>${b ? seal(KANJI.done) : ok ? "" : seal(KANJI.shut)}<span class="nm">${esc(l.id)} ${esc(l.name)}</span><span class="meta">${[ok ? meta || (l === next ? (fresh ? "begin here" : "next") : "") : "locked", holds].filter(Boolean).join(" · ")}</span></button>`;
             })
             .join("");
           // the chapter's tally: glimmers kept, lost pages found, the Guardian freed
@@ -241,16 +243,17 @@ export function createScreens(sfx) {
           const glimT = ch.levels.reduce((n, l) => n + (save.best[l.id]?.total || 0), 0);
           const found = pages.filter((l) => save.best[l.id]?.page).length;
           const shrines = ch.levels.filter((l) => l.map.some((r) => r.includes("h")));
-          const tally = open
-            ? `<div class="tally">${glimT ? `<span>✦ ${glim}/${glimT}</span>` : ""}<span>lost pages ${found}/${pages.length}</span><span>shrines ${shrines.filter((l) => save.shrines?.[l.id]).length}/${shrines.length}</span></div>`
-            : "";
+          const tally =
+            open && !fresh
+              ? `<div class="tally">${glimT ? `<span>✦ ${glim}/${glimT}</span>` : ""}<span>lost pages ${found}/${pages.length}</span><span>shrines ${shrines.filter((l) => save.shrines?.[l.id]).length}/${shrines.length}</span></div>`
+              : "";
           return `<div class="chapter${open ? "" : " locked"}${back ? " won" : ""}"><div class="chead"><div class="num">Chapter ${ci + 1}</div><h2>${esc(ch.name)}</h2>${seal(KANJI.chapters[ch.id])}${tally}</div><div class="pages">${rows}</div></div>`;
         })
         .join("");
       const ft = featTally(save, all),
         tr = treasure(save, all);
       const el = mount(
-        `<div class="shelf"><div class="book">${html}</div><div class="btns"><button class="btn" data-v="settings">Settings</button><button class="btn" data-v="story" >Read the story</button><button class="btn" data-v="papers">Kit's papers ${PAPERS.filter((p) => paperState(p, tr).open).length}/${PAPERS.length}</button><button class="btn" data-v="lost">Lost pages ${tr.pages}/${tr.pagesT}</button><button class="btn" data-v="feats">Feats ${ft.got}/${ft.all}</button><button class="btn" data-v="install" hidden disabled>Install as an app</button></div></div><div class="version">Version ${__PT_VERSION__}</div>`,
+        `<div class="shelf"><div class="book">${html}</div><div class="btns"><button class="btn" data-v="settings">Settings</button><button class="btn" data-v="story" >Read the story</button>${fresh ? "" : `<button class="btn" data-v="papers">Kit's papers ${PAPERS.filter((p) => paperState(p, tr).open).length}/${PAPERS.length}</button><button class="btn" data-v="lost">Lost pages ${tr.pages}/${tr.pagesT}</button><button class="btn" data-v="feats">Feats ${ft.got}/${ft.all}</button>`}<button class="btn" data-v="install" hidden disabled>Install as an app</button></div></div><div class="version">Version ${__PT_VERSION__}</div>`,
       );
       // the browser offers installing when it likes, maybe after the book opened
       const inst = el.querySelector('[data-v="install"]');
@@ -482,8 +485,8 @@ export function createScreens(sfx) {
         </div>
         ${
           coarse
-            ? '<div class="keys"><div><b>Move</b> left pad</div><div><b>Jump</b> big button</div><div><b>Crouch, drop</b> pull the pad down</div><div><b>Act</b> Act button</div><div><b>Great stroke</b> stand still, hold Act, let go</div><div><b>Last word</b> hold Act once the stroke of ink is full</div><div><b>More strokes</b> Act on the run, crouched, in the air, after a slip or a parry</div><div><b>Ink stamp</b> hold the third blow back a beat</div><div><b>Parry, Slip</b> their buttons</div><div><b>Ink wings</b> hold Jump in the air</div><div><b>Wing parry</b> tap Jump again</div><div><b>Plunge, mallet</b> pull down and Act in the air</div><div><b>Great leap</b> hold down, then Jump</div></div>'
-            : `<div class="keys"><div><b>Move</b> ${k("KeyA", "A")} ${k("KeyD", "D")} / ← →</div><div><b>Jump</b> Space / ${k("KeyW", "W")} / ↑</div><div><b>Act</b> ${k("KeyJ", "J")} / ${k("KeyX", "X")} / left click</div><div><b>Great stroke</b> stand still, hold Act, let go</div><div><b>Last word</b> hold Act once the stroke of ink is full</div><div><b>More strokes</b> Act on the run, crouched, in the air, after a slip or a parry</div><div><b>Ink stamp</b> hold the third blow back a beat</div><div><b>Parry</b> ${k("KeyK", "K")} / ${k("KeyC", "C")} / right click</div><div><b>Ink wings</b> hold Jump in the air</div><div><b>Wing parry</b> Jump again</div><div><b>Plunge, mallet</b> Down and Act in the air</div><div><b>Great leap</b> hold Down, then Jump</div><div><b>Slip</b> ${k("KeyL", "L")} / Shift / ${k("KeyZ", "Z")}</div><div><b>Crouch, drop</b> ${k("KeyS", "S")} / ↓</div><div><b>Pause</b> Esc / ${k("KeyP", "P")}</div><div><b>Restart</b> hold ${k("KeyR", "R")}</div></div>`
+            ? '<div class="keys"><div><b>Move</b> left pad</div><div><b>Jump</b> big button</div><div><b>Crouch, drop</b> pull the pad down</div><div><b>Strike</b> Strike button</div><div><b>Great stroke</b> stand still, hold Strike, let go</div><div><b>Last word</b> hold Strike once the stroke of ink is full</div><div><b>More strokes</b> Strike on the run, crouched, in the air, after a slip or a parry</div><div><b>Ink stamp</b> hold the third blow back a beat</div><div><b>Parry, Slip</b> their buttons</div><div><b>Ink wings</b> hold Jump in the air</div><div><b>Wing parry</b> tap Jump again</div><div><b>Plunge, mallet</b> pull down and Strike in the air</div><div><b>Great leap</b> hold down, then Jump</div></div>'
+            : `<div class="keys"><div><b>Move</b> ${k("KeyA", "A")} ${k("KeyD", "D")} / ← →</div><div><b>Jump</b> Space / ${k("KeyW", "W")} / ↑</div><div><b>Strike</b> ${k("KeyJ", "J")} / ${k("KeyX", "X")} / left click</div><div><b>Great stroke</b> stand still, hold Strike, let go</div><div><b>Last word</b> hold Strike once the stroke of ink is full</div><div><b>More strokes</b> Strike on the run, crouched, in the air, after a slip or a parry</div><div><b>Ink stamp</b> hold the third blow back a beat</div><div><b>Parry</b> ${k("KeyK", "K")} / ${k("KeyC", "C")} / right click</div><div><b>Ink wings</b> hold Jump in the air</div><div><b>Wing parry</b> Jump again</div><div><b>Plunge, mallet</b> Down and Strike in the air</div><div><b>Great leap</b> hold Down, then Jump</div><div><b>Slip</b> ${k("KeyL", "L")} / Shift / ${k("KeyZ", "Z")}</div><div><b>Crouch, drop</b> ${k("KeyS", "S")} / ↓</div><div><b>Pause</b> Esc / ${k("KeyP", "P")}</div><div><b>Restart</b> hold ${k("KeyR", "R")}</div></div>`
         }
         <div class="btns"><button class="btn" data-v="over">Start over</button><button class="btn" data-v="code">Save code</button>${bugReport ? '<button class="btn" id="sReport">Copy bug report</button>' : ""}<button class="btn primary" data-v="back" data-esc>Done</button></div>
         ${bugReport ? '<div class="bugmsg" role="status"></div>' : ""}

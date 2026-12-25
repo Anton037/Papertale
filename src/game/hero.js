@@ -98,6 +98,8 @@ export const STROKES = {
   // in the air: once round, on every side
   wheel: { box: [-1.25, 1.55, -0.55, 1.6], dmg: 2, live: [0.03, 0.15], dur: 0.3, cancel: 0.16 },
 };
+const SOON = 0.65, // a parry tried this long before the blow was meant for it...
+  LATE = 0.25; // ...and so was one tried this soon after
 const CHAIN = 0.42, // the next blow belongs to the one before for this long
   BEAT = 0.36, // the third blow later than this after the second is the blot...
   HELD = 0.66; // ...until here
@@ -138,6 +140,8 @@ export function makeHero(x, y) {
     openT: 0, // ...or of a perfect parry: the next blow is one of its own
     parry: null,
     parryCd: 0,
+    triedAt: -9, // when a parry was last asked for that hasn't met anything yet
+    lateT: 0, // a parry asked for while this runs came just after the blow
     dodge: null,
     dodgeCd: 0,
     inv: 0,
@@ -297,7 +301,11 @@ export function hurtHero(G, n, from, { pit = false } = {}) {
   // what struck: gold ink (a parry would have sent it back), violet ink (a slip or a jump), or anything else
   const k = from?.kind;
   const ink = k === "crow" || from?.gold ? "gold" : k === "gold" || k === "violet" ? k : null;
-  G.emit("hurt", { x: h.x, y: h.y + h.h / 2, fromX: from?.x, fromY: from?.y, pit, ink, glide: h.gliding });
+  // a parry that was tried but came too soon is worth knowing about (too late shows when it is pressed: see updateHero)
+  const since = G.t - h.triedAt,
+    early = ink === "gold" && since < SOON && !(h.parry && h.parry.t <= h.parry.win);
+  h.lateT = ink === "gold" && !early && !(h.parry && h.parry.t <= h.parry.win) ? LATE : 0;
+  G.emit("hurt", { x: h.x, y: h.y + h.h / 2, fromX: from?.x, fromY: from?.y, pit, ink, early, glide: h.gliding });
   if (h.hp <= 0) G.die();
   return true;
 }
@@ -342,6 +350,15 @@ export function updateHero(G, dt, inp) {
   const bdt = h.dodge || h.dash || h.draw || h.stunT > 0 ? 0 : dt;
   want.act = inp.act ? C.bufAct : Math.max(0, want.act - bdt);
   want.parry = inp.parry ? C.bufParry : Math.max(0, want.parry - bdt);
+  h.lateT = Math.max(0, h.lateT - dt);
+  if (inp.parry) {
+    h.triedAt = G.t;
+    if (h.lateT > 0) {
+      h.lateT = 0;
+      h.triedAt = -9;
+      G.emit("parryLate", { x: h.x, y: h.y + h.h / 2 });
+    }
+  }
   want.dodge = inp.dodge ? C.bufDodge : Math.max(0, want.dodge - bdt);
   h.buffer = inp.jump ? C.buffer : Math.max(0, h.buffer - bdt);
 

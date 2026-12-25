@@ -27,8 +27,8 @@ function reedPath() {
         p.sign(
           19,
           4,
-          ["Act (J or click): your tail strikes.", "The third in a row is a whole ring."],
-          ["Act: your ink tail strikes.", "The third in a row is a whole ring."],
+          ["Strike with your tail: J or click.", "The third in a row is a whole ring."],
+          ["Strike: a blow with your ink tail.", "The third in a row is a whole ring."],
         );
       },
     ],
@@ -91,7 +91,7 @@ function reedPath() {
       },
     ],
   ]);
-  return { id: "1-1", chapter: 1, name: "The Reed Path", arts: [], theme: "pond", ...b };
+  return { id: "1-1", chapter: 1, name: "The Reed Path", first: true, arts: [], theme: "pond", ...b };
 }
 
 /** 1-2, three errands: a square before a great gate with three rows of stakes, and a lantern for each, in any order. */
@@ -106,8 +106,8 @@ function fireflyBanks() {
         p.sign(
           22,
           8,
-          ["The great stroke: stand still,", "hold Act (J or click), let go."],
-          ["The great stroke: stand still,", "hold Act, then let go."],
+          ["The great stroke: stand still,", "hold Strike (J or click), let go."],
+          ["The great stroke: stand still,", "hold Strike, then let go."],
         );
         p.ink(25, 36).at(27, 7, "o").at(32, 7, "o").arc(26, 11, 34, 11, 3, 0.8);
       },
@@ -122,7 +122,12 @@ function fireflyBanks() {
         // (the lost page: everybody turns right down here)
         p.den([8, 3, 16, 6]).block(12, 3, 13, 6, "u").at(9, 3, "L");
         p.at(27, 3, "f").at(35, 3, "b").at(39, 3, "l").arc(22, 4, 35, 4, 4, 0.5);
-        p.sign(23, 3, ["A shield stops blows, but not at its feet.", "Hold Down and strike, or parry it."]);
+        p.sign(
+          23,
+          3,
+          ["A shield stops blows, but not at its feet.", "Hold Down and strike, or parry it."],
+          ["A shield stops blows, but not at its feet.", "Pull down and strike, or parry it."],
+        );
         p.at(24, 8, "*").ledge(26, 32, 12).at(30, 13, "b").ledge(34, 38, 15).ledge(27, 32, 18).at(29, 19, "*");
         p.ledge(33, 43, 22).at(40, 23, "l").at(36, 15, " ").arc(34, 17, 37, 17, 2, 0.5).arc(34, 24, 38, 24, 2, 0.3);
         p.at(24, 12, "g").at(46, 8, "s");
@@ -134,7 +139,7 @@ function fireflyBanks() {
       (p) => {
         p.ground(0, 46, 8);
         for (const x of [2, 4, 6]) p.block(x, 8, x + 1, 28, "H");
-        p.at(11, 8, "K").sign(15, 8, ["A warden bars the way.", "Parry its lunges to break its guard."]);
+        p.at(11, 8, "K").sign(15, 8, ["A warden! Parry its gold lunges.", "Violet can't be parried: jump it."]);
         p.at(23, 8, "W").at(31, 8, "|").arc(21, 11, 27, 11, 3, 0.5).arc(35, 10, 42, 10, 3, 1);
       },
     ],
@@ -175,6 +180,7 @@ function fireflyBanks() {
     theme: "pond",
     dusk: true,
     fierce: false,
+    violet: false, // (not said yet: the warden's sign is the first word about it)
     locks: true,
     ...b,
   };
@@ -298,8 +304,8 @@ function inkPond() {
         p.sign(
           30,
           6,
-          ["Plunge: hold Down, Act in the air.", "You bounce off what you hit."],
-          ["Plunge: pull down, Act in the air.", "You bounce off what you hit."],
+          ["Plunge: hold Down, Strike in the air.", "You bounce off what you hit."],
+          ["Plunge: pull down, Strike in the air.", "You bounce off what you hit."],
         );
       },
     ],
@@ -573,7 +579,7 @@ function heronArena() {
     map: p.rows(),
     signs: {
       1: {
-        text: ["Three perfect parries in a row", "leave you a gold ring: Act throws it."],
+        text: ["Three perfect parries in a row", "leave you a gold ring: Strike throws it."],
       },
     },
     arena: {

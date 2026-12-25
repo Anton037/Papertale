@@ -73,10 +73,7 @@ test("a fresh start reaches the first page, runs and jumps, and finishes it into
   assert.equal(await page.locator(".title h1").textContent(), "Papertale");
   await page.waitForTimeout(400);
   await page.keyboard.press("Enter");
-  await turnPages(page, async () => (await page.locator('#screens button[data-v="1-1"]').count()) > 0);
-  // only the first page is open in a new book
-  assert.equal(await page.locator('#screens button[data-v="1-2"]').isDisabled(), true);
-  await press(page, "1-1");
+  // the story leads straight into the first page
   await turnPages(page, async () => (await mode(page)) === "play");
   const x0 = await game(page, () => window.__papertale.play.G.hero.x);
   // run right and jump, as a player holding the keys would (the game steps headless so slow software GL is fine)
@@ -405,7 +402,12 @@ test("Start over in the settings opens the game as if it had never been played, 
   assert.equal(new URL(page.url()).search, "");
   assert.deepEqual(await game(page, () => window.__papertale.save.unlocked), ["1-1"]);
   assert.deepEqual(await game(page, () => window.__papertale.save.best), {});
-  await turnPages(page, async () => (await page.locator(".shelf").count()) > 0);
+  // the story leads straight into the first page: out to the book from there, which counts nothing yet
+  await turnPages(page, async () => (await mode(page)) === "play");
+  await page.keyboard.press("Escape");
+  await press(page, "book");
+  await page.locator(".shelf").waitFor({ timeout: 30000 });
+  assert.equal(await page.locator('.shelf [data-v="feats"], .shelf .tally').count(), 0);
   await press(page, "settings");
   await press(page, "over");
   const back = page.locator('[data-to="old"]');

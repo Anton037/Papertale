@@ -179,6 +179,9 @@ export function createGame(def, { unlocks = {}, arts = null, practice = false, s
     // the first crow of a page in the first chapter is a scout, and goes down sooner
     const scout = def.chapter > 1 ? null : G.foes.filter((e) => e.kind === "crow").sort((a, b) => a.x - b.x)[0];
     if (scout) scout.hp = scout.maxHp = CROW.hp.first;
+    // the first fighter of the whole book has only been told about, not trained: it never catches Kit's tail on its
+    // weapon, so a player who has just learned to strike isn't held fast before anybody has said what a parry is
+    if (def.first) G.foes.filter((e) => e.kind === "footman").sort((a, b) => a.x - b.x)[0].green = true;
     for (const e of G.foes) {
       if (e.kind !== "warden") continue;
       const c = G.curtains.find((c) => c.x > e.x);
