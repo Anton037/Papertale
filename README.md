@@ -11,6 +11,21 @@ offline after the first load. Nothing is ever sent anywhere: progress stays on t
 
 [Play Papertale](https://anton037.github.io/Papertale/)
 
+## Version 19.9
+
+**Kit has a life of its own.** Put the controls down for a moment and watch.
+
+- **On its feet** it looks over its shoulder, sniffs the air, bows into a long stretch, goes after its own tail or sneezes. On
+  Snow Ridge it catches a snowflake out of the air.
+- **It paints.** The tail is a brush: a fish, a crane, a hare, a butterfly or a monk's ring, stroke by stroke in the air beside
+  it, and then the picture comes alive and leaves. Walk off too soon and the ink runs.
+- **Later it sits down,** washes its face, scratches behind an ear, yawns and falls asleep, with a bubble at its nose that
+  grows with every breath. It dreams of running. Any order wakes it, and nothing it does ever holds up a move.
+- **In a fight** it stands low with its tail up and keeps an eye on the enemy, over its shoulder too. After a win it is proud of
+  itself, and on its last heart it is out of breath.
+- **On the move** it rolls head over heels at the top of a full great leap, and backwards off a bamboo wall.
+- **On the title page** it wags its tail, flicks its ears and winks.
+
 ## Version 19.8
 
 **Every page is one place now.** Each has a season and an hour of its own, and everything on it belongs there: ground, plants,

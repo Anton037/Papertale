@@ -253,31 +253,47 @@ const PLAYFUL = ["stretch", "paint", "chase", "look", "sneeze", "flake"],
 
 export function createIdle({ dice = Math.random } = {}) {
   const E = { turn: 1, jaw: 0, eye: 1, ear: 0, lift: 0, spin: 0 };
-  const s = { act: null, u: 0, next: REST.look, bag: [], last: "", up: null, dream: 6, dreaming: 0, won: 0, slept: 0 };
+  const s = {
+    act: null,
+    u: 0,
+    next: REST.look,
+    bag: [],
+    last: "",
+    list: null,
+    done: new Set(),
+    dream: 6,
+    dreaming: 0,
+    won: 0,
+  };
   const c = { t: 0, pen: null };
   let onCue = null;
 
   /** The next thing to do: each of them once, in any order, before one comes again. */
   function pick(list, room, snow) {
-    if (s.up !== list || !s.bag.length) {
-      s.up = list;
-      s.bag = [...list].sort(() => dice() - 0.5);
+    if (s.list !== list || !s.bag.length) {
+      s.list = list;
+      // (what it has just done on its feet can wait)
+      s.bag = [...list].sort((a, b) => s.done.has(a) - s.done.has(b) || dice() - 0.5);
     }
     const i = s.bag.findIndex(
-      (n) => (ACTS[n].at === "any" || ACTS[n].dur < room) && (snow || !ACTS[n].snow) && n !== s.last,
+      (n) =>
+        ACTS[n].dur < room + (list === PLAYFUL && ACTS[n].at === "any" ? 9 : 0) &&
+        (snow || !ACTS[n].snow) &&
+        n !== s.last,
     );
     return i < 0 ? null : s.bag.splice(i, 1)[0];
   }
   function begin(name) {
     s.act = name;
     s.u = 0;
-    if (name) s.last = name;
+    if (name) s.done.add((s.last = name));
   }
   function stop() {
     if (s.act) onCue?.("stop");
     s.act = null;
     s.next = REST.look;
     s.dreaming = 0;
+    s.done.clear();
   }
 
   /** Decide what to do. `rest`: how long Kit has been left alone; `busy`: something else has its eye. */
@@ -311,7 +327,7 @@ export function createIdle({ dice = Math.random } = {}) {
       // (nothing that would shake a butterfly off its head)
       if (rest < REST.sit)
         begin(s.won > 0 ? "proud" : low ? "pant" : rest < 2.4 && s.last !== "look" ? "look" : pick(PLAYFUL, REST.sit + 0.2 - rest, snow)); // prettier-ignore
-      else begin(low && s.last !== "pant" ? "pant" : rest < REST.doze - 7 ? pick(LAZY, 9, snow) : null);
+      else begin(low && s.last !== "pant" ? "pant" : pick(LAZY, REST.doze - 2 - rest, snow));
       s.won = 0;
       if (!s.act) s.next = rest + 1;
     }
