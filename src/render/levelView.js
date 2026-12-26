@@ -1875,9 +1875,20 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
   const grounds = tops.filter((t) => t.x0 >= 0 && t.x1 <= L.w && t.y >= 1);
   const wide = grounds.reduce((a, t) => a + t.x1 - t.x0, 0) || 1;
   const yref = grounds.reduce((a, t) => a + t.y * (t.x1 - t.x0), 0) / wide + 1.8 || 6;
-  const behind = new GFX.Group(); // (it follows the camera: no part of the page's strips)
+  const behind = new GFX.Group(); // (it is there before the page unfolds: no part of its strips)
   root.add(behind);
-  const back = createBackdrop({ root: behind, stage, G, snow, r, anims, id: G.def.id, yref, won: won && !G.def.arena });
+  const back = createBackdrop({
+    root: behind,
+    stage,
+    G,
+    snow,
+    r,
+    anims,
+    id: G.def.id,
+    yref,
+    grounds: tops.filter((t) => t.y >= 1 && t.x1 > 0 && t.x0 < L.w), // (those too that run on past its ends)
+    won: won && !G.def.arena,
+  });
   // the page wakes as Kit passes: windows, lamps and roadside lanterns light behind the farthest point reached
   let reached = scenery ? Infinity : -Infinity;
   // (on the last page nobody is at home until it is told)
