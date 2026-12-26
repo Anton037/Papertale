@@ -8,6 +8,12 @@ import { KANJI } from "./kanji.js";
  */
 export const HIGHLIGHTS = [
   {
+    v: "20.32",
+    sign: KANJI.rest, // a rest
+    head: "Music that breathes",
+    text: "Battle music sinks as a fight ends, swells if it goes on, and never stops or starts over.",
+  },
+  {
     v: "20.31",
     sign: KANJI.won[0], // to win
     head: "Only the fight",
@@ -48,12 +54,6 @@ export const HIGHLIGHTS = [
     sign: KANJI.pages["1-1"][2], // way
     head: "Everything moves",
     text: "A line of ink draws the way as a page builds. Kit, enemies and Guardians move anew.",
-  },
-  {
-    v: "20.24",
-    sign: KANJI.pages["1-4"][0], // ink
-    head: "Inks for the tail",
-    text: "Feats give Kit's tail new colours. And what you find now stays found.",
   },
 ];
 

@@ -2,6 +2,21 @@
 
 What each version of Papertale brought, the newest first. The newest two are in the [README](../README.md).
 
+## Version 20.31
+
+**Only the fight.** A polish pass through every level, menu and Guardian.
+
+- **No more running from the page.** The avalanche in Crumbling Drifts and the ink that climbed the tower in Lantern Night are
+  gone. In their place there are more enemies, a new duel ground on the slope, and somebody to beat on every floor of the tower.
+- **A calmer screen.** The page still answers a heavy blow, but it shakes far less everywhere.
+- **Fewer tips, and only from animals.** All the notice boards are gone. One to three animals on a level say what nobody could
+  guess, and fall silent while blades are crossed. Only whoever is stuck hears a whisper more.
+- **Everything fits its level.** Mushrooms, toys and lanterns are in the colours of their page, wide bridges stand on proper
+  posts, and the Guardians' signs and words no longer cover each other.
+- **Menus with nothing cut off.** Settings, save code and feats fit on a phone without scrolling, and what one finds is called a
+  star everywhere.
+- **Fixed:** a weapon that landed off the screen could stop the enemies' picture.
+
 ## Version 20.30
 
 **How Kit falls.** The last heart no longer ends in the same crumple every time. What took it finishes what it began.
