@@ -8,7 +8,7 @@ import { KANJI } from "./kanji.js";
  */
 export const HIGHLIGHTS = [
   {
-    v: "20.36",
+    v: "20.38",
     sign: KANJI.rest, // a rest
     head: "Room to land",
     text: "Every star, page and jump is comfortable to reach: wider ledges, and steps to land on.",
