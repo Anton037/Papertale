@@ -11,6 +11,20 @@ offline after the first load. Nothing is ever sent anywhere: progress stays on t
 
 [Play Papertale](https://anton037.github.io/Papertale/)
 
+## Version 20.29
+
+**Every level one painting.** One long look at everything behind the path, on all pages, still, in motion and while a page builds.
+
+- **What looked weird is gone.** Trees and bamboo stand behind the edge of their hill, where their cut-off feet used to show in
+  front of it. The scribbles on cave walls, threads hanging out of the sky, balls and little doors in the earth, stone tents in
+  the grass and lamps like black boxes are gone too.
+- **The cranes look like cranes,** with necks, legs and wings that bend, and the kite no longer follows Kit about: a child on a
+  hill flies it.
+- **Every page keeps to its colours.** The stone inside a hill belongs to the hill (warm in Maple Hollow, violet in the last
+  light), dry pages have dry bamboo, and the hills by the lantern tower and behind the Heron lie in dusk.
+- **Quieter ground.** Fewer things are buried in the earth, in the earth's own tones.
+- **As a page builds,** no block of ground falls out of the sky any more.
+
 ## Version 20.27
 
 **Down in the valleys.** The second look goes on: what had fallen behind the rest of the game has caught up.
@@ -24,20 +38,6 @@ offline after the first load. Nothing is ever sent anywhere: progress stays on t
 - **20.27.1, everything together.** One look at all these updates as a single game. Archers and crows no longer get out of the
   closed gate. Balloon, tower, chimes and fortune box fold away while there is a fight around them, and pop up again after it. A
   paper that was open once stays open. Enemies no longer turn invisible when Kit falls right after a finisher.
-
-## Version 20.26
-
-**The sealed gate.** A level is about its enemies now: beat them all, then walk out.
-
-- **The gate is shut until everybody is beaten.** A curtain of ink with a seal hangs before it. Whoever was run past catches up
-  on the open ground there, two at a time, the strongest alone and last. Those beaten before a page mark stay beaten.
-- **You always know who is left.** A mask at the top counts the enemies still standing, and how many of them are behind you. The
-  pause card says so in words.
-- **No more empty routes.** The Reed Path is drawn anew: both of its storeys are guarded, and they cross. Deep Snow has a
-  new duel ground.
-- **Stars are something to find.** Eight on each level instead of long trails, tucked under banks, on side ledges and in corners.
-  They glint from afar. Progress on older pages is carried over by share.
-- **The way is easier to read.** Small wooden hands point the way where a level turns, climbs or drops.
 
 What came before is in the [change log](docs/CHANGELOG.md).
 

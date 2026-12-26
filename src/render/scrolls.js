@@ -250,7 +250,7 @@ export function createScroll({ G, at, z, still, root, anims }) {
     kind = PAINTED[G.def.id] || "koi";
   const mid = at.y + UP + H / 2;
 
-  // ---- the scroll: silk round washi, a rod top and bottom, on a cord from high above ----
+  // ---- the scroll: silk round washi, a rod top and bottom, on a stand of bamboo ----
   const s = new GFX.Group();
   s.add(card(rectPts(-W / 2 - 0.12, -H / 2 - 0.1, W + 0.24, H + 0.2), "#7d3b34", { depth: 0.03, amp: 0 }));
   {
@@ -262,10 +262,20 @@ export function createScroll({ G, at, z, still, root, anims }) {
       for (const o of [-1, 1]) f.dot(o * (W / 2 + 0.24), y, 0.09, GOLD, 0.055, 0.09, 10);
     }
     // the cord, and what stays behind on the paper: a few lines of water or wind, and a red seal
-    strip(-W / 2, H / 2 + 0.14, 0, H / 2 + 0.75, 0.035, SUMI, 0.03);
-    strip(W / 2, H / 2 + 0.14, 0, H / 2 + 0.75, 0.035, SUMI, 0.03);
-    // (it hangs from over the page: its end is never seen, however high Kit climbs)
-    strip(0, H / 2 + 0.75, 0, Math.max(14, G.L.h + 14 - mid), 0.03, SUMI, 0.03);
+    const bar = H / 2 + 0.66;
+    strip(-W / 2, H / 2 + 0.14, 0, bar, 0.035, SUMI, 0.03);
+    strip(W / 2, H / 2 + 0.14, 0, bar, 0.035, SUMI, 0.03);
+    // two canes in the ground and one across them, tied where they meet
+    const cane = night ? ["#5d6b52", "#77866a"] : ["#7f8a4c", "#a3ad68"];
+    for (const o of [-1, 1]) {
+      const px = o * (W / 2 + 0.5);
+      strip(px + o * 0.06, -H / 2 - UP - 0.1, px, bar + 0.28, 0.13, cane[0], -0.02);
+      strip(px + o * 0.06 - 0.03, -H / 2 - UP - 0.1, px - 0.03, bar + 0.28, 0.05, cane[1], -0.018);
+      for (let y = -H / 2 - UP + 0.5; y < bar; y += 0.72) strip(px - 0.08, y, px + 0.1, y, 0.035, cane[0], -0.016);
+      strip(px - 0.12, bar - 0.05, px + 0.12, bar + 0.07, 0.17, "#c9a869", 0.034);
+    }
+    strip(-W / 2 - 0.85, bar, W / 2 + 0.85, bar + 0.03, 0.12, cane[0], 0.028);
+    strip(-W / 2 - 0.85, bar + 0.025, W / 2 + 0.85, bar + 0.055, 0.04, cane[1], 0.03);
     const line = night ? "#8f8ab4" : "#a89c94";
     for (let i = 0; i < 4; i++) {
       const y = -H / 2 + 0.3 + i * 0.13,

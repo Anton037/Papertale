@@ -334,24 +334,24 @@ const SIZE = {
 export function buryThings({ L, tops, r, snow, z, cell, anims }) {
   const C = snow
     ? {
-        hollow: "#5d5148",
-        bone: "#e8e2d8",
-        line: "#a4978a",
+        hollow: "#675a50",
+        bone: "#b3a597",
+        line: "#8b7d70",
         den: "#75675c",
         quilt: "#56799a",
         seal: "#b5493a",
         ink: "#5d5148",
-        stone: "#c2b9ae",
+        stone: "#a3978b",
       }
     : {
         hollow: "#7d5630",
-        bone: "#f3dfb6",
-        line: "#b98f58",
+        bone: "#d6b27a",
+        line: "#a97d48",
         den: "#94683c",
         quilt: "#4f6f92",
         seal: "#c0452f",
         ink: "#6b4826",
-        stone: "#d9b98a",
+        stone: "#c9a26c",
       };
   const bag = ["stones", "scroll", "fish", "shell", "stones", "key", "mole", "coins", "fan", "ribs", "jar"];
   const out = [],
@@ -383,8 +383,11 @@ export function buryThings({ L, tops, r, snow, z, cell, anims }) {
           anims.push((tt) => s.scale.setScalar(1.6 + Math.sin(tt * 7 + ph) * 0.07 + Math.sin(tt * 11.3) * 0.05));
         }
         used.push({ x, y, w, h });
-        out.push(g);
         n++;
+        // (every other one stays in the box: they are finds, and not to draw the eye from the path)
+        if (kind !== "mole" && n % 2) break;
+        if (kind !== "mole") g.scale.setScalar(0.82);
+        out.push(g);
         break;
       }
     }
