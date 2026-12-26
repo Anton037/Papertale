@@ -97,7 +97,7 @@ const FLUFF = { n: 9, speed: 2.6, up: 1.4, size: 0.09, life: 1.5, grav: 2, drag:
 const SPLASH = { n: 14, colors: ["#d8f2f4", "#bfe0e2", "#ffffff"], speed: 5, up: 3, size: 0.08, life: 0.7, grav: 13 };
 // what is heard all over the page, wherever it happens
 const CARRIES = new Set(
-  "avalanche slideOver tideRise tideFalls tideOver ringShut ringWon wave bell bellFades drumSoon drumTurn gate"
+  "avalanche slideOver tideRise tideFalls tideOver ringShut ringWon wave bell bellFades drumSoon drumTurn gate gateOpen"
     .concat(" bossStart bossFight bossPhase bossRage bossDown lostPage charm finish")
     .split(" "),
 );

@@ -92,6 +92,7 @@ export function createTrials({ G, L, snow, still, root, anims, front, stilts }) 
       [r.x0 + 0.5, 1],
       [r.x1 - 0.5, -1],
     ]) {
+      if (r.gate && dir < 0) continue; // (there the gate's own curtain hangs, see levelView.js)
       const g = new GFX.Group();
       g.add(card(rectPts(-0.08, 0, 0.16, 4.3), SHU_D, { depth: 0.12, amp: 0 }));
       const s = new Snip(),

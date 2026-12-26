@@ -301,7 +301,7 @@ test("each page fetches the music of its places, and no more", () => {
   assert.equal(list("1-1"), "duel");
   assert.equal(list("1-2"), "cave warden");
   assert.equal(list("1-6"), "warden chase");
-  assert.equal(list("2-4"), "cave warden chase");
+  assert.equal(list("2-4"), "cave duel warden chase");
   assert.equal(list("1-B"), "");
   for (const d of PAGES) for (const s of list(d.id).split(" ").filter(Boolean)) assert.ok(SONGS[s], s);
 });

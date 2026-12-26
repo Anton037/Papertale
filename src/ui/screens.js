@@ -287,7 +287,7 @@ export function createScreens(sfx) {
                   found = pageKept(save, l.id);
                 meta = l.boss
                   ? `<span class="grade">${esc(b.grade || "")}</span>`
-                  : `<span class="gl${all ? " all" : ""}">✦ ${have}/${b.total ?? "?"}</span>${hasPage(l) ? `<i class="lpg${found ? " on" : ""}" title="${found ? "Lost page found" : "Lost page still hidden"}"></i>` : ""} <span class="tm">${fmtTime(b.time).split(".")[0]}</span>`;
+                  : `<span class="gl${all ? " all" : ""}">✦ ${have}/${b.total ?? "?"}</span>${hasPage(l) ? `<i class="lpg${found ? " on" : ""}" title="${found ? "Lost page found" : "Lost page still hidden"}"></i>` : ""} ${b.time ? `<span class="tm">${fmtTime(b.time).split(".")[0]}</span>` : ""}`;
                 meta += seals(save, l);
                 // the small game by the path: its best, once it has been played well
                 if (goalOf(l) && save.games?.[l.id] >= goalOf(l))

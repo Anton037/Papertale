@@ -4,6 +4,7 @@
 // Usage: node tools/reach.mjs [level-id ...]
 import { createGame, STEP } from "../src/game/game.js";
 import { makeHero } from "../src/game/hero.js";
+import { patrol } from "../src/game/foes.js";
 import { cellAt, floorBelow, touching } from "../src/game/world.js";
 import { CHAPTER1 } from "../src/levels/ch1.js";
 import { CHAPTER2 } from "../src/levels/ch2.js";
@@ -162,7 +163,7 @@ function plans(arts, dash, { straw, frost }) {
  * walking past a lantern without striking it is a different state from having struck it. Every state that can be
  * reached must still be able to reach the finish: one that can't is a soft lock (`stuck`).
  */
-export function check(def, { spots = false, marks = true, routes = null } = {}) {
+export function check(def, { spots = false, marks = true, routes = null, foes = false } = {}) {
   // (a wind at Kit's back is a way over, so in the air it blows whenever it is wanted; one against Kit can be waited out)
   let G = null;
   const back = (def.winds || []).filter((z) => z.power > 0);
@@ -171,6 +172,10 @@ export function check(def, { spots = false, marks = true, routes = null } = {}) 
   const dash = def.chapter >= 2;
   G = createGame(flat, { unlocks: { dash } });
   G.steady = true; // (whoever waits a beat has either paint underfoot, and any vent blowing)
+  // (asked for with `foes`: whose reach each move comes into, one bit for each fighter, to find the ways past them)
+  const zones = foes
+    ? G.foes.filter((e) => e.ring === undefined && !["warden", "icicle"].includes(e.kind)).map((e) => zoneOf(G, e))
+    : [];
   G.foes = [];
   // a bell can be struck again and again, a ferry comes back for whoever waits, and nothing chases anybody here
   G.ringFor = Infinity;
@@ -238,6 +243,7 @@ export function check(def, { spots = false, marks = true, routes = null } = {}) 
     let x0 = n.x,
       x1 = n.x,
       left = false,
+      met = 0,
       t = 0;
     const added = () => openNow().filter((k) => !open.includes(k));
     // (thorns are no place to stand: they throw the hero off again)
@@ -249,6 +255,7 @@ export function check(def, { spots = false, marks = true, routes = null } = {}) 
       const h = G.hero;
       x0 = Math.min(x0, h.x);
       x1 = Math.max(x1, h.x);
+      zones.forEach((z, i) => h.x > z.x0 && h.x < z.x1 && h.y > z.y0 && h.y < z.y1 && (met |= 1 << i));
       if (G.events.length) {
         const fell = G.events.some((e) => e.type === "pit");
         if (fell || G.events.some((e) => e.type === "hurt" || e.type === "die")) {
@@ -277,7 +284,7 @@ export function check(def, { spots = false, marks = true, routes = null } = {}) 
     }
     if (!left && G.hero.ground && G.state === "play") land();
     // the move only depends on what is open near its path (a strike or a lantern is never more than 2 cells off)
-    return { x0: Math.floor(x0) - 3, x1: Math.floor(x1) + 3, done: G.state === "done", to };
+    return { x0: Math.floor(x0) - 3, x1: Math.floor(x1) + 3, done: G.state === "done", met, to };
   }
 
   // a move from a spot is tried again only when something near its path has been opened since
@@ -329,11 +336,14 @@ export function check(def, { spots = false, marks = true, routes = null } = {}) 
         const open = to.added.length ? opening([...s.open, ...to.added]) : s.open;
         const next = push(to.x, to.y, open, s);
         if (routes) s.out.push({ to: next, plan: m.plan, t: to.t });
+        if (foes) s.out.push({ to: next, met: m.met });
       }
+      if (foes && m.done) s.out.push({ to: null, met: m.met });
     }
     if (states.size > 60000) throw new Error(`${def.id}: too many states to search`);
   }
   if (routes) return routes.map((r) => quickest(queue, r, all));
+  if (foes) return zones.map((z, i) => ({ ...z, past: wayPast(queue[0], 1 << i) }));
   // back from the finish: whatever isn't found this way can never get there
   for (const s of ends) s.ok = true;
   for (const s of ends) for (const f of s.from) if (!f.ok) ((f.ok = true), ends.push(f));
@@ -356,6 +366,23 @@ export function check(def, { spots = false, marks = true, routes = null } = {}) 
     sims,
     ...(spots ? { list: seen } : {}),
   };
+}
+
+/** Where a fighter can get at Kit without leaving its ground: its whole beat, a blow's length more, a jump's height up. */
+function zoneOf(G, e) {
+  const { lo, hi } = e.speed ? patrol(G, e) : { lo: e.x, hi: e.x };
+  return { kind: e.kind, x: e.home.x, y: e.home.y, x0: lo - 2.5, x1: hi + 2.5, y0: e.y - 1.5, y1: e.y + 3.6 };
+}
+/** Is there a way from here to the finish that never comes into the reach of the fighter with this bit? */
+function wayPast(first, bit) {
+  const seen = new Set([first]);
+  for (const s of seen)
+    for (const e of s.out) {
+      if (e.met & bit) continue;
+      if (!e.to) return true;
+      seen.add(e.to);
+    }
+  return false;
 }
 
 /**

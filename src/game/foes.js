@@ -363,7 +363,7 @@ function worded(G, e, n, dir) {
   G.hitstop = Math.max(G.hitstop, 0.05);
   if (e.hp <= 0) {
     if (e.kind === "crow") crowStruck(G, e, "word"); // (it lets go of what it stole)
-    e.dead = e.worded = true;
+    e.dead = e.felled = e.worded = true;
     e.deadT = G.t;
     G.stats.foes++;
     G.emit("foeDown", { x: e.x, y: e.y + e.h / 2, kind: e.kind, how: "word" });
@@ -425,7 +425,7 @@ export function hurtFoe(G, e, n, how, dir) {
   else if (isDuelist(e)) pressed(G, e, how);
   else getsAway(G, e, how);
   if (e.hp <= 0) {
-    e.dead = true;
+    e.dead = e.felled = true;
     e.deadT = G.t;
     G.stats.foes++;
     felled(G, e, how);

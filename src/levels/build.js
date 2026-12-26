@@ -65,14 +65,6 @@ export function page(w, h) {
       for (let x = x0; x < x1; x++) set(x, y, ch);
       return api;
     },
-    /** glimmers along an arc from (x0, y0) to (x1, y1), rising by `lift` in the middle */
-    arc(x0, y0, x1, y1, n, lift = 2) {
-      for (let i = 0; i < n; i++) {
-        const t = n === 1 ? 0.5 : i / (n - 1);
-        set(Math.round(x0 + (x1 - x0) * t), Math.round(y0 + (y1 - y0) * t + Math.sin(t * Math.PI) * lift), "g");
-      }
-      return api;
-    },
     draft(x0, x1, y0, y1) {
       return api.block(x0, y0, x1, y1, "^");
     },
@@ -107,7 +99,8 @@ export function book(h, parts) {
     rings = [],
     zones = [];
   const dens = [],
-    games = [];
+    games = [],
+    ways = [];
   let tide = null,
     x = 0;
   for (const [n, draw] of parts) {
@@ -133,7 +126,11 @@ export function book(h, parts) {
       ledge: (a, b, y) => (p.ledge(o + a, o + b, y), q),
       row: (a, b, y, ch) => (p.row(o + a, o + b, y, ch), q),
       draft: (a, b, ...r) => (p.draft(o + a, o + b, ...r), q),
-      arc: (a, y0, b, ...r) => (p.arc(o + a, y0, o + b, ...r), q),
+      /**
+       * the page's stars ([column, row] each): something to look for, not a trail to follow. Off the way, but never as
+       * well hidden as a lost page (tests/gate223.test.mjs)
+       */
+      stars: (...spots) => (spots.forEach(([a, y]) => p.at(o + a, y, "g")), q),
       /** a sign standing at (a, y); `touch` is what it says on a phone, where that differs */
       sign(a, y, text, touch) {
         const n = Object.keys(signs).length + 1;
@@ -170,6 +167,11 @@ export function book(h, parts) {
         games.push({ kind, x: o + a, y });
         return q;
       },
+      /** a finger post, where the way on isn't simply to the right: "left", "right", "up" or "down" */
+      way(a, y, dir) {
+        ways.push({ x: o + a + 0.5, y, dir });
+        return q;
+      },
       /** the rising ink: between two columns, from y0; it wakes above `from` and is over above `to` */
       tide(a, b, { y0, from, to, start }) {
         tide = { x0: o + a, x1: o + b, y0, from, to, start: { x: o + start[0] + 0.5, y: start[1] } };
@@ -185,6 +187,7 @@ export function book(h, parts) {
     map,
     signs,
     ...(games.length ? { games } : null),
+    ...(ways.length ? { ways } : null),
     ...(rings.length ? { rings } : null),
     ...(dens.length ? { dens } : null),
     ...(tide ? { tide } : null),
