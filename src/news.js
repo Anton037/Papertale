@@ -11,7 +11,7 @@ export const HIGHLIGHTS = [
     v: "20.29",
     sign: KANJI.pages["1-5"][0], // leaf
     head: "Every level one painting",
-    text: "The backdrops are tidied and drawn anew: cranes, a kite over the hills, trees with firm roots.",
+    text: "The backdrops are drawn anew: cranes, a kite on a hill, and each page in its own colours.",
   },
   {
     v: "20.27",
