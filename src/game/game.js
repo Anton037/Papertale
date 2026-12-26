@@ -1,5 +1,6 @@
 // One page being played: the level, the hero, the ink creatures, the shots, the pickups and page marks, the boss,
 // and the events the picture and the sound read each frame. Pure logic, so bots can play it in Node.
+import { blowOn } from "./wind.js";
 import { goOn, throughGate, windDown } from "./after.js";
 import { heartsLess, makeCharm, takeCharm, wearNow } from "./charms.js";
 import { inDen, makeDens, updateDens } from "./secrets.js";
@@ -87,7 +88,8 @@ export function createGame(
     brush: freshWord(), // the stroke of ink that fills in a fight (lastWord.js)...
     word: null, // ...and, while the page stands still for it, the last word
     door: null,
-    wind: 0,
+    wind: 0, // how hard it blows, and which way...
+    breath: false, // ...and whether it is holding its breath for a fight (wind.js)
     extraSolid: null,
     shrineFound: !!shrines[def.id],
     maxHp: C.maxHp,
@@ -316,7 +318,8 @@ export function createGame(
     G.hero.inv = RESPAWN_INV;
     G.shots = [];
     G.duel = null;
-    G.lift = 0;
+    G.lift = G.wind = 0;
+    G.breath = false;
     G.brush = freshWord();
     G.word = null;
     resetWonders(G);
@@ -635,8 +638,7 @@ export function createGame(
       return void goOn(G, dt);
     }
     G.stats.time += dt;
-    // weather: a level's gusts
-    G.wind = (def.wind ? def.wind(G.t, G.hero.x) : 0) + (G.boss && !G.boss.dead ? G.boss.wind : 0);
+    blowOn(G, dt);
     // lily pads sink while stood on and float back up
     for (const p of G.platforms) {
       if (!p.lily) {
