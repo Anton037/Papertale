@@ -21,6 +21,9 @@ offline after the first load. Nothing is ever sent anywhere: progress stays on t
 - **The caves' walls** have seams of bright stone, old shells, roots and straw ropes with folded paper.
 - **The feats have a new book:** a picture for every page and three seals beside it. Tap one to read what it asks for.
 - **Hidden hollows keep their secret:** a dark square in the earth no longer shows where they are.
+- **20.27.1, everything together.** One look at all these updates as a single game. Archers and crows no longer get out of the
+  closed gate. Balloon, tower, chimes and fortune box fold away while there is a fight around them, and pop up again after it. A
+  paper that was open once stays open. Enemies no longer turn invisible when Kit falls right after a finisher.
 
 ## Version 20.26
 

@@ -81,10 +81,19 @@ export function treasure(save, levels) {
       if (pageKept(save, l.id)) pages++;
     }
   }
-  return { have, total, pages, pagesT, read: !!save.best[LAST] };
+  return { have, total, pages, pagesT, read: !!save.best[LAST], papers: { ...save.papers } };
+}
+/**
+ * A paper that has been open once stays open, also when an update changes how much there is to collect. (The one Kit
+ * wears could only be chosen because it was open.)
+ */
+export function keepPapers(save, levels) {
+  const t = treasure(save, levels);
+  for (const p of PAPERS) if (p.id === save.paper || paperState(p, t).open) save.papers[p.id] = true;
 }
 /** Is this paper open, and what does it still ask for? */
 export function paperState(p, t) {
+  if (t.papers?.[p.id]) return { open: true, ask: "" };
   if (p.need === "pages") return { open: t.pages >= t.pagesT, ask: `lost pages ${t.pages}/${t.pagesT}` };
   if (p.need === "read") return { open: !!t.read, ask: "the last page" };
   const need = p.need === "all" ? t.total : Math.round(p.need * t.total);

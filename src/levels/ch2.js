@@ -125,7 +125,7 @@ function frozenBrook() {
     [
       36,
       (p) => {
-        p.ground(0, 36, 6).at(3, 6, "P").game("fortune", 14);
+        p.ground(0, 36, 6).at(3, 6, "P").game("fortune", 17);
         p.sign(
           8,
           6,

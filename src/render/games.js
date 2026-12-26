@@ -48,16 +48,39 @@ const lay = (g, o, z) => ((o.position.z = z), g.add(o));
 /** 0 to 1 and a little past it, as paper springs open. */
 const spring = (k) => (k <= 0 ? 0 : k >= 1 ? 1 : 1 + 2.2 * (k - 1) ** 3 + 1.2 * (k - 1) ** 2);
 
-export function createGamesView({ G, snow, still, root, anims }) {
+export function createGamesView({ G, snow, root, anims }) {
+  let seat = null; // what the pieces of the game being made stand on
+  const putUp = (o) => seat.add(o);
   const made = G.games.map((g) => {
+    // all of it is one pop-up, so it can fold away while there is a fight on its ground (game/games.js)
+    const fold = new GFX.Group();
+    seat = new GFX.Group();
+    fold.position.y = g.y;
+    seat.position.y = -g.y;
+    fold.add(seat);
+    root.add(hinge(fold));
     board(g);
-    return { balloon, daruma, chimes, fortune }[g.kind](g);
+    const events = { balloon, daruma, chimes, fortune }[g.kind](g);
+    let up = 1,
+      v = 0;
+    anims.push((t, dt) => {
+      if (g.away) ((up = Math.max(0, up - dt * 4.5)), (v = 0));
+      else if (up !== 1 || v) {
+        v += ((1 - up) * 160 - v * 13) * dt;
+        up += v * dt;
+        if (Math.abs(1 - up) < 0.002 && Math.abs(v) < 0.02) ((up = 1), (v = 0));
+      }
+      fold.visible = up > 0.01;
+      fold.scale.y = Math.max(0.01, up > 1 ? up : up * (2 - up));
+      fold.rotation.x = (1 - Math.min(1, up)) * -0.5;
+    });
+    return events;
   });
   /** A piece that moves by itself, in its place on the page. */
   function moving(g, z = BACK) {
     const o = new GFX.Group();
     o.position.set(g.x, g.y, z);
-    root.add(hinge(vivid(o)));
+    putUp(hinge(vivid(o)));
     return o;
   }
 
@@ -82,7 +105,7 @@ export function createGamesView({ G, snow, still, root, anims }) {
     face.position.y = low + h / 2;
     lay(o, face, 0.066);
     o.position.set(g.x + BOARD[g.kind], g.y, BACK - 0.35);
-    root.add(hinge(vivid(o)));
+    putUp(hinge(vivid(o)));
   }
 
   // ---------- the paper balloon ----------
@@ -98,7 +121,7 @@ export function createGamesView({ G, snow, still, root, anims }) {
       for (const f of [-1, 1]) s.strip(f * 0.9, 0, f * 0.9, 0.175, 0.1, "#33456f", 0.306);
       o.add(s.mesh());
       o.position.set(g.x, g.y, BACK);
-      still(vivid(o));
+      putUp(vivid(o));
     }
     // half a globe of ten strips, its closed end turned a little towards the eye
     const s = new Snip(),
@@ -146,7 +169,7 @@ export function createGamesView({ G, snow, still, root, anims }) {
     );
     spot.rotation.x = -Math.PI / 2;
     spot.position.set(g.x, g.y + 0.135, -0.1);
-    root.add(spot);
+    putUp(spot);
     let sq = 0,
       sv = 0,
       spin = 0,
@@ -199,7 +222,7 @@ export function createGamesView({ G, snow, still, root, anims }) {
       s.strip(-0.78, FOOT - 0.012, 0.78, FOOT - 0.012, 0.024, "#a9794f", 0.503);
       o.add(s.mesh());
       o.position.set(g.x, g.y, BACK - 0.05);
-      still(vivid(o));
+      putUp(vivid(o));
     }
     // a line of gold in its foot, from side to side whenever the tower stands straight
     const gold = moving(g, BACK + 0.455);
@@ -384,12 +407,12 @@ export function createGamesView({ G, snow, still, root, anims }) {
       for (let i = 0; i < n - 1; i++) shide(add, (i - (n - 2) / 2) * 1.7, TOP + 0.02, 0.36, 0.05);
       o.add(s.mesh());
       o.position.set(g.x, g.y, BACK - 0.1);
-      still(vivid(o));
+      putUp(vivid(o));
     }
     const light = glow("#ffe9b0", 2, 0);
     light.position.set(g.x, g.y + 1.75, BACK + 0.1);
     light.visible = false;
-    root.add(light);
+    putUp(light);
     const bells = g.bells.map((b, i) => {
       const o = new GFX.Group(),
         s = new Snip(),
@@ -430,7 +453,7 @@ export function createGamesView({ G, snow, still, root, anims }) {
       strip.position.y = -0.96;
       o.add(hinge(vivid(strip)));
       o.position.set(b.x, g.y + TOP, BACK);
-      root.add(hinge(vivid(o)));
+      putUp(hinge(vivid(o)));
       return { o, strip, b, a: 0, v: 0, s: 0, sv: 0, big: 0 };
     });
     let lit = 0;
@@ -492,7 +515,7 @@ export function createGamesView({ G, snow, still, root, anims }) {
       }
       o.add(s.mesh());
       o.position.set(g.x, g.y, BACK - 0.1);
-      still(vivid(o));
+      putUp(vivid(o));
     }
     const box = moving(g, BACK),
       s = new Snip();
@@ -515,7 +538,7 @@ export function createGamesView({ G, snow, still, root, anims }) {
       slip = new GFX.Group();
     slip.add(...slips);
     slip.position.set(g.x, g.y + 4.75, BACK + 0.75);
-    root.add(slip);
+    putUp(slip);
     const rods = [0, 1].map(() => {
       const o = moving(g, BACK + 0.78);
       const r = new Snip().strip(-W / 2 - 0.12, 0, W / 2 + 0.12, 0, 0.1, SHU_D, 0);

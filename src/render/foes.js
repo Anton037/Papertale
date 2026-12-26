@@ -253,7 +253,7 @@ function poseCrow(e, v, R, dt, t, G, look, fx) {
       break;
     case "call": {
       // it throws back its head for each caw
-      const k = e.called ? 0 : Math.max(0, 1 - (e.mt - (e.caws - 1) * 0.3) / 0.22);
+      const k = e.cried ? 0 : Math.max(0, 1 - (e.mt - (e.caws - 1) * 0.3) / 0.22);
       tilt = 0.25 + 0.35 * k;
       nod = 0.55 * k;
       squash = -0.12 * k;
@@ -828,9 +828,10 @@ export function createFoesView(stage, fx = null) {
     R.rotation.z = Math.sin(age * 9) * 0.07 * q;
     v.mat.emissive.setRGB(0, 0, 0);
     if (!fx || Math.abs(x - stage.view.x) > stage.halfW() + 2) return;
-    v.smoke = (v.smoke || 0) + dt * (k < 0.75 ? 85 : 25);
-    while (v.smoke > 1) {
-      v.smoke -= 1;
+    // (`flakes`, not `smoke`: that is what a shade is made of, and the puppet may be needed again after a fall)
+    v.flakes = (v.flakes || 0) + dt * (k < 0.75 ? 85 : 25);
+    while (v.flakes > 1) {
+      v.flakes -= 1;
       const up = Math.random();
       fx.scraps(x + (Math.random() - 0.5) * e.w * (1.1 - q), y + 1.5 * q * q + up * e.h * (1 + 0.6 * q), {
         n: 1,

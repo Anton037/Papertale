@@ -1651,6 +1651,19 @@ test("the sign of the last word is painted with swipes anywhere on the screen, a
     assert.equal(after.word, null);
     assert.equal(after.dead, 1);
     assert.equal(after.held, false);
+    // whoever went up in ink stands there again after a fall, and is drawn (its puppet kept a number where a shade has
+    // its smoke, and from then on nobody on the page was drawn any more)
+    const again = await game(page, () => {
+      const P = window.__papertale,
+        { G } = P.play;
+      G.die();
+      P.advance(2);
+      const e = G.foes.find((f) => f.kind === "footman");
+      Object.assign(G.hero, { x: e.x - 5, y: e.y, vx: 0, vy: 0, inv: 9 });
+      P.advance(1.5);
+      return { dead: e.dead, trouble: P.app.trouble.lines() };
+    });
+    assert.deepEqual(again, { dead: false, trouble: [] });
     assert.deepEqual(errors, []);
     await context.close();
   }

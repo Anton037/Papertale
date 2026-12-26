@@ -149,6 +149,24 @@ function rings(G, dt) {
 }
 
 /**
+ * Whoever a duel ground has shut in stays in: arrows and Kit stop at its curtains, so nobody hops through one or flies
+ * over it, to stand where no blow of Kit's can reach.
+ */
+export function keepIn(G) {
+  G.rings.forEach((r, i) => {
+    if (r.state !== "on") return;
+    for (const e of G.foes) {
+      if (e.dead || e.ring !== i) continue;
+      const half = (e.w || 0.8) / 2,
+        x = Math.max(r.x0 + 1 + half, Math.min(r.x1 - 1 - half, e.x));
+      if (x === e.x) continue;
+      if (e.x > x === e.vx > 0) e.vx = 0;
+      e.x = x;
+    }
+  });
+}
+
+/**
  * The tide in the tower: it wakes once Kit is on the way up, climbs a little slower than Kit can, faster the further it
  * is left behind. Every lantern lit in the tower drives it back down and is where a fall into it leads back to.
  */

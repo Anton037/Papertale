@@ -2729,7 +2729,7 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
 
   createWonders({ G, L, snow: white, still, root, anims });
   createTrials({ G, L, snow, still, root, anims, front: Z.front, stilts });
-  const games = createGamesView({ G, snow: white, still, root, anims });
+  const games = createGamesView({ G, snow: white, root, anims });
 
   // ---------- the arena's phase-two platforms fold up out of the pond ----------
   const bossPlats = new Map();
@@ -2972,7 +2972,7 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
   function clearBoards(after, dt) {
     for (const s of signBoards) {
       const p = s.pop;
-      if (!p) continue; // (a game's own board: nobody fights there)
+      if (!p) continue; // (a game's own board folds away with it: render/games.js)
       if (Math.abs(s.x - stage.view.x) > stage.halfW() + 3) {
         s.busy = 0;
         p.aside = false;
