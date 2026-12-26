@@ -181,6 +181,35 @@ test("a card closed before its keys are armed leaves no keyboard handler behind"
   await context.close();
 });
 
+test("charms are changed from the pause card, and the save keeps the one Kit wears", async () => {
+  const context = await browser.newContext({ viewport: VIEW });
+  await context.addInitScript(() => {
+    if (!localStorage.getItem("papertale.save.v1"))
+      localStorage.setItem(
+        "papertale.save.v1",
+        JSON.stringify({
+          layout: 12,
+          settings: { music: 0, sfx: 0 },
+          charm: "firefly",
+          charms: { "1-2": true, "2-1": true },
+        }),
+      );
+  });
+  const { page, errors } = await open(context, "?lv=1-1&skip");
+  await page.waitForFunction(() => window.__papertale?.mode === "play", null, { timeout: 60000 });
+  const worn = () =>
+    game(page, () => [window.__papertale.play.G.charm, window.__papertale.play.G.maxHp, window.__papertale.save.charm]);
+  const [id, hearts] = await worn();
+  assert.equal(id, "firefly");
+  await page.keyboard.press("Escape");
+  await press(page, "charms");
+  await press(page, "swallow");
+  await page.waitForFunction(() => window.__papertale.save.charm === "swallow", null, { timeout: 5000 });
+  assert.deepEqual(await worn(), ["swallow", hearts + 1, "swallow"]);
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
 test("a Guardian wakes when the hero walks into its arena", async () => {
   const context = await browser.newContext({ viewport: VIEW });
   const { page, errors } = await open(context, "?lv=2-B&skip&unlock=all");
@@ -1202,6 +1231,58 @@ test("whatever goes wrong in a frame, the game goes on, and the bug report says 
   const report = await game(page, () => window.__papertale.bugReport());
   for (const what of ["birds: Error: broken: birds", "event jump: Error", "Kit is nowhere", "broken for good"])
     if (!report.includes(what)) assert.match(await game(page, () => localStorage.getItem("papertale.trouble")), new RegExp(what)); // prettier-ignore
+  await context.close();
+});
+
+test("the last page opens for whoever found everything, is read to its end, and the book keeps it", async () => {
+  const context = await browser.newContext({ viewport: { width: 844, height: 390 } });
+  await context.addInitScript(() => {
+    if (localStorage.getItem("papertale.save.v1")) return;
+    const ids = [1, 2].flatMap((c) => [1, 2, 3, 4, 5, 6, "B"].map((n) => `${c}-${n}`)),
+      best = Object.fromEntries(ids.map((id) => [id, id.endsWith("B") ? { time: 90 } : { time: 90, page: true }]));
+    const save = { layout: 12, settings: { music: 0, sfx: 0 }, unlocked: ids, best, seen: { lastPage: true } };
+    localStorage.setItem("papertale.save.v1", JSON.stringify(save));
+  });
+  const { page, errors } = await open(context, "?skip");
+  await page.locator(".title h1").waitFor({ timeout: 60000 });
+  await page.waitForTimeout(400);
+  await page.keyboard.press("Enter");
+  await page.locator(".shelf").waitFor({ timeout: 60000 });
+  await press(page, "3-1");
+  await turnPages(page, async () => (await mode(page)) === "play");
+  const r = await game(page, () => {
+    window.__hold = true;
+    const P = window.__papertale,
+      G = P.play.G,
+      R = P.app.stage.renderer,
+      out = { most: 0 };
+    P.advance(1);
+    G.hero.x = 87.5;
+    P.advance(1);
+    P.app.stage.render();
+    const before = new Set(R.known);
+    for (const mode of ["swat", "slam", "letters", "cry"]) {
+      Object.assign(G.hush, { mode, mt: 0, n: 0, str: mode === "swat" ? [0, 0] : null, done: false, sent: false });
+      for (let k = 0; k < 6; k++) {
+        G.hero.safe = 9;
+        P.advance(0.3);
+        P.app.stage.render();
+        out.most = Math.max(out.most, R.info.calls);
+      }
+    }
+    out.made = [...R.known].filter((o) => !before.has(o)).map((o) => o.name || o.type || o.constructor.name);
+    G.hero.x = G.hush.x - 2;
+    Object.assign(G.hush, { mode: "hand", mt: 0, read: 12, out: 1, hold: 1.7, k: 0 });
+    window.__hold = false;
+    return out;
+  });
+  assert.ok(r.most <= 75, `${r.most} draw calls`);
+  assert.deepEqual(r.made, [], "nothing is made in the middle of the fight");
+  // the ending is told, and the book opens again with the last page in its colours
+  await turnPages(page, async () => (await page.locator(".shelf").count()) > 0, 90000);
+  const save = await game(page, () => JSON.parse(localStorage.getItem("papertale.save.v1")));
+  assert.ok(save.best["3-1"].time > 0, "it is kept in the save");
+  assert.deepEqual(errors, []);
   await context.close();
 });
 

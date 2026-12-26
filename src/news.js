@@ -10,10 +10,16 @@ const { pages } = KANJI;
  */
 export const HIGHLIGHTS = [
   {
-    v: "20.14",
+    v: "20.15",
     sign: KANJI.title[1], // a tale
     head: "The story has an end",
     text: "Free both Guardians and find every lost page. Then look at the back of the book.",
+  },
+  {
+    v: "20.14",
+    sign: pages["1-2"][0], // firefly
+    head: "Six paper charms",
+    text: "Hidden deep in six levels. Wear one: each helps a good fighter, and asks a price.",
   },
   {
     v: "20.13",
@@ -51,12 +57,6 @@ export const HIGHLIGHTS = [
     head: "Learn from a fall",
     text: "See if a parry came too soon or too late, and hear how whoever beat you is beaten.",
   },
-  {
-    v: "20.2",
-    sign: KANJI.shut, // sealed
-    head: "Real secrets",
-    text: "Every lost page lies in a hidden hollow. Look for a turned-up corner of paper.",
-  },
 ];
 
 /** Is version `a` newer than `b`? ("19.10" is newer than "19.9"; a patch counts too.) */
@@ -70,8 +70,10 @@ export function newer(a, b) {
 export const newSince = (since) => (since ? HIGHLIGHTS.filter((h) => newer(h.v, since)) : []);
 
 export const NEWS = {
+  20.15:
+    "Papertale 20.15: the story has an end. It lies at the very back of the book, and opens for whoever frees both Guardians and finds all twelve lost pages",
   20.14:
-    "Papertale 20.14: the story has an end. It lies at the very back of the book, and opens for whoever frees both Guardians and finds all twelve lost pages",
+    "Papertale 20.14: six paper charms hang in hidden hollows. Kit wears one at a time, each changes how a fight is won, and each asks something for it. Change them in the pause menu, and find a riddle for each in Kit's papers",
   20.13:
     "Papertale 20.13: you hear who you are fighting. Wooden swords knock, steel rings, a monk's staff jingles and an oni growls, each falls in its own way, and when the Heron takes the light, the music goes under with it",
   20.12:

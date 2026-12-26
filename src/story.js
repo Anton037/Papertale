@@ -225,6 +225,16 @@ export const STORY = {
   ],
 };
 
+/** The same for the paper charms, by the page each hangs on. */
+export const CHARM_WHISPERS = {
+  "1-2": "Behind the lamp in the cellar is a ledge that leads nowhere. Or so it looks.",
+  "1-4": "The last bank has a mouth, a hand's breadth over the ink. Come in low.",
+  "1-5": "The stone fox watches the straw. Nobody watches what is under the fox's back.",
+  "2-1": "In the lee of the great stair's head, the wind holds its breath.",
+  "2-3": "Between two cracked floors, the cliff has room for one more.",
+  "2-4": "The highest plank of snow has kept the cliff behind it dry.",
+};
+
 /** What is whispered about each page still lost, once its road has been walked to the end: where to look, not how. */
 export const WHISPERS = {
   "1-1": "It slipped down behind a bank, they say. Everybody runs on. Nobody looks back.",

@@ -3,6 +3,7 @@
 // used. Then a red seal
 // lies beside the buttons, and pressing it with somebody near stops the page: Kit says what there is to say, goes through
 // them in one black stroke, and whoever it was goes up in ink. (Wardens, elites and Guardians are left standing, hurt.)
+import { CHARM, inkGain, inkLost } from "./charms.js";
 import { cellAt, isSolid } from "./world.js";
 
 export const WORD = {
@@ -34,14 +35,15 @@ const { max, min, abs, sign, floor } = Math;
 export const freshWord = () => ({ ink: 0, move: null, at: 0, want: 0 });
 export const wordFull = (G) => G.brush.ink >= WORD.full;
 
-function gain(G, n) {
+function gain(G, n, parry = false) {
   const w = G.brush;
   if (G.word || wordFull(G) || G.hush) return;
   w.at = G.t;
-  w.ink = min(WORD.full, w.ink + n);
+  w.ink = min(WORD.full, w.ink + inkGain(G, n, parry));
   if (wordFull(G)) G.emit("wordFull", { x: G.hero.x, y: G.hero.y + 0.6 });
 }
-export const wordParry = (G) => gain(G, WORD.parry);
+export const wordParry = (G) => gain(G, WORD.parry, true);
+export const wordSlip = (G) => gain(G, CHARM.swallowInk);
 /** A blow has landed. (A parry's own blow has been counted, a fall is nobody's, and a slip only brushes past.) */
 export function wordBlow(G, how, scratch = false) {
   if (NOT_KITS.has(how)) return;
@@ -56,7 +58,7 @@ export function wordLost(G) {
   w.want = 0;
   if (wordFull(G) || !w.ink) return;
   G.emit("wordLost", { x: G.hero.x, y: G.hero.y + 0.6 });
-  w.ink = max(0, w.ink - WORD.lost);
+  w.ink = max(0, w.ink - inkLost(G, WORD.lost));
   w.at = G.t; // (a fight is going on: this is no time to dry)
 }
 
