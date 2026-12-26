@@ -8,7 +8,7 @@ import { KANJI } from "./kanji.js";
  */
 export const HIGHLIGHTS = [
   {
-    v: "20.46.0",
+    v: "20.46",
     sign: KANJI.luck.small[0], // small
     head: "Three hearts",
     text: "Kit has three hearts now, not five. Runs of perfect parries mend them, checkpoints too.",

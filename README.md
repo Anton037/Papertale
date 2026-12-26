@@ -11,7 +11,7 @@ offline after the first load. Nothing is ever sent anywhere: progress stays on t
 
 [Play Papertale](https://anton037.github.io/Papertale/)
 
-## Version 20.46.0
+## Version 20.46
 
 **Three hearts.** Kit has three of them now, not five. Checkpoints still make it whole again.
 
