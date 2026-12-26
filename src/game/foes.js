@@ -996,9 +996,11 @@ export function updateShots(G, dt) {
       if (G.boss && G.boss.takeShot && G.boss.takeShot(s)) s.life = 0;
       if (G.hush?.takeShot(s)) s.life = 0;
     }
-    // ink splashes against the scenery
-    const c = cellAt(L, Math.floor(s.x), Math.floor(s.y));
-    if ("#RICXSYHu".includes(c) && !s.ghost) {
+    // ink splashes against the scenery (a Guardian's goes through all of it but the ground itself)
+    const cx = Math.floor(s.x),
+      cy = Math.floor(s.y),
+      hard = "#RICXSYHu".includes(cellAt(L, cx, cy));
+    if (hard && (!s.ghost || (s.vy < 0 && "#RICXSYHu".includes(cellAt(L, cx, cy - 1))))) {
       s.life = 0;
       G.emit("splat", { x: s.x, y: s.y, kind: s.kind });
     }

@@ -8,6 +8,7 @@ import { page } from "../src/levels/build.js";
 import { CHAPTER1 } from "../src/levels/ch1.js";
 import { CHAPTER2 } from "../src/levels/ch2.js";
 import { ALL_ANSWERS, ALL_LINES, answerTo, lineFor } from "../src/words.js";
+import { WAYS } from "../src/game/wordWays.js";
 import { SIGNS, follows, wayOf } from "../src/signs.js";
 
 const idle = { x: 0, down: false, jumpHeld: false, jump: false, act: false, parry: false, dodge: false };
@@ -45,11 +46,11 @@ function swipe(G, wrong = false) {
   return { ...idle, flick: { x: (q[2] - q[0]) * s, y: (q[3] - q[1]) * s } };
 }
 /** Press the seal with a full stroke and paint the sign with `faults` strokes wrong, until the page goes on again. */
-function speak(G, faults = 0) {
+function speak(G, faults = 0, sec = 9) {
   G.brush.ink = WORD.full;
   const said = [];
   let was = false;
-  for (let t = 0; t < 9 && !(was && !G.word); t += STEP) {
+  for (let t = 0; t < sec && !(was && !G.word); t += STEP) {
     was ||= !!G.word;
     said.push(...run(G, STEP, G.word ? swipe(G, G.word.marks.length < faults) : TAP));
   }
@@ -221,13 +222,103 @@ test("Strike held with a full stroke is still the great stroke", () => {
   assert.equal(G.brush.ink, WORD.full, "and it costs none of the ink");
 });
 
-test("pressed in the air, it comes when Kit lands", () => {
-  const { G, h } = duel("b");
+test("pressed in the air it comes at once, and Kit lands behind them", () => {
+  for (const faults of [0, 3]) {
+    const { G, e, h } = duel("b");
+    G.brush.ink = WORD.full;
+    run(G, 0.12, { ...idle, jump: true, jumpHeld: true });
+    assert.ok(!h.ground && h.y > 4.3);
+    assert.ok(speak(G, faults).includes("wordSaid"));
+    run(G, 1);
+    assert.equal(e.dead, !faults);
+    assert.ok(h.ground && Math.abs(h.y - 4) < 0.01, `Kit at ${h.y}`);
+    assert.equal(h.hp, h.maxHp - (faults ? WORD.smudge : 0));
+  }
+});
+
+test("over the ink it waits for ground, and on the last ledge Kit comes back to where it was", () => {
+  const p = page(80, 20);
+  p.ground(0, 30, 4).ground(38, 80, 4).at(4, 4, "P").at(40, 4, "b");
+  const G = createGame({ id: "t", name: "t", chapter: 1, arts: [], theme: "pond", map: p.rows() });
+  Object.assign(G.hero, { x: 35, y: 6, vx: 6, vy: 4, ground: null });
   G.brush.ink = WORD.full;
-  run(G, 0.1, { ...idle, jump: true, jumpHeld: true });
-  assert.ok(!h.ground);
-  assert.ok(!run(G, STEP, TAP).includes("wordSaid"));
-  assert.ok(run(G, 1.5).includes("wordSaid"));
+  G.step(STEP, idle);
+  assert.ok(!run(G, STEP, TAP).includes("wordSaid"), "nothing to come down on");
+});
+
+test("everybody who stands near is in it: a longer sign, and without a fault all the common ones fall", () => {
+  const crowd = (faults, extra = ["b", "f", "M"]) => {
+    const { G, e, h } = duel("b", { chapter: 2, draw: (p) => extra.forEach((c, i) => p.at(41 + i * 2, 4, c)) });
+    const said = speak(G, faults, 14);
+    run(G, 0.5);
+    return { G, e, h, said, foes: G.foes };
+  };
+  const { h, foes, said } = crowd(0);
+  assert.ok(said.filter((t) => t === "signAsk").length >= WORD.strokes.foe + 3);
+  assert.deepEqual(
+    foes.map((e) => e.dead),
+    [true, true, true, false],
+  );
+  assert.equal(foes[3].hp, foes[3].maxHp - Math.ceil(foes[3].maxHp * WORD.others.perfect.elite));
+  assert.ok(h.x > foes[3].x, "Kit went through all of them");
+  const less = crowd(1).foes;
+  assert.deepEqual(
+    less.map((e) => e.dead),
+    [true, false, false, false],
+  );
+  assert.ok(less[1].hp < less[1].maxHp);
+  assert.ok(crowd(4).foes.every((e) => !e.dead && e.hp === (e.maxHp ?? e.hp)));
+});
+
+test("it comes in many ways, never twice the same in a row, and all of them end as they should", () => {
+  const seen = new Set();
+  for (const [air, many, dusk, low, char] of [
+    [false, false, false, false, "b"],
+    [false, false, true, true, "M"],
+    [true, false, false, false, "b"],
+    [false, true, false, false, "b"],
+    [true, true, true, true, "f"],
+  ]) {
+    const { G, h } = duel(char, { chapter: 2 });
+    G.def = { ...G.def, dusk };
+    let was = null;
+    for (let i = 0; i < 24; i++) {
+      const [e] = G.foes;
+      while (G.foes.length < (many ? 3 : 1)) G.foes.push({ ...e });
+      G.foes.forEach((f, k) =>
+        Object.assign(f, { dead: false, felled: false, worded: false, hp: 5, maxHp: 5, x: 40 + k * 2, y: 4 }),
+      );
+      Object.assign(h, {
+        x: 37,
+        y: air ? 5.4 : 4,
+        vx: 0,
+        vy: 0,
+        ground: air ? null : "#",
+        hp: low ? 1 : 3,
+        atk: null,
+        hurtT: 0,
+        face: 1,
+      });
+      G.word = null;
+      G.brush.ink = WORD.full;
+      let how = null;
+      const said = [];
+      for (let t = 0, had = false; t < 14 && !(had && !G.word); t += STEP) {
+        said.push(...run(G, STEP, G.word ? swipe(G) : TAP));
+        had ||= !!G.word;
+        how = G.word?.how || how;
+        for (const v of [h.x, h.y]) assert.ok(Number.isFinite(v), how);
+        assert.ok(h.y > 3.9 && Math.abs(h.x - 40) < 12, `${how}: Kit at ${h.x}, ${h.y}`);
+      }
+      assert.notEqual(how, was, "not the same again");
+      was = how;
+      seen.add(how);
+      assert.equal(said.filter((t) => t === "wordCut").length, 1, how);
+      assert.ok(e.dead, how);
+      assert.ok(h.y < 4.01, `${how}: lands at ${h.y}`);
+    }
+  }
+  assert.deepEqual([...seen].sort(), [...WAYS].sort());
 });
 
 test("an unfilled stroke or nobody near never stops the page", () => {
@@ -338,6 +429,7 @@ test("before the stroke lands everything goes dark, and whose eyes light up depe
       hp = h.hp;
     G.brush.ink = WORD.full;
     run(G, STEP, TAP);
+    G.word.how = "storm";
     for (let t = 0; t < 9 && G.word.phase !== "dark"; t += STEP) run(G, STEP, swipe(G, G.word.marks.length < faults));
     assert.equal(G.word.grade, grade);
     assert.equal(h.hp, hp, "nothing lands in the dark");

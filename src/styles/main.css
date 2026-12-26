@@ -90,10 +90,10 @@ button { font: inherit; color: inherit; }
 #brush i, #brush b { position: absolute; inset: 0; background: var(--stroke-paper) center / 100% 100% no-repeat; opacity: .8; filter: drop-shadow(0 1px 1px rgba(20,12,24,.5)); }
 #brush b { inset: 3px 4px; background-image: var(--stroke-ink); opacity: 1; filter: none; clip-path: inset(-4px calc(100% - 100% * var(--k, 0)) -4px 0); transition: clip-path .22s cubic-bezier(.2,.8,.3,1); }
 #brush span { position: absolute; left: 0; right: 0; top: 1px; text-align: center; font-size: 14px; line-height: 18px; color: #fff8e8; opacity: 0; }
-/* Kit's eyes are alight: a white eye for every blow that will cut deep */
+/* the ink is alight: a shining drop for every blow that will cut deep */
 #lit { position: absolute; left: calc(22px + var(--safe-l)); top: calc(73px + var(--safe-t)); display: flex; gap: 6px; filter: drop-shadow(0 0 2px rgba(20,12,24,.9)); }
-#lit i { width: 19px; height: 9px; background: #fff; clip-path: polygon(0 0, 55% 22%, 100% 78%, 48% 100%); transition: opacity .3s, transform .3s; }
-#lit i.gone { opacity: 0; transform: translateX(16px) scale(1.7, .2); }
+#lit i { width: 11px; height: 14px; background: linear-gradient(135deg, #fff 35%, var(--wet, #b9dcff)); clip-path: polygon(50% 0, 76% 34%, 100% 62%, 88% 88%, 50% 100%, 12% 88%, 0 62%, 24% 34%); transition: opacity .3s, transform .3s; }
+#lit i.gone { opacity: 0; transform: translateY(9px) scale(.6, 1.5); }
 #brush.wet b { animation: brushWet .25s ease-out; }
 #brush.wet2 b { animation: brushWet2 .25s ease-out; }
 #brush::after { content: ""; position: absolute; left: calc(4px + 142px * var(--k, 0)); top: 11px; width: 7px; height: 11px; margin-left: -3px; border-radius: 50% 50% 55% 55% / 75% 75% 40% 40%; background: #17101d; opacity: 0; }
@@ -142,13 +142,13 @@ button { font: inherit; color: inherit; }
 #word.speaking .kit b { animation: wordSet .22s calc(.12s + var(--i) * .06s) cubic-bezier(.2,.9,.3,1.2) both; }
 @keyframes wordBrush { from { clip-path: inset(-10px 100% -10px 0); } to { clip-path: inset(-10px -10px -10px 0); } }
 @keyframes wordSet { from { opacity: 0; transform: translateY(-.35em) scale(1.5); } to { opacity: 1; transform: none; } }
-#word .cut { position: absolute; left: -4%; width: 108%; top: 0; margin-top: -3.75vh; background: var(--stroke-paper) center / 100% 100% no-repeat; opacity: 0; transform: translateY(var(--y, 50vh)) rotate(var(--tilt, 0deg)) scaleX(var(--dir, 1)); }
+#word .cut { position: absolute; left: -4%; width: 108%; top: 0; margin-top: -3.75vh; background: var(--stroke-paper) center / 100% 100% no-repeat; opacity: 0; transform: translate(var(--x, 0px), var(--y, 50vh)) rotate(var(--tilt, 0deg)) scaleX(var(--dir, 1)); }
 #word.cutting .cut, #word.hush .cut { animation: wordCut .95s both; }
 @keyframes wordCut {
   0% { opacity: 1; clip-path: inset(0 100% 0 0); }
-  11% { opacity: 1; clip-path: inset(0 0 0 0); transform: translateY(var(--y)) rotate(var(--tilt)) scale(var(--dir), 1); animation-timing-function: cubic-bezier(.1,.8,.2,1); }
-  60% { opacity: 1; transform: translateY(var(--y)) rotate(var(--tilt)) scale(var(--dir), .07); }
-  100% { opacity: 0; clip-path: inset(0 0 0 0); transform: translateY(var(--y)) rotate(var(--tilt)) scale(var(--dir), .02); }
+  11% { opacity: 1; clip-path: inset(0 0 0 0); transform: translate(var(--x, 0px), var(--y)) rotate(var(--tilt)) scale(var(--dir), 1); animation-timing-function: cubic-bezier(.1,.8,.2,1); }
+  60% { opacity: 1; transform: translate(var(--x, 0px), var(--y)) rotate(var(--tilt)) scale(var(--dir), .07); }
+  100% { opacity: 0; clip-path: inset(0 0 0 0); transform: translate(var(--x, 0px), var(--y)) rotate(var(--tilt)) scale(var(--dir), .02); }
 }
 #word .them p { translate: -50% -50%; font-size: clamp(19px, 3vw, 32px); padding: 8px 42px 10px; color: #120d18; background-image: var(--stroke-paper); opacity: 0; }
 #word.hush .them p { animation: wordThem .3s .42s cubic-bezier(.2,.9,.3,1) both; }
@@ -393,7 +393,6 @@ body.touch-play #pageTitle.guardian { top: 63%; bottom: auto; }
 @media (max-height: 500px) { .pages .lv .seal { font-size: 12px; top: 3px; right: 3px; } .chead .seal { font-size: 13px; } }
 .chapter + .chapter { padding-left: 34px; }
 .chapter:first-child { padding-right: 34px; }
-.chapter.locked { filter: grayscale(.75); }
 .chead { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 12px; }
 .chapter h2 { font: 400 30px "Zen Antique", serif; margin: 0; flex: 1; white-space: nowrap; }
 .chapter .num { font-family: "Zen Antique", serif; color: var(--ink-soft); }
@@ -416,16 +415,11 @@ body.touch-play #pageTitle.guardian { top: 63%; bottom: auto; }
 .pages .lv { position: relative; display: flex; flex-direction: column; justify-content: flex-end; align-items: stretch; gap: 0; margin: 0; padding: 0; height: clamp(74px, 17vh, 142px); min-width: 0; overflow: hidden; border-radius: 6px; background: #d8c7a2; box-shadow: 0 0 0 2px #fffaf0, 0 3px 7px 1px rgba(70,40,25,.45); }
 .pages .lv .pic { position: absolute; inset: 0; }
 .art { display: block; width: 100%; height: 100%; }
-/* the ink took the book's colour, and the Guardians hold it (colour.js): pictures are grey until theirs is beaten.
-   In the book a page is a pale sketch at first, full grey ink once Kit has been through it, then in colour */
-.pic.grey .art, .pages .done .art { filter: grayscale(1) sepia(.14); }
+/* every picture in the book is in colour (colour.js); a locked page lies in the shade, its colours still to be seen */
 .pages .lv .art { transition: transform .3s; }
-.chapter:not(.won) .lv:not(.done) .art { filter: grayscale(1) sepia(.14) contrast(.55) brightness(1.28); }
-.chapter.won .lv:not(:disabled) .art { filter: none; }
 .pages .pic { isolation: isolate; overflow: hidden; }
-.chapter:not(.won) .chead .seal { background: #6d6470; }
 .pages .lv:disabled { opacity: 1; }
-.chapter .lv:disabled .art { filter: grayscale(1) brightness(.42) contrast(.8); }
+.pages .lv:disabled .art { filter: brightness(.85) saturate(.9); }
 .pages .lv:disabled::after { content: ""; position: absolute; inset: 0; background: linear-gradient(rgba(43,33,64,.25), rgba(43,33,64,.7)); }
 .pages .lv:disabled .nm, .pages .lv:disabled .meta { background: none; color: #d9cfe6; opacity: .85; z-index: 1; }
 .pages .lv .nm, .pages .lv .meta { position: relative; background: rgba(251,243,223,.94); padding: 3px 8px 0; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -612,10 +606,6 @@ body.touch-play #pageTitle.guardian { top: 63%; bottom: auto; }
 
 /* a picture that is painted as it is shown: the brush draws the bare paper off it */
 .pic .bare { position: absolute; inset: -6% -40%; background: var(--stroke-paper) center / 100% 100% no-repeat; pointer-events: none; animation: paintOff 1s .15s cubic-bezier(.45,.05,.5,1) both; }
-/* the colour floods back out of one point: a sheet that takes all colour, and the hole in it that grows */
-@property --hole { syntax: "<percentage>"; inherits: false; initial-value: 0%; }
-.pic .flood { position: absolute; inset: 0; pointer-events: none; mix-blend-mode: saturation; background: radial-gradient(farthest-corner at var(--at), transparent calc(var(--hole) - 14%), #808080 var(--hole)); animation: flood 1.5s cubic-bezier(.5,0,.7,.6) both; }
-@keyframes flood { from { --hole: 0%; } 96% { opacity: 1; } to { --hole: 116%; opacity: 0; } }
 @keyframes paintOff { from { transform: none; } to { transform: translateX(118%) rotate(-1deg); } }
 .spread .pic { overflow: hidden; isolation: isolate; }
 /* a ring drawn in one breath: it closes as far as the page's glimmers were found */
@@ -660,6 +650,8 @@ body.touch-play #pageTitle.guardian { top: 63%; bottom: auto; }
   .pages .lv .nm { font-size: 10.9px; padding: 2px 4px 0; letter-spacing: -.25px; }
   .pages .lv .meta { font-size: 10.5px; padding: 0 5px 2px; }
   .shelf > .btns { margin-top: 19px; gap: 6px; }
+  /* (the row reaches the corner then; the settings tell the version too) */
+  .shelf:has([data-v="install"]:not([hidden])) ~ .version { display: none; }
   .shelf > .btns .btn { padding: 6px 9px; font-size: 13.5px; min-height: 40px; }
   .spread { width: min(760px, 94vw); }
   .spread .txt { padding: 16px 20px 14px 26px; }
@@ -769,6 +761,13 @@ body.touch-play #pageTitle.guardian { top: 63%; bottom: auto; }
 /* the save code and bug report boxes can be selected, copied and pasted into (the page turns that off elsewhere) */
 .bugtext { user-select: text; -webkit-user-select: text; -webkit-touch-callout: default; touch-action: auto; display: block; width: 100%; height: 110px; margin-top: 6px; font: 12px/1.35 ui-monospace, monospace; border-radius: 8px; border: 1px solid var(--paper-d); padding: 6px; resize: none; }
 .savecode { max-width: min(560px, 94vw); }
+.homescreen { max-width: min(640px, 94vw); display: grid; grid-template-columns: auto 1fr; gap: 0 22px; align-items: center; }
+.homescreen img { border-radius: 20px; }
+.homescreen ol { margin: 8px 0 0; padding-left: 1.3em; }
+.homescreen li { margin-top: 5px; }
+.homescreen li b { color: var(--red); }
+.homescreen p { margin: 10px 0 0; font-size: 15px; color: var(--ink-soft); }
+.homescreen > .btns { grid-column: 1 / -1; }
 .startover { max-width: min(600px, 94vw); }
 .startover p { margin: 8px 0 0; }
 .btn.sure { background: #a8322a; color: #fff6e6; }

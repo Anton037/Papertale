@@ -286,8 +286,11 @@ export function createTaunts(G, stage, layer, { speak, rand, quiet = () => false
       return;
     }
     if (e && !e.dead) now.last = at(e);
-    ghost += ((e && busy(e) ? (e.hidden || e.kind === "crow" ? 0 : 0.22) : 1) - ghost) * (1 - Math.exp(-16 * dt));
     const p = stage.project(now.last.x, now.last.y);
+    // (gone from the picture while a fighter leaps so high that the words would lie over its body)
+    const crow = e?.kind === "crow",
+      high = !!e && !crow && !isBoss(e) && p.y < 66;
+    ghost += ((high ? 0 : e && busy(e) ? (e.hidden || crow ? 0 : 0.22) : 1) - ghost) * (1 - Math.exp(-16 * dt));
     // (left behind, off the page, it has nobody to say it to: its words would only lie over the next sign)
     if (e && !isBoss(e) && (p.x < -OFF || p.x > innerWidth + OFF || p.y > innerHeight + OFF)) {
       e.says = null;
@@ -303,7 +306,7 @@ export function createTaunts(G, stage, layer, { speak, rand, quiet = () => false
       now.sy = (now.sy ?? spot.y) + (spot.y - (now.sy ?? spot.y)) * ease;
     }
     const x = now.sx ?? clamp(p.x, half + 10, innerWidth - half - 10),
-      under = !e?.aimH && !isBoss(e) && (e ? p.y < (now.under ? 92 : 74) : now.under); // (a crow high up: no room over it, so below it)
+      under = e ? crow && p.y < (now.under ? 92 : 74) : now.under; // (a crow high up: no room over it, so below it)
     now.under = under;
     const y = under ? Math.max(stage.project(now.last.x, now.last.y - 1.5).y, 70) : (now.sy ?? Math.max(p.y, 92));
     el.classList.toggle("under", under);
