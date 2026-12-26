@@ -2,6 +2,20 @@
 
 What each version of Papertale brought, the newest first. The newest two are in the [README](../README.md).
 
+## Version 20.22
+
+**A clear view.** Everything the last releases brought was played together, on a phone's screen, and what stood in each other's
+way was sorted out.
+
+- **In a fight only the signs count.** Notes move to the foot of the screen, a warden's bar waits for its name to go, a Guardian's
+  name no longer lies over its head, and a notice board behind a fighter folds down until the fight has moved on.
+- **The finisher shows one arrow only:** the sign of a blow that was on its way no longer hangs beside the stroke to be painted.
+- **Two wardens fight harder.** The archer captain now has an answer for whoever stands right before it, and the drummer beats longer
+  tunes whose waves roll at different speeds.
+- **The last page:** the Hush could turn invisible if its very first act was a slam or a cry. Notes no longer cover what Kit reads.
+- **Small things.** The boards of the games by the path stand over Kit's ears, fireflies no longer leave stains of light on the
+  rock of a cave, the settings list the moves on phones too, and the note after an update is one line.
+
 ## Version 20.21
 
 **Read the blow, not the attack.** No enemy has an attack to be learned by heart any more: each makes it up blow by blow, from
