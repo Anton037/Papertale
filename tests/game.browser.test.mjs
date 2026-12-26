@@ -1341,6 +1341,62 @@ test("held upright, the game asks to be turned sideways", async () => {
   await context.close();
 });
 
+test("in Firefox on Android the book shows how to add the game, and the added game clears the phone's bars", async () => {
+  const phone = {
+    viewport: { width: 780, height: 390 },
+    hasTouch: true,
+    isMobile: true,
+    userAgent: "Mozilla/5.0 (Android 15; Mobile; rv:150.0) Gecko/150.0 Firefox/150.0",
+  };
+  const full = (page) => game(page, () => !!document.fullscreenElement);
+  const book = async (page) => {
+    await page.locator(".title h1").waitFor({ timeout: 60000 });
+    await page.waitForTimeout(400);
+    await page.touchscreen.tap(390, 200);
+    await page.locator('#screens button[data-v="1-1"]').last().waitFor({ timeout: 30000 });
+    await page.waitForTimeout(450);
+  };
+  const tap = async (page, value) => {
+    const box = await page.locator(`#screens button[data-v="${value}"]`).last().boundingBox();
+    await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
+  };
+
+  // in the browser: the steps, with the browser's menu in reach until the card is closed
+  const context = await browser.newContext(phone);
+  const { page, errors } = await open(context, "?skip");
+  await book(page);
+  assert.equal(await full(page), true);
+  await tap(page, "install");
+  await page.locator(".homescreen").waitFor({ timeout: 5000 });
+  await page.waitForFunction(() => !document.fullscreenElement, null, { timeout: 5000 });
+  await page.waitForTimeout(450);
+  await page.touchscreen.tap(390, 150);
+  await page.waitForTimeout(300);
+  assert.equal(await full(page), false, "a tap on the steps leaves the browser's menu in reach");
+  await tap(page, "back");
+  await page.locator('#screens button[data-v="1-1"]').last().waitFor({ timeout: 30000 });
+  await page.waitForTimeout(450);
+  await page.touchscreen.tap(5, 5);
+  await page.waitForFunction(() => !!document.fullscreenElement, null, { timeout: 5000 });
+  assert.deepEqual(errors, []);
+  await context.close();
+
+  // from the home screen: the address the manifest opens
+  const { start_url } = await (await fetch(new URL("manifest.webmanifest", url))).json();
+  for (const [bars, height] of [
+    [false, 390],
+    [true, 414],
+  ]) {
+    const context = await browser.newContext({ ...phone, screen: { width: 780, height } });
+    const { page, errors } = await open(context, `${start_url.replace("./", "")}&skip`);
+    await book(page);
+    assert.equal(await page.locator('#screens button[data-v="install"]').last().isVisible(), false);
+    assert.equal(await full(page), bars);
+    assert.deepEqual(errors, []);
+    await context.close();
+  }
+}, 20);
+
 test("on a phone the first tap goes full screen, leaving it pauses, and the book offers installing", async () => {
   const context = await browser.newContext({ viewport: { width: 780, height: 390 }, hasTouch: true, isMobile: true });
   const { page, errors } = await open(context, "?skip");

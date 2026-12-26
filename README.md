@@ -6,10 +6,19 @@ with, and it paints you **ink wings**, a **great leap** and a **moon mallet** in
 back with a painted ring, slip into the page to let violet ink pass, and free the inked Guardians so their pages turn
 back to paper. It is a hard game, won by reading and parrying. Plays in the browser on desktop (keyboard, or mouse for strikes and parries) and on
 phones and tablets held sideways (held upright, it asks you to turn the device). On a phone the first tap goes full
-screen and locks to landscape, and on Android the book offers to install it as an app that opens full screen. Works
+screen and locks to landscape, and the book offers to put it on the home screen as an app that opens full screen. Works
 offline after the first load. Nothing is ever sent anywhere: progress stays on the device.
 
 [Play Papertale](https://anton037.github.io/Papertale/)
+
+## Version 20.36
+
+**On your home screen.** Papertale opens from its own icon, without the browser around it.
+
+- **Home screen app** in the book. Chrome and its relatives open their own install window. Firefox on Android and the iPhone only
+  allow it from their menu, so the book shows the steps there, and leaves full screen so the menu can be reached.
+- **Opened from the icon**, the game has the whole screen, sideways. If the phone's own bars are still up (Firefox may leave them),
+  the first tap clears them away.
 
 ## Version 20.34
 
@@ -21,18 +30,6 @@ offline after the first load. Nothing is ever sent anywhere: progress stays on t
 - **Also in the middle of their own attack.** They knock Kit's tail aside and go on with what they were doing.
 - **The Guardians too.** The Heron meets a blow it has seen coming with a shin and a wing, the Owl throws up the wing on Kit's side.
 - **A blow at somebody who has just gone** cuts the air, or the smoke. No blow is swallowed without a sign any more.
-
-## Version 20.33
-
-**Music that breathes.** Every change from one piece of music to another, played through and measured.
-
-- **Out of a fight.** The drums draw back the moment it is won, then the level's tune takes over where it was. A fight that
-  goes on again swells back up instead of starting its music over.
-- **After a fall** the battle music waits quietly for a few seconds, so trying again at once doesn't flick it off and on.
-- **A Guardian's end.** Its drums used to pound on over its fall. They die away now, and the morning's tune comes with the light.
-- **Through the gate.** A fight won at the gate no longer plays on over the end of the level.
-- **No holes, no seams.** A piece plays on until the next one is ready, and battle music runs round on the beat without a gap.
-- **Fixed:** a small blow could tear the music out of the finisher's silence, and a tune left in its pause came back in the wrong place.
 
 What came before is in the [change log](docs/CHANGELOG.md).
 

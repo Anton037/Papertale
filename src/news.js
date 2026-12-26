@@ -8,6 +8,12 @@ import { KANJI } from "./kanji.js";
  */
 export const HIGHLIGHTS = [
   {
+    v: "20.36",
+    sign: KANJI.title[0], // paper
+    head: "On your home screen",
+    text: "Papertale opens like an app, without the browser: tap Home screen app in the book.",
+  },
+  {
     v: "20.34",
     sign: KANJI.shut, // shut
     head: "Nothing gets through",
@@ -48,12 +54,6 @@ export const HIGHLIGHTS = [
     sign: KANJI.cut, // cut down
     head: "A finisher that finishes",
     text: "Longer, faster signs. One that lands fells the enemy, a flawless one gives you even more.",
-  },
-  {
-    v: "20.27",
-    sign: KANJI.pages["1-1"][0], // reeds
-    head: "Down in the valleys",
-    text: "Look down between the paths: fields, ponds and people. And the feats have a new book.",
   },
 ];
 

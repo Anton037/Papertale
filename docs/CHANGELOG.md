@@ -2,6 +2,18 @@
 
 What each version of Papertale brought, the newest first. The newest two are in the [README](../README.md).
 
+## Version 20.33
+
+**Music that breathes.** Every change from one piece of music to another, played through and measured.
+
+- **Out of a fight.** The drums draw back the moment it is won, then the level's tune takes over where it was. A fight that
+  goes on again swells back up instead of starting its music over.
+- **After a fall** the battle music waits quietly for a few seconds, so trying again at once doesn't flick it off and on.
+- **A Guardian's end.** Its drums used to pound on over its fall. They die away now, and the morning's tune comes with the light.
+- **Through the gate.** A fight won at the gate no longer plays on over the end of the level.
+- **No holes, no seams.** A piece plays on until the next one is ready, and battle music runs round on the beat without a gap.
+- **Fixed:** a small blow could tear the music out of the finisher's silence, and a tune left in its pause came back in the wrong place.
+
 ## Version 20.32
 
 **Mountains that stay put.** What lies in the background has a place in the world, and Kit runs past it.
