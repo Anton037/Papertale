@@ -5,6 +5,7 @@ import assert from "node:assert/strict";
 import { createGame, STEP } from "../src/game/game.js";
 import { KITS } from "../src/game/kits.js";
 import { WARDEN } from "../src/game/warden.js";
+import { C } from "../src/game/hero.js";
 import { tryParry, hurtFoe } from "../src/game/foes.js";
 import { page } from "../src/levels/build.js";
 import { CHAPTER1 } from "../src/levels/ch1.js";
@@ -221,7 +222,7 @@ test("the curtain opens for good when its warden falls, also after a fall", () =
   assert.ok(e.dead);
 });
 
-test("five perfect parries in a row mend a torn heart, a missed beat starts the count again", () => {
+test("eight perfect parries in a row mend a torn heart (five against a Guardian), a missed beat starts the count again", () => {
   const G = createGame(PAGES[0]);
   const h = G.hero;
   const parry = () => {
@@ -229,11 +230,15 @@ test("five perfect parries in a row mend a torn heart, a missed beat starts the 
     assert.ok(tryParry(G, h.x, h.y + 0.5));
   };
   h.hp = h.maxHp - 2;
-  for (let i = 0; i < 4; i++) parry();
+  for (let i = 0; i < C.mendEvery - 1; i++) parry();
   assert.equal(h.hp, h.maxHp - 2);
   parry();
   assert.equal(h.hp, h.maxHp - 1);
   G.stats.chain = 0; // (as a hit leaves it)
-  for (let i = 0; i < 4; i++) parry();
+  for (let i = 0; i < C.mendEvery - 1; i++) parry();
   assert.equal(h.hp, h.maxHp - 1);
+  G.stats.chain = 0;
+  G.boss = {};
+  for (let i = 0; i < C.mendBoss; i++) parry();
+  assert.equal(h.hp, h.maxHp);
 });

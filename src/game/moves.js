@@ -45,8 +45,12 @@ function weighed(list) {
   return list[0][1];
 }
 // how long a blow in the middle of an attack is held back: mostly not at all, and never so that it could be counted
-const beat = () => (Math.random() < 0.5 ? 0 : 0.08 + rnd(0.32));
-const first = () => (Math.random() < 0.7 ? 0.1 + rnd(0.15) : 0.35 + rnd(0.2));
+// (now and then long enough for whoever parries out of habit to have parried already)
+const beat = () => {
+  const r = Math.random();
+  return r < 0.38 ? 0 : r < 0.74 ? 0.08 + rnd(0.27) : 0.42 + rnd(0.35);
+};
+const first = () => (Math.random() < 0.55 ? 0.02 + rnd(0.16) : 0.32 + rnd(0.4));
 const heldCut = (n) => cut(n ? beat() : first());
 const draws = (n) => drawCut(n ? 0.2 + rnd(0.2) : 0.35 + rnd(0.9), !n && Math.random() < 0.3 ? 0.35 : 0);
 
@@ -68,8 +72,8 @@ export const KNOWS = {
     far: [DASH],
   },
   shield: {
-    blows: [1, 2],
-    fierce: [2, 3],
+    blows: [1, 3],
+    fierce: [2, 4],
     near: [
       [5, heldCut],
       [1.5, BASH],
@@ -79,7 +83,7 @@ export const KNOWS = {
   },
   lancer: {
     blows: [2, 3],
-    fierce: [2, 3],
+    fierce: [2, 4],
     near: [
       [5, heldCut],
       [1.6, low],
@@ -89,8 +93,8 @@ export const KNOWS = {
     far: [DASH, LEAPCUT],
   },
   blade: {
-    blows: [2, 3],
-    fierce: [3, 4],
+    blows: [2, 4],
+    fierce: [3, 5],
     near: [
       [6, heldCut],
       [1.3, low],
@@ -101,8 +105,8 @@ export const KNOWS = {
     far: [DASH, LEAPCUT],
   },
   shade: {
-    blows: [2, 3],
-    fierce: [3, 4],
+    blows: [2, 4],
+    fierce: [3, 5],
     near: [
       [5, heldCut],
       [1.4, low],
@@ -123,8 +127,8 @@ export const KNOWS = {
     far: [IAI, CRESCENT],
   },
   oni: {
-    blows: [2, 3],
-    fierce: [3, 4],
+    blows: [2, 4],
+    fierce: [3, 5],
     near: [
       [4, (n) => cut(0.2 + (n ? beat() : rnd(0.2)))],
       [2, (n) => slam(n ? 0.2 : 0.3 + rnd(0.4))],
@@ -134,8 +138,8 @@ export const KNOWS = {
     far: [CHARGE, CRASH, STONE],
   },
   master: {
-    blows: [3, 4],
-    fierce: [4, 5],
+    blows: [3, 5],
+    fierce: [4, 6],
     near: [
       [6, heldCut],
       [1.4, low],
