@@ -11,7 +11,7 @@ offline after the first load. Nothing is ever sent anywhere: progress stays on t
 
 [Play Papertale](https://anton037.github.io/Papertale/)
 
-## Version 20.32
+## Version 20.33
 
 **Music that breathes.** Every change from one piece of music to another, played through and measured.
 

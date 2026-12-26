@@ -8,7 +8,7 @@ import { KANJI } from "./kanji.js";
  */
 export const HIGHLIGHTS = [
   {
-    v: "20.32",
+    v: "20.33",
     sign: KANJI.rest, // a rest
     head: "Music that breathes",
     text: "Battle music sinks as a fight ends, swells if it goes on, and never stops or starts over.",
