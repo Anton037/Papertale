@@ -10,6 +10,12 @@ const { pages } = KANJI;
  */
 export const HIGHLIGHTS = [
   {
+    v: "20.18",
+    sign: KANJI.title[1], // a tale
+    head: "The story has an end",
+    text: "Free both Guardians and find every lost page. Then look at the back of the book.",
+  },
+  {
     v: "20.17",
     sign: KANJI.cut, // cut down
     head: "Paint the last word",
@@ -64,6 +70,8 @@ export function newer(a, b) {
 export const newSince = (since) => (since ? HIGHLIGHTS.filter((h) => newer(h.v, since)) : []);
 
 export const NEWS = {
+  20.18:
+    "Papertale 20.18: the story has an end. It lies at the very back of the book, and opens for whoever frees both Guardians and finds all twelve lost pages",
   20.17:
     "Papertale 20.17: the last word has to be painted. While the page is black and white, swipe a real sign stroke by stroke before each one dries (arrow keys on a PC). Without a fault it fells anybody but wardens and Guardians, a missed stroke halves it, and a smudge is parried",
   20.14:

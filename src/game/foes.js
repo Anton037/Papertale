@@ -427,7 +427,8 @@ export function tryParry(G, x, y, reach = 1.45) {
     G.emit("mend", { x: h.x, y: h.y + h.h });
     charmMended(G);
   }
-  if (G.stats.chain % C.counterEvery === 0) {
+  // (there is nobody on the last page to turn a stroke against)
+  if (G.stats.chain % C.counterEvery === 0 && !G.hush) {
     if (h.counter <= 0) G.emit("counterReady", { x: h.x, y: h.y + h.h / 2 });
     h.counter = C.counterLen;
   }
@@ -885,6 +886,7 @@ export function updateShots(G, dt) {
           s.life = 0;
         }
       if (G.boss && G.boss.takeShot && G.boss.takeShot(s)) s.life = 0;
+      if (G.hush?.takeShot(s)) s.life = 0;
     }
     // ink splashes against the scenery
     const c = cellAt(L, Math.floor(s.x), Math.floor(s.y));

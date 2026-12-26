@@ -1,6 +1,8 @@
 // The papers Kit can be folded from. Glimmers kept (the best of every page added up) open them one after another, and
 // one is made of the lost pages themselves. They change how Kit looks and nothing else.
 
+import { LAST } from "./colour.js";
+
 /** A whole paper from a few colours: fur, belly and ears. */
 const paper = (l, m, d, cream, ink = "#241a26", ear = d) => ({
   l,
@@ -51,6 +53,13 @@ export const PAPERS = [
     need: "pages",
     look: paper("#fbf3df", "#e8d9b8", "#c4ad82", "#fffaf0", "#4a382c", "#8a6a4a"),
   },
+  {
+    // (what the Hush was, before anybody was afraid of it: ink, and a light in it)
+    id: "hush",
+    name: "Spilled ink",
+    need: "read",
+    look: paper("#5b4a86", "#382b55", "#1f1733", "#e9dcff", "#f3e8ff", "#8a62dd"),
+  },
 ];
 
 const count = (level, ch) => level.map.reduce((n, row) => n + row.split(ch).length - 1, 0);
@@ -69,11 +78,12 @@ export function treasure(save, levels) {
       if (b?.page) pages++;
     }
   }
-  return { have, total, pages, pagesT };
+  return { have, total, pages, pagesT, read: !!save.best[LAST] };
 }
 /** Is this paper open, and what does it still ask for? */
 export function paperState(p, t) {
   if (p.need === "pages") return { open: t.pages >= t.pagesT, ask: `lost pages ${t.pages}/${t.pagesT}` };
+  if (p.need === "read") return { open: !!t.read, ask: "the last page" };
   const need = p.need === "all" ? t.total : p.need;
   return { open: t.have >= need, ask: `✦ ${Math.min(t.have, need)}/${need}` };
 }

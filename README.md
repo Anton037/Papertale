@@ -11,6 +11,19 @@ offline after the first load. Nothing is ever sent anywhere: progress stays on t
 
 [Play Papertale](https://anton037.github.io/Papertale/)
 
+## Version 20.18
+
+**The story has an end.** The book has a blank last page, behind the Frost Owl's. It opens once both Guardians are free and all
+twelve lost pages are found: the last of them says to find the Hush, and to read to it.
+
+- **It is not a fight to be won with blows.** Kit reads the twelve pages aloud while standing close, and the Hush is afraid. What
+  it does about that is read like any other blow: parry, jump, slip, or gather up the letters it knocks out of the page. A hit
+  tears a page away again, and whoever strikes it only frightens it.
+- **The page has no ink on it** until somebody reads: the colour comes back as the story does.
+- **Something stays.** What happens afterwards can be seen on every page of the book.
+
+The rules are in `src/game/hush.js`, the page in `src/levels/last.js`, the picture in `src/render/hush.js`.
+
 ## Version 20.17
 
 **The last word has to be painted.** Pressing the red seal is only the beginning: once Kit has had its say, a sign appears on the

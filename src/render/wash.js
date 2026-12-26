@@ -5,6 +5,8 @@
 //   On the way    a stain round each fighter, or one round a few who stand together
 //   The backdrop  behind the title and the book a page is all grey, until its chapter's Guardian is beaten
 //   A Guardian    the whole page is its stain: paler with every wound, and flooded with colour when it is freed
+//   The last page nothing was ever painted on it: bare paper, but for a pool of colour round the Hush that widens with
+//                 every page read to it, and floods the rest once it has heard them all
 import { clamp, damp } from "./origami.js";
 
 const GREY = 0.86, // how much of the colour the ink has taken
@@ -13,7 +15,8 @@ const GREY = 0.86, // how much of the colour the ink has taken
   ROUND = 5, // how far a fighter's stain reaches, in cells
   STRONG = 7, // ...and a warden's or a master's
   TOGETHER = 9, // fighters this close share one
-  ALL = 400; // a stain this wide is the whole page
+  ALL = 400, // a stain this wide is the whole page
+  HEARD = 0.85; // how much wider the pool of colour is for every page the Hush has heard
 // who drains the page: whoever stands and fights (what hides in a shadow isn't given away)
 const PASSING = new Set(["crow", "icicle", "roller", "shade", "still"]);
 
@@ -27,7 +30,9 @@ export function createWash(stage, G, { backdrop = false, won = false, dusk = fal
   w.tint.set(dusk ? "#eceaff" : "#fffaf0");
   w.k = grey;
   w.spills = [];
+  w.blank = 0;
   let freed = false;
+  if (G.hush) return lastPage(w, G, backdrop && won);
   if (backdrop && won) w.k = 0;
   else if (backdrop || boss) w.spills.push(spill(0, 5, ALL));
   else
@@ -112,4 +117,30 @@ export function createWash(stage, G, { backdrop = false, won = false, dusk = fal
     }
   }
   return { update, onEvent };
+}
+
+/** The page nobody wrote on. `told`: the story has been read to its end, and the page is as it was left. */
+function lastPage(w, G, told) {
+  const s = G.hush,
+    pool = spill(G.L.w / 2, 5, ALL);
+  let held = false;
+  w.k = told ? 0 : 1;
+  w.blank = 1;
+  w.soft = 2.2;
+  w.spills.push(pool);
+  pool.hx = s.x;
+  return {
+    onEvent(e) {
+      if (e.type === "hushHeld") held = true;
+    },
+    update(dt) {
+      if (!w.k) return;
+      // (it follows whoever it is about, slowly: ink takes its time in paper)
+      if (!held) pool.hx = damp(pool.hx, s.x, 1.1, dt);
+      pool.hy = s.y + 1.6;
+      if (held) pool.hr += dt * (4 + pool.hr * 0.9);
+      else pool.hr = damp(pool.hr, s.read ? 1.8 + (s.read + s.k) * HEARD : 0, 1.6, dt);
+      if (pool.hr > 70) w.k = 0;
+    },
+  };
 }

@@ -92,6 +92,11 @@ The code is layered so the game can be played without a browser:
   `THROWS`). `fx.stir` sweeps light scraps along, `level.stir` rocks what floats on ink. Puppets face left by
   mirroring (`scale.x`), not by turning round, so their painted face stays towards the camera; the creature
   puppets are reused by index after a respawn, so every frame of a living creature sets its whole scale.
+  The last page (3-1, `src/levels/last.js`) is its own kind of page: `def.hush` gives it `src/game/hush.js` in place of a
+  Guardian, and `wash.blank` keeps all of it blank paper, coloured outwards from the Hush as Kit reads. `hush.js` draws the Hush and all it does,
+  `wet.js` the moving ink it is made of (one mesh with room made beforehand; every shape lies a hair in front of the one before),
+  `endings.js` the torn endings and the line that is written, `hushling.js` the drop that follows Kit afterwards. `main.js` keeps
+  this chapter out of `CHAPTERS` (the pages with feats and lost pages) and has it in `ALL`; `lastOpen()` in `colour.js` says when it opens.
 - **`src/audio/`**: `audio.js` (buses, reverb, limiter, the four banks, one-shots, noise and tones, and each
   land's air: single sounds with quiet between, never a running loop), `music.js` (plays the recordings `songs.js` names,
   the last two kept decoded, with crossfades, a second recording for a Guardian's second half, and the chord of each second
