@@ -1,7 +1,7 @@
 // The Hush's creatures as folded ink-paper puppets (the crows and the ice; its fighters are in inkfolk.js), and every shot in
 // flight. Gold always means "parry me", violet always means "get out of the way".
 import { landOf } from "./lands.js";
-import { unfoldAt } from "./unfold.js";
+import { unfoldAt, folkAt } from "./unfold.js";
 import * as GFX from "../engine/index.js";
 import { part, creatureMat, damp, clamp } from "./origami.js";
 import { paperMat, glow, ellipsePts, disposeTree } from "./paper.js";
@@ -858,8 +858,9 @@ export function createFoesView(stage, fx = null) {
       const R = v.root;
       if (v.floor)
         v.floor.visible = unfoldAt(v.floor.position.x) >= 0.9 && Math.abs(v.floor.position.x - stage.view.x) < hw + 5;
-      // (and none stands in the air before its bit of the page has stood up as the page opens)
-      if (Math.abs(e.x - stage.view.x) > hw || unfoldAt(e.x) < 0.9) {
+      // (as the page opens, each pops up last of all, once its ground and all that stands on it are there)
+      const up = folkAt(e.x);
+      if (Math.abs(e.x - stage.view.x) > hw || up <= 0) {
         R.visible = false;
         if (v.tell) v.tell.g.visible = false;
         return;
@@ -987,6 +988,7 @@ export function createFoesView(stage, fx = null) {
           break;
         }
       }
+      if (up !== 1) R.scale.y *= up;
     });
 
     // shots

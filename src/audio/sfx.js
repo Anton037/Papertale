@@ -1714,19 +1714,21 @@ export function createSfx(A) {
       A.foley("felt_tap", { gain: 0.3, rate: 0.75 });
       rec("crinkle", 0.14, { at: 0.03 });
     },
-    // the page builds itself (render/unfold.js): the book opens, then its paper stands up leaf by leaf, spreading out
-    // to both sides and thinning as the wave runs off the screen
+    // the page builds itself (render/unfold.js): the book opens and a brush runs off to both sides; behind it the paper
+    // stands up leaf by leaf, thinning out as the wave leaves the screen, and the plants rustle as they find their feet
     build: ({ snow = false }) => {
-      rec("book_open", 0.4, { vary: 0.08 });
+      rec("book_open", 0.32, { vary: 0.08 });
+      rec("slide", 0.2, { rate: 0.95, pan: -0.25 });
+      rec("slide", 0.16, { rate: 0.8, at: 0.07, pan: 0.35 });
       const N = 11;
       for (let i = 0; i < N; i++) {
         const k = i / (N - 1);
-        const at = 0.12 + 1.9 * k + Math.random() * 0.06;
+        const at = 0.3 + 1.2 * k + Math.random() * 0.05;
         const pan = (i % 2 ? 1 : -1) * (0.1 + 0.6 * k);
         const name = i % 4 === 3 ? "foot_wood" : i % 2 ? "crinkle" : "leaf";
         rec(name, (name === "leaf" ? 0.3 : 0.2) * (1 - 0.6 * k), { at, pan, rate: 0.95 + 0.3 * k, vary: 0.24 });
       }
-      rec(snow ? "crunch" : "leaves", 0.12, { at: 1.5, rate: 0.9 });
+      rec(snow ? "crunch" : "leaves", 0.12, { at: 0.95, rate: 0.9 });
     },
     restore: () => {
       [60, 67, 72, 76, 79, 84, 88, 91].forEach((m, i) =>
