@@ -304,6 +304,12 @@ const MIX = {
   wordLost: -5,
   wordNone: -2,
   wordSaid: -2.5,
+  signAsk: -4,
+  signStroke: -4,
+  signMiss: -5,
+  signDone: -2,
+  wordParried: -5,
+  wordFailed: -4,
   wordCut: -4,
   wordHush: 1,
   wordDone: -2,
@@ -1991,6 +1997,44 @@ export function createSfx(A) {
       rec("slide", 0.12, { rate: 0.7, at: 0.45 });
       rec("drip", 0.16, { rate: 0.6, at: 0.8 });
     },
+    // the next stroke lies there: a wooden tick, a little higher each time
+    signAsk: ({ i = 0 }) => A.drum("hyoshigi", { gain: 0.16, rate: 1.35 + 0.07 * i }),
+    // a stroke of the sign: the brush on paper, and a koto that climbs a step with each one
+    signStroke: ({ i = 0 }) => {
+      rec("slide", 0.5, { rate: 1.25 + 0.06 * i });
+      rec("splash", 0.12, { rate: 1.6, at: 0.05 });
+      A.drum("shime", { gain: 0.3, rate: 0.95 + 0.05 * i });
+      A.note("koto", ladder(A, 67, i), { dur: 0.9, gain: 0.24 });
+    },
+    // the brush skids: dry hairs, and a string that is damped
+    signMiss: () => {
+      rec("slide", 0.4, { rate: 0.6 });
+      rec("tear", 0.22, { rate: 0.8 });
+      A.drum("hyoshigi", { gain: 0.3, rate: 0.6 });
+      A.note("shamisen", 49, { dur: 0.12, gain: 0.2 });
+    },
+    signDone: ({ grade }) => {
+      if (grade === "smudge") {
+        rec("drip", 0.3, { rate: 0.6 });
+        A.note("shakuhachi", 57, { dur: 0.5, gain: 0.1 });
+        return;
+      }
+      A.drum("taiko", { gain: grade === "perfect" ? 0.7 : 0.4, rate: 0.85 });
+      if (grade !== "perfect") return;
+      // without a fault: the red sun goes up behind it
+      A.drum("odaiko", { gain: 0.6, rate: 0.9 });
+      A.drum("gong", { gain: 0.2, rate: 1.2 });
+      A.drum("hyoshigi", { gain: 0.6, rate: 1 });
+      [0, 2, 4].forEach((n, j) => A.note("koto", ladder(A, 72, n), { when: A.now + 0.04 * j, dur: 1.2, gain: 0.18 }));
+    },
+    // turned aside: steel, a heavy drum, and a tumble
+    wordParried: () => {
+      rec("clash", 0.6, { rate: 0.8 });
+      A.foley("brass_plate", { gain: 0.3, rate: 1.1 });
+      A.drum("taiko", { gain: 0.6, rate: 0.9 });
+      rec("slide", 0.3, { rate: 0.7, at: 0.2 });
+    },
+    wordFailed: () => rec("splash", 0.3, { rate: 0.8 }),
     // one clean dry stroke, and silence
     wordCut: () => {
       A.duck(30, 4);
