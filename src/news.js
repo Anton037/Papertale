@@ -8,6 +8,12 @@ import { KANJI } from "./kanji.js";
  */
 export const HIGHLIGHTS = [
   {
+    v: "20.36",
+    sign: KANJI.rest, // a rest
+    head: "Room to land",
+    text: "Every star, page and jump is comfortable to reach: wider ledges, and steps to land on.",
+  },
+  {
     v: "20.35",
     sign: KANJI.fine[0], // to look
     head: "Guards bite back",
@@ -48,12 +54,6 @@ export const HIGHLIGHTS = [
     sign: KANJI.pages["1-5"][0], // leaf
     head: "Every level one painting",
     text: "The backdrops are drawn anew: cranes, a kite on a hill, and each page in its own colours.",
-  },
-  {
-    v: "20.28",
-    sign: KANJI.cut, // cut down
-    head: "A finisher that finishes",
-    text: "Longer, faster signs. One that lands fells the enemy, a flawless one gives you even more.",
   },
 ];
 

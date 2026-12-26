@@ -2,6 +2,17 @@
 
 What each version of Papertale brought, the newest first. The newest two are in the [README](../README.md).
 
+## Version 20.34
+
+**Nothing gets through.** Whoever takes no harm from a blow now shows why.
+
+- **Every blow is blocked for all to see.** The blade, spear, club, bow or board goes to exactly where Kit strikes: high, low, from
+  behind or from above. There is a spark and a ring each time, by what is in the enemy's hands.
+- **Hammering is met by a flurry.** Each blow after the first is caught somewhere else, and the ring climbs. Kit feels it in its tail.
+- **Also in the middle of their own attack.** They knock Kit's tail aside and go on with what they were doing.
+- **The Guardians too.** The Heron meets a blow it has seen coming with a shin and a wing, the Owl throws up the wing on Kit's side.
+- **A blow at somebody who has just gone** cuts the air, or the smoke. No blow is swallowed without a sign any more.
+
 ## Version 20.33
 
 **Music that breathes.** Every change from one piece of music to another, played through and measured.
