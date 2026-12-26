@@ -10,10 +10,16 @@ const { pages } = KANJI;
  */
 export const HIGHLIGHTS = [
   {
-    v: "20.18",
+    v: "20.20",
     sign: KANJI.play, // play
     head: "Games by the path",
     text: "A balloon, a tower, wind chimes, a fortune box. And crouch by an animal to pet it.",
+  },
+  {
+    v: "20.17",
+    sign: KANJI.cut, // cut down
+    head: "Paint the last word",
+    text: "Press the red seal, then swipe the sign that appears, stroke by stroke. Don't smudge it.",
   },
   {
     v: "20.14",
@@ -46,12 +52,6 @@ export const HIGHLIGHTS = [
     text: "Title, book and levels run smoother on phones, above all on your last heart.",
   },
   {
-    v: "20.9",
-    sign: KANJI.cut, // cut down
-    head: "The last word",
-    text: "Fight well to fill the stroke of ink, then press the red seal (E on a PC).",
-  },
-  {
     v: "20.5",
     sign: pages["1-1"][2], // the way
     head: "Learn from a fall",
@@ -70,8 +70,10 @@ export function newer(a, b) {
 export const newSince = (since) => (since ? HIGHLIGHTS.filter((h) => newer(h.v, since)) : []);
 
 export const NEWS = {
-  20.18:
-    "Papertale 20.18: every page has a small game by the path: keep a paper balloon in the air, strike the rings from under a daruma, answer the wind chimes or shake a fortune out of its box. Crouch beside an animal to pet it, and draw on the title page with a finger",
+  "20.20":
+    "Papertale 20.20: every page has a small game by the path: keep a paper balloon in the air, strike the rings from under a daruma, answer the wind chimes or shake a fortune out of its box. Crouch beside an animal to pet it, and draw on the title page with a finger",
+  20.17:
+    "Papertale 20.17: the last word has to be painted. While the page is black and white, swipe a real sign stroke by stroke before each one dries (arrow keys on a PC). Without a fault it fells anybody but wardens and Guardians, a missed stroke halves it, and a smudge is parried",
   20.14:
     "Papertale 20.14: six paper charms hang in hidden hollows. Kit wears one at a time, each changes how a fight is won, and each asks something for it. Change them in the pause menu, and find a riddle for each in Kit's papers",
   20.13:

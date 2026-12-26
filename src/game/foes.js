@@ -93,16 +93,34 @@ export function makeFoe(e, i, { fierce = false, warden } = {}) {
       return { ...base, ...duelistStats(kind, fierce) };
     case "archer":
     case "archerV":
-      return { ...base, w: 0.8, h: 1.6, hp: fierce ? 18 : 12, cd: PACE.spit.first, violet: kind === "archerV", fierce };
+      return {
+        ...base,
+        w: 0.8,
+        h: 1.6,
+        hp: fierce ? 18 : 12,
+        whole: fierce ? 18 : 12,
+        cd: PACE.spit.first,
+        violet: kind === "archerV",
+        fierce,
+      };
     case "crow":
       return { ...base, ...crowStats(fierce), y: e.y + 0.4, home: { x: e.x, y: e.y + 0.4 } };
     case "icicle": {
       return { ...base, w: 0.5, h: 1.2, hp: 1, mode: "hang", y: e.y - 0.2, home: { x: e.x, y: e.y - 0.2 } };
     }
     case "roller":
-      return { ...base, w: 0.9, h: 1.6, hp: fierce ? 14 : 9, fierce, cd: PACE.roller.first };
+      return { ...base, w: 0.9, h: 1.6, hp: fierce ? 14 : 9, whole: fierce ? 14 : 9, fierce, cd: PACE.roller.first };
     case "shinobi":
-      return { ...base, w: 0.8, h: 1.4, hp: fierce ? 12 : 9, fierce, cd: 0.6 + (i % 3) * 0.3, ground: true };
+      return {
+        ...base,
+        w: 0.8,
+        h: 1.4,
+        hp: fierce ? 12 : 9,
+        whole: fierce ? 12 : 9,
+        fierce,
+        cd: 0.6 + (i % 3) * 0.3,
+        ground: true,
+      };
   }
   return base;
 }
@@ -319,7 +337,15 @@ function worded(G, e, n, dir) {
   }
   G.emit("hitFoe", { x: e.x, y: e.y + e.h / 2, kind: e.kind, how: "word" });
   if (e.kind === "warden") wardenWorded(G, e, dir);
-  else duelWorded(G, e);
+  else if (isDuelist(e)) duelWorded(G, e);
+  else if (e.kind === "crow") crowStruck(G, e, "word");
+  else {
+    // (a thrower or a shinobi drops what it was at, and reels)
+    e.wind = e.butt = e.press = e.crouch = 0;
+    e.second = false;
+    e.vx = 0;
+    e.stagger = 0.6;
+  }
 }
 
 export function hurtFoe(G, e, n, how, dir) {

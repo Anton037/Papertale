@@ -91,6 +91,7 @@ const BY = {
   "owl foot": "The Owl's wings got you. A gold wing: parry. Both wings up and violet: jump what rolls out.",
   "owl storm":
     "The Owl got you in the storm. Gold, it swoops: tap Jump as it reaches you. Violet, it drops: fly out from under it.",
+  word: "Your own last word got you: a smudged sign is turned aside. Follow each grey stroke before it dries.",
   storm: "The storm got you. Hold Jump, and the wind carries your wings above the snow.",
   surge: "The waves got you. They roll out to both sides from where it lands: jump the one that comes to you.",
   avalanche: "The avalanche got you. It is slower than a clean run: don't stop to fight, and jump early.",

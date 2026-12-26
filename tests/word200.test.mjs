@@ -7,7 +7,8 @@ import { hurtHero } from "../src/game/hero.js";
 import { page } from "../src/levels/build.js";
 import { CHAPTER1 } from "../src/levels/ch1.js";
 import { CHAPTER2 } from "../src/levels/ch2.js";
-import { ALL_LINES, lineFor } from "../src/words.js";
+import { ALL_ANSWERS, ALL_LINES, answerTo, lineFor } from "../src/words.js";
+import { SIGNS, follows, wayOf } from "../src/signs.js";
 
 const idle = { x: 0, down: false, jumpHeld: false, jump: false, act: false, parry: false, dodge: false };
 const TAP = { ...idle, word: true };
@@ -36,11 +37,22 @@ function run(G, sec, inp = idle) {
   }
   return said;
 }
-/** Press the seal with a full stroke until the page has stopped and gone on again. */
-function speak(G) {
+/** The swipe that follows the stroke waited for (or, if `wrong`, the opposite one), as input. */
+function swipe(G, wrong = false) {
+  const q = G.word?.ask && G.word.sign.s[G.word.ask.i];
+  if (!q) return idle;
+  const s = wrong ? -1 : 1;
+  return { ...idle, flick: { x: (q[2] - q[0]) * s, y: (q[3] - q[1]) * s } };
+}
+/** Press the seal with a full stroke and paint the sign with `faults` strokes wrong, until the page goes on again. */
+function speak(G, faults = 0) {
   G.brush.ink = WORD.full;
   const said = [];
-  for (let t = 0; t < 5 && !said.includes("wordDone"); t += STEP) said.push(...run(G, STEP, TAP));
+  let was = false;
+  for (let t = 0; t < 9 && !(was && !G.word); t += STEP) {
+    was ||= !!G.word;
+    said.push(...run(G, STEP, G.word ? swipe(G, G.word.marks.length < faults) : TAP));
+  }
   return said;
 }
 
@@ -104,17 +116,82 @@ test("the seal pressed with a full stroke ends any common fighter, and Kit stand
   }
 });
 
-test("elites and wardens are badly hurt, and fight on", () => {
+test("a sign without a fault fells a master, and a warden is badly hurt and fights on", () => {
   for (const char of ["M", "A", "N", "O", "W"]) {
     const { G, e } = duel(char, { chapter: 2 });
     const said = speak(G);
     assert.ok(said.includes("wordDone"), char);
-    assert.ok(!e.dead, char);
-    const left = e.hp / e.maxHp;
-    assert.ok(left < 0.75 && left > 0.5, `${char} has ${left.toFixed(2)} left`);
+    assert.equal(e.dead, char !== "W", char);
+    if (char === "W") assert.equal(e.hp, e.maxHp - Math.ceil(e.maxHp * WORD.perfect.warden));
     run(G, 0.5);
     assert.ok(G.state === "play");
   }
+});
+
+test("one stroke missing: about half of it, and whoever is left fights on", () => {
+  for (const char of ["b", "f", "s", "v", "n", "j", "B", "M", "A", "N", "O", "W"]) {
+    const { G, e, h } = duel(char, { chapter: 2 });
+    const whole = e.hp,
+      said = speak(G, 1);
+    assert.ok(said.includes("signMiss") && said.includes("wordDone"), char);
+    const rank = char === "W" ? "warden" : "MANO".includes(char) ? "elite" : "foe";
+    assert.equal(e.hp, whole - Math.ceil(whole * WORD.half[rank]), char);
+    assert.ok(e.hp > 0, char);
+    assert.equal(h.hp, h.maxHp, char);
+    run(G, 4);
+    for (const q of [e.x, e.y, h.x, h.y]) assert.ok(Number.isFinite(q), char);
+  }
+});
+
+test("a smudge is turned aside: it does nothing to them, and Kit is hurt where it stood", () => {
+  for (const char of ["b", "s", "n", "j", "r", "M", "W"]) {
+    const { G, e, h } = duel(char, { chapter: 2, dx: char === "r" ? 2 : 3 });
+    const from = h.x,
+      whole = e.hp,
+      said = speak(G, 2);
+    assert.ok(said.includes("wordParried") && said.includes("wordFailed") && !said.includes("wordDone"), char);
+    assert.equal(e.hp, whole, char);
+    assert.equal(h.hp, h.maxHp - WORD.smudge, char);
+    assert.ok(Math.abs(h.x - from) < 0.5, char);
+    assert.equal(G.brush.ink, 0, "and the ink is spent");
+  }
+  const last = duel("b");
+  last.h.hp = 1;
+  speak(last.G, 3);
+  assert.equal(last.G.state, "dead", "on the last heart that is the end");
+});
+
+test("a stroke that is waited for dries up, and then it is missed", () => {
+  const { G } = duel("b");
+  G.brush.ink = WORD.full;
+  while (!G.word) G.step(STEP, TAP);
+  const said = run(G, WORD.say + WORD.first + WORD.time.foe * 3 + WORD.lift * 3 + 0.2);
+  assert.equal(said.filter((t) => t === "signMiss").length, 3);
+  assert.equal(G.word.grade, "smudge");
+  const fresh = duel("b").G;
+  fresh.newToSigns = true;
+  fresh.brush.ink = WORD.full;
+  while (!fresh.word) fresh.step(STEP, TAP);
+  assert.ok(
+    !run(fresh, WORD.say + WORD.first + WORD.time.foe + 0.5).includes("signMiss"),
+    "the first one waits longer",
+  );
+});
+
+test("every sign can be painted, with a thumb and with the keys", () => {
+  const KEYS = { left: { x: -1, y: 0 }, right: { x: 1, y: 0 }, down: { x: 0, y: 1 }, up: { x: 0, y: -1 } };
+  for (const [n, signs] of Object.entries(SIGNS))
+    for (const { means, s } of signs) {
+      assert.equal(s.length, +n, means);
+      for (const q of s) {
+        for (const v of q.slice(0, 4)) assert.ok(v >= 0 && v <= 1, means);
+        const way = wayOf(q),
+          go = (a) => follows(q, { x: Math.cos(way + a), y: Math.sin(way + a) });
+        assert.ok(go(0) && go(0.5) && go(-0.5) && !go(1) && !go(-1) && !go(Math.PI), means);
+        const right = Object.keys(KEYS).filter((k) => follows(q, { ...KEYS[k], key: true }));
+        assert.equal(right.length, 1, `${means}: ${right}`);
+      }
+    }
 });
 
 test("nothing moves while the word is had, and nobody can hurt Kit in it", () => {
@@ -191,7 +268,7 @@ test("a Guardian loses a tenth of its ink, and still needs its last stroke", () 
     Object.assign(h, { x: Math.max(A.x0 + 1, b.x - 5), y: A.floor, hurtT: 0, stunT: 0 });
     const said = speak(G);
     assert.ok(said.includes("hitBoss"), def.id);
-    assert.equal(b.hp, hp - Math.round(b.maxHp * WORD.boss), def.id);
+    assert.equal(b.hp, hp - Math.round(b.maxHp * WORD.perfect.boss), def.id);
     assert.ok(h.x > A.x0 && h.x < A.x1 && h.y === A.floor, def.id);
     b.hp = 1;
     b.phase = 2;
@@ -210,6 +287,12 @@ test("every line fits on a phone, and none comes twice in a row", () => {
     assert.ok(reply.length <= 24, reply);
     assert.doesNotMatch(say + reply, /sword|blade|[^\x20-\x7e]/i, say);
   }
+  for (const line of ALL_ANSWERS) {
+    assert.ok(line.length <= 26, line);
+    assert.doesNotMatch(line, /sword|blade|[^\x20-\x7e]/i, line);
+  }
+  for (const kind of ["footman", "crow", "owl"])
+    for (const grade of ["half", "smudge"]) assert.ok(ALL_ANSWERS.includes(answerTo(kind, grade)));
   for (const kind of ["footman", "crow", "warden", "heron", "owl"]) {
     let was = "";
     for (let i = 0; i < 40; i++) {
