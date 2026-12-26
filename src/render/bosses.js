@@ -1435,6 +1435,20 @@ export function createBossView(stage, fx) {
     if (R.wave) R.wave.visible = false;
   }
 
+  /**
+   * A blow it has seen coming (game/fend.js): 1 at once, and gone again a moment later. `st.fendDir`: ahead of it (1) or behind.
+   */
+  function fends(b, dt) {
+    if (b.fend && b.fend.t > (st.fendAt ?? -9)) {
+      st.fendAt = b.fend.t;
+      st.fendT = 0;
+      st.fendDir = b.fend.side === -b.face ? -1 : 1;
+      st.fendN = b.fend.n;
+      S.lean.v += 1.6;
+    }
+    st.fendT = (st.fendT ?? 9) + dt;
+    return b.dead ? 0 : 1 - clamp((st.fendT - 0.16) / 0.26, 0, 1);
+  }
   function heronPose(b, G, dt, t, intro) {
     const f = b.face;
     // the jab: the whole bird lunges into it (a stride forward, the body thrown low), so the neck doesn't have to
@@ -1593,8 +1607,25 @@ export function createBossView(stage, fx) {
                             : b.dead
                               ? 0.7 + Math.sin(t * 6) * 0.3
                               : 0.05;
-    R.wingN.rotation.z = sway(S.wn, -spread * 1.6 - S.lean.v * 0.03, 12, 0.5, dt);
-    R.wingF.rotation.z = sway(S.wf, -spread * 1.3 - S.lean.v * 0.03, 10.5, 0.5, dt);
+    // (one wing is thrown between itself and a blow, in turns: the far one, then the near one)
+    const fend = fends(b, dt),
+      near = fend * (st.fendN % 2 ? 0.35 : 1),
+      far = fend * (st.fendN % 2 ? 1 : 0.35),
+      guard = st.fendDir > 0 ? 1.15 : -0.95;
+    R.wingN.rotation.z = sway(
+      S.wn,
+      -spread * 1.6 * (1 - near) + guard * near - S.lean.v * 0.03,
+      fend ? 26 : 12,
+      0.5,
+      dt,
+    );
+    R.wingF.rotation.z = sway(
+      S.wf,
+      -spread * 1.3 * (1 - far) + guard * far - S.lean.v * 0.03,
+      fend ? 24 : 10.5,
+      0.5,
+      dt,
+    );
     R.wingN.rotation.x = damp(R.wingN.rotation.x, spread * 0.9, 10, dt);
     R.wingF.rotation.x = damp(R.wingF.rotation.x, -spread * 0.9, 10, dt);
     const F = R.fans,
@@ -1733,8 +1764,16 @@ export function createBossView(stage, fx) {
     // (a cut goes past its end and comes back; sitting, the wings are shrugged into place now and then)
     const shrug =
       !flying && !wl && !wr ? Math.max(0, Math.sin(t * 0.77) - 0.9) * 2.6 * (1 + 0.3 * Math.sin(t * 26)) : 0;
-    R.wingL.rotation.z = sway(S.wn, -wl - shrug, quick, cut ? 0.6 : 0.62, dt);
-    R.wingR.rotation.z = sway(S.wf, wr + shrug, quick, cut ? 0.6 : 0.62, dt);
+    // (the wing on Kit's side is thrown up like a shield against a blow it has seen coming)
+    const fend = foot ? 0 : fends(b, dt),
+      onRight = f * (st.fendDir || 1) > 0,
+      shieldL = onRight ? 0 : fend * 1.25,
+      shieldR = onRight ? fend * 1.25 : 0,
+      pull = fend ? 30 : quick;
+    wl = Math.max(wl, shieldL);
+    wr = Math.max(wr, shieldR);
+    R.wingL.rotation.z = sway(S.wn, -wl - shrug, pull, cut ? 0.6 : 0.62, dt);
+    R.wingR.rotation.z = sway(S.wf, wr + shrug, pull, cut ? 0.6 : 0.62, dt);
     // on foot it waddles, one leg after the other, and goes into each blow with all of itself
     const vx = st.lastX === undefined || dt <= 0 ? 0 : ((b.rx ?? b.x) - st.lastX) / dt;
     st.lastX = b.rx ?? b.x;

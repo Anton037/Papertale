@@ -1826,6 +1826,101 @@ Object.assign(GESTURE, { wait: GESTURE.spot, wake: GESTURE.spot, again: GESTURE.
 Object.assign(GESTURE, { ally: GESTURE.last, parried: GESTURE.block, fury: GESTURE.flee });
 const SAYS = 1.3; // how long the hands talk along
 
+/**
+ * Turning a blow aside (game/fend.js): the weapon is thrown across to where it comes from, `side` ahead or behind, and
+ * somewhere else for each blow of a flurry. By what is in the hands: a blade or a pole crosses it, a bow is held in its
+ * way, a snowball takes it.
+ */
+const FEND = {
+  blade: {
+    mid: at(0.42, 1.78, 0.75, 0.14, 0.14, 0.55, -0.7, 0.05),
+    high: at(0.95, 2.62, 1.2, 0.2, 0.12, 0.45, -0.7, 0.18),
+    low: at(-0.05, -1.05, -0.2, -0.12, 0.26, 0.75, -0.7, -0.22),
+    over: at(1.3, 2.98, 1.75, 0.08, 0.24, 0.6, -0.6, 0.45),
+    back: at(2.35, 3.5, -0.9, 0.3, 0.12, 0.7, -0.4, 0.25),
+  },
+  bow: {
+    mid: at(0.35, 0.12, -0.5, 0.16, 0.14, 0.55, -0.7, 0.05),
+    high: at(0.85, 0.75, -0.3, 0.2, 0.12, 0.45, -0.7, 0.18),
+    low: at(-0.4, -0.6, -0.8, -0.1, 0.24, 0.7, -0.7, -0.2),
+    over: at(1.4, 1.55, 1.3, 0.08, 0.24, 0.6, -0.6, 0.45),
+    back: at(2.5, 2.9, -0.9, 0.28, 0.12, 0.7, -0.4, 0.25),
+  },
+  ball: {
+    mid: at(0.25, 0, 0.35, 0.16, 0.14, 0.55, -0.7),
+    high: at(0.85, 0, 0.95, 0.2, 0.12, 0.45, -0.7, 0.15),
+    low: at(-0.4, 0, -0.3, -0.16, 0.26, 0.7, -0.7, -0.2),
+    over: at(1.45, 0, 1.6, 0.05, 0.26, 0.6, -0.6, 0.4),
+    back: at(2.4, 0, 2.2, 0.3, 0.12, 0.7, -0.4, 0.2),
+  },
+};
+// ...and where the free forearm goes, in its bracer, when the weapon is busy with a blow of its own
+const BRACER = { mid: 0.55, high: 1.15, low: -0.35, over: 1.8, back: 2.75 };
+const BOARD = { mid: [0.6, 0.14, 0], high: [0.55, 0.42, 0.35], low: [0.6, -0.16, -0.2], over: [0.12, 0.98, 1.45], back: [-0.62, 0.2, 0.1] }; // prettier-ignore
+const GLINT = new GFX.Color("#f4f7ff");
+const BLOCK = { holds: 0.13, len: 0.36 }; // seconds
+/** Is the weapon taken: raised for a blow everybody has to be able to read, or striking it? */
+const busy = (e) =>
+  ["flash", "strike", "lock", "wind", "lunge", "leap", "crouch", "spit", "charge", "sweep", "cast", "aim"].includes(
+    e.mode,
+  ) ||
+  e.butt > 0.1 || // (raised only just now, it is still in the way)
+  e.wind > 0 ||
+  !!e.leaping;
+
+/** Starts, runs and ends the block, and lays it over the pose `p`. */
+function fending(e, v, p, dt) {
+  const f = e.fend;
+  if (f && f.t > (v.fendAt ?? -9)) {
+    v.fendAt = f.t;
+    const back = f.side === -(e.face || 1);
+    const b = (v.block ||= { t: 9, w: 0, pose: {} });
+    b.t = 0;
+    b.dir = back ? -1 : 1;
+    b.at = f.at === "over" ? "over" : back ? "back" : f.at;
+    b.high = f.at;
+    // (it is there on the very frame of the blow, and the blow is felt in it: the arm gives, the body is pushed back)
+    const j = v.j,
+      jv = v.jv;
+    b.arm = busy(e);
+    if (b.arm) j.off = mix(j.off, BRACER[b.at], 0.6);
+    else {
+      const to = guardOf(v)[b.at];
+      for (const q of ["arm", "wpn", "off"]) j[q] = mix(j[q], to[q], 0.6);
+      jv.wpn += 5;
+    }
+    jv.off += 4;
+    jv.lean += 2.6 * b.dir;
+    jv.nod += 4 * b.dir;
+    v.jolt = 1;
+    v.squash.v -= f.at === "over" ? 2.2 : 0.9;
+  }
+  const b = v.block;
+  if (!b || b.t >= BLOCK.len) return p;
+  b.t += dt;
+  let w = 1 - clamp((b.t - BLOCK.holds) / (BLOCK.len - BLOCK.holds), 0, 1) ** 2;
+  // (an answer that lights up is not to be hidden behind it)
+  if (!b.arm && e.mode && busy(e)) w *= clamp(1 - e.mt / 0.07, 0, 1);
+  if (e.dead || e.mode === "open") w = 0;
+  b.w = w;
+  if (!w) return p;
+  const q = b.pose;
+  if (b.arm) {
+    for (const k in p) q[k] = p[k];
+    q.off = mix(p.off, BRACER[b.at], w);
+    q.lean = p.lean + 0.07 * b.dir * w;
+    q.dip = p.dip + 0.04 * w;
+    q.nod = p.nod + (b.at === "back" ? 0.25 : b.at === "over" ? 0.35 : 0) * w;
+  } else {
+    const to = guardOf(v)[b.at];
+    // (the last blow of a flurry is let go of slowly, and the pose that comes next takes over from there)
+    for (const k in p) q[k] = mix(p[k], to[k], w);
+  }
+  return q;
+}
+const mix = (a, b, k) => a + (b - a) * k;
+const guardOf = (v) => (v.nock ? FEND.bow : v.type === "roller" ? FEND.ball : FEND.blade);
+
 /** The pose of its mode, and over it, while it stands, what its hands do as it talks. */
 function poseOf(e, v, look, t) {
   const p = modePose(e, v, look, t),
@@ -2094,7 +2189,8 @@ export function poseFighter(e, v, R, dt, t, look, fx = null) {
     v.swung = 0;
     v.squash.v -= 1.6;
   }
-  const p = poseOf(e, v, look, t),
+  const p = fending(e, v, poseOf(e, v, look, t), dt),
+    fends = v.block && v.block.t < BLOCK.len ? v.block.w : 0,
     j = v.j,
     jv = v.jv;
   // a blow goes through the whole body: the chest gives, the head snaps after it, the weapon is knocked out of line
@@ -2107,19 +2203,11 @@ export function poseFighter(e, v, R, dt, t, look, fx = null) {
     jv.off += 7;
     v.squash.v -= 2.4;
   }
-  // ...and one that glances off still jars the arm that stopped it
-  if (e.jar > (v.jarAt ?? -9)) {
-    v.jarAt = e.jar;
-    jv.arm += 7;
-    jv.wpn += 9;
-    jv.lean += 2;
-    v.jolt = 1;
-  }
   v.jolt = damp(v.jolt || 0, 0, 14, dt);
   const quick =
     ["strike", "lunge", "leap", "hop", "cast", "sweep", "charge", "reaped", "drum", "dart", "skip"].includes(e.mode) ||
     (e.mode === "kata" && /^(through|slammed)/.test(e.kata));
-  const k = quick ? 48 : e.mode === "open" || e.dead ? 26 : e.mode === "rest" ? 15 : 21;
+  const k = quick || fends > 0.5 ? 48 : e.mode === "open" || e.dead ? 26 : e.mode === "rest" ? 15 : 21;
   // (a swing goes a little past its end and comes back, a guard settles, and held blows stand like stone)
   const z = quick ? 0.72 : e.mode === "hold" || e.mode === "flash" || e.mode === "wind" ? 0.95 : 0.62;
   // (a blow held back is drawn on a little further all the while: the coil gets tighter until it lets go)
@@ -2161,7 +2249,7 @@ export function poseFighter(e, v, R, dt, t, look, fx = null) {
   v.weight = damp(v.weight || 0, lead, lead > 0 ? 30 : 9, dt);
   const sway = strides && !walk && e.mode !== "idle" ? Math.sin(t * 3.1 + e.id * 1.7) : 0;
   // (the feet stay where they are, and the hips go from one to the other)
-  const hipX = v.weight * 0.8 + sway * 0.04;
+  const hipX = v.weight * 0.8 + sway * 0.04 - (fends ? 0.11 * v.jolt * v.block.dir : 0);
   v.off = damp(v.off, air ? 1 : 0, air ? 30 : 45, dt);
   const wide = Math.max(Math.abs(Math.sin(j.n)), Math.abs(Math.sin(j.f)));
   const dip =
@@ -2234,6 +2322,13 @@ export function poseFighter(e, v, R, dt, t, look, fx = null) {
     v.board.position.set(-0.05 + v.boardUp * 0.55, 0.06 + v.boardUp * 0.08, v.boardUp > 0.5 ? 0.3 : -0.2);
     v.board.position.x -= v.jolt * 0.14;
     v.board.rotation.z = (1 - v.boardUp) * 0.5 - v.torso.rotation.z + v.jolt * 0.16;
+    if (fends) {
+      // the board goes to where the blow comes from, whatever its other hand is doing
+      const [bx, by, a] = BOARD[v.block.at],
+        b = v.board;
+      b.position.set(mix(b.position.x, bx - v.jolt * 0.12, fends), mix(b.position.y, by, fends), 0.3);
+      b.rotation.z = mix(b.rotation.z, a - v.torso.rotation.z + v.jolt * 0.12, fends);
+    }
   }
   const drawn = drawnOf(e);
   // the string let go: the hand flies back past the ear, and the bow arm gives
@@ -2302,9 +2397,23 @@ export function poseFighter(e, v, R, dt, t, look, fx = null) {
   const len = DUEL.active + (e.dashLen || 0);
   const thrust = v.type === "lancer" || e.mode === "lunge" || e.mode === "charge" || !!e.str?.[e.n]?.dash;
   if (v.chain) poseChain(e, v, dt, t);
-  v.trailM.opacity = cutting
-    ? 0.95 * (1 - clamp(((bow ? v.swung : e.mt) - len) / 0.1, 0, 1))
-    : damp(v.trailM.opacity, 0, 14, dt);
+  // (a blow turned aside leaves a short pale stroke where the weapon went to meet it)
+  const met = !cutting && fends && !v.block.arm && v.block.t < 0.1;
+  if (met) {
+    const { at, high, dir } = v.block;
+    v.trailM.opacity = 0.9;
+    v.trailM.color.copy(GLINT);
+    v.thrust = false;
+    v.trail.position.y = at === "over" ? 0.75 : 0.5;
+    v.trail.scale.set(0.62 * dir, high === "low" ? -0.62 : 0.62, 1);
+    v.trail.rotation.z =
+      (at === "over" ? 1.1 : high === "high" ? 0.45 : high === "low" ? -0.35 : 0) * dir - v.torso.rotation.z;
+  }
+  v.trailM.opacity = met
+    ? 0.9
+    : cutting
+      ? 0.95 * (1 - clamp(((bow ? v.swung : e.mt) - len) / 0.1, 0, 1))
+      : damp(v.trailM.opacity, 0, 14, dt);
   v.trailInk.opacity = v.trailM.opacity * 0.6;
   const seen = v.trailM.opacity > 0.03;
   if (cutting) v.thrust = thrust;
