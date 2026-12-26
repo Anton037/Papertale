@@ -2,6 +2,31 @@
 
 What each version of Papertale brought, the newest first. The newest two are in the [README](../README.md).
 
+## Version 20.35
+
+**Every blow at a raised guard has its price.** Whoever just keeps attacking loses now, fast, against everybody.
+
+- **Parried, stunned, struck.** Swing at a guard and the blow is beaten aside. Kit reels just long enough for the answer to land:
+  a red cut, one heart, every time. No button helps against it. What helps is not to have swung.
+- **Later pages take the very first blow.** So do wardens there. Weapons that are only raised come down on whoever swings at them.
+- **Guardians too.** One that has had enough beats Kit off with a wing, and that costs a heart as well.
+- **Harder to foresee.** Longer strings, late beats, heavy blows that hang in the air a moment longer, and now and then a raised
+  weapon comes back as another blow. A sign that has lit up still never lies.
+- **Shorter openings,** quicker arrows, and shinobi and archers that last longer. Eight perfect parries in a row mend a heart
+  (five against a Guardian).
+- **Fair where it should be.** A blow just after an opening has closed only rings, and nobody is struck twice for one mistake.
+
+## Version 20.34
+
+**Nothing gets through.** Whoever takes no harm from a blow now shows why.
+
+- **Every blow is blocked for all to see.** The blade, spear, club, bow or board goes to exactly where Kit strikes: high, low, from
+  behind or from above. There is a spark and a ring each time, by what is in the enemy's hands.
+- **Hammering is met by a flurry.** Each blow after the first is caught somewhere else, and the ring climbs. Kit feels it in its tail.
+- **Also in the middle of their own attack.** They knock Kit's tail aside and go on with what they were doing.
+- **The Guardians too.** The Heron meets a blow it has seen coming with a shin and a wing, the Owl throws up the wing on Kit's side.
+- **A blow at somebody who has just gone** cuts the air, or the smoke. No blow is swallowed without a sign any more.
+
 ## Version 20.33
 
 **Music that breathes.** Every change from one piece of music to another, played through and measured.

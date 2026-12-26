@@ -1403,6 +1403,53 @@ test("on a phone the first tap goes full screen, leaving it pauses, and the book
   await context.close();
 }, 14);
 
+test("a Guardian's last stand is played to its end: five blows, the climb, the stroke, and the page is won", async () => {
+  const { page, errors } = await open(browser, "?lv=2-B&skip&unlock=all");
+  await page.waitForFunction(() => window.__papertale?.mode === "play", null, { timeout: 60000 });
+  const r = await game(page, () => {
+    window.__hold = true;
+    const P = window.__papertale,
+      G = P.play.G,
+      h = G.hero;
+    const run = (secs, inp, until) => {
+      for (let i = 0; i < secs * 30 && !until(); i++) P.advance(1 / 30, inp);
+    };
+    h.x = G.def.arena.x0 + 9;
+    h.y = G.def.arena.floor;
+    run(
+      20,
+      () => ((h.inv = 9), { x: G.boss ? 0 : 1 }),
+      () => G.boss?.state === "fight",
+    );
+    const b = G.boss;
+    b.phase = 2;
+    b.rage = true;
+    b.hp = 1;
+    h.inv = 0;
+    b.hurt(5, "slash");
+    const acts = new Set();
+    let bar = null;
+    run(
+      40,
+      () => {
+        const d = G.duel;
+        if (d) acts.add(d.act);
+        if (d?.act === "stroke") bar = document.getElementById("bossBar").classList.contains("away");
+        return { parry: !!d?.flash && d.lit > 0.22 && !(d.act === "row" && d.blow?.answered) };
+      },
+      () => b.dead,
+    );
+    const { x, y } = P.app.stage.camera.position;
+    P.advance(1);
+    return { dead: b.dead, acts: [...acts], bar, cam: Number.isFinite(x + y) };
+  });
+  assert.ok(r.dead, `the Owl is freed (${r.acts})`);
+  for (const act of ["row", "climb", "hang", "stroke", "hush"]) assert.ok(r.acts.includes(act), `${act} was played`);
+  assert.ok(r.bar && r.cam, "the bar makes way for the picture");
+  assert.deepEqual(errors, []);
+  await page.close();
+}, 20);
+
 test("on a phone the Guardian fight keeps the hero clear of the thumbs, and controls fade over what matters", async () => {
   const context = await browser.newContext({ viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true });
   const { page, errors } = await open(context, "?lv=1-B&skip&unlock=all");

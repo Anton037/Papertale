@@ -37,6 +37,7 @@ import { hangKeepsake } from "./charms.js";
 import { createSecrets } from "./secrets.js";
 import { layCaveWalls } from "./caveWalls.js";
 import { createTrials } from "./trials.js";
+import { sockSpots, windsocks } from "./gusts.js";
 import { createGamesView, nearGame } from "./games.js";
 import { ventForce } from "../game/trials.js";
 import { GROWS } from "./grows.js";
@@ -1918,7 +1919,9 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
       : scrollSpot(G, tops, open) || scrollSpot(G, tops, (x, y) => !underLedge(x, y + 1) && !indoors(x, y));
   const posts = G.rings.flatMap((r) => [r.x0 + 0.5, r.x1 - 0.5].map((x) => ({ x, y: r.y })));
   const ways = G.def.ways || [];
-  const keys = [G.finish, ...G.marks, ...G.bells, ...G.shrines, ...posts, ...ways, hung].filter(Boolean);
+  const keys = [G.finish, ...G.marks, ...G.bells, ...G.shrines, ...posts, ...ways, ...sockSpots(G), hung].filter(
+    Boolean,
+  );
   const nearKey = (x, y, d) => keys.some((e) => Math.abs(e.x - x) < d && Math.abs(e.y - y) < 3);
   // a gate must read as a gate: no canopy or bush grows through its stakes, and none pokes through a ledge's planks
   const nearGate = (x, y, d) =>
@@ -2667,6 +2670,7 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
 
   createWonders({ G, L, snow: white, still, root, anims });
   createTrials({ G, L, snow, still, root, anims, front: Z.front, stilts });
+  if (G.def.winds) windsocks({ G, snow, still, root, anims });
   const games = createGamesView({ G, snow: white, root, anims });
 
   // ---------- the arena's phase-two platforms fold up out of the pond ----------
