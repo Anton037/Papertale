@@ -643,7 +643,8 @@ export function createTakes(stage) {
           (q, o) => {
             const b = min(1, q * 1.45),
               over = max(0, q - 0.69) / 0.31;
-            o[0] = T.x + far * (1 + 0.22 * sin(b * PI) - 0.45 * b * b) - far * 0.75 * over + sin(q * 5 + t * 8 + i) * 0.04;
+            o[0] =
+              T.x + far * (1 + 0.22 * sin(b * PI) - 0.45 * b * b) - far * 0.75 * over + sin(q * 5 + t * 8 + i) * 0.04;
             o[1] = T.y + 0.08 + high * 1.12 * sin(b * PI * 0.5) - over * over * 0.42;
           },
           (q, w) => 0.3 * (1 - w) ** 0.5 * (0.75 + 0.25 * sin(q * 9 + t * 6 + i)) + 0.02,

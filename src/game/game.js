@@ -616,9 +616,13 @@ export function createGame(
       const T = G.take;
       if (!T.begun) held = null;
       // (what is pressed as it ends is for what comes after it)
-      if (T.t > T.len - 0.2)
-        for (const k of ONCE) if (inp[k]) (held ||= {})[k] = inp[k];
-      takeStep(G, dt, ONCE.some((k) => inp[k]), felled);
+      if (T.t > T.len - 0.2) for (const k of ONCE) if (inp[k]) (held ||= {})[k] = inp[k];
+      takeStep(
+        G,
+        dt,
+        ONCE.some((k) => inp[k]),
+        felled,
+      );
       return;
     }
     if (held) {

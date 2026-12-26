@@ -189,10 +189,20 @@ function deep(G, x, y) {
     for (const d of [-1, 0, 1]) if (!"#R".includes(cellAt(G.L, floor(x) + d, cy))) return false;
   return true;
 }
-/** How much air there is over somebody's head at `x`, up to `most`. */
-function air(G, x, y, most) {
+/** How far level ground goes from `x` towards `dir`, less half of Kit: at most `most`. */
+function room(G, x, dir, y, most = 5) {
+  let r = 0;
+  while (r < most && stands(G, x + dir * (r + 0.36), y)) r += 0.05;
+  return x + dir * r;
+}
+/** How much air there is over somebody's head at `x`, and over Kit beside it, up to `most`. */
+function air(G, x, y, most, dir) {
   let a = 1;
-  while (a < most && ![-0.6, 0, 0.6].some((d) => isSolid(G.L, floor(x + d), floor(y + a), G.extraSolid))) a += 0.5;
+  while (
+    a < most &&
+    ![-0.6, 0, 0.6, -dir * 1.1, -dir * 1.8].some((d) => isSolid(G.L, floor(x + d), floor(y + a), G.extraSolid))
+  )
+    a += 0.5;
   return a;
 }
 
@@ -205,7 +215,7 @@ function pick(G, e, ways, last, after = []) {
       if (T.beyond && !level(G, e.x, e.x + dir * (T.beyond + 0.4), e.y)) return false;
       if (T.behind && !level(G, e.x, e.x - dir * (side(e) + T.behind + 0.6), e.y)) return false;
       if (T.deep && !deep(G, e.x, e.y)) return false;
-      return !T.above || air(G, e.x, e.y, 6) >= T.above + e.h + 0.6;
+      return !T.above || air(G, e.x, e.y, 6, dir) >= T.above + e.h + 0.6;
     });
   const other = fits.length > 1 ? fits.filter((k) => k !== last) : fits,
     best = Math.random() < 0.6 ? other.filter((k) => after.includes(k)) : [],
@@ -234,7 +244,10 @@ export function start(G, e, way) {
     x0: h.x,
     y0: h.y,
     near: e.x - dir * side(e), // ...and Kit's place beside it
-    high: min(3.4, air(G, e.x, e.y, 6) - e.h - 0.3), // how far up there is room to go
+    high: min(3.4, air(G, e.x, e.y, 6, dir) - e.h - 0.3), // how far up there is room to go
+    // (and between these two there is ground to stand on: a step or a wall at Kit's back stays where it is)
+    from: min(h.x, e.x, room(G, dir > 0 ? h.x : e.x, -1, e.y)),
+    to: max(h.x, e.x, room(G, dir > 0 ? e.x : h.x, 1, e.y)),
     stood: h.ground,
   };
 }
@@ -304,6 +317,7 @@ export function takeStep(G, dt, press, fell) {
     }
   const x = h.x;
   MOVES[way](T, T.t, h, e);
+  h.x = max(T.from, min(T.to, h.x));
   // (nothing moves by it, but its legs go by its speed)
   h.vx = dt > 0 && h.ground && !h.draw ? (h.x - x) / dt : 0;
   if (abs(h.vx) < 9) h.runPhase += abs(h.x - x) * 0.13;

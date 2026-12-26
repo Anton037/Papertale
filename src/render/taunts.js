@@ -116,6 +116,12 @@ export function createTaunts(G, stage, layer, { speak, rand, quiet = () => false
     const h = G.hero,
       boss = G.boss && !G.boss.dead ? G.boss : null;
     switch (e.type) {
+      // (a fighter whose guard has dropped for good has nothing left to say)
+      case "bare":
+      case "take":
+        hush();
+        next = null;
+        break;
       case "duelSpot": {
         const f = nearest(e.x, e.y, 3);
         if (f && !met.has(f))

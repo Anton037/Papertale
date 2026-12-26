@@ -903,11 +903,12 @@ async function boot() {
     get mode() {
       return mode;
     },
-    /** Play the page's build-up again from Kit (screenshots of it, by advance()). */
+    /** Start a takedown or execution (see game/takes.js) on this enemy, for pictures and tests. */
     take(way, e) {
       startTake(play.G, e, way);
       return play.G.take;
     },
+    /** Play the page's build-up again from Kit (screenshots of it, by advance()). */
     unfold(delay = 0) {
       unfoldFrom(play.G.hero.x, delay, play.G.L.w);
     },

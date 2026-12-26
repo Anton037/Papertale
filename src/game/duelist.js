@@ -1130,7 +1130,8 @@ export function updateDuelist(G, e, dt, { hc, hb, resting, seen, hurtFoe, taken 
       break;
   }
   // on guard it is as solid as a wall to someone walking: it has to be slipped, jumped or beaten
-  const solid = e.mode !== "open" && e.mode !== "bare" && e.mode !== "vanish" && e.mode !== "gather" && e.mode !== "over";
+  const solid =
+    e.mode !== "open" && e.mode !== "bare" && e.mode !== "vanish" && e.mode !== "gather" && e.mode !== "over";
   if (solid && h.ground && !h.dodge && !h.dash && Math.abs(dy) < 1 && far < 0.75 && h.vx * dx < 0) {
     h.x -= h.vx * dt;
     h.vx = 0;

@@ -11,6 +11,20 @@ offline after the first load. Nothing is ever sent anywhere: progress stays on t
 
 [Play Papertale](https://anton037.github.io/Papertale/)
 
+## Version 20.40
+
+**Kit has the last blow.** Beating somebody can now look as good as being beaten does.
+
+- **Takedowns.** Now and then the last blow becomes one of seven finishes: a single line through the enemy that only shows once the
+  ink is flicked off, a throw over Kit's back, a spin like a top, one light push, and more. Mostly it follows from the
+  blow Kit struck. A footman seldom gets one, a warden nearly always. They change how a fight ends, never how it goes.
+- **Executions.** Parry, strike into the opening, stay unhurt, and do it again: with every such round it gets likelier that a guard
+  drops for good. A red **斬** hangs over the enemy and a ring closes round it. Strike close by before it is shut, and
+  Kit ends it: a leap before the moon, all nine tails at once, or a ring of ink that swallows the enemy whole.
+- **Rare, and never to be counted on.** The strong drop their guard more seldom, a hit starts the count again, and once in a
+  long while a single parry is enough. Whoever isn't finished in time gets back up and fights on.
+- **Not for Guardians.** They have an ending of their own.
+
 ## Version 20.35
 
 **Every blow at a raised guard has its price.** Whoever just keeps attacking loses now, fast, against everybody.
@@ -24,17 +38,6 @@ offline after the first load. Nothing is ever sent anywhere: progress stays on t
 - **Shorter openings,** quicker arrows, and shinobi and archers that last longer. Eight perfect parries in a row mend a heart
   (five against a Guardian).
 - **Fair where it should be.** A blow just after an opening has closed only rings, and nobody is struck twice for one mistake.
-
-## Version 20.34
-
-**Nothing gets through.** Whoever takes no harm from a blow now shows why.
-
-- **Every blow is blocked for all to see.** The blade, spear, club, bow or board goes to exactly where Kit strikes: high, low, from
-  behind or from above. There is a spark and a ring each time, by what is in the enemy's hands.
-- **Hammering is met by a flurry.** Each blow after the first is caught somewhere else, and the ring climbs. Kit feels it in its tail.
-- **Also in the middle of their own attack.** They knock Kit's tail aside and go on with what they were doing.
-- **The Guardians too.** The Heron meets a blow it has seen coming with a shin and a wing, the Owl throws up the wing on Kit's side.
-- **A blow at somebody who has just gone** cuts the air, or the smoke. No blow is swallowed without a sign any more.
 
 What came before is in the [change log](docs/CHANGELOG.md).
 
@@ -50,6 +53,8 @@ What came before is in the [change log](docs/CHANGELOG.md).
   shinobi and snowball rollers, samurai and spearmen, and four elites that are each beaten in a way of their own (the
   storm master, the still master, the shade and the oni). They guard, parry, dodge and feint, and neighbours of one class
   differ in temper. Hacking at a raised guard gets Kit parried: read the flash, parry, then strike.
+- **The last blow.** By chance, and oftener the stronger it was, Kit makes a takedown of it. Who parries and strikes a few
+  rounds without a scratch may see a guard drop for good: Strike close by then is an execution.
 - **Wardens.** Every page after the first ends with a warden behind a curtain of ink, and no two pages in a row with the
   same fight: a swordsman, a warrior monk, an archer captain, a drummer, a chain, twins or an old general.
 - **Gold and violet.** Gold ink glints before it strikes: paint the ring just in time and it flies back at whoever sent
