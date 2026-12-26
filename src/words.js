@@ -47,7 +47,7 @@ const LINES = {
 };
 LINES.archerV = LINES.archer;
 // what is said to a sign with a stroke missing, by whoever is still there to say it, and to a smudge
-const HALF = ["Only half a word.", "Is that all?", "Unfinished.", "You forgot a stroke.", "Ow. But no."];
+const GOOD = ["You forgot a stroke.", "Unfinished. Like me.", "Ow.", "I felt that.", "Still... standing."];
 const SMUDGE = [
   "What does that say?",
   "Is that a chicken?",
@@ -81,14 +81,14 @@ export function lineFor(kind, { low = false } = {}, dice = Math.random) {
   if (said.length > 6) said.shift();
   return { say: line[0], reply: line[1] || "" };
 }
-/** What they say to a sign that went wrong ("half" or "smudge"). */
+/** What they say to a sign that went wrong ("good" or "smudge"). */
 export function answerTo(kind, grade, dice = Math.random) {
   const own = grade === "smudge" ? SMUDGE_OWN[kind] : null,
-    pool = own && dice() < 0.6 ? own : grade !== "smudge" ? HALF : kind === "crow" ? SMUDGE_OWN.crow : SMUDGE;
+    pool = own && dice() < 0.6 ? own : grade !== "smudge" ? GOOD : kind === "crow" ? SMUDGE_OWN.crow : SMUDGE;
   let open = pool.filter((l) => l !== answered);
   if (!open.length) open = pool;
   return (answered = open[Math.floor(dice() * open.length)] || pool[0]);
 }
 let answered = "";
 export const ALL_LINES = [ANY, LAST_HEART, ...Object.values(LINES)].flat();
-export const ALL_ANSWERS = [HALF, SMUDGE, ...Object.values(SMUDGE_OWN)].flat();
+export const ALL_ANSWERS = [GOOD, SMUDGE, ...Object.values(SMUDGE_OWN)].flat();

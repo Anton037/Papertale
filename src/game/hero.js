@@ -1,6 +1,7 @@
 // The paper hero: always the Fox. What the other animals taught it is an ink art, a shape its tail paints on itself in the
 // middle of a move: the Crane's wings (glide, beat, plunge) and the Moon Hare's legs and mallet (leap, pound). Then the ring
 // parry, the slip into the page, and every attack.
+import { litBlow } from "./lastWord.js";
 import { charmBlow, charmHurt, charmSlipped, drawReady, slipRest } from "./charms.js";
 import { wordLost, wordSlip } from "./lastWord.js";
 import { move, touching, overlap, isSolid, cellAt } from "./world.js";
@@ -872,7 +873,7 @@ export function heroHits(G, target, hurt, { slip = true } = {}) {
   const tag = h.stomp || h.draw || h.dash || h.dive || h.dodge || h.atk;
   if (!tag || tag.hit.has(target)) return false;
   tag.hit.add(target);
-  hurt(charmBlow(G, ab.dmg, ab.kind), ab.kind);
+  litBlow(G, charmBlow(G, ab.dmg, ab.kind), ab.kind, (n) => hurt(n, ab.kind));
   if (h.dive || h.stomp) {
     // pogo: bounce off whatever the plunge or the pound hit
     h.dive = h.stomp = null;

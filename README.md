@@ -11,6 +11,20 @@ offline after the first load. Nothing is ever sent anywhere: progress stays on t
 
 [Play Papertale](https://anton037.github.io/Papertale/)
 
+## Version 20.28
+
+**A finisher that finishes.** The last word is harder to have now, and worth it every time.
+
+- **Longer signs, less time.** Five swipes for a common fighter, six for a master, seven for a warden, nine for a Guardian: twenty
+  real signs in their real order. About 0.6 seconds for the first of them, half a second for the last.
+- **A sign that lands ends the fight.** One wrong swipe is forgiven (two in the signs of seven and nine) and the enemy still falls. A
+  warden that was unhurt is left with a quarter of its ink, a Guardian loses a sixth. Any more mistakes and it is parried, as before.
+- **Without a fault there is more:** a heart mends and Kit's eyes stay alight. Its next five blows cut twice as deep. A Guardian
+  loses a quarter, and a warden falls at once.
+- **The storm.** After the eyes in the dark comes a slash for every swipe that was right, faster and faster. Then silence, and Kit's own
+  stroke tears the dark open.
+- The stroke of ink fills more slowly in a Guardian's fight, so the fight is as long and hard as it was.
+
 ## Version 20.27
 
 **Down in the valleys.** The second look goes on: what had fallen behind the rest of the game has caught up.
@@ -24,20 +38,6 @@ offline after the first load. Nothing is ever sent anywhere: progress stays on t
 - **20.27.1, everything together.** One look at all these updates as a single game. Archers and crows no longer get out of the
   closed gate. Balloon, tower, chimes and fortune box fold away while there is a fight around them, and pop up again after it. A
   paper that was open once stays open. Enemies no longer turn invisible when Kit falls right after a finisher.
-
-## Version 20.26
-
-**The sealed gate.** A level is about its enemies now: beat them all, then walk out.
-
-- **The gate is shut until everybody is beaten.** A curtain of ink with a seal hangs before it. Whoever was run past catches up
-  on the open ground there, two at a time, the strongest alone and last. Those beaten before a page mark stay beaten.
-- **You always know who is left.** A mask at the top counts the enemies still standing, and how many of them are behind you. The
-  pause card says so in words.
-- **No more empty routes.** The Reed Path is drawn anew: both of its storeys are guarded, and they cross. Deep Snow has a
-  new duel ground.
-- **Stars are something to find.** Eight on each level instead of long trails, tucked under banks, on side ledges and in corners.
-  They glint from afar. Progress on older pages is carried over by share.
-- **The way is easier to read.** Small wooden hands point the way where a level turns, climbs or drops.
 
 What came before is in the [change log](docs/CHANGELOG.md).
 

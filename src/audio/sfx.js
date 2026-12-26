@@ -347,6 +347,9 @@ const MIX = {
   wordDark: -6,
   wordEyes: -1,
   wordTheirs: -6,
+  wordSlash: -2.5,
+  wordLit: -3,
+  litBlow: -2,
   wordParried: -5,
   wordFailed: -4,
   wordCut: -4,
@@ -2218,6 +2221,26 @@ export function createSfx(A) {
       A.drum("odaiko", { gain: 0.7, rate: 0.5 });
       A.note("shamisen", 45, { dur: 0.7, gain: 0.26 });
       A.note("rin", 78, { dur: 0.8, gain: 0.14 });
+    },
+    // the storm: each stroke cuts a little higher and closer than the one before, and the last goes through to the drum
+    wordSlash: ({ i = 0, n = 5, last }) => {
+      rec("cut", last ? 0.62 : 0.4, { rate: 0.95 + (0.5 * i) / n });
+      A.drum("shime", { gain: 0.26, rate: 0.9 + (0.6 * i) / n });
+      if (!last) return;
+      A.drum("odaiko", { gain: 0.42, rate: 0.8 });
+      rec("tear", 0.24, { rate: 1.1, at: 0.03 });
+    },
+    // Kit's eyes stay alight: the bell of the dark again, and two strings under it
+    wordLit: () => {
+      A.note("rin", 91, { dur: 1.6, gain: 0.2 });
+      A.note("koto", ladder(A, 79, 0), { when: A.now + 0.05, dur: 0.9, gain: 0.16 });
+      A.note("koto", ladder(A, 79, 2), { when: A.now + 0.13, dur: 1, gain: 0.16 });
+    },
+    // a blow with that behind it
+    litBlow: ({ left = 0 }) => {
+      A.foley("brass_plate", { gain: 0.18, rate: 2.3 });
+      A.drum("shime", { gain: 0.3, rate: 0.8 });
+      A.note("koto", ladder(A, 79, left), { dur: 0.5, gain: 0.12 });
     },
     // turned aside: steel, a heavy drum, and a tumble
     wordParried: () => {

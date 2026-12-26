@@ -28,12 +28,16 @@ function meet(foes, { chapter = 2, warden, dx = 3 } = {}) {
   G.events.length = 0;
   return { G, e, h: G.hero };
 }
-/** Press the seal with a full stroke and paint the sign, until the word has been had; `each` runs after every step. */
+const miss = (G) => G.word.ask.i === 0;
+/** Press the seal with a full stroke and paint the sign (all but one stroke of it, so that a warden is left), until the word has been had; `each` runs after every step. */
 function speak(G, each = () => {}) {
   G.brush.ink = WORD.full;
   for (let t = 0, had = false; t < 9 && !(had && !G.word); t += STEP) {
     const q = G.word?.ask && G.word.sign.s[G.word.ask.i];
-    G.step(STEP, q ? { ...idle, flick: { x: q[2] - q[0], y: q[3] - q[1] } } : TAP);
+    G.step(
+      STEP,
+      q ? { ...idle, flick: miss(G) ? { x: q[0] - q[2], y: q[1] - q[3] } : { x: q[2] - q[0], y: q[3] - q[1] } } : TAP,
+    );
     had ||= !!G.word;
     each();
     G.events.length = 0;
