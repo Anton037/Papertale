@@ -6,7 +6,6 @@ import { clamp, creatureMat, foldGeometry, throwingStar } from "./origami.js";
 import { ellipsePts, glow, rng } from "./paper.js";
 import { strokesGeo, strokeMat } from "./brushwork.js";
 import { SUMI } from "./motifs.js";
-import { ENDS } from "../game/lastFall.js";
 
 const TAU = Math.PI * 2;
 const mix = (a, b, k) => a + (b - a) * k;
@@ -21,6 +20,7 @@ const FUR = ["#f39a4a", "#de7430", "#fff1dc"],
   ICE = ["#eaf8ff", "#bfe3f6", "#8fc4e6"],
   PAPER = ["#fdf7e6", "#f3ead6", "#e6d9bd"],
   DUST = ["#d8c7a0", "#b9a67e", "#efe2c2"],
+  STONE = ["#8d8a93", "#6b6874", "#b9b5bd"],
   VIOLET = ["#7a3cff", "#4a1fa8", "#dcc6ff"],
   GOLD = ["#ffd23f", "#eda51f", "#fff7d6"];
 
@@ -451,10 +451,35 @@ export function createLastFalls(stage, fx) {
 
   // ---------- each end ----------
   const s = {}; // what this end keeps
-  const K = { limbs: null, tilt: 0, x: 0, y: 0, z: 0, s: 1, sx: 1, sy: 1, turn: 0, hide: false, quick: 14 };
+  const K = {
+    limbs: null,
+    tilt: 0,
+    x: 0,
+    y: 0,
+    z: 0,
+    s: 1,
+    sx: 1,
+    sy: 1,
+    turn: 0,
+    hide: false,
+    shut: false,
+    quick: 14,
+  };
   let F = null;
   const near = () => F && Math.abs(F.x - stage.view.x) < stage.halfW() + 3;
   const scraps = (...a) => near() && fx?.scraps(...a);
+
+  /**
+   * How far round a thrown body has gone. It turns as fast as it was struck, and once it has come down it settles into the
+   * next way of lying there is: on its back, paws up, or flat on its belly.
+   */
+  function rolled(f, u) {
+    const rate = f.way === "tossed" ? 7 + 4 * f.force : f.way === "tripped" ? 9 : 4 + 6 * f.force;
+    if (!f.landed) return rate * u;
+    const a = rate * f.landed,
+      lie = Math.PI * Math.max(1, Math.ceil((a - 1.2) / Math.PI));
+    return mix(a, lie, 1 - (1 - span(u, f.landed, f.landed + 0.28)) ** 2);
+  }
 
   function clear() {
     for (const o of root.children) o.visible = false;
@@ -471,9 +496,22 @@ export function createLastFalls(stage, fx) {
       clear();
       F = f;
     }
-    Object.assign(K, { limbs: "daze", tilt: 0, x: 0, y: 0, z: 0, s: 1, sx: 1, sy: 1, turn: 0, hide: false, quick: 14 });
+    Object.assign(K, {
+      limbs: "daze",
+      tilt: 0,
+      x: 0,
+      y: 0,
+      z: 0,
+      s: 1,
+      sx: 1,
+      sy: 1,
+      turn: 0,
+      hide: false,
+      shut: false,
+      quick: 14,
+    });
     const u = f.on ? f.t : 0,
-      at = ENDS[f.way].at,
+      at = f.at,
       back = -f.dir * h.face; // (+1: the blow came from in front, and Kit goes over backwards)
     if (!f.on) {
       K.limbs = h.ground ? "daze" : "limp";
@@ -490,6 +528,37 @@ export function createLastFalls(stage, fx) {
       case "lost":
         K.hide = true;
         break;
+      case "sliced":
+        K.limbs = "stiff";
+        K.tilt = 0;
+        K.x = f.dir * 0.12 * Math.exp(-u * 9);
+        break;
+      case "tossed":
+      case "tripped":
+      case "knocked": {
+        const a = rolled(f, u),
+          down = f.landed ? span(u, f.landed, f.landed + 0.28) : 0,
+          upside = Math.cos(a) < 0,
+          since = f.landed ? u - f.landed : 9;
+        // (swept off its feet it goes over the other way: the feet leave first)
+        K.tilt = a * (f.way === "tripped" ? -back : back);
+        K.quick = 90;
+        K.limbs = !f.landed ? "sprawl" : upside ? (since < 0.3 ? "kick" : "curl") : "splat";
+        K.sy = 1 - 0.3 * Math.exp(-since * 10) + (f.landed ? 0 : 0.12 * Math.exp(-u * 6));
+        K.sx = 2 - K.sy;
+        K.y = (upside ? 0.06 : 0) * down;
+        K.shut = !!f.landed && since > 0.45;
+        break;
+      }
+      case "pinned": {
+        // thrown flat against it, and then its own weight finds out
+        const since = at.pin === undefined ? -1 : u - at.pin;
+        K.limbs = since < 0 ? "sprawl" : u < at.sag ? "stiff" : "limp";
+        K.tilt = since < 0 ? back * 0.5 : back * (0.2 + 0.2 * Math.exp(-since * 9) * Math.cos(since * 40)) + (u > at.sag ? Math.sin((u - at.sag) * 6) * 0.1 * Math.exp(-(u - at.sag) * 2) : 0); // prettier-ignore
+        K.sx = since < 0 ? 1 : 1 - 0.3 * Math.exp(-since * 8);
+        K.quick = 60;
+        break;
+      }
       case "cut":
         // (it doesn't know yet)
         K.limbs = u < at.slash ? "daze" : "stiff";
@@ -510,8 +579,12 @@ export function createLastFalls(stage, fx) {
       case "melt":
       case "blotted":
       case "struck":
-        K.limbs = f.way === "struck" ? "stiff" : "limp";
+        K.limbs = f.way === "struck" || (f.vx !== undefined && u < 0.2) ? "stiff" : "limp";
         K.tilt = 0;
+        if (f.vx === undefined || f.way !== "melt") break;
+        // (it is thrown back a little by it, or down, if it came from above)
+        K.x = f.vx * 0.3 * Math.min(1, u * 14) - f.vx * 0.12 * span(u, 0.1, 0.4);
+        K.sy = 1 + f.vy * 0.4 * Math.exp(-u * 8);
         break;
       case "batted": {
         if (u < at.bat) break;
@@ -536,9 +609,9 @@ export function createLastFalls(stage, fx) {
         if (u < at.pierce) break;
         K.limbs = u < at.pierce + 0.12 ? "stiff" : u < at.flick - 0.3 ? "kick" : "limp";
         if (u >= at.flick) {
-          K.limbs = "limp";
-          K.tilt = h.ground ? 1.5 * back : back * Math.min(1.5, 0.4 + (u - at.flick) * 5);
-          K.y = h.ground ? 0.12 : 0;
+          K.limbs = "curl";
+          K.tilt = h.ground ? Math.PI * back : back * Math.min(2.8, 0.4 + (u - at.flick) * 5);
+          K.y = h.ground ? 0.06 : 0;
           break;
         }
         K.tilt = 0.25 * back * span(u, at.pierce, at.pierce + 0.4);
@@ -548,14 +621,14 @@ export function createLastFalls(stage, fx) {
         const n = (u >= at.hit) + (u >= at.hit2) + (u >= at.hit3),
           since = n ? u - [at.hit, at.hit2, at.hit3][n - 1] : 9,
           jolt = Math.exp(-since * 9) * 0.45;
-        K.limbs = n < 2 ? "daze" : "kneel";
+        K.limbs = n < 2 && u < at.drop - 0.2 ? "daze" : "kneel";
         K.tilt = back * jolt + sway * 0.5;
         K.x = f.dir * jolt * 0.4;
         if (u >= at.drop) {
           const k = span(u, at.drop, at.drop + 0.34) ** 2;
-          K.limbs = "limp";
-          K.tilt = back * 1.52 * k;
-          K.y = 0.14 * k;
+          K.limbs = "curl";
+          K.tilt = back * Math.PI * k;
+          K.y = 0.06 * k;
           K.quick = 40;
         }
         break;
@@ -662,7 +735,7 @@ export function createLastFalls(stage, fx) {
     root.visible = true;
     for (const o of root.children) o.visible = false; // (each end puts up what it needs)
     const u = f.t,
-      at = ENDS[f.way].at,
+      at = f.at,
       ax = rig.root.position.x,
       ay = rig.root.position.y,
       puppet = rig.root;
@@ -703,15 +776,18 @@ export function createLastFalls(stage, fx) {
         copy.visible = u < at.under + 0.55;
         break;
       }
+      case "sliced":
       case "cut": {
         if (u < at.part) break;
+        const slope = f.a * f.dir,
+          down = -Math.sign(slope);
         swap(() => {
-          const a = 0.42 * f.dir;
+          const a = slope;
           cut(0, 0.5, a, 1);
           sort((p) =>
             p.id
               ? { top: true, vx: 0, lie: 0.24, thud }
-              : { vx: 0, lie: 0.16, wait: 0.34, vy: 0, va: -f.dir * 2.6, thud },
+              : { vx: 0, lie: 0.16, wait: 0.34, vy: 0, va: down * 2.6, thud },
           );
         });
         const top = pieces[1],
@@ -720,11 +796,11 @@ export function createLastFalls(stage, fx) {
         if (top && k < 0.3) {
           // down along the cut, slowly at first
           const go = k * k * 7;
-          top.x = top.cx - f.dir * go * Math.cos(0.42);
-          top.y = top.cy - go * Math.sin(0.42);
-          top.vx = -f.dir * 2;
+          top.x = top.cx + down * go * Math.cos(slope);
+          top.y = top.cy + down * go * Math.sin(slope);
+          top.vx = down * 2;
           top.vy = -1;
-          top.va = f.dir * 3.2;
+          top.va = -down * 3.2;
         } else drift(dt);
         if (low && low.y < low.cy - 0.02) low.a = clamp(low.a, -1.5, 1.5);
         if (top) top.a = clamp(top.a, -1.7, 1.7);
@@ -777,15 +853,18 @@ export function createLastFalls(stage, fx) {
       }
       case "melt":
       case "blotted": {
-        const black = f.way === "blotted";
-        if (black && u < at.blot) {
+        const drops = f.way === "blotted",
+          black = drops || f.black;
+        if (drops && u < at.blot) {
           const k = span(u, 0, at.blot);
           put(drop, ax, ay + 0.6 + 5.4 * (1 - k * k), 0, 1.15);
         }
-        const from = black ? at.blot : at.run;
+        const from = drops ? at.blot : at.run;
         const run = span(u, from, from + 0.85),
           colour = black ? SUMI : f.kind === "gold" ? "#eda51f" : "#5a25c4",
-          dyed = black ? span(u, from, from + 0.05) : span(u, 0, 0.4);
+          dyed = drops ? span(u, from, from + 0.05) : span(u, 0, 0.4),
+          // where it was hit it is wet first
+          [wx, wy] = f.vx === undefined ? [0, -1] : [f.vx, f.vy];
         swap();
         lay((o, x, y, _, i) => {
           // it runs from the top down, thin threads ahead of the rest, into a pool at its feet
@@ -795,7 +874,11 @@ export function createLastFalls(stage, fx) {
           o[1] = Math.max(0.01, left - 0.22 * thread * Math.sin(q * Math.PI) * Math.min(1, o[1]));
           o[0] = o[0] * (1 + 0.95 * q * q) + Math.sin(y * 11) * 0.03 * q;
           o[2] *= 1 - q * 0.8;
-          dye(o, colour, clamp(dyed * 1.7 - (black ? 0 : 0.7 * (1 - y / 1.2)), 0, 0.93));
+          dye(
+            o,
+            colour,
+            clamp(dyed * (drops ? 1.7 : 2.2) - (drops ? 0 : 0.6 + 0.9 * (x * wx + (y - 0.5) * wy)), 0, 0.93),
+          );
         });
         if (run > 0.05 && run < 0.9 && (s.drip = (s.drip || 0) - dt) < 0) {
           s.drip = 0.05;
@@ -834,19 +917,18 @@ export function createLastFalls(stage, fx) {
         });
         break;
       }
+      case "pinned":
       case "arrows":
         arrows.forEach((q, i) => {
           const when = [at.hit, at.hit2, at.hit3][i],
-            m = f.star ? q.star : f.bird ? q.quill : q.wood,
-            fly = 0.11;
-          if (i && u < when - fly) return;
+            m = q[f.what] || q.wood;
+          if (!(u >= when)) return; // (what is still on its way flies there by itself)
           // where on the puppet it sticks, and how it leans; it turns with the puppet
           const side = -f.dir * h.face, // (+1: it came from in front)
             px = [0.06, -0.04, 0.12][i] * side,
             py = [0.5, 0.34, 0.66][i],
-            lean = [0.12, -0.2, 0.3][i];
-          const k = i ? span(u, when - fly, when) : 1,
-            q0 = rig.lean,
+            lean = [0.12, -0.2, 0.3][i] - Math.atan2(f.vy ?? 0, Math.abs(f.vx ?? 1));
+          const q0 = rig.lean,
             c = Math.cos(q0.rotation.z),
             n = Math.sin(q0.rotation.z),
             X = q0.position.x + px * c - py * n,
@@ -854,10 +936,9 @@ export function createLastFalls(stage, fx) {
           const quiver = Math.sin((u - when) * 70) * Math.exp(-Math.max(0, u - when) * 11) * 0.16;
           m.visible = true;
           m.scale.set(f.dir, 1, 1);
-          m.position.x = ax + X * h.face - f.dir * (1 - k) * 4;
-          m.position.y = ay + Y + (1 - k) * 0.3;
-          if (k < 1 && f.star) m.rotation.z = -f.dir * u * 24;
-          else m.rotation.z = -f.dir * lean + (k < 1 ? 0 : quiver) + q0.rotation.z * h.face;
+          m.position.x = ax + X * h.face;
+          m.position.y = ay + Y;
+          m.rotation.z = -f.dir * lean + quiver + (f.way === "pinned" ? 0 : q0.rotation.z * h.face);
         });
         break;
       case "snowball": {
@@ -972,10 +1053,53 @@ export function createLastFalls(stage, fx) {
         fx?.burst(x, mid, { color: "#dff6ff", size: 3, life: 0.2 });
         break;
       case "cut slash":
-        line(0.42 * 1, 1.9);
+      case "sliced slash":
+        line(F?.a ?? 0.42, 1.9);
         break;
+      case "tossed up":
+        fx?.ring(x, y + 0.1, { color: "#fff2d0", r1: 2, life: 0.3, flat: true, blend: "normal" });
+        burst(DUST, 16, { speed: 5, up: 6 });
+        break;
+      case "tripped sweep":
+        burst(DUST, 10, { speed: 4, up: 1.5 });
+        burst(FUR, 5, { speed: 3 });
+        break;
+      case "knocked hit":
+        fx?.burst(x, mid, { color: "#fff2d0", size: 1.6 + 1.4 * (F?.force ?? 0), life: 0.16 });
+        burst(FUR, 8);
+        if (F?.what === "stone") burst(STONE, 12, { speed: 5, up: 3, grav: 20 });
+        break;
+      case "tossed wall":
+      case "tripped wall":
+      case "knocked wall":
+      case "pinned pin":
+        fx?.burst(x + e.dir * 0.3, mid, { color: "#fff2d0", size: 1.8, life: 0.14 });
+        burst(DUST, 9, { speed: 3.5 });
+        break;
+      case "tossed land":
+      case "tripped land":
+      case "knocked land":
+        fx?.ring(x, y + 0.06, { color: "#e6d6b4", r1: 1.5, life: 0.32, flat: true, blend: "normal" });
+        burst(DUST, 10, { speed: 3.6, up: 1.4 });
+        break;
+      case "tossed still":
+      case "tripped still":
+      case "knocked still":
+        // (the light it carried goes up without it)
+        scraps(x, y + 0.35, {
+          n: 5,
+          colors: GOLD,
+          speed: 0.5,
+          up: 1.2,
+          size: 0.07,
+          life: 0.9,
+          grav: -2.5,
+          flutter: 1.2,
+        });
+        break;
+      case "sliced part":
       case "cut part":
-        line(0.42, 1.0);
+        line(F?.a ?? 0.42, 1.0);
         burst(PAPER, 9, { speed: 2.4, up: 2, grav: 7 });
         break;
       case "shreds slash":
@@ -997,6 +1121,7 @@ export function createLastFalls(stage, fx) {
         line(0, 1.2);
         burst(FUR, 10);
         break;
+      case "pinned hit":
       case "arrows hit":
       case "arrows hit2":
       case "arrows hit3":
@@ -1037,8 +1162,14 @@ export function createLastFalls(stage, fx) {
         burst(DROPS, 22, { speed: 6, up: 3, size: 0.15 });
         fx?.blot(x, y, { n: 5, size: 1, wide: 1.2 });
         break;
+      case "melt soak": {
+        const c = F?.black ? DROPS : e.kind === "gold" ? GOLD : VIOLET;
+        burst(c, 16, { speed: 6 });
+        scraps(x + (F?.vx ?? 0) * 0.4, mid, { n: 9, colors: c, speed: 3, up: 2, size: 0.1, life: 0.6, grav: 16 });
+        break;
+      }
       case "melt run":
-        fx?.blot(x, y, { n: 4, size: 0.8, color: e.kind === "gold" ? "#eda51f" : "#4a1fa8" });
+        fx?.blot(x, y, { n: 4, size: 0.8, color: F?.black ? SUMI : e.kind === "gold" ? "#eda51f" : "#4a1fa8" });
         break;
       case "swept sweep":
         burst(VIOLET, 18);

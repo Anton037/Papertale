@@ -11,7 +11,7 @@ offline after the first load. Nothing is ever sent anywhere: progress stays on t
 
 [Play Papertale](https://anton037.github.io/Papertale/)
 
-## Version 20.36
+## Version 20.42
 
 **One book, in colour.** Some pictures in the book were grey and others coloured, side by side.
 
@@ -20,19 +20,19 @@ offline after the first load. Nothing is ever sent anywhere: progress stays on t
 - **Locked pages** lie in the shade under their seal, with their own colours still to be seen.
 - **Grey ink belongs to the Guardians.** Only the page a Guardian is fought on is drained, and its colour floods back as it is freed.
 
-## Version 20.35
+## Version 20.41
 
-**Every blow at a raised guard has its price.** Whoever just keeps attacking loses now, fast, against everybody.
+**The last word, never the same twice.** The finisher goes through everybody, works in the air, and ends in many ways.
 
-- **Parried, stunned, struck.** Swing at a guard and the blow is beaten aside. Kit reels just long enough for the answer to land:
-  a red cut, one heart, every time. No button helps against it. What helps is not to have swung.
-- **Later pages take the very first blow.** So do wardens there. Weapons that are only raised come down on whoever swings at them.
-- **Guardians too.** One that has had enough beats Kit off with a wing, and that costs a heart as well.
-- **Harder to foresee.** Longer strings, late beats, heavy blows that hang in the air a moment longer, and now and then a raised
-  weapon comes back as another blow. A sign that has lit up still never lies.
-- **Shorter openings,** quicker arrows, and shinobi and archers that last longer. Eight perfect parries in a row mend a heart
-  (five against a Guardian).
-- **Fair where it should be.** A blow just after an opening has closed only rings, and nobody is struck twice for one mistake.
+- **Through all of them.** Whoever stands near the one it is meant for is in it too, up to five. The sign gets longer and
+  quicker with each of them. A flawless one fells all the common fighters, one after the other. With a slip only the first
+  falls and the rest are hurt. Masters and wardens beside it always live on.
+- **In the air.** A leap is no longer in the way: the page stops with Kit hanging in it, and Kit lands behind them.
+- **Seven endings.** A storm of strokes, a thread of ink from one to the next, a fall out of the sky, a wheel, a red ring with
+  the day inside it, eyes that open all round, and a single stroke after a long silence. Where Kit is, how many there are, the
+  hour, the last heart and luck choose one, and it is never the one from last time.
+- **Each has its own pictures, camera and sounds.**
+- **Turned aside in the air** Kit drops straight down, so it doesn't end up in a pool as well.
 
 What came before is in the [change log](docs/CHANGELOG.md).
 
@@ -95,7 +95,8 @@ What came before is in the [change log](docs/CHANGELOG.md).
   Guardians are origami puppets that run, glide, crumple and refold, and turn round like a card to face the way they
   go. When a Guardian is freed its ink drains back to paper and the page's light returns.
 - **The last word.** Parries and blows fill a stroke of ink. Once it is full, Kit has the last word near an enemy: the page goes black
-  and white, and a brush sign painted in time ends the fight.
+  and white, and a brush sign painted in time ends the fight. It goes through everybody near, on the ground or in the air, and
+  looks different every time.
 - **Paper charms.** Six are hidden in the pages. Kit wears one at a time; each gives something and asks something in return.
 - **Games by the path.** A balloon to keep in the air, a tower of rings, wind chimes and a box of fortunes, one on every page before its
   finish. Crouch beside an animal to pet it.

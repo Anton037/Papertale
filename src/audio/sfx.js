@@ -241,6 +241,7 @@ const MIX = {
   bossLand: -5.5,
   feathers: -3.5,
   breeze: -9,
+  windBack: -8,
   gustSlow: -5,
   gustFast: -6,
   owlScreech: -1,
@@ -343,6 +344,9 @@ const MIX = {
   wordEyes: -1,
   wordTheirs: -6,
   wordSlash: -2.5,
+  wordRing: -3,
+  wordEcho: -3,
+  wordRush: -5,
   wordLit: -3,
   litBlow: -2,
   wordParried: -5,
@@ -618,6 +622,36 @@ export function createSfx(A) {
       A.foley("wooden_resonator", { gain: 0.42, rate: 1.35 });
     },
     "arrows drop": () => rec("sheet", 0.3, { rate: 0.8, at: 0.28 }),
+    "pinned hit": () => rec("cut", 0.22, { rate: 1.5 }),
+    "pinned pin": () => {
+      A.foley("wooden_resonator", { gain: 0.44, rate: 1.3 });
+      A.tone({ freq: 190, glide: 0.8, dur: 0.35, gain: 0.05, type: "triangle" }); // (it hums where it stuck)
+    },
+    "pinned sag": () => rec("sheet", 0.26, { rate: 0.85 }),
+    "sliced slash": () => oneCut(1.15, 0.44),
+    "sliced part": () => {
+      rec("slide", 0.4, { rate: 0.8 });
+      rec("sheet", 0.3, { rate: 0.8, at: 0.3 });
+    },
+    "tossed up": () => {
+      A.drum("odaiko", { gain: 0.4 });
+      rec("whisk", 0.34, { rate: 1.2, at: 0.05 });
+    },
+    "tripped sweep": () => {
+      rec("whisk", 0.4, { rate: 1 });
+      A.foley("wooden_resonator", { gain: 0.24, rate: 1.2 });
+    },
+    "knocked hit": () => {
+      A.foley("wooden_resonator", { gain: 0.44, rate: 0.95 });
+      A.drum("taiko", { gain: 0.3, rate: 1.1 });
+    },
+    ...Object.fromEntries(
+      ["tossed", "tripped", "knocked"].flatMap((way) => [
+        [`${way} wall`, () => A.foley("wooden_resonator", { gain: 0.36, rate: 0.7 })],
+        [`${way} land`, () => rec("crumple", 0.36, { rate: 1.05 })],
+        [`${way} still`, () => A.note("rin", 93, { dur: 1, gain: 0.06 })],
+      ]),
+    ),
     "flat crush": () => {
       A.drum("odaiko", { gain: 0.5 });
       A.drum("taiko", { gain: 0.4 });
@@ -1799,6 +1833,11 @@ export function createSfx(A) {
       rec("gust", 0.3, { rate: 0.75 });
       rec("flutter", 0.12, { rate: 0.7, at: 0.2 });
     },
+    // the fight is over: it breathes out
+    windBack: () => {
+      rec("gust", 0.34, { rate: 0.9 });
+      rec("flutter", 0.14, { rate: 0.9, at: 0.12 });
+    },
     gustSlow: () => {
       rec("gust", 0.4, { rate: 0.8 });
       rec("flutter", 0.16, { rate: 0.7, at: 0.15 });
@@ -2354,6 +2393,27 @@ export function createSfx(A) {
       if (!last) return;
       A.drum("odaiko", { gain: 0.42, rate: 0.8 });
       rec("tear", 0.24, { rate: 1.1, at: 0.03 });
+    },
+    // a ring is brushed round them, a part of it with each stroke, and closes with a bowl bell: the moon is out
+    wordRing: ({ i = 0, n = 5, last }) => {
+      rec("slide", 0.5, { rate: 0.8 + (0.5 * i) / n });
+      A.note("koto", ladder(A, 60, i), { dur: 0.6, gain: 0.16 });
+      if (!last) return;
+      A.drum("taiko", { gain: 0.4, rate: 0.8 });
+      A.note("rin", 79, { when: A.now + 0.06, dur: 1.2, gain: 0.2 });
+    },
+    // one more pair of eyes: a small bell, each a step lower than the last
+    wordEcho: ({ i = 0 }) => {
+      A.note("rin", 93 - (i % 8) * 2, { dur: 0.4, gain: 0.16 });
+      A.drum("shime", { gain: 0.14, rate: 1.4 });
+    },
+    // ...and all of them at once
+    wordRush: () => {
+      rec("cut", 0.6, { rate: 0.9 });
+      rec("cut", 0.4, { rate: 1.3, at: 0.03 });
+      rec("tear", 0.3, { rate: 0.9, at: 0.02 });
+      A.drum("odaiko", { gain: 0.5, rate: 0.8 });
+      A.drum("taiko", { gain: 0.4, rate: 1.1 });
     },
     // Kit's eyes stay alight: the bell of the dark again, and two strings under it
     wordLit: () => {

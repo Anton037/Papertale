@@ -1,4 +1,4 @@
-// Which chapters are won back (19.3), and the page behind the title, in colour whether one is or not (20.36).
+// Which chapters are won back (19.3), and the page behind the title, in colour whether one is or not (20.42).
 import test from "node:test";
 import assert from "node:assert/strict";
 import { backdropPage, isNight, isWon } from "../src/colour.js";

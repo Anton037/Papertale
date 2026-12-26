@@ -1,4 +1,4 @@
-// Chapter two: Snow Ridge. The Moon Hare's arts, and again one idea to a page: a wind that is an enemy one way and a
+// Chapter two: Snow Ridge. The Moon Hare's arts, and again one idea to a page: a wind that is a lift one way and a
 // carriage the other (2-1), a brook crossed from dash to dash through ice that grows back (2-2), a page that only falls
 // (2-3), drifts that fall away under a fight (2-4), caves that breathe (2-5) and a stair with a master on every landing (2-6),
 // ending on the Frost Owl's summit. (More map letters: C cracked paper, X ice, k frost bloom, S snow bridge, I slick ice,
@@ -7,7 +7,7 @@ import { book, page } from "./build.js";
 
 const ARTS = ["wings", "moon"];
 
-/** 2-1, the wind: dig in against it, then open the wings and let it carry Kit where no jump goes. */
+/** 2-1, the wind: turn the wings into it and climb, then let it carry them where no jump goes. */
 function windySteps() {
   const b = book(32, [
     [
@@ -40,16 +40,11 @@ function windySteps() {
         p.stars([27, 4]);
       },
     ],
-    // the wind in Kit's face: islands to dig in on
+    // the wind in Kit's face: islands to hop, or to climb over on open wings
     [
       48,
       (p) => {
-        p.ground(0, 6, 9).hint(
-          2,
-          9,
-          ["Gusts! Hold Down to dig in.", "Open wings get blown back."],
-          ["Gusts! Pull down to dig in.", "Open wings get blown back."],
-        );
+        p.ground(0, 6, 9).tell("sparrow", 2, 9, ["Against the wind? Open your wings!", "It lifts you like a kite."]);
         p.wind(4, 46, { power: -30 }).ink(6, 48, 6);
         p.ground(11, 18, 9).ground(23, 28, 10).ground(33, 41, 9);
         p.at(37, 9, "f");
