@@ -24,7 +24,9 @@ test("versions are compared as numbers, and a player sees as new only what came 
   // (whichever entry a player saw last, only the ones above it are new)
   HIGHLIGHTS.forEach((h, i) => assert.deepEqual(newSince(`${h.v}.0`), HIGHLIGHTS.slice(0, i)));
   assert.equal(newSince("1.0.0").length, HIGHLIGHTS.length);
-  assert.notEqual(newsOf("19.10.0"), newsOf("19.1.0"));
+  // (over the title there is room for three lines on a phone)
+  for (const h of HIGHLIGHTS) assert.ok(newsOf(`${h.v}.0`).includes(h.text) && newsOf(`${h.v}.0`).length < 150, h.head);
+  assert.equal(newsOf("1.0.0"), "");
 });
 
 test("the site can be published: the command it is built with is still the build", () => {

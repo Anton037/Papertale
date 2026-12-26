@@ -201,7 +201,7 @@ function createBubble() {
       for (let i = 0; i < LINES; i++) {
         const l = lines[i] || "",
           y = down + 31 + LINE * i;
-        if (n >= l.length) quad(i + 1, 0, 0, 0, 0);
+        if (!l || n >= l.length) quad(i + 1, 0, 0, 0, 0);
         else {
           const from = CW / 2 - wide[i] / 2 + (n > 0 ? g.measureText(l.slice(0, n)).width : -6);
           quad(i + 1, from, y, CW / 2 + wide[i] / 2 + 6, y + LINE);

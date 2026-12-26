@@ -940,12 +940,15 @@ export function createFoesView(stage, fx = null) {
             R.position.x += Math.sin(a) * mid;
             R.position.y += mid - Math.cos(a) * mid;
           }
-          v.tell.show(e, e.dig ? (e.rx ?? e.x) : ex, e.dig ? ey + 1.1 : ey + v.bar.position.y + 0.72, dt);
+          if (G.word)
+            v.tell.g.visible = false; // (nothing but the sign Kit is painting is to be read then)
+          else v.tell.show(e, e.dig ? (e.rx ?? e.x) : ex, e.dig ? ey + 1.1 : ey + v.bar.position.y + 0.72, dt);
           if (e.kind === "roller") poseMound(e, v, R, dt, t, fx);
           break;
         case "crow": {
           poseCrow(e, v, R, dt, t, G, { x: lookX, y: lookY }, fx);
-          v.tell.show(e, ex, ey + 1.35, dt, 0.8);
+          if (G.word) v.tell.g.visible = false;
+          else v.tell.show(e, ex, ey + 1.35, dt, 0.8);
           break;
         }
         case "icicle": {

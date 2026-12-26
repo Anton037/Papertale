@@ -77,12 +77,14 @@ const rush = (speed) => ({
 function beat(G, e, c) {
   if (c === ".") return;
   const high = c === "g",
-    kind = high ? "gold" : "violet";
+    kind = high ? "gold" : "violet",
+    // (some beats roll faster than others: it is the wave that is parried, not the rhythm)
+    speed = 9 + Math.random() * 3;
   e.beatT = G.t;
   shoot(G, {
     x: e.x + e.face * 0.9,
     y: e.y + (high ? 0.75 : 0.3),
-    vx: e.face * 9,
+    vx: e.face * speed,
     vy: 0,
     r: high ? 0.32 : 0.26,
     kind,
@@ -126,7 +128,7 @@ export const KIT_BLOWS = {
     windUp(e, "rain", "violet", "throw", e.wait);
   },
   tune(G, e) {
-    e.tune = tune(e.fierce ? 3 + Math.floor(Math.random() * 3) : 2 + Math.floor(Math.random() * 2));
+    e.tune = tune(e.fierce ? 4 + Math.floor(Math.random() * 2) : 3 + Math.floor(Math.random() * 2));
     e.n = -1;
     e.glint = null;
     set(e, "drum");
@@ -211,11 +213,16 @@ export const KITS = {
     echo: true,
     near: 6.2,
     keep: 5.2,
-    blows: [2, 3],
-    fierce: [3, 5],
+    hp: 1.1,
+    lunge: 12,
+    lungeLen: 0.18,
+    blows: [3, 4],
+    fierce: [3, 4],
+    // (whoever stands right before it gets the bow itself about the ears)
     knows: [
       [6, "shot"],
       [2, "rain"],
+      [6, "lunge", 0, 2.6],
     ],
     begin({ G, e, h, near }) {
       if (near < 3 && (e.vaultCd || 0) <= 0) {
@@ -267,10 +274,11 @@ export const KITS = {
     echo: true,
     near: 5,
     keep: 3.6,
-    blows: [1, 3],
+    hp: 1.2,
+    blows: [2, 3],
     fierce: [2, 4],
     knows: [
-      [5, "lunge", 0, 3],
+      [7, "lunge", 0, 3],
       [3, "tune", 2.4],
     ],
     lunge: 11,

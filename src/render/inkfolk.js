@@ -10,6 +10,7 @@ import { DUEL, flashOf } from "../game/duelist.js";
 import { signOf } from "../game/moves.js";
 import { WHIRL } from "../game/kits.js";
 
+const NAMED = 0.9; // seconds a warden's name is over its head (fx.word)
 const GOLD = "#ffc94d",
   VIOLET = "#b277ff";
 export const DUST = ["#d8c7a0", "#b9a67e", "#efe2c2"];
@@ -2135,8 +2136,10 @@ export function poseFighter(e, v, R, dt, t, look, fx = null) {
     v.streak.rotation.z = -v.torso.rotation.z;
   }
   // the bar never turns with the puppet, and only shows once blood is up
+  // (a warden's name stands where its bar will be: the bar comes once that has been read)
+  v.up = e.mode === "wait" ? 0 : (v.up || 0) + dt;
   v.bar.visible = v.warden
-    ? e.mode !== "wait" && !e.dead
+    ? v.up > NAMED && !e.dead
     : (e.hp < e.maxHp || ELITE.has(v.type)) && !e.dead && !!e.mode && e.mode !== "idle";
   // the hilt flashes while the blade is still in its sheath
   if (v.type === "still") v.tip.position.x = e.mode === "strike" || e.mode === "rest" ? 1.15 : 0.02;

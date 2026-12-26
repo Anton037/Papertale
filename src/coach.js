@@ -109,12 +109,14 @@ const BY = {
 const TOLD = 2; // struck the same way this often in one life, it is worth a word
 const HACKED = 8; // blows in one life that met a guard, for that to be the lesson
 const TRIES = 3; // struck (or fallen) this many times before the reminder
+const KNOWS = 4; // parries after which nobody has to be told what gold stands for
 const NEAR = 8; // falls this close together count as the same place
 
 /** `signs`: the page's signs ({x, text, touch}); `touch()`: whether the touch controls are in use. */
 export function createCoach(signs, touch) {
   const said = new Set();
   const struck = { gold: 0, violet: 0 };
+  let parried = 0; // on this visit: whoever has done it a few times knows what gold is
   let falls = [],
     pitBefore = false,
     glides = 0,
@@ -181,10 +183,11 @@ export function createCoach(signs, touch) {
     }
     if (e.type === "stunned" && ++stuns >= 2) return say("guard", GUARD[touch() ? "touch" : "keys"]);
     if (e.type === "bladeLock") return say("lock", LOCK[touch() ? "touch" : "keys"]);
-    if (e.type === "parry") struck.gold = 0;
+    if (e.type === "parry") (parried++, (struck.gold = 0));
     else if (e.type === "slipPast" || e.type === "slip") struck.violet = 0;
     else if (e.type === "hurt" && e.ink && ++struck[e.ink] >= TRIES) {
       struck[e.ink] = 0;
+      if (e.ink === "gold" && parried >= KNOWS) return null;
       return say(e.ink, HINTS[e.ink][touch() ? "touch" : "keys"]);
     } else if (fall) {
       falls = [...falls.slice(-11), e.x];

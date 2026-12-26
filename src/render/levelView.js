@@ -2139,8 +2139,9 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
     }
     g.position.set(sx, s.y, Z.back + 1.05);
     root.add(hinge(vivid(g)));
-    signBoards.push({ x: sx, y0: s.y + LOW, y1: s.y + LOW + h + ROOF, w, z: Z.back + 1.05 });
-    pops.push({ obj: g, x: sx, y: s.y, p: 0, v: 0, s: 1, flex: 0.12, sw: 0, swv: 0, kind: "sign" });
+    const pop = { obj: g, x: sx, y: s.y, p: 0, v: 0, s: 1, flex: 0.12, sw: 0, swv: 0, kind: "sign" };
+    signBoards.push({ x: sx, y0: s.y + LOW, y1: s.y + LOW + h + ROOF, w, z: Z.back + 1.05, pop });
+    pops.push(pop);
   }
 
   // ---------- pickups, page marks, the finish lantern, lily pads ----------
@@ -2853,6 +2854,28 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
       if (!on) p.p = p.v = 0;
     }
   }
+  /**
+   * A notice board nobody can read now, because somebody who is after Kit stands in front of it, folds down into the
+   * page (what is over that one's head has to be read), and stands up again once they are gone. `after(e)`: who counts.
+   */
+  function clearBoards(after, dt) {
+    for (const s of signBoards) {
+      const p = s.pop;
+      if (!p) continue; // (a game's own board: nobody fights there)
+      if (Math.abs(s.x - stage.view.x) > stage.halfW() + 3) {
+        s.busy = 0;
+        p.aside = false;
+        continue;
+      }
+      const before = G.foes.some(
+        (e) => Math.abs((e.rx ?? e.x) - s.x) < s.w / 2 + 1.8 && Math.abs((e.ry ?? e.y) - p.y) < 2.5 && after(e),
+      );
+      s.busy = before ? 1.6 : Math.max(0, (s.busy || 0) - dt);
+      if (s.busy > 0 === !!p.aside) continue;
+      p.aside = s.busy > 0;
+      if (p.aside) view.onBoard?.(s);
+    }
+  }
   /** A blow, a stomp or a heavy landing at (x, y): props within `r` rock away from it, by `k` (1 is a good shove). */
   function nudge(x, y, r = 2, k = 1) {
     for (const p of pops) {
@@ -2909,7 +2932,7 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
     const cx = stage.view.x,
       hw = stage.halfW() + 3;
     for (const p of pops) {
-      const inView = Math.abs(p.x - cx) < hw;
+      const inView = Math.abs(p.x - cx) < hw && !p.aside;
       if (p.p === 0 && !inView) continue; // folded flat off screen: nothing to move
       const target = inView ? 1 : 0;
       // a springy fold-up: overshoots a little, as a pop-up piece does when the page opens
@@ -2948,6 +2971,7 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
     splashRing,
     nudge,
     hushSigns,
+    clearBoards,
     strike,
     stir,
     wave,

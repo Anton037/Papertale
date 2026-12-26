@@ -229,6 +229,12 @@ export function createPlay(
           sing: (x) => sfx.play("birdsong", { pan: panAt(x) }),
           off: (x) => sfx.play("birdsOff", { pan: panAt(x) }),
         });
+  // a notice board folds away behind a fight: a rustle of paper, and whoever sat on it is off
+  if (!backdrop)
+    level.onBoard = (b) => {
+      birds?.alarm(b.x, b.y1, b.w / 2 + 0.6);
+      sfx.play("rustle", { k: 0.6, snow: level.theme.snowy, pan: panAt(b.x) });
+    };
   // the small animals by the path, who say what other pages have a sign for
   const tellers = backdrop
     ? null
@@ -429,6 +435,18 @@ export function createPlay(
   // On a touch screen a button, the stick or the HUD that has something that matters under it (the hero, a
   // glimmer, the lost page, an ink creature, ink in flight, the Guardian) fades to a ghost of itself until it is
   // clear, so a thumb never hides the play. The buttons still work while faded.
+  /** Is somebody after Kit? (Then its signs are what there is to read: notes and notice boards make way.) */
+  const after = (e, h) =>
+    !e.dead &&
+    e.kind !== "icicle" &&
+    e.mode !== "idle" &&
+    e.mode !== "wait" &&
+    Math.abs((e.rx ?? e.x) - h.x) < 9 &&
+    Math.abs((e.ry ?? e.y) - h.y) < 4;
+  const engaged = () =>
+    (G.boss && !G.boss.dead) ||
+    G.hush?.awake() || // (what is read to the Hush stands at the top)
+    G.foes.some((e) => after(e, G.hero));
   const VEILS = `${COVERS}, #stickBase`;
   const pt = { x: 0, y: 0 };
   function veil() {
@@ -1788,7 +1806,7 @@ export function createPlay(
         hud.boss(G);
         if (!app.save.seen.crease) {
           app.save.seen.crease = true;
-          hud.toast("Every parry puts a crease in a Guardian. At five it folds over: then strike!", 5, { high: true });
+          hud.toast("Every parry puts a crease in a Guardian. At five it folds over: then strike!", 5);
         }
         break;
       case "foldOver":
@@ -2185,7 +2203,8 @@ export function createPlay(
     drew("taunts", taunts, pdt);
     drew("stirrings", stirrings, pdt, pt, v, hw);
     try {
-      hud.tick(G, dt);
+      if (!G.word && G.state === "play") level.clearBoards((e) => after(e, G.hero), dt);
+      hud.tick(G, dt, G.state === "play" && engaged());
     } catch (err) {
       trouble.note("hud", err);
     }

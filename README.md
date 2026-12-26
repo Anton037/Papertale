@@ -11,6 +11,20 @@ offline after the first load. Nothing is ever sent anywhere: progress stays on t
 
 [Play Papertale](https://anton037.github.io/Papertale/)
 
+## Version 20.22
+
+**A clear view.** Everything the last releases brought was played together, on a phone's screen, and what stood in each other's
+way was sorted out.
+
+- **In a fight only the signs count.** Notes move to the foot of the screen, a warden's bar waits for its name to go, a Guardian's
+  name no longer lies over its head, and a notice board behind a fighter folds down until the fight has moved on.
+- **The finisher shows one arrow only:** the sign of a blow that was on its way no longer hangs beside the stroke to be painted.
+- **Two wardens fight harder.** The archer captain now has an answer for whoever stands right before it, and the drummer beats longer
+  tunes whose waves roll at different speeds.
+- **The last page:** the Hush could turn invisible if its very first act was a slam or a cry. Notes no longer cover what Kit reads.
+- **Small things.** The boards of the games by the path stand over Kit's ears, fireflies no longer leave stains of light on the
+  rock of a cave, the settings list the moves on phones too, and the note after an update is one line.
+
 ## Version 20.21
 
 **Read the blow, not the attack.** No enemy has an attack to be learned by heart any more: each makes it up blow by blow, from
@@ -895,7 +909,7 @@ page 1-4 now). Snow Ridge got the same treatment in 10.1.
   Lantern Night and the Heron's Pond) and Snow Ridge (Windy Steps, Frozen Brook, Icicle Cliffs, Crumbling Drifts, the
   Steam Caves, Summit Night and the Owl's Summit), each with its own fighters, music, ambience and light. Every page but
   the Guardians' hides glimmers and one lost page, and four of them a **fox shrine**: every second one is a heart for good.
-- **Painted pages.** Round every fighter the page is drained to grey ink, and the colour bursts back when it is beaten. A
+- **Painted pages.** A Guardian's whole page is drained to grey ink until it is freed. Where a fighter is freed, wild flowers come up. A
   scroll hangs on every page but the Guardians': walk past, and the animal painted on it comes alive and shows roughly
   where the lost page is.
 - **Lost pages and papers.** The lost pages lie in hidden hollows behind the paper, and are a diary to read from the book.
@@ -921,6 +935,11 @@ page 1-4 now). Snow Ridge got the same treatment in 10.1.
   props fold up out of the page as you come near, clouds hang on threads, and the hero, the inkfolk and the
   Guardians are origami puppets that run, glide, crumple and refold, and turn round like a card to face the way they
   go. When a Guardian is freed its ink drains back to paper and the page's light returns.
+- **The last word.** Parries and blows fill a stroke of ink. Once it is full, Kit has the last word near an enemy: the page goes black
+  and white, and a brush sign painted in time ends the fight.
+- **Paper charms.** Six are hidden in the pages. Kit wears one at a time; each gives something and asks something in return.
+- **Games by the path.** A balloon to keep in the air, a tower of rings, wind chimes and a box of fortunes, one on every page before its
+  finish. Crouch beside an animal to pet it.
 - **Small life.** Kit's ears prick up when a fighter is close. Kit teeters at a drop, looks up at a sign it stands by, and hops for joy at the finish lantern. Paper butterflies flutter over the pond by day and lift away as Kit comes near, lily pads send rings over the water when landed on, and each page turn shows the page's name and number like a book. In the snow Kit shivers when it stands about, a thump by a pine shakes snow off its boughs, and a shaking icicle sheds frost. A freed Guardian bows to Kit as it rises, petals or glittering snow fall from its wings, and Kit looks up at it. Leave Kit standing and it sits down, then dozes off. Fireflies blink over the Heron's pond at dusk,
   frost motes twinkle in the Owl's night air, Kit's breath puffs in the cold and its paw prints stay a while in the
   snow.

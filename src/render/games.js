@@ -68,7 +68,7 @@ export function createGamesView({ G, snow, still, root, anims }) {
       w = h * aspect,
       o = new GFX.Group(),
       s = new Snip(),
-      low = 0.62;
+      low = 1.2; // (Kit plays in front of it: its words stand over the ears)
     for (const f of [-1, 1]) s.strip(f * (w / 2 - 0.22), 0, f * (w / 2 - 0.22), low + 0.1, 0.1, WOOD_D, -0.01);
     o.add(card(rectPts(-w / 2 - 0.07, low - 0.07, w + 0.14, h + 0.14), "#b08a58", { depth: 0.03, amp: 0.015 }));
     lay(o, card(rectPts(-w / 2, low, w, h), "#f6ecd6", { depth: 0.03, amp: 0.02, seed: g.x }), 0.03);

@@ -795,6 +795,54 @@ test("the title and the book cost a phone no more than a page: nothing is moved 
   await context.close();
 });
 
+test("in a fight only the signs count: notes go low, boards behind a fighter fold away and come back", async () => {
+  const context = await browser.newContext({ viewport: { width: 844, height: 390 } });
+  const { page, errors } = await open(context, "?lv=1-3&skip&unlock=all");
+  await page.waitForFunction(() => window.__papertale?.mode === "play", null, { timeout: 60000 });
+  const r = await game(page, () => {
+    window.__hold = true;
+    const { play, app, advance } = window.__papertale,
+      { G, level } = play,
+      h = G.hero;
+    const warden = G.foes.find((e) => e.kind === "warden"),
+      board = level.signBoards
+        .filter((s) => s.pop)
+        .sort((a, b) => Math.abs(a.x - warden.x) - Math.abs(b.x - warden.x))[0],
+      low = () => document.querySelector("#toast").classList.contains("low");
+    const stand = (mode, sec, dx = 1) => {
+      for (let t = 0; t < sec; t += 0.1) {
+        Object.assign(h, { x: board.x + 3, y: warden.y, vx: 0, vy: 0, hp: h.maxHp });
+        Object.assign(warden, { x: board.x + dx, mode, t: 0 });
+        advance(0.1, () => ({ x: 0 }));
+      }
+    };
+    const out = {};
+    stand("wait", 2);
+    app.hud.toast("A note", 9);
+    stand("wait", 0.2);
+    out.calm = [low(), board.pop.aside, board.pop.p > 0.9];
+    stand("stalk", 0.8);
+    out.fight = [low(), board.pop.aside, board.pop.p < 0.1];
+    stand("wait", 3, 20); // (it has gone its way)
+    out.after = [board.pop.aside, board.pop.p > 0.9];
+    // and nothing in the scene has a corner that is nowhere
+    out.nowhere = 0;
+    app.stage.scene.traverse((o) => {
+      const at = o.geometry?.attributes?.position?.array;
+      if (at?.some((v) => v !== v)) out.nowhere++;
+    });
+    return out;
+  });
+  assert.deepEqual(r, {
+    calm: [false, false, true],
+    fight: [true, true, true],
+    after: [false, true],
+    nowhere: 0,
+  });
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
 test("on the last heart the edges of the screen beat, and a hit flashes on its side", async () => {
   const context = await browser.newContext({ viewport: { width: 780, height: 390 }, hasTouch: true, isMobile: true });
   const { page, errors } = await open(context, "?lv=1-1&skip&unlock=all");
