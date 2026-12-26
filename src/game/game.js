@@ -1,5 +1,6 @@
 // One page being played: the level, the hero, the ink creatures, the shots, the pickups and page marks, the boss,
 // and the events the picture and the sound read each frame. Pure logic, so bots can play it in Node.
+import { dropDown, goOn, throughGate, windDown } from "./after.js";
 import { heartsLess, makeCharm, takeCharm, wearNow } from "./charms.js";
 import { inDen, makeDens, updateDens } from "./secrets.js";
 import { parseLevel, cellAt, isSolid } from "./world.js";
@@ -50,6 +51,7 @@ export function createGame(
     events: [],
     state: "play",
     stateT: 0,
+    over: false, // won or finished: only what was under way goes on (after.js)
     unlocks: { dash: false, ...unlocks },
     // what Kit has been taught by this page: the Crane's wings, the Moon Hare's legs and mallet
     arts: arts || def.arts || ["wings", "moon"],
@@ -592,6 +594,7 @@ export function createGame(
     G.t += dt;
     G.stateT += dt;
     if (G.state === "dead") {
+      dropDown(G, dt);
       // presses made in the last moment of a fall are kept for the first step back on the page
       if (G.stateT > DEAD_LEN - 0.15)
         for (const k of ONCE)
@@ -607,8 +610,9 @@ export function createGame(
       return;
     }
     if (G.state === "done" || G.state === "won") {
-      G.hero.vx *= Math.pow(0.02, dt);
-      return;
+      if (!G.over) windDown(G);
+      G.over = true;
+      return void goOn(G, dt);
     }
     G.stats.time += dt;
     // weather: a level's gusts
@@ -719,7 +723,7 @@ export function createGame(
         G.settled(G.foes);
         G.emit("mark", { x: m.x, y: m.y });
       }
-    if (G.finish && !G.left && Math.abs(G.finish.x - hx) < 0.9 && Math.abs(G.finish.y - h.y) < 2) {
+    if (throughGate(G, clearLine)) {
       G.state = "done";
       G.stateT = 0;
       settle();
