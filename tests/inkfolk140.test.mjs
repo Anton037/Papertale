@@ -219,7 +219,7 @@ test("a warden parries whoever keeps hacking at its guard", () => {
 test("parried twice, the player is told how to get past a guard", () => {
   const tell = createCoach([], () => true);
   assert.equal(tell({ type: "stunned" }), null);
-  assert.match(tell({ type: "stunned" }), /guard/);
+  assert.match(tell({ type: "stunned" }), /parry, then hit back/);
   assert.equal(tell({ type: "stunned" }), null);
 });
 
