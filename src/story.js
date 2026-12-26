@@ -165,14 +165,14 @@ export const STORY = {
     {
       art: "heron",
       who: "Old Moth",
-      text: "The Ink Heron, once the sworn guard of this pond, holds all the colour this chapter had. Bow, then watch its beak: when it glints gold, paint your ring right before the jab.",
+      text: "The Ink Heron, once the sworn guard of this pond, holds all the colour of this page. Bow, then watch its beak: when it glints gold, paint your ring right before the jab.",
     },
   ],
   heronFreed: [
     {
       art: "heronFree",
       who: "Old Moth",
-      text: "The ink ran out of the Heron's feathers, and under it was white paper again. All the colour it had held ran back into the chapter, and the pond's lanterns flickered to life.",
+      text: "The ink ran out of the Heron's feathers, and under it was white paper again. All the colour it had held ran back over the water, and the pond's lanterns flickered to life.",
     },
     {
       art: "heronGift",
@@ -208,14 +208,14 @@ export const STORY = {
     {
       art: "owl",
       who: "Old Moth",
-      text: "The Frost Owl, last warrior of the keep, rides the gusts with the ridge's colours under its wings. Its feathers glint gold, but the wind changes how fast they fly. Still your mind and watch the air.",
+      text: "The Frost Owl, last warrior of the keep, rides the gusts with the summit's colours under its wings. Its feathers glint gold, but the wind changes how fast they fly. Still your mind and watch the air.",
     },
   ],
   owlFreed: [
     {
       art: "owlFree",
       who: "Old Moth",
-      text: "The Owl shook the frost and the ink from its wings, and the ridge had its colours again. The wind turned soft and the ridge's lights came on one by one.",
+      text: "The Owl shook the frost and the ink from its wings, and the summit had its colours again. The wind turned soft and the ridge's lights came on one by one.",
     },
     {
       art: "sleep",

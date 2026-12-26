@@ -382,7 +382,7 @@ test("a page left at a page mark carries on from there, and Settings show a save
   await context.close();
 }, 11);
 
-test("the book is grey until a Guardian is beaten, then its colour floods back in, once", async () => {
+test("every picture in the book and the story has the same look, whichever Guardian is beaten", async () => {
   const context = await browser.newContext({ viewport: { width: 780, height: 390 } });
   await context.addInitScript(() => {
     if (!localStorage.getItem("papertale.save.v1"))
@@ -391,24 +391,23 @@ test("the book is grey until a Guardian is beaten, then its colour floods back i
         JSON.stringify({ layout: 12, settings: { music: 0, sfx: 0 }, best: { "1-B": { time: 100 } } }),
       );
   });
-  const { page, errors } = await open(context, "?skip&unlock=all");
+  const { page, errors } = await open(context, "?skip");
   await page.locator(".title h1").waitFor({ timeout: 60000 });
   await page.waitForTimeout(400);
   await page.keyboard.press("Enter");
   await page.locator(".shelf").waitFor({ timeout: 60000 });
-  const look = () =>
-    game(page, () => ({
-      won: [...document.querySelectorAll(".shelf .chapter")].map((c) => c.classList.contains("won")),
-      floods: document.querySelectorAll(".shelf .flood").length,
-      grey: [...document.querySelectorAll(".shelf .chapter")].map((c) =>
-        getComputedStyle(c.querySelector(".lv.boss .art")).filter.includes("grayscale(1)"),
-      ),
-    }));
-  assert.deepEqual(await look(), { won: [true, false], floods: 7, grey: [false, true] });
-  await press(page, "settings");
-  await press(page, "back");
-  await page.waitForFunction(() => document.querySelectorAll(".shelf").length === 1);
-  assert.equal((await look()).floods, 0, "it is seen once");
+  const looks = (sel) =>
+    game(page, (q) => [...new Set([...document.querySelectorAll(q)].map((a) => getComputedStyle(a).filter))], sel);
+  assert.deepEqual(await looks(".shelf .lv:not(:disabled) .art"), ["none"]);
+  const locked = await looks(".shelf .pages .lv:not(.leaf):disabled .art");
+  assert.ok(locked.length === 1 && !locked[0].includes("grayscale"), String(locked));
+  await press(page, "story");
+  // (the first two cards used to wait for different Guardians)
+  for (let i = 0; i < 2; i++) {
+    await page.locator(".story .art").last().waitFor();
+    assert.deepEqual(await looks(".story .pic, .story .art"), ["none"]);
+    await press(page, "next");
+  }
   assert.deepEqual(errors, []);
   await context.close();
 });
@@ -1345,6 +1344,62 @@ test("held upright, the game asks to be turned sideways", async () => {
   await context.close();
 });
 
+test("in Firefox on Android the book shows how to add the game, and the added game clears the phone's bars", async () => {
+  const phone = {
+    viewport: { width: 780, height: 390 },
+    hasTouch: true,
+    isMobile: true,
+    userAgent: "Mozilla/5.0 (Android 15; Mobile; rv:150.0) Gecko/150.0 Firefox/150.0",
+  };
+  const full = (page) => game(page, () => !!document.fullscreenElement);
+  const book = async (page) => {
+    await page.locator(".title h1").waitFor({ timeout: 60000 });
+    await page.waitForTimeout(400);
+    await page.touchscreen.tap(390, 200);
+    await page.locator('#screens button[data-v="1-1"]').last().waitFor({ timeout: 30000 });
+    await page.waitForTimeout(450);
+  };
+  const tap = async (page, value) => {
+    const box = await page.locator(`#screens button[data-v="${value}"]`).last().boundingBox();
+    await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
+  };
+
+  // in the browser: the steps, with the browser's menu in reach until the card is closed
+  const context = await browser.newContext(phone);
+  const { page, errors } = await open(context, "?skip");
+  await book(page);
+  assert.equal(await full(page), true);
+  await tap(page, "install");
+  await page.locator(".homescreen").waitFor({ timeout: 5000 });
+  await page.waitForFunction(() => !document.fullscreenElement, null, { timeout: 5000 });
+  await page.waitForTimeout(450);
+  await page.touchscreen.tap(390, 150);
+  await page.waitForTimeout(300);
+  assert.equal(await full(page), false, "a tap on the steps leaves the browser's menu in reach");
+  await tap(page, "back");
+  await page.locator('#screens button[data-v="1-1"]').last().waitFor({ timeout: 30000 });
+  await page.waitForTimeout(450);
+  await page.touchscreen.tap(5, 5);
+  await page.waitForFunction(() => !!document.fullscreenElement, null, { timeout: 5000 });
+  assert.deepEqual(errors, []);
+  await context.close();
+
+  // from the home screen: the address the manifest opens
+  const { start_url } = await (await fetch(new URL("manifest.webmanifest", url))).json();
+  for (const [bars, height] of [
+    [false, 390],
+    [true, 414],
+  ]) {
+    const context = await browser.newContext({ ...phone, screen: { width: 780, height } });
+    const { page, errors } = await open(context, `${start_url.replace("./", "")}&skip`);
+    await book(page);
+    assert.equal(await page.locator('#screens button[data-v="install"]').last().isVisible(), false);
+    assert.equal(await full(page), bars);
+    assert.deepEqual(errors, []);
+    await context.close();
+  }
+}, 20);
+
 test("on a phone the first tap goes full screen, leaving it pauses, and the book offers installing", async () => {
   const context = await browser.newContext({ viewport: { width: 780, height: 390 }, hasTouch: true, isMobile: true });
   const { page, errors } = await open(context, "?skip");
@@ -1574,6 +1629,50 @@ test("on a phone every tap on a button counts, near misses too, and a held butto
   assert.deepEqual(errors, []);
   await context.close();
 }, 12);
+
+test("every ending of the last word is drawn, on the ground, in the air and with more of them", async () => {
+  const { page, errors } = await open(browser, "?lv=1-2&skip&unlock=all");
+  await page.waitForFunction(() => window.__papertale?.mode === "play", null, { timeout: 60000 });
+  const seen = await game(page, () => {
+    window.__hold = true;
+    const P = window.__papertale,
+      { G } = P.play,
+      h = G.hero;
+    P.advance(1.5);
+    const e = G.foes.find((f) => f.kind === "footman"),
+      other = G.foes.find((f) => f !== e && f.kind !== "warden"),
+      whole = { hp: 5, maxHp: 5, x: e.x, y: e.y };
+    const out = {};
+    for (const [how, up, two] of [
+      ["storm", 0, 0],
+      ["thread", 0, 1],
+      ["star", 1.6, 0],
+      ["wheel", 1.6, 0],
+      ["circle", 0, 1],
+      ["echoes", 0, 0],
+      ["one", 0, 0],
+    ]) {
+      Object.assign(e, whole, { dead: false, felled: false, worded: false });
+      if (two) Object.assign(other, whole, { x: e.x + 1.2, dead: false });
+      Object.assign(h, { x: e.x - 1.4, y: e.y + up, vx: 0, vy: 0, hp: 5, inv: 9, stunT: 0, hurtT: 0, atk: null });
+      if (up) h.ground = null;
+      G.brush.ink = 12;
+      let asked = -1;
+      for (let i = 0; i < 1200 && (i < 60 || G.word); i++) {
+        const a = G.word?.ask,
+          q = a && a.i !== asked && G.word.sign.s[a.i];
+        if (G.word) G.word.how = how;
+        if (q) asked = a.i;
+        P.advance(1 / 60, () => ({ x: 0, word: i < 30, flick: q ? { x: q[2] - q[0], y: q[3] - q[1] } : null }));
+        if (G.word?.phase === "storm" || G.word?.phase === "cut") out[how] = G.word.grade;
+      }
+    }
+    return { out, trouble: P.app.trouble.lines() };
+  });
+  assert.deepEqual(seen.trouble, []);
+  assert.deepEqual(Object.values(seen.out), Array(7).fill("perfect"), JSON.stringify(seen.out));
+  assert.deepEqual(errors, []);
+});
 
 test("the sign of the last word is painted with swipes anywhere on the screen, and with keys", async () => {
   for (const phone of [true, false]) {

@@ -8,6 +8,30 @@ import { KANJI } from "./kanji.js";
  */
 export const HIGHLIGHTS = [
   {
+    v: "20.44",
+    sign: KANJI.pages["1-4"][0], // ink
+    head: "True colours",
+    text: "After a flawless sign the ink on your tail glows. Light and colours stay true everywhere.",
+  },
+  {
+    v: "20.43",
+    sign: KANJI.title[0], // paper
+    head: "On your home screen",
+    text: "Papertale opens like an app, without the browser: tap Home screen app in the book.",
+  },
+  {
+    v: "20.42",
+    sign: KANJI.pages["1-6"][0], // lantern
+    head: "One book, in colour",
+    text: "The book, the story and the title are all in full colour. Only Guardian fights are in ink.",
+  },
+  {
+    v: "20.41",
+    sign: KANJI.cut, // cut down
+    head: "Never the same twice",
+    text: "The finisher cuts through everyone near, works in the air, and has seven endings.",
+  },
+  {
     v: "20.40",
     sign: KANJI.pages["1-4"][0], // ink
     head: "The hare in the ink",
@@ -30,30 +54,6 @@ export const HIGHLIGHTS = [
     sign: KANJI.fine[0], // to look
     head: "Guards bite back",
     text: "Strike a raised guard and you are parried, stunned and hit. Read their attacks instead.",
-  },
-  {
-    v: "20.34",
-    sign: KANJI.shut, // shut
-    head: "Nothing gets through",
-    text: "A blow that does no harm is blocked for all to see: a raised blade, a spark, a ring.",
-  },
-  {
-    v: "20.33",
-    sign: KANJI.rest, // a rest
-    head: "Music that breathes",
-    text: "Battle music sinks as a fight ends, swells if it goes on, and never stops or starts over.",
-  },
-  {
-    v: "20.32",
-    sign: KANJI.pages["2-6"][0], // summit
-    head: "Mountains that stay put",
-    text: "Mountains, hills, birds and lanterns keep their place now. Kit runs past them all.",
-  },
-  {
-    v: "20.31",
-    sign: KANJI.won[0], // to win
-    head: "Only the fight",
-    text: "No more avalanche or rising ink: more fights instead. Tips come only from animals.",
   },
 ];
 

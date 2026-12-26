@@ -6,35 +6,31 @@ with, and it paints you **ink wings**, a **great leap** and a **moon mallet** in
 back with a painted ring, slip into the page to let violet ink pass, and free the inked Guardians so their pages turn
 back to paper. It is a hard game, won by reading and parrying. Plays in the browser on desktop (keyboard, or mouse for strikes and parries) and on
 phones and tablets held sideways (held upright, it asks you to turn the device). On a phone the first tap goes full
-screen and locks to landscape, and on Android the book offers to install it as an app that opens full screen. Works
+screen and locks to landscape, and the book offers to put it on the home screen as an app that opens full screen. Works
 offline after the first load. Nothing is ever sent anywhere: progress stays on the device.
 
 [Play Papertale](https://anton037.github.io/Papertale/)
 
-## Version 20.40
+## Version 20.44
 
-**The hare in the ink.** What Kit's tail paints on it is drawn anew.
+**True colours.** Every fighter, Guardian and level watched up close once more, this time in motion.
 
-- **A real hare for the great leap.** Two long ears with a pale inside grow over Kit's own. They hang over while the leap is gathered
-  and prick up when it is ready. The hind legs have a thigh, a shank and a long foot now; they kick out straight as Kit leaves the page.
-- **The moon mallet** is turned from one log, bound twice, with the new moon on its cheek. It gives a little as it strikes and leaves
-  one broad sweep in the air.
-- **Wings that grow out of the shoulder.** Short feathers lie over the roots of the long ones, and the far wing no longer sticks out in
-  front of Kit's nose.
-- Everything plays exactly as before.
+- **The ink glows, not the eyes.** After a flawless sign the tip of Kit's tail shines white-hot in its own ink. So does every blow,
+  and it dims with each of the five. A row of shining drops under the hearts counts them.
+- **Kit stays a fox when it is hit.** It used to turn into something like a pink piglet. Now it is a white blink and a flash of red.
+- **Light keeps its colour.** The golden flash before a blow burned out to a white disc on bright levels, and lanterns made
+  everything near them pale. Gold stays gold, and orange stays orange.
+- **The Guardians' ink splashes on the ground.** It used to fall on inside the earth and lit it up from within.
+- **An enemy in the air** no longer hides behind its own words.
 
-## Version 20.39
+## Version 20.43
 
-**The last blow decides.** How Kit's last heart goes no longer depends on whose blow it was, but on the blow.
+**On your home screen.** Papertale opens from its own icon, without the browser around it.
 
-- **What hit is what you see.** The wave the monk stamps out of the ground throws Kit up and over; it used to flatten it, as if he
-  had stood there with his staff. Only what really comes down on Kit's head flattens it.
-- **Every weapon has its weight.** A plain blow with wood knocks Kit over, one with a run behind it sends it off the page, one
-  round the ankles takes its feet away. A thrown Kit is a real body: it bounces, meets walls, or lands in the ink and drowns.
-- **Blades cut the way they came:** level, steep out of a leap, or from the ground up.
-- **Arrows are counted.** Only those that really come stick in Kit, at the angle they flew, and one with a wall behind Kit pins it there.
-- **Ink soaks from the side it struck,** in its own colour. A flying cut is through at once, without anybody putting a sword away.
-- **Nobody finishes what they can't reach.** Whoever shot, or stands on another ledge, only looks on.
+- **Home screen app** in the book. Chrome and its relatives open their own install window. Firefox on Android and the iPhone only
+  allow it from their menu, so the book shows the steps there, and leaves full screen so the menu can be reached.
+- **Opened from the icon**, the game has the whole screen, sideways. If the phone's own bars are still up (Firefox may leave them),
+  the first tap clears them away.
 
 What came before is in the [change log](docs/CHANGELOG.md).
 
@@ -97,7 +93,8 @@ What came before is in the [change log](docs/CHANGELOG.md).
   Guardians are origami puppets that run, glide, crumple and refold, and turn round like a card to face the way they
   go. When a Guardian is freed its ink drains back to paper and the page's light returns.
 - **The last word.** Parries and blows fill a stroke of ink. Once it is full, Kit has the last word near an enemy: the page goes black
-  and white, and a brush sign painted in time ends the fight.
+  and white, and a brush sign painted in time ends the fight. It goes through everybody near, on the ground or in the air, and
+  looks different every time.
 - **Paper charms.** Six are hidden in the pages. Kit wears one at a time; each gives something and asks something in return.
 - **Games by the path.** A balloon to keep in the air, a tower of rings, wind chimes and a box of fortunes, one on every page before its
   finish. Crouch beside an animal to pet it.

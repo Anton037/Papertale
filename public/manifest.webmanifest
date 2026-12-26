@@ -2,7 +2,7 @@
   "name": "Papertale",
   "short_name": "Papertale",
   "description": "A folded-paper platformer in a pop-up storybook",
-  "start_url": "./",
+  "start_url": "./?app",
   "scope": "./",
   "id": "./",
   "display": "fullscreen",
