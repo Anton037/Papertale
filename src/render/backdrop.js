@@ -9,6 +9,7 @@ import { card, ellipsePts, glow, glowTexture, grain, keep, rectPts, rng, shapeOf
 import { lobes, shade } from "./snip.js";
 import { SIGHTS, buildSight } from "./landmarks.js";
 import { landOf } from "./lands.js";
+import { layValley } from "./valley.js";
 import { LEAVES, floraOf } from "./motifs.js";
 
 const TAU = Math.PI * 2;
@@ -416,7 +417,9 @@ export function createBackdrop({ root, stage, G, snow, r, anims, id, yref, won =
     if (li < 2)
       for (let x = x0; x < x1; x += (0.9 + q() * 2.4) * scale)
         litter(cut, x, ridge(x) - (0.12 + q() * 0.75) * 0.5 * unit, (0.8 + q() * 0.5) * scale, snow, colors[li], q);
-    const paper = air(L.haze, base - unit * 0.55, base + unit * 0.2);
+    if (!li) layValley(o, { id, x0, x1, ridge, unit, scale, color: colors[0], snow, q: rng(seed + 31) });
+    // (the mist lies low; the valley under the nearest hill shows through it for a good way down)
+    const paper = air(L.haze, base - unit * (li ? 0.55 : 1.9), base + unit * 0.2);
     for (const slice of cut.slices(16 * scale)) g.add(new GFX.Mesh(slice, paper));
     // its shadow on the layer behind
     const sh = { pos: [], col: [], al: [], ix: [] };
@@ -446,6 +449,7 @@ export function createBackdrop({ root, stage, G, snow, r, anims, id, yref, won =
       const m = new GFX.Mesh(p.cut.geometry(), air(L.haze, base - unit * 9, base - unit * 8));
       m.position.set(p.x, p.y, p.z + 0.1);
       m.userData.x = p.x;
+      m.scale.x = p.flip || 1;
       g.add(m);
       if (p.move) anims.push((t) => m.visible && p.move(t, m));
     }

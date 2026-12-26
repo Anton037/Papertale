@@ -8,10 +8,16 @@ import { KANJI } from "./kanji.js";
  */
 export const HIGHLIGHTS = [
   {
+    v: "20.26",
+    sign: KANJI.pages["1-1"][0], // reeds
+    head: "Down in the valleys",
+    text: "Look down between the paths: fields, ponds and people. And the feats have a new book.",
+  },
+  {
     v: "20.24",
     sign: KANJI.pages["1-4"][0], // ink
     head: "Inks for the tail",
-    text: "Feats open new inks for Kit's tail, and every star stays found, even if you leave.",
+    text: "Feats give Kit's tail new colours. And what you find now stays found.",
   },
   {
     v: "20.23",
@@ -48,12 +54,6 @@ export const HIGHLIGHTS = [
     sign: KANJI.title[1], // a tale
     head: "The story has an end",
     text: "Free both Guardians and find every lost page. Then look at the back of the book.",
-  },
-  {
-    v: "20.17",
-    sign: KANJI.cut, // cut down
-    head: "Paint the last word",
-    text: "Press the red seal, then swipe the sign that appears, stroke by stroke. Don't smudge it.",
   },
 ];
 

@@ -13,7 +13,7 @@ import { DAWN, PAGE_SONG } from "./audio/songs.js";
 import { createHud } from "./ui/hud.js";
 import { createTouch } from "./ui/touch.js";
 import { newsOf } from "./news.js";
-import { covered, createScreens, fmtTime } from "./ui/screens.js";
+import { covered, createScreens, featMark, fmtTime } from "./ui/screens.js";
 import { preparePictures } from "./ui/pictures.js";
 import { createDevice } from "./ui/device.js";
 import { makePostcard } from "./ui/postcard.js";
@@ -511,7 +511,7 @@ async function boot() {
     // this page's feats with this visit's progress (glimmers, the lost page, hits); a gold seal = earned before
     if (!G.practice)
       for (const { f, state, note } of featsNow(save, def, G.stats))
-        out.push(`<span class="pfeat ${state}"><i></i><b>${f.name}</b> ${note}</span>`);
+        out.push(`<span class="pfeat ${state}"><i>${featMark(f.mark)}</i><b>${f.name}</b> ${note}</span>`);
     return out;
   }
 

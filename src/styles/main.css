@@ -459,6 +459,7 @@ body.touch-play #pageTitle.guardian { top: 63%; bottom: auto; }
 /* (a new ink: a slip of paper pinned over the picture's corner) */
 .newinks { position: absolute; left: 12px; top: 12px; z-index: 2; display: grid; gap: 6px; }
 .newinks > div { display: flex; align-items: center; gap: 8px; padding: 5px 12px 5px 7px; background: var(--paper); border-radius: 3px; box-shadow: 0 2px 6px #0004; transform: rotate(-3deg); font-size: 13px; line-height: 1.15; text-align: left; white-space: nowrap; animation: slipIn .6s .9s both cubic-bezier(.2,1.4,.4,1); }
+.newinks svg { flex: none; width: 36px; }
 .newinks b { display: block; font-size: 14.5px; }
 @keyframes slipIn { from { opacity: 0; transform: translateY(-14px) rotate(6deg); } }
 .pmiss { color: #8a6416; font-weight: 600; }
@@ -503,23 +504,30 @@ body.touch-play #pageTitle.guardian { top: 63%; bottom: auto; }
 .btn.unread::after { content: ""; display: inline-block; width: 9px; height: 9px; margin-left: 7px; border-radius: 50%; background: var(--red); vertical-align: 1px; }
 /* feat seals: small red stamps, pressed once earned */
 .seals { display: inline-flex; gap: 3px; margin-left: 8px; vertical-align: -1px; }
-.seals i, .feat i, .rfeat i, .pfeat i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; border: 1.5px solid rgba(143,42,31,.45); background: transparent; flex: none; }
-.seals i.on, .feat.on i, .rfeat.on i, .pfeat.earned i { background: linear-gradient(135deg, transparent 44%, #fff3df 44% 56%, transparent 56%), var(--red); border-color: var(--red); transform: rotate(-5deg); }
+.seals i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; border: 1.5px solid rgba(143,42,31,.45); background: transparent; flex: none; }
+.seals i.on { background: linear-gradient(135deg, transparent 44%, #fff3df 44% 56%, transparent 56%), var(--red); border-color: var(--red); transform: rotate(-5deg); }
 .featbook { max-width: min(860px, 94vw); }
 .featbook h2 { text-align: center; }
 .ftally { font-family: "Zen Antique", serif; font-size: 18px; color: var(--ink-soft); margin-left: 8px; }
 .fcols { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 26px; }
 .fcol .num { font-family: "Zen Antique", serif; color: var(--ink-soft); margin-bottom: 4px; }
-.fpage { margin-bottom: 8px; }
+.fpage { display: grid; grid-template-columns: 50px 1fr repeat(3, 34px); align-items: center; gap: 4px; padding: 3px 6px 3px 3px; margin-bottom: 4px; background: #fffaf099; border-radius: 4px; }
+.fpage .art { width: 50px; height: 32px; object-fit: cover; border-radius: 3px; background: #cdbf9f; }
 .fpage.locked { opacity: .5; }
-.fname { font-weight: 600; font-size: 15px; }
-.feat { display: grid; grid-template-columns: 14px auto 1fr; align-items: center; gap: 7px; font-size: 13px; line-height: 1.5; color: var(--ink-soft); }
-.feat b { font-weight: 600; color: var(--ink); white-space: nowrap; }
-.feat span { opacity: .85; }
-.feat:not(.on) b { opacity: .7; }
-/* the results card: the page's three feats, new ones pressed on after the numbers count up */
+.fname { font-weight: 600; font-size: 14.5px; line-height: 1.15; padding-left: 5px; }
+.fname small { display: block; font-size: 12px; font-weight: 400; color: var(--ink-soft); }
+.fseal { width: 34px; height: 34px; padding: 4px; margin: 0; border: 0; background: none; color: rgba(143,42,31,.5); cursor: pointer; pointer-events: auto; }
+.fseal svg { display: block; width: 26px; height: 26px; padding: 2px; border: 1.5px dashed rgba(143,42,31,.4); border-radius: 4px; }
+.fseal.on svg { color: #fff3df; background: var(--red); border: 1.5px solid var(--red-d); transform: rotate(-4deg); }
+.fseal.on:nth-child(even) svg { transform: rotate(3deg); }
+.fseal.told svg { box-shadow: 0 0 0 2.5px var(--gold); }
+.fseal:focus-visible { outline: 3px solid var(--gold); border-radius: 6px; }
+.ftell { flex: 1 1 260px; margin: 0; text-align: left; font-size: 15px; }
 .feats-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 14px; margin: -2px 0 2px; font-size: 14px; color: var(--ink-soft); }
 .rfeat { display: inline-flex; align-items: center; gap: 6px; }
+.rfeat i, .pfeat i { flex: none; width: 17px; height: 17px; border: 1.5px dashed rgba(143,42,31,.45); border-radius: 3px; color: rgba(143,42,31,.55); }
+.rfeat i svg, .pfeat i svg { display: block; width: 100%; height: 100%; }
+.rfeat.on i, .pfeat.earned i { color: #fff3df; background: var(--red); border: 1.5px solid var(--red-d); transform: rotate(-4deg); }
 .rfeat.on { color: var(--red-d); font-weight: 600; }
 .rfeat.fresh { opacity: 0; }
 .rfeat.fresh.stamped { opacity: 1; transform: rotate(-2deg); animation: stamp .42s cubic-bezier(.2,1.6,.4,1); }
@@ -550,7 +558,9 @@ body.touch-play #pageTitle.guardian { top: 63%; bottom: auto; }
 .set input[type=range]::-moz-range-track { height: 12px; border-radius: 6px; background: var(--track); box-shadow: inset 0 1px 3px rgba(80,45,25,.45); }
 .set input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 26px; height: 26px; margin-top: -7px; border: 0; border-radius: 50%; background: radial-gradient(circle at 40% 35%, #fff8e6 30%, #ffcf6b 75%); box-shadow: 0 0 0 2px #a9743a, 0 2px 6px rgba(60,30,20,.45); }
 .set input[type=range]::-moz-range-thumb { width: 26px; height: 26px; border: 0; border-radius: 50%; background: radial-gradient(circle at 40% 35%, #fff8e6 30%, #ffcf6b 75%); box-shadow: 0 0 0 2px #a9743a, 0 2px 6px rgba(60,30,20,.45); }
-.set input[type=checkbox] { width: 26px; height: 26px; margin: 0; accent-color: #c8402f; pointer-events: auto; }
+/* (a box is a square brushed on the paper, and a tick in it a seal) */
+.set input[type=checkbox] { -webkit-appearance: none; appearance: none; width: 28px; height: 28px; margin: 2px 0; border: 2px solid rgba(143,42,31,.45); border-radius: 5px; background: #fffaf080; cursor: pointer; pointer-events: auto; transition: transform .16s, background-color .16s; }
+.set input[type=checkbox]:checked { border-color: var(--red-d); background: var(--red) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M3.600 10.800c1.900.9 3 2.300 4 4.400C9.600 10.400 12.400 6.600 17 3.800 12.700 8.400 10.300 12.600 8.400 18 6.900 14.800 5.600 12.600 3.600 10.800z' fill='%23fff3df'/%3E%3C/svg%3E") center / 24px no-repeat; transform: rotate(-4deg); }
 .set input:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; border-radius: 6px; }
 .keys { font-size: 15px; line-height: 1.6; columns: 2; margin-top: 10px; }
 .keys kbd { font: inherit; }
@@ -590,7 +600,7 @@ body.touch-play #pageTitle.guardian { top: 63%; bottom: auto; }
 .enso.full g { stroke: var(--gold); }
 .enso circle { animation: enso 1.1s 1.3s cubic-bezier(.5,.05,.3,1) both; }
 @keyframes enso { from { stroke-dashoffset: var(--c); opacity: 0; } 12% { opacity: 1; } }
-.enso text { font: 400 21px "Zen Antique", serif; fill: #fff6e2; animation: fadeIn .5s 2s both; }
+.enso text { font: 400 21px "Zen Antique", serif; fill: #fff6e2; stroke: #2e2126d0; stroke-width: 4px; stroke-linejoin: round; paint-order: stroke; animation: fadeIn .5s 2s both; }
 
 /* the turn-your-device card (portrait phones) */
 #turn { display: none; background: linear-gradient(#f3dfbd, #f0c9a0 58%, #d99a78); z-index: 50; place-items: center; pointer-events: auto; }
@@ -639,6 +649,7 @@ body.touch-play #pageTitle.guardian { top: 63%; bottom: auto; }
   .results .txt .stats > * { white-space: nowrap; }
   .results .feats-row { font-size: 11.6px; gap: 1px 7px; line-height: 1.3; }
   .results .rfeat { gap: 4px; }
+  .results .rfeat i { width: 13px; height: 13px; border-width: 1px; }
   .results .big-grade { font-size: 27px; line-height: 1.05; margin: 0; }
   .results .newpaper { margin-top: 2px; font-size: 13px; }
   .results .newpaper .kit { width: 34px; height: 30px; }
@@ -678,8 +689,9 @@ body.touch-play #pageTitle.guardian { top: 63%; bottom: auto; }
   /* (over the title it goes along the top, clear of the line that says how to open the book) */
   body:has(.title) #note { top: calc(8px + var(--safe-t)); bottom: auto; }
   .fcols { gap: 2px 18px; }
-  .fpage { margin-bottom: 4px; }
-  .feat { font-size: 12px; line-height: 1.35; }
+  .fpage { margin-bottom: 2px; padding-block: 1px; }
+  .fcol .num { margin-bottom: 1px; font-size: 14px; }
+  .ftell { font-size: 14px; }
   .pinfo { font-size: 13px; line-height: 1.4; }
   .feats-row { font-size: 13px; }
 }

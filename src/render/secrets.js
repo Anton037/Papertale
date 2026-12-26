@@ -17,7 +17,7 @@ const TAU = Math.PI * 2;
 const over = (k) => 1 + 2.1 * Math.pow(k - 1, 3) + 1.1 * Math.pow(k - 1, 2);
 
 /**
- * `paper(x, y)` lists what the page shows at a cell: [{ color, z, tex }], the ground first and any darker sheet on it after.
+ * `paper(x, y)` lists what the page shows at a cell: [{ color, z }], the ground first and whatever lies on it after.
  * `print` makes a mesh of the page's own ground out of rectangles; `shutters` are pieces of a house front, by column.
  */
 export function createSecrets({ G, L, root, still, anims, Z, paper, print, side, shutters = [] }) {
