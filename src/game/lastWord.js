@@ -10,6 +10,7 @@ import { CHARM, inkGain, inkLost } from "./charms.js";
 import { cellAt, isSolid } from "./world.js";
 import { hurtHero } from "./hero.js";
 import { SIGNS, follows } from "../signs.js";
+import { darker, pickWay, planWay } from "./wordWays.js";
 
 export const WORD = {
   full: 12,
@@ -24,10 +25,15 @@ export const WORD = {
   waits: 0.6, // a press is remembered this long while Kit is busy
   reach: 7,
   high: 4.5,
+  sweep: 6, // whoever stands this near to the one it is said to is in it too...
+  crowd: 4, // ...up to so many of them
+  falls: 0.09, // and they fall one after the other
+  drop: 7, // it can be called in the air, with ground no further down than this
   past: 1.9, // how far behind them Kit comes to stand
   say: 1.05, // how long the page holds its breath
   least: 0.4, // ...at least, for a player who presses on
   strokes: { foe: 5, elite: 6, warden: 7, boss: 9 }, // of the sign for each of them
+  more: 1, // ...and so many strokes more for everybody else who is in it (as far as there are signs for that)
   // seconds for each stroke. Seeing where one goes and swiping takes a practised thumb about half a second, less once the
   // sign is known by heart
   time: { foe: 0.62, elite: 0.59, warden: 0.57, boss: 0.56 },
@@ -40,15 +46,18 @@ export const WORD = {
   eyes: 0.27, // when Kit's light up in it
   theirs: 0.62, // and, if the sign is a smudge, those of whoever it was meant for
   passes: 0.7, // with less than this share of its strokes a sign is a smudge
-  // the storm: the strokes come out of the dark this far apart, first and last, and then for a moment there is nothing
-  gaps: [0.13, 0.05],
-  still: 0.2,
   cut: 0.11,
+  leg: 0.05, // ...and this much more for everybody else on the way
   hush: 0.8, // ...and how long it stays quiet after the stroke
   reply: 1.5, // ...when whoever was struck has something to say to that
   // the share of their ink it costs them: without a fault, and with one or two
   perfect: { foe: 1, elite: 1, warden: 1, boss: 0.25 },
   good: { foe: 1, elite: 1, warden: 0.75, boss: 0.16 },
+  // ...and those who only stand near. (No masters: a crowd must not be the cheap way past them)
+  others: {
+    perfect: { foe: 1, elite: 0.5, warden: 0.35 },
+    good: { foe: 0.5, elite: 0.25, warden: 0.15 },
+  },
   smudge: 1, // hearts it costs Kit
   lit: 5, // after a sign without a fault, so many of Kit's blows...
   deep: 2, // ...cut this many times as deep
@@ -57,7 +66,7 @@ const NOT_KITS = new Set(["parry", "fall", "ink", "ice", "slip", "word"]);
 const ELITE = new Set(["master", "still", "shade", "oni"]);
 const { max, min, abs, sign, floor } = Math;
 
-export const freshWord = () => ({ ink: 0, move: null, at: 0, want: 0, lit: 0, deep: false });
+export const freshWord = () => ({ ink: 0, move: null, at: 0, want: 0, lit: 0, deep: false, falls: [] });
 export const wordFull = (G) => G.brush.ink >= WORD.full;
 
 /** A warden has begun its fight. */
@@ -114,6 +123,9 @@ function clear(G, x0, y0, x1, y1) {
   return true;
 }
 
+const there = (G, e) =>
+  !e.dead && !e.hidden && e.kind !== "icicle" && e.mode !== "vanish" && (!G.canSee || G.canSee(e.x, e.y + e.h / 2));
+
 /** Whoever is nearest, those in front of Kit first: { e } or { boss }, with the middle of them. */
 export function wordTarget(G) {
   const h = G.hero,
@@ -126,41 +138,63 @@ export function wordTarget(G) {
   let best = null,
     bd = WORD.reach;
   for (const e of G.foes) {
-    if (e.dead || e.hidden || e.kind === "icicle" || e.mode === "vanish") continue;
     const y = e.y + e.h / 2,
       dx = e.x - h.x,
       d = abs(dx) + (dx * h.face < 0 ? 2 : 0) + (e.kind === "crow" ? 1.5 : 0);
-    if (d >= bd || abs(e.y - h.y) > WORD.high) continue;
-    if (G.canSee && !G.canSee(e.x, y)) continue;
+    if (d >= bd || abs(e.y - h.y) > WORD.high || !there(G, e)) continue;
     if (!clear(G, h.x, h.y + 0.7, e.x, y)) continue;
     bd = d;
     best = { e, x: e.x, y };
   }
   return best;
 }
+/** Everybody it goes through, the one it is said to first: whoever else is in the fight and stands near enough. */
+export function wordCrowd(G, at) {
+  if (at.boss) return [at];
+  const near = G.foes
+    .filter((e) => e !== at.e && there(G, e) && !(e.kind === "warden" && e.mode === "wait"))
+    .map((e) => ({ e, x: e.x, y: e.y + e.h / 2, d: Math.hypot(e.x - at.x, e.y + e.h / 2 - at.y) }))
+    .filter((q) => q.d < WORD.sweep && abs(q.y - at.y) < 3 && clear(G, at.x, at.y, q.x, q.y))
+    .sort((a, b) => a.d - b.d);
+  return [at, ...near.slice(0, WORD.crowd)];
+}
 
-/** Where Kit comes to stand: past them if there is ground for it, else as near to that as there is. */
-function landing(G, at) {
+/** Where Kit comes to stand: past the last of them if there is ground for it, else as near to that as there is. */
+function landing(G, all) {
   const h = G.hero,
-    dir = sign(at.x - h.x) || h.face,
+    at = all[0],
+    dir = sign(all.reduce((sum, q) => sum + q.x, 0) / all.length - h.x) || h.face,
     A = at.boss && G.def.arena;
   if (A) return { x: max(A.x0 + 1, min(A.x1 - 1, at.x + dir * 3.2)), y: A.floor, dir };
   const free = (x, y) => !isSolid(G.L, floor(x), floor(y), G.extraSolid);
-  const stands = (x) => {
-    // (up or down a step or two with the ground)
-    for (const y of [0, 1, -1, 2, -2].map((d) => floor(h.y + 0.01) + d)) {
-      const under = (q) => !free(q, y - 0.5) || cellAt(G.L, floor(q), y - 1) === "=";
-      const firm = [x - 0.45, x + 0.45].every((q) => under(q) && free(q, y + 0.2) && free(q, y + 1.2));
-      if (firm && clear(G, at.x, max(at.y, y + 0.7), x, y + 0.7)) return y;
+  const stands = (q, x) => {
+    // (up or down a step or two with the ground; out of the air, down to where they stand or to what is under them)
+    const rows = h.ground
+      ? [0, 1, -1, 2, -2].map((d) => floor(h.y + 0.01) + d)
+      : [0, 1, -1, -2, -3, -4, -5].map((d) => floor(q.e.y + 0.01) + d);
+    for (const y of rows) {
+      const under = (c) => !free(c, y - 0.5) || cellAt(G.L, floor(c), y - 1) === "=";
+      const firm = [x - 0.45, x + 0.45].every((c) => under(c) && free(c, y + 0.2) && free(c, y + 1.2));
+      if (firm && clear(G, q.x, max(q.y, y + 0.7), x, y + 0.7)) return y;
     }
     return null;
   };
-  for (let d = WORD.past; d > 0.9; d -= 0.2) {
-    const x = at.x + dir * d,
-      y = stands(x);
-    if (y !== null) return { x, y, dir };
+  for (const q of [...all].sort((a, b) => (b.x - a.x) * dir))
+    for (let d = WORD.past; d > 0.9; d -= 0.2) {
+      const x = q.x + dir * d,
+        y = stands(q, x);
+      if (y !== null) return { x, y, dir };
+    }
+  return { x: h.x, y: h.y, dir, back: true }; // (no ground beyond: there and back again)
+}
+/** Is there something to come down on? (Turned aside over the ink, Kit would fall into it as well.) */
+function overGround(G) {
+  const { x, y } = G.hero;
+  for (let d = 0; d < WORD.drop; d++) {
+    const c = floor(y - d - 0.01);
+    if (isSolid(G.L, floor(x), c, G.extraSolid) || cellAt(G.L, floor(x), c) === "=") return true;
   }
-  return { x: h.x, y: h.y, dir }; // (no ground beyond: there and back again)
+  return !!G.boss;
 }
 
 /** The red seal pressed (or its key) with a full stroke. Returns true if the page has just stopped. */
@@ -169,25 +203,41 @@ export function wordCalled(G, dt, inp) {
     h = G.hero;
   if (inp.word && wordFull(G)) w.want = WORD.waits;
   if (!(w.want > 0)) return false;
-  // (pressed in the air or in the middle of a move, it comes as soon as Kit has its feet on the ground)
-  const free = h.ground && h.stunT <= 0 && h.hurtT <= 0 && !h.locked && !h.dodge && !h.dash && !h.draw && !G.duel;
+  // (pressed in the middle of a move, it comes as soon as that is over; in the air, where there is ground below)
+  const free =
+    (h.ground || overGround(G)) &&
+    h.stunT <= 0 &&
+    h.hurtT <= 0 &&
+    !h.locked &&
+    !h.dodge &&
+    !h.dash &&
+    !h.draw &&
+    !G.duel;
   if (!free) {
     w.want -= h.ground ? dt : dt / 4;
     return false;
   }
-  w.want = 0;
   const at = wordTarget(G);
+  if (!at && !h.ground) {
+    w.want -= dt / 4; // (perhaps there is somebody once it has landed)
+    return false;
+  }
+  w.want = 0;
   if (!at) {
     G.emit("wordNone", { x: h.x, y: h.y + 1.6 });
     return false;
   }
-  const to = landing(G, at);
+  const all = wordCrowd(G, at),
+    to = landing(G, all),
+    air = h.ground ? null : { vx: h.vx, vy: h.vy };
   w.ink = w.want = 0;
   w.move = null;
   Object.assign(h, {
     atk: null,
     parry: null,
     dive: null,
+    gliding: false,
+    cling: 0,
     stomp: null,
     vx: 0,
     vy: 0,
@@ -202,23 +252,28 @@ export function wordCalled(G, dt, inp) {
     phase: "say",
     t: 0,
     at,
+    all, // everybody it goes through
+    air, // how Kit was flying, if it was
+    how: pickWay(G, { air: !!air, many: all.length > 1, boss: !!at.boss, night: !!G.def.dusk, last: h.hp === 1 }),
     from: { x: h.x, y: h.y },
     to,
     rank,
-    sign: pickSign(G, WORD.strokes[rank]),
+    sign: pickSign(G, WORD.strokes[rank] + (all.length - 1) * WORD.more),
     marks: [], // how each stroke went: true or false
     ask: null, // the stroke that is waited for: { i, left, of }
     grade: null, // "perfect", "good" or "smudge"
     reply: false,
     shown: 0,
   };
-  G.emit("wordSaid", { x: h.x, y: h.y + 1, kind: at.boss ? at.boss.id : at.e.kind, boss: !!at.boss });
+  G.emit("wordSaid", { x: h.x, y: h.y + 1, kind: at.boss ? at.boss.id : at.e.kind, boss: !!at.boss, many: all.length });
   return true;
 }
 
-/** One of the signs with `n` strokes, and not the one there was last. */
+/** One of the signs with `n` strokes (or the next number there are signs for), and not the one there was last. */
 function pickSign(G, n) {
-  const pool = SIGNS[n].filter((q) => q !== G.lastSign);
+  const has = Object.keys(SIGNS).map(Number),
+    size = has.find((k) => k >= n) ?? has.at(-1);
+  const pool = SIGNS[size].filter((q) => q !== G.lastSign);
   return (G.lastSign = pool[floor(Math.random() * pool.length)]);
 }
 function askStroke(G, i) {
@@ -249,7 +304,7 @@ function painted(G, right) {
 export function wordTick(G, dt, inp, hurtFoe) {
   const w = G.word,
     h = G.hero,
-    { from, to, at } = w;
+    { from, to, at, all } = w;
   w.t += dt;
   w.shown += dt;
   const next = (phase) => ((w.phase = phase), (w.t = 0));
@@ -279,46 +334,43 @@ export function wordTick(G, dt, inp, hurtFoe) {
       comes = (at) => was < at && w.t >= at;
     if (comes(WORD.eyes)) G.emit("wordEyes", { x: from.x, y: from.y + 1, grade: w.grade });
     if (w.grade === "smudge" && comes(WORD.theirs)) G.emit("wordTheirs", { x: at.x, y: at.y });
-    if (w.t < WORD.dark[w.grade]) return;
+    if (w.t < darkFor(w)) return;
     h.hold = 0;
     if (w.grade !== "smudge") {
-      next("storm");
-      w.storm = stormOf(w);
-      // (the middle of a Guardian's body: its neck and wings reach far out to one side)
-      w.mid = at.boss ? { x: at.boss.x, y: at.boss.y + at.boss.aimH } : { x: at.x, y: at.y };
-      return;
+      w.plan = planWay(w);
+      w.i = 0;
+      return next("storm");
     }
     next("cut");
     h.draw = { t: 0, x0: h.x, hit: new Set(), word: true };
     G.emit("wordCut", { x: at.x, y: at.y, from: from.x, to: to.x, dir: to.dir, grade: w.grade });
   } else if (w.phase === "storm") {
-    // from one side of them to the other and back, a stroke each time
-    const all = w.storm,
-      s = all[w.i ?? 0];
-    if (s && w.t >= s.at) {
-      w.i = (w.i ?? 0) + 1;
-      const side = w.i % 2 ? to.dir : -to.dir;
-      h.x = w.mid.x + side * (at.boss ? 2.6 : 1.5);
-      h.y = max(from.y, w.mid.y - 0.6 + s.off);
-      h.face = side;
-      h.draw = { t: 0.05, x0: h.x - side * 2, hit: new Set(), word: true };
-      G.emit("wordSlash", {
-        x: w.mid.x,
-        y: w.mid.y + s.off,
-        way: s.way,
-        side,
-        i: w.i - 1,
-        n: all.length,
-        last: w.i === all.length,
-      });
+    const { steps, end, how } = w.plan;
+    for (let s; (s = steps[w.i]) && w.t >= s.at; w.i++) {
+      const { x, y, side, still } = s.kit;
+      h.draw = still ? null : { t: 0.05, x0: x - side * 2, hit: new Set(), word: true };
+      Object.assign(h, { x, y, face: side });
+      G.emit(s.type, { ...s.e, side, how });
     }
-    if (w.t < all.at(-1).at + WORD.still) return;
+    if (w.t < end) return;
     next("cut");
-    h.x = from.x;
-    h.y = from.y;
-    h.face = to.dir;
+    // (out of the sky, or from where it stood)
+    w.path = how === "star" ? [{ x: w.plan.mid.x, y: at.y + 7 }] : [{ x: from.x, y: from.y }];
+    if (all.length > 1)
+      w.path.push(...[...all].sort((a, b) => (a.x - b.x) * to.dir).map((q) => ({ x: q.x, y: q.y - 0.6 })));
+    else if (how === "star") w.path.push({ x: at.x, y: at.y - 0.6 });
+    Object.assign(h, w.path[0], { face: to.dir });
     h.draw = { t: 0, x0: h.x, hit: new Set(), word: true };
-    G.emit("wordCut", { x: at.x, y: at.y, from: from.x, to: to.x, dir: to.dir, grade: w.grade });
+    G.emit("wordCut", {
+      x: at.x,
+      y: at.y,
+      from: from.x,
+      to: to.x,
+      dir: to.dir,
+      grade: w.grade,
+      how,
+      down: how === "star",
+    });
   } else if (w.phase === "cut" && w.grade === "smudge") {
     // it gets as far as their guard, and is thrown back to where it came from
     const k = w.t / WORD.cut,
@@ -346,12 +398,22 @@ export function wordTick(G, dt, inp, hurtFoe) {
     G.emit("wordHush", { x: at.x, y: at.y, grade: w.grade });
   } else if (w.phase === "cut") {
     // straight through the middle of them, however high they are
-    const k = min(1, w.t / WORD.cut),
+    const k = min(1, w.t / (WORD.cut + WORD.leg * (all.length - 1))),
       back = to.x === from.x,
       mid = max(from.y, at.y - 0.6);
     h.draw.t = w.t;
-    h.x = back ? from.x + (at.x - from.x) * Math.sin(k * Math.PI) : from.x + (to.x - from.x) * k;
-    h.y = (1 - k) * (1 - k) * from.y + 2 * k * (1 - k) * (2 * mid - (from.y + to.y) / 2) + k * k * to.y;
+    if (w.path.length > 1) {
+      // ...one after the other, or down out of the sky
+      const line = [...w.path, to],
+        q = min(line.length - 1.001, k * (line.length - 1)),
+        a = line[floor(q)],
+        b = line[floor(q) + 1];
+      h.x = a.x + (b.x - a.x) * (q % 1);
+      h.y = a.y + (b.y - a.y) * (q % 1);
+    } else {
+      h.x = back ? from.x + (at.x - from.x) * Math.sin(k * Math.PI) : from.x + (to.x - from.x) * k;
+      h.y = (1 - k) * (1 - k) * from.y + 2 * k * (1 - k) * (2 * mid - (from.y + to.y) / 2) + k * k * to.y;
+    }
     if (k < 1) return;
     h.x = to.x;
     h.y = to.y;
@@ -364,28 +426,24 @@ export function wordTick(G, dt, inp, hurtFoe) {
     (w.t > WORD.least && (inp.word || inp.act || inp.parry || inp.jump))
   ) {
     G.word = null;
+    if (w.air) h.ground = null;
     if (w.grade === "smudge") return smudged(G, at, to.dir);
     h.atk.t = 0.06;
     h.inv = max(h.inv, 0.9);
-    h.safe = at.boss ? h.safe : { x: h.x, y: h.y };
+    // (nowhere to land beyond them: on with the leap it was in)
+    if (to.back && w.air) Object.assign(h, w.air);
+    else if (!at.boss) h.safe = { x: h.x, y: h.y };
     struck(G, w, hurtFoe);
   }
 }
 
-/** The strokes of the storm: those of the sign that were painted, each when it comes, how it lies and how high. */
-function stormOf({ sign: { s }, marks, at }) {
-  const did = s.filter((_, i) => marks[i]),
-    [slow, fast] = WORD.gaps;
-  let t = 0;
-  return did.map((q, i) => {
-    if (i) t += slow + (fast - slow) * (i / (did.length - 1));
-    const high = (i % 3) - 1;
-    return { at: t, way: Math.atan2(q[3] - q[1], q[2] - q[0]), off: high * (at.boss ? 0.8 : 0.25) };
-  });
-}
+/** How long it is dark before anything happens. */
+export const darkFor = (w) => WORD.dark[w.grade] + (w.grade === "smudge" ? 0 : darker(w.how));
 
-function struck(G, { at: { e, boss, x, y }, to, grade, rank }, hurtFoe) {
-  G.emit("wordDone", { x, y, dir: to.dir, kind: boss ? boss.id : e.kind, grade });
+/** What one of them loses to it: all of it, or a share of what there is of them. */
+const costs = (e, share) => (share < 1 ? Math.ceil((e.maxHp ?? e.whole ?? e.hp) * share) : e.hp);
+function struck(G, { at: { e, boss, x, y }, all, to, grade, rank }, hurtFoe) {
+  G.emit("wordDone", { x, y, dir: to.dir, kind: boss ? boss.id : e.kind, grade, many: all.length });
   const share = WORD[grade][rank],
     h = G.hero;
   if (grade === "perfect") {
@@ -396,7 +454,21 @@ function struck(G, { at: { e, boss, x, y }, to, grade, rank }, hurtFoe) {
   }
   // (a word is no crease, but it is felt twice as much by a Guardian that is folded over)
   if (boss) boss.hurt(Math.round(boss.maxHp * share), "word");
-  else hurtFoe(G, e, share < 1 ? Math.ceil((e.maxHp ?? e.whole ?? e.hp) * share) : e.hp, "word", to.dir);
+  else hurtFoe(G, e, costs(e, share), "word", to.dir);
+  // the others a blink later, one after the other
+  G.brush.falls = all.slice(1).map((q, i) => ({
+    e: q.e,
+    n: costs(q.e, WORD.others[grade][rankOf(q)]),
+    dir: to.dir,
+    t: WORD.falls * (i + 1),
+  }));
+}
+/** Those a word went through on its way fall (or reel) one after the other. */
+export function wordFalls(G, dt, hurtFoe) {
+  const w = G.brush;
+  if (!w.falls.length) return;
+  for (const f of w.falls) if ((f.t -= dt) <= 0 && !f.e.dead) hurtFoe(G, f.e, f.n, "word", f.dir);
+  w.falls = w.falls.filter((f) => f.t > 0);
 }
 /** The page moves again, and Kit feels what was thrown back at it. */
 function smudged(G, { x, y }, dir) {

@@ -1542,6 +1542,17 @@ export function createPlay(
         vibrate(70);
         kick(-e.dir * 0.4, 0.1);
         break;
+      case "wordRing":
+        shake(e.last ? 0.45 : 0.12);
+        vibrate(e.last ? 30 : 10);
+        break;
+      case "wordEcho":
+        vibrate(8);
+        break;
+      case "wordRush":
+        shake(0.9);
+        vibrate(50);
+        break;
       case "wordSlash":
         shake(e.last ? 0.5 : 0.22);
         kick(Math.cos(e.way) * 0.12, -Math.sin(e.way) * 0.12);
@@ -1567,7 +1578,7 @@ export function createPlay(
       case "wordCut":
         shake(0.5);
         vibrate(60);
-        kick(e.dir * 0.35, 0);
+        kick(e.down ? 0 : e.dir * 0.35, e.down ? -0.35 : 0);
         break;
       case "wordDone":
         // all that was held back is let go at once
