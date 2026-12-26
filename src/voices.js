@@ -30,6 +30,7 @@ export const CHATTER = {
     cheer: ["Did you see that? I saw that!", "Again! Again!"],
     again: ["You're back! I wasn't worried.|I was very worried."],
     woken: ["I wasn't asleep. Who's asleep?"],
+    pet: ["Oh. Oh! Left wing next, please.", "Careful, I'm mostly fluff."],
   },
   frog: {
     chat: ["The Frog Lord says a story|without an end holds its breath.", "Rain tomorrow. Or not.|One of the two."],
@@ -37,6 +38,7 @@ export const CHATTER = {
     cheer: ["Splat. Lovely.", "Ha! That one won't croak again."],
     again: ["Fell down? Good.|That's half of jumping."],
     woken: ["Mm? Is it spring?"],
+    pet: ["Not dry hands, I hope.|...Go on, then.", "Hmm. Warts and all."],
   },
   tanuki: {
     chat: [
@@ -47,6 +49,7 @@ export const CHATTER = {
     cheer: ["Pon-poko-pon! Well struck!", "I'd have done the same.|From further away."],
     again: ["Back already?|I kept your place warm."],
     woken: ["Five more minutes, landlord."],
+    pet: ["The belly! Yes. There.|Don't stop.", "If I drum, it's your fault."],
   },
   mouse: {
     chat: ["A thousand miles on foot.|Well. They're small feet.", "Every road is long|if your legs are short."],
@@ -54,6 +57,7 @@ export const CHATTER = {
     cheer: ["I'll tell them in the next village.", "Neat work. Very neat."],
     again: ["One foot, then the other.|You know the rest."],
     woken: ["Oh! I was only resting my hat."],
+    pet: ["Under the hat. Ahh.", "A thousand miles,|and nobody ever did that."],
   },
   turtle: {
     chat: [
@@ -64,6 +68,7 @@ export const CHATTER = {
     cheer: ["Hm. In my day|it took two strokes.", "Good. Now breathe."],
     again: ["I waited.|I am good at that."],
     woken: ["Hm? Which century is it?"],
+    pet: ["I felt that.|It will arrive in a minute.", "Shell first. Then the chin."],
   },
   squirrel: {
     chat: ["I buried an acorn here.|Or there. Don't dig!", "Red leaf, gold leaf, red leaf...|now I've lost count!"],
@@ -71,6 +76,7 @@ export const CHATTER = {
     cheer: ["Yes! Yes! Down it goes!", "Quick! You were so quick!"],
     again: ["There you are! Go again!|You nearly had it!"],
     woken: ["What? Who? Where's my acorn?"],
+    pet: ["Hee! That tickles! Again!", "Fine, but you get no acorn!"],
   },
   cat: {
     chat: ["You may sit here.|That is rare.", "I could help.|I am just not going to."],
@@ -78,6 +84,7 @@ export const CHATTER = {
     cheer: ["Acceptable.", "I would have played|with it first."],
     again: ["You land on your back a lot|for somebody with a tail."],
     woken: ["You are standing in my dream."],
+    pet: ["Three strokes. Not four.", "I allow it.|Tell nobody I purred."],
   },
   hare: {
     chat: ["That's my cousin in the moon.|He never writes.", "Hear that? I hear that.|I hear everything."],
@@ -85,6 +92,7 @@ export const CHATTER = {
     cheer: ["Is it over? Is it down?", "Moon and mochi! What a stroke!"],
     again: ["You came back! I thumped|for you the whole time."],
     woken: ["Avalanche? No? Good. Good."],
+    pet: ["Behind the ears!|There's a lot of behind.", "Softer. Softer. Perfect."],
   },
   ermine: {
     chat: ["Nobody has ever seen me.|You haven't either.", "White on white. That's all|the art there is to it."],
@@ -92,6 +100,7 @@ export const CHATTER = {
     cheer: ["Clean. I like clean.", "They never look down."],
     again: ["I told no one you fell.|Yet."],
     woken: ["I heard you a mile ago.|I was being polite."],
+    pet: ["This never happened.", "Mm. Your paws are warm."],
   },
   monkey: {
     chat: ["Get in. The Hush|can wait until you're warm.", "First the bath, then the war.|That's the right order."],
@@ -99,6 +108,7 @@ export const CHATTER = {
     cheer: ["Mmm. Nicely done.", "Keep it down, will you?|Some of us are soaking."],
     again: ["You look awful.|The water's lovely."],
     woken: ["Ahh... is it still winter?"],
+    pet: ["Bit higher. Bit higher.|Ahh, that's the knot.", "You may stay in the bath."],
   },
 };
 

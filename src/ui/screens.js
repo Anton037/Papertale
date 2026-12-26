@@ -6,6 +6,8 @@ import { copyText } from "../report.js";
 import { keptSave, saveCode, readCode } from "../save.js";
 import { foxArt, pageArt, storyArt } from "./art.js";
 import { pagePicture } from "./pictures.js";
+import { goalOf } from "../game/games.js";
+import { createInkpad } from "./inkpad.js";
 import { breathe, livePortrait } from "./portrait.js";
 import { HIGHLIGHTS, newSince } from "../news.js";
 import { PAPERS, paperOf, paperState, treasure } from "../papers.js";
@@ -155,7 +157,9 @@ export function createScreens(sfx) {
         `<div class="title"><div class="kit" aria-hidden="true"></div><div class="name"><h1>Papertale</h1>${seal(KANJI.title, "tall")}</div><div class="sub">the way of the paper samurai</div><div class="press">${matchMedia("(pointer: coarse)").matches ? "Tap" : "Press any key"} to open the book</div></div><div class="version">Version ${__PT_VERSION__}</div>`,
         "",
       );
-      livePortrait(el.querySelector(".kit"), isNight());
+      const box = el.querySelector(".kit"),
+        kit = livePortrait(box, isNight());
+      let pokes = 0;
       breathe(el.querySelector(".press"));
       return new Promise((resolve) => {
         const go = (e) => {
@@ -166,13 +170,29 @@ export function createScreens(sfx) {
             e.preventDefault();
           }
           removeEventListener("keydown", go);
-          removeEventListener("pointerdown", go);
+          pad?.();
           close(el);
-          resolve(e.type === "pointerdown" && e.pointerType === "touch" ? "touch" : "keys");
+          resolve(e.type === "pointerup" && e.pointerType === "touch" ? "touch" : "keys");
         };
+        let pad = null;
         setTimeout(() => {
           addEventListener("keydown", go);
-          addEventListener("pointerdown", go);
+          // a tap opens the book; a finger drawn across the page paints on it, and Kit minds being poked
+          pad = createInkpad(el, {
+            onTap(e) {
+              const r = box.getBoundingClientRect();
+              const on = e.clientX > r.left && e.clientX < r.right && e.clientY > r.top && e.clientY < r.bottom;
+              // (whoever keeps at it wants in)
+              if (!on || !kit || ++pokes > 2) return go(e);
+              kit.poke();
+              sfx.play("pet");
+            },
+            onStroke: (k) => sfx.play("brushMenu", { k }),
+            onCircle() {
+              kit?.poke();
+              sfx.play("gameRight");
+            },
+          });
         }, 250);
       });
     },
@@ -226,6 +246,9 @@ export function createScreens(sfx) {
                   ? `<span class="grade">${esc(b.grade || "")}</span>`
                   : `<span class="gl${all ? " all" : ""}">✦ ${b.glimmers || 0}/${b.total ?? "?"}</span>${hasPage(l) ? `<i class="lpg${b.page ? " on" : ""}" title="${b.page ? "Lost page found" : "Lost page still hidden"}"></i>` : ""} <span class="tm">${fmtTime(b.time).split(".")[0]}</span>`;
                 meta += seals(save, l);
+                // the small game by the path: its best, once it has been played well
+                if (goalOf(l) && save.games?.[l.id] >= goalOf(l))
+                  meta += `<i class="played" title="Won the game by the path">${KANJI.play}</i>`;
               }
               if (!b && ok && l.boss && save.lows?.[l.id] !== undefined)
                 meta = `best try: ${Math.round(save.lows[l.id] * 100)}% left`;

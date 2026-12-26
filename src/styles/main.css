@@ -1,5 +1,5 @@
 @font-face { font-family: "Zen Antique"; font-weight: 400; font-display: swap; src: url(./fonts/zen-antique-latin-400-normal.woff2) format("woff2"); }
-@font-face { font-family: "Yuji Boku"; font-weight: 400; font-display: swap; src: url(./fonts/yuji-boku-kanji.woff2) format("woff2"); unicode-range: U+306e, U+4e8b, U+4f11, U+52dd, U+58a8, U+591c, U+5c01, U+5c0f, U+5cb8, U+5d16, U+5dba, U+5ddd, U+65ac, U+67f1, U+689f, U+6bb5, U+6c17, U+6c37, U+6c60, U+6cbc, U+6d1e, U+6df1, U+6e08, U+6e6f, U+706f, U+70cf, U+7269, U+77f3, U+7c60, U+7d05, U+7d19, U+8449, U+8466, U+86cd, U+898b, U+8a9e, U+8c37, U+8ca0, U+9053, U+96ea, U+971c, U+9802, U+98a8, U+9dfa; }
+@font-face { font-family: "Yuji Boku"; font-weight: 400; font-display: swap; src: url(./fonts/yuji-boku-kanji.woff2) format("woff2"); unicode-range: U+306e, U+4e2d, U+4e8b, U+4f11, U+51f6, U+52dd, U+5409, U+58a8, U+591c, U+5927, U+5c01, U+5c0f, U+5cb8, U+5d16, U+5dba, U+5ddd, U+65ac, U+672b, U+67f1, U+689f, U+6bb5, U+6c17, U+6c37, U+6c60, U+6cbc, U+6d1e, U+6df1, U+6e08, U+6e6f, U+706f, U+70cf, U+7269, U+77f3, U+7c60, U+7d05, U+7d19, U+8449, U+8466, U+86cd, U+898b, U+8a9e, U+8c37, U+8ca0, U+904a, U+9053, U+96ea, U+971c, U+9802, U+98a8, U+9dfa; }
 @font-face { font-family: "Baskervville"; font-weight: 400; font-display: swap; src: url(./fonts/baskervville-latin-400-normal.woff2) format("woff2"); }
 
 :root {
@@ -317,6 +317,7 @@ body.touch-play #hud:has(#pageTitle:not(.hidden)) #toast, body.touch-play:has(#p
 .title .seal { font-size: clamp(22px, 3.7vw, 42px); background: #fff3df; color: #a62f22; box-shadow: inset 0 0 0 2px rgba(166,47,34,.55), 0 4px 10px rgba(30,12,20,.4); }
 /* Kit is painted on a small canvas (portrait.js). Nothing here may be turned or moved by CSS: with the moving page behind
    it, that cost Firefox more than the page itself, and even fading the line to press cost half as much. */
+.inkpad { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .title .kit { position: relative; width: clamp(76px, 20vh, 150px); height: clamp(66px, 17.5vh, 131px); margin: 0 auto -14px; }
 .title .kit canvas { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); }
 .title h1 { font-family: "Zen Antique", serif; font-weight: 400; font-size: clamp(48px, 9vw, 104px); margin: 0; letter-spacing: .02em; text-shadow: 0 1px 0 #e6d3ae, 0 2px 0 #d9c295, 0 3px 0 #c9ae7c, 0 5px 0 #2b2430, 0 12px 26px rgba(20,10,30,.6); }
@@ -353,6 +354,7 @@ body.touch-play #hud:has(#pageTitle:not(.hidden)) #toast, body.touch-play:has(#p
 .lv .gl.all { color: #8a6416; font-weight: 700; }
 /* the lost page on a book row: a dashed outline while it is still hidden, a gold page once found */
 .lpg { display: inline-block; width: 9px; height: 11px; margin-left: 6px; vertical-align: -1px; border: 1.5px dashed rgba(90,70,40,.6); border-radius: 1px; clip-path: polygon(0 0, 65% 0, 100% 28%, 100% 100%, 0 100%); }
+.played { display: inline-block; margin-left: 6px; padding: 1px; border-radius: 2px; background: var(--red); color: #fff3df; font: 400 11px/1 "Yuji Boku", serif; vertical-align: 0; }
 .lpg.on { border: 1.5px solid #8a6416; background: linear-gradient(#fff6dc, #f1d99a); box-shadow: 0 0 4px rgba(255,200,90,.6); }
 .lv .tm { margin-left: 6px; }
 .lv .cont { color: #8a6416; font-weight: 700; }

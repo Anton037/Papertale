@@ -104,7 +104,13 @@ function windySteps() {
     [
       44,
       (p) => {
-        p.ground(0, 44, 20).at(2, 20, "K").at(15, 20, "W").at(24, 20, "|").arc(28, 22, 33, 22, 3, 1).at(38, 20, "F");
+        p.ground(0, 44, 20)
+          .at(2, 20, "K")
+          .at(15, 20, "W")
+          .at(24, 20, "|")
+          .arc(28, 22, 33, 22, 3, 1)
+          .at(38, 20, "F")
+          .game("daruma", 31);
       },
     ],
   ]);
@@ -122,7 +128,7 @@ function frozenBrook() {
     [
       36,
       (p) => {
-        p.ground(0, 36, 6).at(3, 6, "P").arc(12, 8, 16, 8, 3, 1);
+        p.ground(0, 36, 6).at(3, 6, "P").arc(12, 8, 16, 8, 3, 1).game("fortune", 14);
         p.sign(
           8,
           6,
@@ -293,7 +299,13 @@ function icicleCliffs() {
     [
       46,
       (p) => {
-        p.ground(0, 46, 5).at(3, 5, "K").at(15, 5, "W").at(25, 5, "|").arc(28, 8, 34, 8, 3, 1).at(40, 5, "F");
+        p.ground(0, 46, 5)
+          .at(3, 5, "K")
+          .at(15, 5, "W")
+          .at(25, 5, "|")
+          .arc(28, 8, 34, 8, 3, 1)
+          .at(40, 5, "F")
+          .game("balloon", 32);
       },
     ],
   ]);
@@ -384,7 +396,7 @@ function crumblingDrifts() {
           .ground(82, 118, 6)
           .ground(88, 92, 8)
           .at(90, 11, "g");
-        p.at(98, 6, "Q").at(111, 6, "F");
+        p.at(98, 6, "Q").at(111, 6, "F").game("chimes", 104);
       },
     ],
   ]);
@@ -488,7 +500,8 @@ function steamCaves() {
           .at(40, 14, "f")
           .at(46, 14, "B")
           .arc(38, 16, 50, 16, 4, 1)
-          .at(57, 14, "F");
+          .at(57, 14, "F")
+          .game("fortune", 53, 14);
       },
     ],
   ]);
@@ -616,7 +629,8 @@ function summitNight() {
           .crag(33, 33, 43, 46)
           .block(37, 28, 39, 33, "X")
           .arc(30, 30, 35, 30, 2, 0.5)
-          .at(50, 28, "F");
+          .at(50, 28, "F")
+          .game("daruma", 45);
       },
     ],
   ]);

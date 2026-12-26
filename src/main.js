@@ -54,7 +54,10 @@ async function boot() {
     return;
   }
   // signs are painted with the game's fonts: wait for them (but never for long)
-  await Promise.race([document.fonts.load('46px "Zen Antique"'), new Promise((r) => setTimeout(r, 1500))]);
+  await Promise.race([
+    Promise.all([document.fonts.load('46px "Zen Antique"'), document.fonts.load('66px "Yuji Boku"', KANJI.luck.great)]),
+    new Promise((r) => setTimeout(r, 1500)),
+  ]);
 
   const save = loadSave();
   openUpTo(
@@ -212,6 +215,15 @@ async function boot() {
   app.onShrine = (G) => {
     save.shrines[G.def.id] = true;
     writeSave(save);
+  };
+  /** The best at the small game by the path is kept: the best before this one. */
+  app.onGame = (G, n) => {
+    const old = save.games[G.def.id] || 0;
+    if (n > old) {
+      save.games[G.def.id] = n;
+      writeSave(save);
+    }
+    return old;
   };
   app.onFall = (G) => {
     const b = G.boss;

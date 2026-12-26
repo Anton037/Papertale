@@ -23,6 +23,7 @@ import { createTaunts } from "./render/taunts.js";
 import { INK } from "./render/heroInk.js";
 import { GREAT } from "./game/greatActs.js";
 import { createWonderFx } from "./render/wonderFx.js";
+import { createGameFx } from "./render/gameFx.js";
 import { damp, clamp } from "./render/origami.js";
 import { createCoach } from "./coach.js";
 import { createWash } from "./render/wash.js";
@@ -103,6 +104,7 @@ export function createPlay(
   if (backdrop) {
     G.signs.length = 0;
     G.foes.length = 0;
+    G.games.length = 0;
   }
   const level = createLevelView(stage, G, def.theme || "pond", { unfold: !backdrop, scenery: backdrop, won });
   stage.scene.add(level.root);
@@ -497,6 +499,9 @@ export function createPlay(
         poem: VERSES[def.id],
         onShrine: () => app.onShrine?.(G),
       });
+  const gameFx = backdrop
+    ? null
+    : createGameFx({ G, fx, hud, level, shake, vibrate, keep: (n) => app.onGame?.(G, n) ?? 0 });
   const lastWord = backdrop ? null : createLastWord(stage);
   if (!backdrop) level.house.wire({ fx, sfx, panAt, eye: () => stage.camera.position });
   /** What Kit's feet are on, for the ear: the cell, or what the page has laid over it. */
@@ -512,6 +517,7 @@ export function createPlay(
     views.boss.onEvent(e);
     wash.onEvent(e);
     wonders?.onEvent(e);
+    gameFx?.onEvent(e);
     lastWord?.onEvent(e, G);
     if (!backdrop) level.house.onEvent(e);
     tellers?.onEvent(e);
@@ -1970,6 +1976,7 @@ export function createPlay(
     drew("life", life, pdt, pt, G, v, hw, backdrop ? null : views.hero.crown, under === 0);
     drew("touches", touches, pdt);
     drew("wonders", wonders, pdt);
+    drew("games", gameFx, pdt);
     drew("birds", birds, pdt, pt, G, v, hw, !unfolding());
     drew("tellers", tellers, pdt, pt, v, hw);
     drew("taunts", taunts, pdt);

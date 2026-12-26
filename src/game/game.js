@@ -8,6 +8,7 @@ import { freshWord, wordFull, wordCalled, wordTick, WORD } from "./lastWord.js";
 import { CROW } from "./crow.js";
 import { BOSSES } from "./bosses.js";
 import { curtainFor } from "./warden.js";
+import { makeGames, updateGames } from "./games.js";
 import { makeTrials, resetTrials, beforeHero, updateTrials, sunk } from "./trials.js";
 import { makeWonders, strikeBell, resetWonders, moveFerries, updateWonders } from "./wonders.js";
 
@@ -155,6 +156,7 @@ export function createGame(def, { unlocks = {}, arts = null, practice = false, s
   G.hero = born(start.x, start.y);
   makeWonders(G, L);
   makeTrials(G, def);
+  makeGames(G, def);
   // the wardens' curtains of ink ("|" in the map): each hangs shut until the warden before it is beaten, for good
   G.curtains = L.ents.filter((e) => e.ch === "|").map((e) => ({ ...curtainFor(L, e, e.cx), warden: null }));
   const curtainAt = (cx, cy) =>
@@ -593,6 +595,7 @@ export function createGame(def, { unlocks = {}, arts = null, practice = false, s
     updateDens(G);
     updateWonders(G, dt, bow);
     updateTrials(G, dt);
+    updateGames(G, dt, inp);
     if (G.state !== "play") return;
     updateFoes(G, dt);
     for (const e of G.foes)

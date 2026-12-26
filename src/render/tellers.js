@@ -13,6 +13,7 @@ import { unfoldAt } from "./unfold.js";
 const NEAR = 7, // it speaks up when Kit is this close
   FAR = 9.5, // ...and falls silent when Kit is as far off as this
   WRITE = 46, // letters a second
+  PETS = 7.5, // how fast Kit's paw goes over it (the same in heroPose.js)
   STAYS = 7, // a Kit who has stood there this long hears something else as well
   SLEEPERS = new Set(["tanuki", "turtle", "cat", "monkey"]);
 
@@ -343,6 +344,17 @@ export function createTellers(root, level, G, { z, touch, snow, dusk, speak, puf
       if (o) (remark(o, "again", 3.2), (o.asleep = false));
       return;
     }
+    if (e.type === "pet") {
+      // a paw behind its ear: it leans in, shuts its eyes and says so
+      const o = list.find((q) => q.s === G.petted);
+      if (!o) return;
+      o.asleep = false;
+      o.met = true;
+      o.squash.v -= 1.8;
+      o.ears.v += 5;
+      remark(o, "pet", 2.6);
+      return;
+    }
     if (e.x === undefined) return;
     for (const o of list) {
       if (!o.seen || o.asleep) continue;
@@ -395,6 +407,7 @@ export function createTellers(root, level, G, { z, touch, snow, dusk, speak, puf
       h = G.hero,
       talking = !!s && s.n < s.total,
       breath = Math.sin(t * (o.asleep ? 1.4 : 2.3) + o.ph),
+      petted = G.petted === o.s,
       ducks = o.duck > 0 || (o.scared ? 0.5 : 0);
     // turning round it flips like a card
     if (!o.asleep && (s || o.scared)) o.face = (o.scared ? o.scared.x : h.x) > o.x ? 1 : -1;
@@ -420,7 +433,9 @@ export function createTellers(root, level, G, { z, touch, snow, dusk, speak, puf
         o.squash.v -= 2.4;
       }
     }
-    o.squash.to(ducks ? -0.24 : o.hop.a > 0 ? 0.05 : 0, 17, 0.38, dt);
+    // (under Kit's paw it gives a little with every stroke)
+    const stroked = petted ? -0.07 + Math.sin(t * PETS) * 0.05 : 0;
+    o.squash.to(ducks ? -0.24 : o.hop.a > 0 ? 0.05 : stroked, 17, 0.38, dt);
     const shiver = o.duck > 0 ? Math.sin(t * 70) * 0.012 : 0,
       q = clamp(o.squash.a, -0.4, 0.35) + breath * 0.012,
       hole = b.kind === "ermine" && ducks ? -0.62 : 0;
@@ -453,7 +468,12 @@ export function createTellers(root, level, G, { z, touch, snow, dusk, speak, puf
     const up = s ? clamp((h.y + 0.6 - o.y - o.seat.h - 0.6) * 0.16, -0.2, 0.4) : 0,
       nod = talking ? Math.sin(s.n * 0.55) * 0.075 : 0,
       peek = o.asleep || s ? 0 : Math.sin(t * 0.7 + o.ph) * 0.07;
-    b.head.rotation.z = o.head.to(o.asleep ? -0.3 + breath * 0.03 : ducks ? -0.28 : up + nod + peek, 15, 0.5, dt);
+    b.head.rotation.z = o.head.to(
+      o.asleep ? -0.3 + breath * 0.03 : ducks ? -0.28 : petted ? 0.2 + Math.sin(t * PETS) * 0.07 : up + nod + peek,
+      15,
+      0.5,
+      dt,
+    );
     b.head.position.y = b.headAt[1] + breath * 0.012 - (o.asleep ? 0.05 : 0);
     if (b.shell) {
       // (the turtle draws its head in under the shell)
@@ -472,9 +492,9 @@ export function createTellers(root, level, G, { z, touch, snow, dusk, speak, puf
     }
     // eyes: shut asleep, squeezed shut in fright, a blink now and then
     if ((o.blink -= dt) < -0.13) o.blink = 1.6 + Math.random() * 3;
-    const shut = o.asleep || o.duck > 0 || o.blink < 0;
+    const shut = o.asleep || petted || o.duck > 0 || o.blink < 0;
     b.eyes.scale.y = damp(b.eyes.scale.y, shut ? 0.12 : o.joy > 0 ? 0.45 : 1, 40, dt);
-    o.ears.to(o.asleep ? 0.35 : ducks ? 0.9 : 0, 20, 0.28, dt);
+    o.ears.to(o.asleep ? 0.35 : ducks ? 0.9 : petted ? 0.45 : 0, 20, 0.28, dt);
     if (b.ears) b.ears.rotation.z = o.ears.a * 1.1 + Math.sin(t * 1.1 + o.ph) * 0.04;
     if (b.tail)
       b.tail.rotation.z =

@@ -304,7 +304,7 @@ export function createHeroPose() {
       rate = 60;
     }
     // the leap being gathered: low over the ink legs, ears flat, the chest nearly on the page
-    if (h.ground && h.charge > 0.04) {
+    if (h.ground && h.charge > 0.04 && !(h.pet > 0.12)) {
       const q = clamp(h.charge / C.leapFull, 0, 1),
         w = Math.min(1, q * 3);
       P.y = mix(P.y, 0.24 + (q >= 1 ? Math.sin(t * 38) * 0.006 : 0), w);
@@ -314,6 +314,21 @@ export function createHeroPose() {
       P.knee[0] = P.knee[2] = -0.35 * w;
       P.hd += 0.26 * w;
       P.tl = mix(P.tl, 0.3, w);
+    }
+    // petting somebody by the path: down on its haunches, one paw going over them (tellers.js keeps the same time)
+    if (h.ground && h.pet > 0.12 && !h.atk) {
+      const w = smooth(0.12, 0.45, h.pet),
+        rub = Math.sin(t * 7.5);
+      P.b = mix(P.b, 0.5, w);
+      P.y = mix(P.y, P.y - 0.02, w);
+      P.hip[1] = mix(P.hip[1], 0.75, w);
+      P.hip[3] = mix(P.hip[3], 0.75, w);
+      P.knee[1] = P.knee[3] = -0.9 * w;
+      P.hip[2] = mix(P.hip[2], 2.3 + rub * 0.3, w);
+      P.knee[2] = mix(P.knee[2], -0.35 - rub * 0.25, w);
+      P.hd += (0.12 + rub * 0.03) * w;
+      P.tl = mix(P.tl, 0.35 + Math.sin(t * 5) * 0.2, w);
+      rate = 30;
     }
     // the pound: both paws on the mallet, the hind legs drawn up
     if (h.stomp || ink.mallet > 0.5) {

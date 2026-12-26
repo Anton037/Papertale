@@ -60,6 +60,7 @@ export function page(w, h) {
       return api;
     },
     get: (x, y) => g[y][x],
+    top,
     row(x0, x1, y, ch) {
       for (let x = x0; x < x1; x++) set(x, y, ch);
       return api;
@@ -105,7 +106,8 @@ export function book(h, parts) {
     signs = {},
     rings = [],
     zones = [];
-  const dens = [];
+  const dens = [],
+    games = [];
   let tide = null,
     x = 0;
   for (const [n, draw] of parts) {
@@ -163,6 +165,11 @@ export function book(h, parts) {
         for (const [a, b, c, d] of rects) p.clear(o + a, b, o + c, d);
         return q;
       },
+      /** a small game by the path (game/games.js): on the ground there, or on the floor at `y` where something is over it */
+      game(kind, a, y = null) {
+        games.push({ kind, x: o + a, y });
+        return q;
+      },
       /** the rising ink: between two columns, from y0; it wakes above `from` and is over above `to` */
       tide(a, b, { y0, from, to, start }) {
         tide = { x0: o + a, x1: o + b, y0, from, to, start: { x: o + start[0] + 0.5, y: start[1] } };
@@ -172,9 +179,12 @@ export function book(h, parts) {
     draw(q);
     x += n;
   }
+  const map = p.rows();
+  for (const g of games) g.y ??= p.top(g.x);
   return {
-    map: p.rows(),
+    map,
     signs,
+    ...(games.length ? { games } : null),
     ...(rings.length ? { rings } : null),
     ...(dens.length ? { dens } : null),
     ...(tide ? { tide } : null),

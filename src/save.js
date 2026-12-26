@@ -9,6 +9,7 @@ const DEFAULT = {
   dash: false,
   feats: {}, // page id -> feats earned there (src/feats.js)
   shrines: {}, // page id -> true: the fox shrine hidden there is found
+  games: {}, // page id -> the best at the small game by the path there (game/games.js)
   lows: {}, // Guardian page id -> the least of its ink left in a lost fight
   paper: "own", // the paper Kit is folded from (src/papers.js)
   resume: null, // the page left part way: { id, mark, taken, page, time, deaths, hits, parries, best }
@@ -63,6 +64,7 @@ function sanitize(raw) {
       Object.entries(only(raw.feats, Array.isArray)).map(([k, l]) => [k, l.filter((x) => typeof x === "string")]),
     ),
     shrines: only(raw.shrines, (x) => x === true),
+    games: only(raw.games, nat),
     lows: only(raw.lows, Number.isFinite),
     resume: resumeOf(raw.resume),
     settings: {
