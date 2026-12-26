@@ -10,6 +10,7 @@ import { CROW } from "./crow.js";
 import { BOSSES } from "./bosses.js";
 import { curtainFor } from "./warden.js";
 import { makeTrials, resetTrials, beforeHero, updateTrials, sunk } from "./trials.js";
+import { makeHush } from "./hush.js";
 import { makeWonders, strikeBell, resetWonders, moveFerries, updateWonders } from "./wonders.js";
 
 export const STEP = 1 / 120;
@@ -170,6 +171,7 @@ export function createGame(
   G.hero = born(start.x, start.y);
   makeWonders(G, L);
   makeTrials(G, def);
+  G.hush = def.hush ? makeHush(G, def) : null; // (the one who has to be read to: see hush.js)
   // the wardens' curtains of ink ("|" in the map): each hangs shut until the warden before it is beaten, for good
   G.curtains = L.ents.filter((e) => e.ch === "|").map((e) => ({ ...curtainFor(L, e, e.cx), warden: null }));
   const curtainAt = (cx, cy) =>
@@ -251,6 +253,7 @@ export function createGame(
     G.word = null;
     resetWonders(G);
     resetTrials(G);
+    G.hush?.reset();
     spawnFoes();
     // a glimmer that had started flying to the hero as it fell goes back to its place (it would otherwise chase the
     // hero all the way back to the page mark, through the ground)
@@ -625,6 +628,7 @@ export function createGame(
       G.emit("bossStart", { boss: def.boss });
     }
     if (G.boss) G.boss.update(dt, inp);
+    if (G.hush) G.hush.update(dt);
     if (G.state !== "play") return;
     // pickups
     const hx = h.x,

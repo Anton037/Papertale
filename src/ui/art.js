@@ -621,6 +621,7 @@ const HOURS = {
   amber: { sky: ["#959bb4", "#f6dcb2"], light: "#efe8e2", mist: "#ecdcc4", orb: "#ffe4ac", stars: 0 },
   night: { sky: ["#141d3e", "#5a78a0"], light: "#7084b4", mist: "#6c82b0", orb: "#f1f5ff", stars: 1 },
   cave: { sky: ["#3a2f36", "#5e4c48"], light: "#b8a294", mist: "#4a3c40", orb: null, stars: 0 },
+  blank: { sky: ["#efe6d2", "#fffaf0"], light: "#fffdf8", mist: "#f8f0de", orb: null, stars: 0 },
   room: { sky: ["#3a2a3c", "#6d4a4c"], light: "#d8b8a0", mist: "#4a3440", orb: null, stars: 0 },
 };
 let uid = 0;
@@ -1075,6 +1076,20 @@ const PAGES = {
     orbAt: [116, 82],
   },
 };
+PAGES["3-1"] = {
+  hour: "rose",
+  trees: ["cherry", "matsu"],
+  seed: 15,
+  sights: [
+    ["castle", 158, 40, 7],
+    ["mill", 40, 34, 7],
+  ],
+  cast: [
+    ["hush", 112, 12, 0.9, 1, { calm: true }],
+    ["fox", 74, 13, 1.6],
+  ],
+  orbAt: [100, 102],
+};
 export const pageArt = (id, dim = false) => (PAGES[id] ? scene({ ...PAGES[id], dim }) : "");
 
 // ---------- the pictures of the story ----------
@@ -1257,6 +1272,93 @@ const PLAY = {
       ["moth", 142, 54, 2.1],
     ],
     orbAt: [40, 98],
+  },
+  // the last page, and how the story ends
+  allPages: {
+    hour: "room",
+    hills: false,
+    ground: "#7a4e44",
+    lamps: [[44, 92, 1.3]],
+    cast: [
+      ["page", 70, 20, 2],
+      ["page", 100, 17, 2.4],
+      ["page", 130, 20, 2, -1],
+      ["fox", 44, 15, 2],
+      ["moth", 160, 58, 2],
+    ],
+  },
+  blankPage: {
+    hour: "blank",
+    hills: false,
+    ground: "#efe4cb",
+    cast: [
+      ["hush", 142, 16, 0.85, -1],
+      ["fox", 42, 15, 1.7],
+    ],
+  },
+  heldHand: {
+    hour: "rose",
+    hills: false,
+    ground: "#d8b8a4",
+    cast: [
+      ["hush", 128, 10, 2.2, -1, { calm: true }],
+      ["fox", 50, 14, 2.5],
+    ],
+    orbAt: [70, 100],
+  },
+  andThen: {
+    hour: "rose",
+    trees: ["cherry", "matsu"],
+    seed: 15,
+    sights: [["castle", 158, 42, 6]],
+    cast: [
+      ["written", 96, 66, 2.1],
+      ["fox", 60, 14, 1.7],
+    ],
+    orbAt: [166, 106],
+  },
+  ladders: {
+    hour: "dusk",
+    land: "snow",
+    seed: 9,
+    sights: [["ropeBridge", 100, 48, 7]],
+    lamps: [
+      [150, 96, 0.9],
+      [178, 90, 0.9],
+    ],
+    cast: [
+      ["wick", 166, 13, 1.7, -1, { coat: "#5f7a8a" }],
+      ["wick", 142, 12, 1.6, -1, { coat: "#8a7a4a" }],
+      ["wick", 92, 13, 1.6, -1, { dark: true }],
+      ["fox", 40, 13, 1.7],
+    ],
+    orbAt: [60, 100],
+  },
+  twoLights: {
+    hour: "night",
+    land: "snow",
+    seed: 13,
+    cast: [
+      ["fox", 74, 13, 2.8],
+      ["wick", 124, 13, 2.7, -1],
+    ],
+    orbAt: [100, 108],
+  },
+  readAgain: {
+    hour: "room",
+    hills: false,
+    ground: "#8a5a48",
+    lamps: [
+      [40, 88, 1.3],
+      [168, 94, 1.1],
+    ],
+    cast: [
+      ["book", 104, 28, 1.7],
+      ["wick", 40, 16, 1.9],
+      ["fox", 66, 15, 1.5],
+      ["wick", 176, 14, 1.7, -1, { coat: "#5f7a8a" }],
+      ["hush", 150, 13, 0.32, -1, { calm: true }],
+    ],
   },
   // the lost pages
   wick1: {

@@ -286,6 +286,7 @@ export function createBackdrop({ root, stage, G, snow, r, anims, id, yref, won =
     HH = stage.viewH / 2;
   // where a height on screen lies at a depth, with the camera over the page's usual ground
   const atScreen = (s, z) => yref - (2.3 * -z) / D + s * HH * (1 + -z / D);
+  const blank = !!G.def?.hush; // (nothing on this page has been painted yet, neither its lamps nor its sun)
   const lights = []; // { x, m: material index, k } windows and lamps that come on as Kit passes
   const layers = [];
   const air = (haze, y0, y1) => new GFX.AirMaterial(haze, y0, y1);
@@ -293,6 +294,7 @@ export function createBackdrop({ root, stage, G, snow, r, anims, id, yref, won =
   const lampMat = (z) => {
     const m = new GFX.UnlitMaterial({ vertexColors: true, fog: false, side: GFX.DOUBLE });
     m.color.setScalar(1 - Math.min(0.3, -z * 0.006));
+    m.painted = blank;
     return m;
   };
 
@@ -585,6 +587,7 @@ export function createBackdrop({ root, stage, G, snow, r, anims, id, yref, won =
     depthWrite: false,
     fog: false,
   });
+  orbMat.painted = ringMat.painted = blank;
   for (const rr of [5.4, 7.2]) {
     const m = new GFX.Mesh(new GFX.CircleGeometry(rr, 48), ringMat);
     m.position.z = -0.4 - rr * 0.05;

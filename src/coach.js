@@ -78,6 +78,10 @@ const BY = {
     "The twins got you. They strike by turns: watch the one whose blade flashes, and don't stand between them.",
   "warden general":
     "The old general got you. Parry each lunge on its own flash. At half its ink it changes to the chain.",
+  "hush swat": "The Hush got you. Its arms flash gold before they strike: parry each one, and it listens harder.",
+  "hush rain": "The Hush's tears got you. They fall where the violet pools fill up: keep walking.",
+  "hush cry": "The Hush's cry got you. The violet ring can't be jumped or turned: slip through it.",
+  "hush letters": "The torn letters got you. They come one by one: parry each as it lets go.",
   "heron sweep": "The Heron's wave got you. Stay on the ground until it is nearly at your feet, then jump.",
   "heron stamp": "The Heron's foot got you. It stamps on whoever stays beneath it: strike, then step away.",
   "heron dive": "The Heron flew right through you. When it lifts off with a violet glint, jump or slip as it arrives.",

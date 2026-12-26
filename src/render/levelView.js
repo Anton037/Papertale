@@ -27,7 +27,8 @@ import { grainPost, into, lanternFrame, makeProp } from "./props.js";
 import { WARE_WIDE, layWares } from "./wares.js";
 import { AI, SHU, SHU_D, SUMI, chochinPts, crest, floraOf, shide, torii } from "./motifs.js";
 import { Snip, lobes, shade } from "./snip.js";
-import { bambooWall, crackedRun, iceBlock, wardenSeal, wetInk } from "./breakables.js";
+import { bambooWall, crackedRun, iceBlock, wardenSeal } from "./breakables.js";
+import { breaths, iceFloor, inkRun, marbled, puddle, stake, wetLip } from "./surfaces.js";
 import { createHouse, isRoof, floorOf } from "./house.js";
 import { createCaveLife, layCaves } from "./caveLife.js";
 import { buryThings, caveTeeth, findCaves, findPits, loneBlocks } from "./earth.js";
@@ -372,6 +373,25 @@ function signedArea(pts) {
   }
   return a / 2;
 }
+/** A sheet torn by hand has no corners: each is cut off, by as much as its two sides leave room for. */
+function tornOff(pts) {
+  const out = [];
+  pts.forEach((p, i) => {
+    const a = pts[(i - 1 + pts.length) % pts.length],
+      b = pts[(i + 1) % pts.length];
+    const cut = (o, k) => {
+      const l = Math.hypot(o[0] - p[0], o[1] - p[1]),
+        d = Math.min(l * 0.42, k);
+      return [p[0] + ((o[0] - p[0]) / l) * d, p[1] + ((o[1] - p[1]) / l) * d];
+    };
+    // (never twice the same: long one way, short the other)
+    const k = 0.5 + 0.5 * Math.abs(Math.sin(p[0] * 2.3 + p[1] * 3.1)),
+      [ax, ay] = cut(a, 1.1 * k + 0.35),
+      [bx, by] = cut(b, 1.5 - 0.8 * k);
+    out.push([ax, ay], [(ax + bx) / 2 + (p[0] - (ax + bx) / 2) * 0.35, (ay + by) / 2 + (p[1] - (ay + by) / 2) * 0.35], [bx, by]); // prettier-ignore
+  });
+  return out;
+}
 /** Outer loops (counter-clockwise) become shapes; clockwise loops become holes in the shape that holds them. */
 function loopsToShapes(loops, seed) {
   const outers = [],
@@ -401,53 +421,6 @@ function earthUV(geo, scale) {
   return geo;
 }
 
-// ---------- ink: marbled swirls drawn once into a tile that repeats without seams ----------
-const inkTexes = {};
-function marbledInk(snow, water = false) {
-  const key = water ? "water" : snow ? "snow" : "pond";
-  if (inkTexes[key]) return inkTexes[key];
-  const N = 256;
-  const c = document.createElement("canvas");
-  c.width = c.height = N;
-  const g = c.getContext("2d");
-  g.fillStyle = water ? "#c9d6ea" : snow ? "#1d2742" : "#221735";
-  g.fillRect(0, 0, N, N);
-  const r = rng(water ? 37 : snow ? 31 : 29);
-  const cols = water
-    ? ["rgba(255,255,255,", "rgba(120,150,200,", "rgba(230,215,255,"]
-    : snow
-      ? ["rgba(120,160,230,", "rgba(200,220,255,", "rgba(70,100,170,"]
-      : ["rgba(150,100,230,", "rgba(230,190,255,", "rgba(90,60,160,"];
-  for (let i = 0; i < 7; i++) {
-    const cx = r() * N,
-      cy = r() * N,
-      rings = 3 + Math.floor(r() * 4),
-      base = 10 + r() * 16,
-      sq = 0.45 + r() * 0.3;
-    const col = cols[i % cols.length],
-      a = 0.16 + r() * 0.16,
-      ph = r() * 6;
-    for (const ox of [-N, 0, N])
-      for (const oy of [-N, 0, N])
-        for (let k = 0; k < rings; k++) {
-          const rr = base + k * (7 + r() * 0.0);
-          g.strokeStyle = col + a + ")";
-          g.lineWidth = 1.4 + (k % 2);
-          g.beginPath();
-          for (let s2 = 0; s2 <= 48; s2++) {
-            const an = (s2 / 48) * Math.PI * 2;
-            const wob = 1 + Math.sin(an * 3 + ph + k) * 0.12;
-            const px = cx + ox + Math.cos(an) * rr * wob,
-              py = cy + oy + Math.sin(an) * rr * wob * sq;
-            s2 ? g.lineTo(px, py) : g.moveTo(px, py);
-          }
-          g.stroke();
-        }
-  }
-  const t = new GFX.Texture(c, { repeat: true, anisotropy: 4 });
-  inkTexes[key] = keep(t);
-  return t;
-}
 const shaftTex = [];
 /** A soft vertical glow for an updraft: bright at the bottom, fading upward and at the sides. (`open`: it rises out of
  * the open air, with no ground under it, and fades in from below too.) */
@@ -466,11 +439,9 @@ function shaftTexture(open) {
   g.fillStyle = v;
   g.fillRect(0, 0, 32, 128);
   g.globalCompositeOperation = "destination-in";
+  // (it has no edge anywhere: thickest in the middle, and gone well before the side)
   const h = g.createLinearGradient(0, 0, 32, 0);
-  h.addColorStop(0, "rgba(0,0,0,0)");
-  h.addColorStop(0.3, "rgba(0,0,0,1)");
-  h.addColorStop(0.7, "rgba(0,0,0,1)");
-  h.addColorStop(1, "rgba(0,0,0,0)");
+  for (let i = 0; i <= 8; i++) h.addColorStop(i / 8, `rgba(0,0,0,${(Math.sin((i / 8) * Math.PI) ** 2).toFixed(3)})`);
   g.fillStyle = h;
   g.fillRect(0, 0, 32, 128);
   return (shaftTex[key] = keep(new GFX.Texture(c)));
@@ -670,6 +641,7 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
     roughness: 0.95,
   });
   const groundIce = ground.clone();
+  groundIce.map = grain(); // (no pebbles in it: what it is made of is in surfaces.js)
   groundIce.roughness = 0.35;
   groundIce.emissive.set("#4aa0d0");
   groundIce.emissiveIntensity = 0.12;
@@ -683,7 +655,7 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
   for (const gg of groundGroups) {
     // (what covers a hollow is a piece of its own)
     const test = (c, x, y) => gg.test(c, x, y) && (gg.wall || !hollow(x, y));
-    const loops = traceLoops(L, test);
+    const loops = gg.layer ? traceLoops(L, test).map(tornOff) : traceLoops(L, test);
     if (!loops.length) continue;
     const shapes = loopsToShapes(loops, gg.color.length * 7);
     const thick = gg.layer ? 0.05 : gg.wall ? 0.2 : Z.front - Z.back,
@@ -716,6 +688,27 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
         strips.push({ obj: sm, x: x0 + STRIP / 2, cutPiece: true });
       }
     }
+  }
+
+  // what makes the ice look like ice, stretch by stretch (`open`: with nothing under it)
+  {
+    const done = new Set(),
+      ice = (x, y) => cellAt(L, x, y) === "I" && x >= 0 && x < L.w && !done.has(y * L.w + x);
+    for (let y = L.h - 1; y >= 0; y--)
+      for (let x = 0; x < L.w; x++) {
+        if (!ice(x, y)) continue;
+        let x1 = x,
+          y0 = y;
+        while (ice(x1, y)) x1++;
+        const row = (b) => Array.from({ length: x1 - x }, (_, i) => ice(x + i, b)).every(Boolean);
+        while (y0 > 0 && row(y0 - 1)) y0--;
+        for (let b = y0; b <= y; b++) for (let a = x; a < x1; a++) done.add(b * L.w + a);
+        // (in pieces, so that only what is in view is drawn)
+        for (let a = x; a < x1; a += 12) {
+          const open = padCell(L, a, y0 - 1) === " ";
+          still(iceFloor({ x0: a, x1: Math.min(x1, a + 12), y0, y1: y + 1, back: Z.back, front: Z.front, open }));
+        }
+      }
   }
 
   // ---------- caps: zigzag grass, drippy snow or worn slabs of stone on every top surface of earth ----------
@@ -1223,7 +1216,7 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
   }
 
   // ---------- ink pools: glossy marbled ink with a paper lip, and little things floating on it ----------
-  const inkTex = marbledInk(snow);
+  const inkTex = marbled(snow ? "snow" : "pond");
   const inkMat = new GFX.LitMaterial({
     color: T.ink,
     roughness: 0.25,
@@ -1284,7 +1277,7 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
     }
     // the surface: marbled swirls that drift slowly, with a soft sheen from the sky
     const tex = inkTex.clone();
-    tex.repeat.set(w / 5, d / 5);
+    tex.repeat.set(w / 6, d / 5);
     const surfMat = new GFX.LitMaterial({
       color: "#ffffff",
       map: tex,
@@ -1317,6 +1310,9 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
     });
     lipM.position.z = Z.front - 0.02;
     still(lipM);
+    const wet = new Snip();
+    wetLip(wet, lip, Z.front + 0.036, snow ? "#4a6cb4" : "#6b3fb4", rng(x * 2.3 + 4));
+    still(wet.mesh());
     // drifting rings where the ink stirs
     for (let i = 0; i < Math.max(2, Math.floor((x1 - x) / 2.5)); i++) {
       const rip = new GFX.Mesh(
@@ -1477,7 +1473,7 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
   if (A && !snow) {
     const w = A.x1 - A.x0 + 2,
       d = Z.front - Z.back + 0.2;
-    const wt = marbledInk(false, true);
+    const wt = marbled("water");
     const wtex = wt.clone();
     wtex.repeat.set(w / 6, d / 6);
     const water = new GFX.Mesh(
@@ -1747,12 +1743,12 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
     const motes = [];
     // a soft glowing column shows the whole draft at a glance, shimmering gently
     const shaft = new GFX.Mesh(
-      new GFX.PlaneGeometry(x1 - x + 0.6, y1 - y0 + 1),
+      new GFX.PlaneGeometry(x1 - x + 1.6, y1 - y0 + 1),
       new GFX.UnlitMaterial({
         map: shaftTexture(!"#RICXw".includes(cellAt(L, Math.floor((x + x1) / 2), y0 - 1))),
         color: new GFX.Color(snow ? "#ffb870" : "#ffb060"),
         transparent: true,
-        opacity: 0.5,
+        opacity: 0.34,
         depthWrite: false,
       }),
     );
@@ -1783,10 +1779,12 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
       motes.push(strip);
     }
     const ph0 = r() * 6;
+    const blow = breaths(root, { x0: x, x1, y0, y1, color: "#f39a4e", ph: ph0 % 1 });
     let force = 1; // (a vent that breathes: see game/trials.js)
     anims.push((t, dt) => {
       if (b.air !== "^" && !G.steady) force += (ventForce(G, b.air) - force) * Math.min(1, dt * 12);
-      shaft.material.opacity = (0.75 + Math.sin(t * 1.7 + ph0) * 0.12) * force;
+      shaft.material.opacity = (0.68 + Math.sin(t * 1.7 + ph0) * 0.1) * force;
+      blow(t, force);
       for (const s of motes) {
         const k = (t * 0.32 + s.userData.ph) % 1;
         s.position.set(s.userData.x + Math.sin(t * 2 + s.userData.ph * 9) * 0.15, y0 + k * (y1 - y0 + 1), s.userData.z);
@@ -1809,13 +1807,16 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
   const back = createBackdrop({ root: behind, stage, G, snow, r, anims, id: G.def.id, yref, won: won && !G.def.arena });
   // the page wakes as Kit passes: windows, lamps and roadside lanterns light behind the farthest point reached
   let reached = scenery ? Infinity : -Infinity;
-  const woken = (x) => reached > x - 2 || G.state === "done" || (G.boss ? G.boss.dead : false);
+  // (on the last page nobody is at home until it is told)
+  const woken = (x) =>
+    G.hush ? G.hush.mode === "held" : reached > x - 2 || G.state === "done" || (G.boss ? G.boss.dead : false);
 
   // ---------- props along the surfaces ----------
   // the row in front of the play line stays low, so nothing ever hides the hero
   const { back: kindsBack, front: kindsFront, cave: kindsCave } = T;
   const blocked = (x, y) => L.ents.some((e) => Math.abs(e.x - x) < 1.2 && Math.abs(e.y - y) < 1);
-  const inArena = (x) => A && x > A.x0 - 2 && x < A.x1 + 2; // the fight's floor stays open: the boss needs the room
+  const quiet = A || G.def.hush; // (the Hush stands on bare paper, too)
+  const inArena = (x) => quiet && x > quiet.x0 - 2 && x < quiet.x1 + 2; // the fight's floor stays open: the boss needs the room
   const nearSign = (x, y, d) => G.signs.some((s) => Math.abs(s.x - x) < d && Math.abs(s.y - y) < 2);
   // the finish lantern and the page marks must always read: no tree, pine or bush stands in front of or behind them,
   // and no roadside lantern stands near the finish to be mistaken for it
@@ -1828,7 +1829,7 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
   // (in the open; on a page that is all caves, on a cave's wall)
   const open = (x, y) => !caves.has(Math.floor(x), y) && !underLedge(x, y) && !indoors(x, y);
   const hung =
-    A || scenery
+    quiet || scenery
       ? null
       : scrollSpot(G, tops, open) || scrollSpot(G, tops, (x, y) => !underLedge(x, y + 1) && !indoors(x, y));
   const posts = G.rings.flatMap((r) => [r.x0 + 0.5, r.x1 - 0.5].map((x) => ({ x, y: r.y })));
@@ -1844,7 +1845,7 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
   const onFloor = (x, y, w = 0) => swept.some((f) => f.y === y && x > f.lo - 0.4 - w && x < f.hi + 0.4 + w);
   // what people left along the path (wares.js) gets its places first, and what grows leaves them room
   const looks = rng(L.w * 7 + 3);
-  const wares = A
+  const wares = quiet
     ? []
     : layWares(
         G.def.id,
@@ -2562,21 +2563,12 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
       return g;
     });
 
-  // ---------- the boss door: a wall of reeds (or ice) that springs up behind you ----------
+  // ---------- the boss door: a palisade of bamboo that springs up behind you ----------
   let door = null;
   if (G.door) {
     const g = new GFX.Group();
     for (let i = 0; i < 7; i++) {
-      const h = 5.5 + r() * 1.5;
-      const m = card(
-        [
-          [-0.25, 0],
-          [0.25, 0],
-          [0.05 + (r() - 0.5) * 0.3, h],
-        ],
-        snow ? "#bfe3f2" : "#4f6d38",
-        { depth: 0.06 },
-      );
+      const m = stake(5.2 + r() * 1.5, rng(r() * 99), snow);
       m.position.set((r() - 0.5) * 0.8, 0, -1.6 + i * 0.45);
       g.add(m);
     }
@@ -2599,26 +2591,14 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
     for (let i = 0; i < 5; i++) {
       const w = 0.17 + r() * 0.08,
         cols = snow ? ["#36507c", "#22355a", "#4f6c9e"] : ["#271d3e", "#160f26", "#3a2d57"];
-      const m = card(
-        [
-          [-w, H],
-          [w, H],
-          [w * 0.9, H * 0.5],
-          [w * 1.15, 0.12],
-          [0, -0.05],
-          [-w * 1.1, 0.16],
-          [-w * 0.85, H * 0.45],
-        ],
-        cols[i % 3],
-        { depth: 0.05 },
-      );
+      const m = inkRun(w * 1.15, H, cols[i % 3], q);
       m.position.set(0.08 + i * 0.21, 0, -0.9 + (i % 3) * 0.7);
-      const wet = wetInk(w, H, cols[i % 3], q);
-      wet.position.z = 0.055;
-      m.add(wet);
       g.add(hinge(m)); // (each lets go by itself)
       strips.push(m);
     }
+    const pool = puddle(1.05, snow ? "#22355a" : "#1b1330", q);
+    pool.position.x = 0.5;
+    g.add(hinge(pool));
     // the warden's mark on it: a painted charm on a straw rope
     const seal = wardenSeal({ snow, x: c.x + 0.5, y: c.y + 2.2 });
     seal.g.position.set(0.5, 1.75, 0.78);
@@ -2634,6 +2614,7 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
       if (!g.visible) return;
       const u = Math.min(1, up),
         k = u * u * (3 - 2 * u);
+      pool.scale.x = pool.scale.z = Math.max(0.02, Math.min(1, u * 1.6));
       strips.forEach((m, i) => {
         m.scale.y = Math.max(0.01, k);
         m.rotation.z = Math.sin(t * 1.3 + i * 1.7) * 0.006;

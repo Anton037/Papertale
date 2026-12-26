@@ -6,6 +6,7 @@ import { hinge, vivid } from "./batch.js";
 import { KIN, SHU, SHU_D, SUMI, WASHI, crest } from "./motifs.js";
 import { into } from "./props.js";
 import { Snip } from "./snip.js";
+import { inkRun } from "./surfaces.js";
 import { clamp } from "./origami.js";
 import { STOREY, WALL, windowsOf } from "./house.js";
 
@@ -114,23 +115,12 @@ export function createTrials({ G, L, snow, still, root, anims, front, stilts }) 
     const g = new GFX.Group(),
       H = 9,
       cols = snow ? ["#36507c", "#22355a", "#4f6c9e"] : ["#271d3e", "#160f26", "#3a2d57"];
-    const strips = [];
+    const strips = [],
+      q = rng(at * 2.9 + 5);
     for (let i = 0; i < 5; i++) {
       const w = 0.15 + (i % 3) * 0.03,
         h = H - (i % 2) * 1.4 - i * 0.3;
-      const m = card(
-        [
-          [-w, 0],
-          [w, 0],
-          [w * 0.8, h * 0.6],
-          [w * 0.35, h * 0.92],
-          [0, h],
-          [-w * 0.5, h * 0.9],
-          [-w * 0.9, h * 0.5],
-        ],
-        cols[i % 3],
-        { depth: 0.05, amp: 0 },
-      );
+      const m = inkRun(w * 1.25, h, cols[i % 3], q, true);
       m.position.set((i - 2) * 0.2, 0, -0.9 + (i % 3) * 0.7);
       g.add(hinge(m));
       strips.push(m);

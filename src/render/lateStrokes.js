@@ -15,7 +15,7 @@ const FALL = 19, // how long a stroke from the top of the page is
   AFTER = 0.3; // how long a cut is seen after it fell
 
 /** A small breaking wave: of ink with violet foam, or of snow with rime standing up in it. */
-function buildWave(snow) {
+export function buildWave(snow) {
   const g = new GFX.Group();
   const spike = (x, h, lean, c) => ({
     p: [

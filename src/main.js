@@ -25,7 +25,7 @@ import { createClock } from "./clock.js";
 import { cellAt, isSolid } from "./game/world.js";
 import { asideSave, bringBack, grade, loadSave, openUpTo, record, startOver, writeSave } from "./save.js";
 import { earnFeats, featsNow, featsOf } from "./feats.js";
-import { backdropPage, isNight, isWon, newlyWon } from "./colour.js";
+import { LAST, backdropPage, isNight, isWon, lastOpen, newlyWon } from "./colour.js";
 import { newPapers, paperOf, treasure } from "./papers.js";
 import { wear, wornBy } from "./game/charms.js";
 import { setKit } from "./ui/art.js";
@@ -33,9 +33,12 @@ import { KANJI } from "./kanji.js";
 import { STORY } from "./story.js";
 import { CHAPTER1 } from "./levels/ch1.js";
 import { CHAPTER2 } from "./levels/ch2.js";
+import { CHAPTER3 } from "./levels/last.js";
 
+// what the book shows, and behind it the one page it says little about
 const CHAPTERS = [CHAPTER1, CHAPTER2];
-const LEVELS = CHAPTERS.flatMap((c) => c.levels);
+const ALL = [...CHAPTERS, CHAPTER3];
+const LEVELS = ALL.flatMap((c) => c.levels);
 const BOSS_PAR = { heron: 110, owl: 130 };
 const songOf = (def) => PAGE_SONG[def.id];
 const BOSS_SONG = { heron: "boss_heron", owl: "boss_owl" };
@@ -64,7 +67,15 @@ async function boot() {
   );
   if (q.get("unlock") === "all") save.unlocked = LEVELS.map((l) => l.id);
   if (q.has("skip"))
-    for (const k of ["prologue", "ch1", "wings", "heronIntro", "ch2", "moon", "owlIntro"]) save.seen[k] = true;
+    for (const k of ["prologue", "ch1", "wings", "heronIntro", "ch2", "moon", "owlIntro", "lastPage"])
+      save.seen[k] = true;
+  /** The last page opens by itself, the moment nothing is missing any more. */
+  const openLast = () => {
+    if (save.unlocked.includes(LAST) || !lastOpen(save, CHAPTERS)) return;
+    save.unlocked.push(LAST);
+    writeSave(save);
+  };
+  openLast();
   const input = createInput(canvas);
   const audio = new Audio();
   const sfx = createSfx(audio);
@@ -188,7 +199,8 @@ async function boot() {
   let behind = null; // the page drifting past behind the title and the book
   function backdrop() {
     // (from the title to the book it stays the page it was: building it again held up the opening book)
-    const def = backdropPage(save, CHAPTERS, isNight());
+    // (by day the finished last page, once there is one; by night the book's own nights)
+    const def = backdropPage(save, isNight() ? CHAPTERS : ALL, isNight());
     if (mode !== "menu" || behind !== def) open(def, { backdrop: true });
     behind = def;
     mode = "menu";
@@ -269,6 +281,7 @@ async function boot() {
     if (id === "2-1" && first("ch2")) await tell(STORY.ch2);
     if (id === "2-1" && first("moon")) await tell(STORY.moon);
     if (id === "2-B" && first("owlIntro")) await tell(STORY.owlIntro);
+    if (id === LAST && first("lastPage")) await tell(STORY.lastPage);
     writeSave(save);
     // the page turns over to the new one (straight in when the game opens on a page)
     const folio = { head: def.name, num: `— ${LEVELS.indexOf(def) + 1} —` };
@@ -290,8 +303,13 @@ async function boot() {
     input.clear();
     mode = "play";
     busy = false;
-    const ch = CHAPTERS.find((c) => c.levels.includes(def));
-    app.hud.pageTitle(practice ? "Practice" : `Chapter ${ch.id} · ${ch.name}`, def.name, "", KANJI.pages[def.id]);
+    const ch = ALL.find((c) => c.levels.includes(def));
+    app.hud.pageTitle(
+      practice ? "Practice" : def.hush ? "Nobody ever wrote on it" : `Chapter ${ch.id} · ${ch.name}`,
+      def.name,
+      "",
+      KANJI.pages[def.id],
+    );
     if (play.resumed)
       app.hud.toast("Carrying on from your page mark. Restart in the pause menu to begin the page again.", 4);
     else if (resume) {
@@ -350,12 +368,13 @@ async function boot() {
 
   /** The story as far as this save has seen it, from the first card. */
   function toldSoFar() {
-    const parts = ["prologue", "ch1", "wings", "heronIntro", "heronFreed", "ch2", "moon", "owlIntro", "owlFreed"];
-    const freed = { heronFreed: "1-B", owlFreed: "2-B" };
+    const parts = ["prologue", "ch1", "wings", "heronIntro", "heronFreed", "ch2", "moon", "owlIntro", "owlFreed", "lastPage", "ending"]; // prettier-ignore
+    const freed = { heronFreed: "1-B", owlFreed: "2-B", ending: LAST };
     return parts
       .filter((k) => k === "prologue" || (freed[k] ? save.best[freed[k]] : save.seen[k]))
       .flatMap((k) => STORY[k]);
   }
+  const gifts = []; // papers opened on the way back to the book, still to be told about
   async function menu() {
     if (mode !== "menu") {
       busy = true;
@@ -364,12 +383,15 @@ async function boot() {
     } else backdrop();
     if (updateReady) newVersionReady();
     for (;;) {
-      const won = newlyWon(save, CHAPTERS);
+      const won = newlyWon(save, ALL);
       if (won.length) {
         writeSave(save);
         sfx.play("restore");
       }
-      const v = await screens.book(CHAPTERS, save, device, { restored, won });
+      const picked = screens.book(CHAPTERS, save, device, { restored, won, last: CHAPTER3.levels[0] });
+      const names = gifts.splice(0).map((p) => p.name);
+      if (names.length) note(`Kit has a new paper: ${names.join(", ")}`, 5);
+      const v = await picked;
       restored = null;
       if (v === "settings") await settings();
       else if (v === "install") await device.install();
@@ -512,7 +534,7 @@ async function boot() {
       first = !save.best[def.id];
     if (def.boss) r.grade = grade({ hits: s.hits, deaths: s.deaths, time: s.time, par: BOSS_PAR[def.boss] });
     const i = LEVELS.indexOf(def);
-    const next = LEVELS[i + 1];
+    const next = LEVELS[i + 1]?.hush ? null : LEVELS[i + 1]; // (nothing says that there is a page after the last one)
     let fresh = {},
       feats = [];
     // the win is kept at once, before any cinematic: closing the game while a Guardian is freed loses nothing
@@ -522,6 +544,7 @@ async function boot() {
       feats = earnFeats(save, def, r);
       if (next && !save.unlocked.includes(next.id)) save.unlocked.push(next.id);
       if (def.boss === "heron") save.dash = true;
+      openLast();
       writeSave(save);
       // the first page finished: ask the browser to keep the save even when it clears space (asked once)
       if (!save.seen.keep) {
@@ -529,6 +552,18 @@ async function boot() {
         writeSave(save);
         navigator.storage?.persist?.().catch(() => {});
       }
+    }
+    if (def.hush) {
+      // it has let go of everything: the colour runs over the page, the last line writes itself, and the tale is told
+      app.hud.show(false);
+      touch.show(false);
+      sfx.play("restore");
+      await wait(5.2);
+      await tell(STORY.ending, { freed: first });
+      restored = def.id;
+      for (const p of newPapers(before, treasure(save, LEVELS))) gifts.push(p);
+      busy = false;
+      return menu();
     }
     if (def.boss) {
       // the freed boss drains back to paper, then the page comes back to life

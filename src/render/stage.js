@@ -185,6 +185,20 @@ const PAGE_MOODS = {
   ],
   "2-6": ["snowNight", { sky: ["#101a3a", "#4f7c9c"], mist: "#5f86a8" }],
   "2-B": ["snowNight", {}],
+  // the first morning after everything: rose and gold (nobody sees it until the page is read to its end)
+  "3-1": [
+    "pondDay",
+    {
+      sky: ["#8fb8d8", "#fbdcc8"],
+      mist: "#fbe3d2",
+      light: "#fff6ee",
+      fog: "#f6e2cf",
+      sun: ["#ffe6be", 2.5],
+      hemi: ["#fff3e6", "#75684c", 1.45],
+      orb: ["#ee7a5c", 0.6, 0, 0.5],
+      beams: 0.09,
+    },
+  ],
 };
 for (const id in PAGE_MOODS) MOODS[id] = { ...MOODS[PAGE_MOODS[id][0]], ...PAGE_MOODS[id][1] };
 
@@ -477,11 +491,12 @@ export function createStage(canvas) {
     pOut = { x: 0, y: 0 };
 
   // the ink wash (render/wash.js), in cells of the page; the engine wants it in pixels of the frame it draws
-  const wash = { k: 0, soft: 1, spills: [], tint: scene.wash.tint };
+  const wash = { k: 0, soft: 1, blank: 0, spills: [], tint: scene.wash.tint };
   function layWash() {
     const s = scene.wash,
       cell = (H * ratio * view.zoom) / VIEW_H;
     s.k = wash.k;
+    s.blank = wash.blank;
     s.n = 0;
     if (!wash.k) return;
     const p = pv.set(view.x, view.y, 0).project(camera),

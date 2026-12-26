@@ -16,6 +16,18 @@ export const HIGHLIGHTS = [
     text: "Attacks are never the same twice. A sign shows each blow, and hammering gets you nowhere.",
   },
   {
+    v: "20.19",
+    sign: KANJI.cut, // cut down
+    head: "How they fall",
+    text: "Every last blow fells them its own way. Send one flying to bowl over the next.",
+  },
+  {
+    v: "20.18",
+    sign: KANJI.title[1], // a tale
+    head: "The story has an end",
+    text: "Free both Guardians and find every lost page. Then look at the back of the book.",
+  },
+  {
     v: "20.17",
     sign: KANJI.cut, // cut down
     head: "Paint the last word",
@@ -45,18 +57,6 @@ export const HIGHLIGHTS = [
     head: "Bigger Guardian fights",
     text: "The Heron steals the light. The Owl lifts the fight above the clouds. Bring wings.",
   },
-  {
-    v: "20.10",
-    sign: pages["2-1"][0], // wind
-    head: "A smooth menu",
-    text: "Title, book and levels run smoother on phones, above all on your last heart.",
-  },
-  {
-    v: "20.5",
-    sign: pages["1-1"][2], // the way
-    head: "Learn from a fall",
-    text: "See if a parry came too soon or too late, and hear how whoever beat you is beaten.",
-  },
 ];
 
 /** Is version `a` newer than `b`? ("19.10" is newer than "19.9"; a patch counts too.) */
@@ -72,6 +72,10 @@ export const newSince = (since) => (since ? HIGHLIGHTS.filter((h) => newer(h.v, 
 export const NEWS = {
   20.21:
     "Papertale 20.21: no two attacks are alike any more, so read the sign over an enemy's head. It lights up gold to parry or violet to jump, always a moment before the blow. Whoever hammers Attack is parried, dodged and leapt over. The pause menu lists all seven signs",
+  20.19:
+    "Papertale 20.19: beaten fighters fall the way you struck them: cut through, pressed flat, or thrown into whoever stands behind. Real ice underfoot, flowers where someone is freed, marbled ink in the pools, wind you can see, and bamboo gates",
+  20.18:
+    "Papertale 20.18: the story has an end. It lies at the very back of the book, and opens for whoever frees both Guardians and finds all twelve lost pages",
   20.17:
     "Papertale 20.17: the last word has to be painted. While the page is black and white, swipe a real sign stroke by stroke before each one dries (arrow keys on a PC). Without a fault it fells anybody but wardens and Guardians, a missed stroke halves it, and a smudge is parried",
   20.14:

@@ -21,6 +21,7 @@ const FLORA = {
   "1-5": ["maple", "maple", "gold"],
   "1-6": ["cherry", "matsu"],
   "1-B": ["cherry", "matsu"],
+  "3-1": ["cherry", "matsu", "maple"], // (something from everywhere)
   // (on the ridge everything is pine and bamboo under snow, but for the plums along the brook)
   "2-2": ["plum", "matsu"],
 };
