@@ -60,8 +60,8 @@ async function turnPages(page, until, timeout = 60000) {
   const end = Date.now() + timeout;
   while (Date.now() < end) {
     if (await until()) return;
-    // (the last card's button may be on its way out: then there is nothing to wait half a minute for)
-    if (await page.locator('#screens button[data-v="next"]').count()) await press(page, "next", 2000).catch(() => {});
+    // (the last card's button may be on its way out: then waiting half a minute is no use, but a slow machine needs seconds)
+    if (await page.locator('#screens button[data-v="next"]').count()) await press(page, "next", 10000).catch(() => {});
     else await page.waitForTimeout(300);
   }
   throw new Error("story cards did not lead on");
