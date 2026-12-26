@@ -206,7 +206,11 @@ export function createHeroInk(parent) {
    * its heel, 0 = kicked out straight behind.
    */
   function hind(x, y, z, fold, k, ink) {
-    const at = (cx, cy, ex, ey) => [x + ex + (cx - ex) * fold, y + ey + (cy - ey) * fold];
+    // (on the page it grows bone by bone; in the air it is drawn back into the hip all of a piece)
+    const m = Math.min(1, k * 1.3),
+      grow = 1 - (1 - m) * fold,
+      s = 1 - (1 - m) * (1 - fold);
+    const at = (cx, cy, ex, ey) => [x + (ex + (cx - ex) * fold) * s, y + (ey + (cy - ey) * fold) * s];
     const hip = at(-0.17, -0.01, 0.04, 0.05),
       knee = at(0.17, 0.06, -0.24, -0.2),
       hock = at(-0.33, 0.13 - y, -0.62, -0.31),
@@ -214,7 +218,7 @@ export function createHeroInk(parent) {
     const bone = (a, b, over, wide, up) => {
       const g = Math.atan2(b[1] - a[1], b[0] - a[0]),
         l = Math.hypot(b[0] - a[0], b[1] - a[1]) + over;
-      shape(a[0] - Math.cos(g) * over * 0.5, a[1] - Math.sin(g) * over * 0.5, up, g, l * Math.min(1, k * 1.3), 0, false, wide, ink); // prettier-ignore
+      shape(a[0] - Math.cos(g) * over * 0.5, a[1] - Math.sin(g) * over * 0.5, up, g, l * grow, 0, false, wide, ink); // prettier-ignore
     };
     // (from the heel up, so that each lies over the next)
     bone(hock, toe, 0.12, (u) => k * (0.1 + 0.05 * Math.sin(Math.PI * u)) * end(u), z);
