@@ -11,6 +11,20 @@ offline after the first load. Nothing is ever sent anywhere: progress stays on t
 
 [Play Papertale](https://anton037.github.io/Papertale/)
 
+## Version 20.29
+
+**Every level one painting.** One long look at everything behind the path, on all pages, still, in motion and while a page builds.
+
+- **What looked weird is gone.** Trees and bamboo stand behind the edge of their hill, where their cut-off feet used to show in
+  front of it. The scribbles on cave walls, threads hanging out of the sky, balls and little doors in the earth, stone tents in
+  the grass and lamps like black boxes are gone too.
+- **The cranes look like cranes,** with necks, legs and wings that bend, and the kite no longer follows Kit about: a child on a
+  hill flies it.
+- **Every page keeps to its colours.** The stone inside a hill belongs to the hill (warm in Maple Hollow, violet in the last
+  light), dry pages have dry bamboo, and the hills by the lantern tower and behind the Heron lie in dusk.
+- **Quieter ground.** Fewer things are buried in the earth, in the earth's own tones.
+- **As a page builds,** no block of ground falls out of the sky any more.
+
 ## Version 20.28
 
 **A finisher that finishes.** The last word is harder to have now, and worth it every time.
@@ -24,20 +38,6 @@ offline after the first load. Nothing is ever sent anywhere: progress stays on t
 - **The storm.** After the eyes in the dark comes a slash for every swipe that was right, faster and faster. Then silence, and Kit's own
   stroke tears the dark open.
 - The stroke of ink fills more slowly in a Guardian's fight, so the fight is as long and hard as it was.
-
-## Version 20.27
-
-**Down in the valleys.** The second look goes on: what had fallen behind the rest of the game has caught up.
-
-- **Every valley is alive.** Where a gap or a high platform let one look down there was only blank paper. Now there are fields in
-  steps, by season: rice being planted, lily ponds, a dead marsh, the harvest hung up to dry, tea, and snow with tracks in it.
-  Herons fish there, farmers work, scarecrows sway, and stone lanterns light as Kit passes.
-- **The caves' walls** have seams of bright stone, old shells, roots and straw ropes with folded paper.
-- **The feats have a new book:** a picture for every page and three seals beside it. Tap one to read what it asks for.
-- **Hidden hollows keep their secret:** a dark square in the earth no longer shows where they are.
-- **20.27.1, everything together.** One look at all these updates as a single game. Archers and crows no longer get out of the
-  closed gate. Balloon, tower, chimes and fortune box fold away while there is a fight around them, and pop up again after it. A
-  paper that was open once stays open. Enemies no longer turn invisible when Kit falls right after a finisher.
 
 What came before is in the [change log](docs/CHANGELOG.md).
 

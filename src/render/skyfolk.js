@@ -1,19 +1,52 @@
 // What crosses the sky now and then: a wedge of paper cranes by day (snow geese over the ridge, crows over the marsh),
-// paper lanterns rising at night, and on windy pages a fighting kite that stands on its long string. One mesh for each,
-// drawn only while it is in view; the birds' wings are folded anew every frame in their own corners. Over a chapter that
-// is won back its Guardian flies its rounds: ahead of the flock by day, and alone among the stars at night.
+// and paper lanterns rising at night. One mesh for each, drawn only while it is in view; the birds' wings are folded
+// anew every frame in their own corners. Over a chapter that is won back its Guardian flies its rounds: ahead of the flock by day, and alone among the stars at night.
 import * as GFX from "../engine/index.js";
 import { Cut } from "./backdrop.js";
 import { rng } from "./paper.js";
 
 const Z = -19.5; // (just before the clouds)
 const BIRDS = 7;
-const KITES = { "1-1": "#c8402f", "1-5": "#2f3f6b", "2-1": "#c8402f", "2-3": "#2f3f6b" };
-// body, neck and legs, wings, wing tips
+// a bird from back to front: which colour each piece takes, and how many corners it has
+const PARTS = [["shade", 4], ["shade", 4], ["tip", 4], ["leg", 4], ["body", 6], ["body", 5], ["beak", 3], ["wing", 4], ["wing", 4], ["tip", 4]]; // prettier-ignore
+const CORNERS = PARTS.reduce((n, p) => n + p[1], 0);
 const FLOCK = {
-  crane: { body: "#fffaf0", wing: "#f4ead8", tip: "#2c2433", neck: 0.95, legs: 0.8, size: 1.5, beat: 5 },
-  goose: { body: "#e9eef6", wing: "#cfd9e8", tip: "#4a5468", neck: 0.62, legs: 0.1, size: 1.25, beat: 7 },
-  crow: { body: "#3a3042", wing: "#2c2433", tip: "#2c2433", neck: 0.3, legs: 0.15, size: 1.1, beat: 8.5 },
+  crane: {
+    body: "#fffaf0",
+    wing: "#f4ead8",
+    shade: "#d9cdbd",
+    tip: "#4a4150",
+    leg: "#5a4a48",
+    beak: "#c98d4a",
+    neck: 0.95,
+    legs: 0.8,
+    size: 1.5,
+    beat: 5,
+  },
+  goose: {
+    body: "#e9eef6",
+    wing: "#cfd9e8",
+    shade: "#b2bfd3",
+    tip: "#5d6980",
+    leg: "#8d8278",
+    beak: "#c98d4a",
+    neck: 0.62,
+    legs: 0.1,
+    size: 1.25,
+    beat: 7,
+  },
+  crow: {
+    body: "#3a3042",
+    wing: "#352b3e",
+    shade: "#2c2433",
+    tip: "#2c2433",
+    leg: "#2c2433",
+    beak: "#2c2433",
+    neck: 0.3,
+    legs: 0.15,
+    size: 1.1,
+    beat: 8.5,
+  },
 };
 const flockOf = (id) => FLOCK[id === "1-3" ? "crow" : id[0] === "2" ? "goose" : "crane"];
 
@@ -81,29 +114,22 @@ function guardian(chapter, mat) {
 export function createSkyfolk(root, stage, id, { D, halfH, won = false }) {
   const q = rng(id.charCodeAt(2) * 97 + id.charCodeAt(0));
   const scale = 1 - Z / D;
-  const paper = new GFX.UnlitMaterial({ vertexColors: true, fog: false, side: GFX.DOUBLE });
   const flame = new GFX.UnlitMaterial({ vertexColors: true, fog: false, side: GFX.DOUBLE });
 
   // ---------- the flock ----------
   const f = flockOf(id);
-  const pos = new Float32Array(BIRDS * 12 * 3),
+  const pos = new Float32Array(BIRDS * CORNERS * 3),
     col = [],
     ix = [];
-  const paint = (hex, n) => {
-    const c = new GFX.Color(hex);
-    for (let i = 0; i < n; i++) col.push(c.r, c.g, c.b);
-  };
   const birds = [];
   for (let i = 0; i < BIRDS; i++) {
-    const at = i * 12;
-    // body: beak, back, feet, belly; then each wing: two roots, the bend, the dark tip
-    paint(f.body, 4);
-    for (let w = 0; w < 2; w++) {
-      paint(f.wing, 3);
-      paint(f.tip, 1);
+    let at = i * CORNERS;
+    for (const [part, n] of PARTS) {
+      const c = new GFX.Color(f[part]);
+      for (let k = 0; k < n; k++) col.push(c.r, c.g, c.b);
+      for (let k = 2; k < n; k++) ix.push(at, at + k - 1, at + k);
+      at += n;
     }
-    ix.push(at, at + 1, at + 3, at + 1, at + 2, at + 3);
-    for (const w of [at + 4, at + 8]) ix.push(w, w + 1, w + 2, w + 1, w + 3, w + 2);
     const row = Math.ceil(i / 2),
       side = i % 2 ? 1 : -1;
     birds.push({ x: -row * 2.7 - q() * 0.7, y: side * row * 0.95 + q() * 0.4, p: q() * 0.9 + row * 0.5 });
@@ -123,31 +149,65 @@ export function createSkyfolk(root, stage, id, { D, halfH, won = false }) {
   root.add(flock);
   function beatWings(t, dir) {
     let k = 0;
-    const put = (x, y, z) => {
-      pos[k++] = x * dir;
-      pos[k++] = y;
-      pos[k++] = z;
-    };
+    const s = f.size;
     for (const b of birds) {
-      const s = f.size,
-        bob = Math.sin(t * f.beat + b.p),
-        x = b.x,
+      const bob = Math.sin(t * f.beat + b.p),
         y = b.y + Math.sin(t * 0.6 + b.p * 3) * 0.25 - bob * 0.09;
-      // a few beats, then a glide
-      const glide = Math.max(0, Math.sin(t * 0.7 + b.p));
-      const up = bob * (1 - glide * 0.85) * 0.75 + 0.18;
-      put(x + (0.35 + f.neck) * s, y + 0.1 * s, 0);
-      put(x + 0.1 * s, y + 0.13 * s, 0);
-      put(x - (0.45 + f.legs) * s, y - 0.02, 0);
-      put(x + 0.05 * s, y - 0.12 * s, 0);
-      for (const far of [0, 1]) {
+      const put = (a, c, z) => {
+        pos[k++] = (b.x + a * s) * dir;
+        pos[k++] = y + c * s;
+        pos[k++] = z;
+      };
+      // a few beats, then a glide on level wings
+      const glide = Math.max(0, Math.sin(t * 0.7 + b.p)),
+        beat = 1 - glide * 0.85;
+      // a wing: a broad arm from the shoulder and a hand with dark ends, which lags behind the arm as it beats. The far
+      // one is always seen a good way over the near one, so that there are two, and a bird between them
+      const wing = (far) => {
         const z = far ? -0.1 : 0.1,
-          lean = far ? 0.32 : 0;
-        put(x + 0.3 * s, y + 0.06 * s, z);
-        put(x - 0.28 * s, y + 0.05 * s, z);
-        put(x + (0.12 + lean) * s, y + (0.06 + up * 0.62) * s, z);
-        put(x + (-0.34 + lean) * s, y + (0.06 + up * 1.25) * s, z);
-      }
+          a1 = (far ? 0.75 : 0.1) + bob * beat * (far ? 0.4 : 0.6),
+          a2 = a1 - 0.12 + Math.sin(t * f.beat + b.p - 0.9) * beat * 0.4,
+          ex = 0.02 + (far ? 0.12 : -0.08),
+          ey = 0.05 + Math.sin(a1) * 0.62,
+          hx = ex - 0.32 - Math.cos(a2) * 0.12,
+          hy = ey + Math.sin(a2) * 0.66;
+        put(0.3, 0.08, z); // the arm: front, back, and its bend
+        put(-0.3, 0.05, z);
+        put(ex - 0.42, ey - 0.06, z);
+        put(ex + 0.2, ey, z);
+        put(ex + 0.2, ey, z); // the hand
+        put(ex - 0.42, ey - 0.06, z);
+        const mx = ex + (hx - ex) * 0.66,
+          my = ey + (hy - ey) * 0.66;
+        put(mx - 0.38, my - 0.1, z);
+        put(mx + 0.07, my, z);
+        put(mx + 0.07, my, z); // its dark ends
+        put(mx - 0.38, my - 0.1, z);
+        put(hx - 0.34, hy - 0.08, z);
+        put(hx - 0.04, hy, z);
+      };
+      wing(1);
+      const n = f.neck,
+        l = f.legs;
+      put(-0.5, 0.05, 0); // legs, drawn out behind
+      put(-0.5 - l, 0.02, 0);
+      put(-0.5 - l, -0.02, 0);
+      put(-0.45, -0.03, 0);
+      put(0.4, 0.1, 0); // body
+      put(0, 0.17, 0);
+      put(-0.62, 0.05, 0);
+      put(-0.4, -0.06, 0);
+      put(0.02, -0.14, 0);
+      put(0.36, -0.06, 0);
+      put(0.32, 0.11, 0); // neck and head
+      put(0.36, -0.03, 0);
+      put(0.3 + n * 0.85, 0.07, 0);
+      put(0.38 + n * 0.85, 0.13, 0);
+      put(0.24 + n * 0.85, 0.18, 0);
+      put(0.36 + n * 0.85, 0.15, 0.01); // beak
+      put(0.33 + n * 0.85, 0.08, 0.01);
+      put(0.58 + n * 0.85, 0.09, 0.01);
+      wing(0);
     }
     corners.changed();
   }
@@ -167,27 +227,6 @@ export function createSkyfolk(root, stage, id, { D, halfH, won = false }) {
   lanterns.visible = false;
   root.add(lanterns);
 
-  // ---------- a kite on its string ----------
-  let kite = null;
-  if (KITES[id]) {
-    const c = new Cut(9);
-    c.add([[-0.04, -1.5], [0.04, -1.5], [7.5, -30], [7.4, -30]], "#6b5a55", -0.02, 0); // prettier-ignore
-    c.add([[-1.5, -1.9], [1.5, -1.9], [1.5, 1.9], [-1.5, 1.9]], "#fff6e2", 0, 0); // prettier-ignore
-    c.add([[-1.5, 0.95], [1.5, 0.95], [1.5, 1.9], [-1.5, 1.9]], KITES[id], 0.02, 0); // prettier-ignore
-    const eye = (x, y, r, color, z) => {
-      const pts = [];
-      for (let k = 0; k < 18; k++) pts.push([x + Math.cos(k * 0.349) * r, y + Math.sin(k * 0.349) * r]);
-      c.add(pts, color, z, 0);
-    };
-    eye(0, -0.2, 0.78, KITES[id], 0.02);
-    // three commas turning in the disc
-    for (let k = 0; k < 3; k++) eye(Math.cos(k * 2.09) * 0.36, -0.2 + Math.sin(k * 2.09) * 0.36, 0.2, "#fff6e2", 0.04);
-    for (const s of [-1, 1])
-      c.add([[s * 1.3, -1.9], [s * 1.05, -1.9], [s * 1.35, -4.6], [s * 1.55, -4.5]], "#fff6e2", 0, 0); // prettier-ignore
-    kite = new GFX.Mesh(c.geometry(), paper);
-    root.add(kite);
-  }
-
   // ---------- the freed Guardian on its rounds ----------
   const white = new GFX.UnlitMaterial({ vertexColors: true, fog: false, side: GFX.DOUBLE }),
     bright = new GFX.Color("#ffffff");
@@ -197,7 +236,7 @@ export function createSkyfolk(root, stage, id, { D, halfH, won = false }) {
     root.add(lord.g);
   }
 
-  for (const m of [flock, lanterns, kite, lord?.g]) m?.scale.setScalar(scale * 0.4);
+  for (const m of [flock, lanterns, lord?.g]) m?.scale.setScalar(scale * 0.4);
   let wait = 7 + q() * 9,
     go = null,
     alone = false,
@@ -210,20 +249,11 @@ export function createSkyfolk(root, stage, id, { D, halfH, won = false }) {
       const M = stage.mood,
         v = stage.view;
       if (!M) return;
-      paper.color.set(M.light);
       wings.color.set(M.light);
       white.color.set(M.light).lerp(bright, M.orb[2] > 0.3 ? 0.65 : 0.3); // (moonlight on white paper)
       const night = M.orb[2] > 0.3;
       const hw = stage.halfW() * scale,
         base = v.y - (2.3 * -Z) / D;
-      if (kite) {
-        kite.position.set(
-          v.x + hw * (-0.02 - u * 0.4) + Math.sin(t * 0.35) * 1.6,
-          base + (0.62 * halfH + Math.sin(t * 0.8) * 0.3) * scale,
-          Z,
-        );
-        kite.rotation.z = Math.sin(t * 0.55) * 0.13 - 0.12;
-      }
       if (!go) {
         if ((wait -= dt) > 0) return;
         const dir = q() < 0.5 ? -1 : 1;
