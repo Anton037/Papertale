@@ -1,15 +1,16 @@
-// What lies behind the page: a sky with a paper sun or moon, clouds on threads, and four layers of cut-paper hills
+// What lies behind the page: a sky with a paper sun or moon, bars of cloud, and four layers of cut-paper hills
 // with trees and the page's own sights on them (landmarks.js). It is built like a papercut light box: every layer has
 // a pale cut edge and throws a soft shadow on the layer behind it, and the farther a layer is, the more it takes on
 // the colour of the air. Each layer is one mesh, unlit and coloured by the light of the hour (stage.js moods), so the
 // whole view costs less to draw than the lit hills it replaced.
 import { createSkyfolk } from "./skyfolk.js";
 import * as GFX from "../engine/index.js";
-import { card, ellipsePts, glow, glowTexture, grain, keep, rectPts, rng, shapeOf, wobble } from "./paper.js";
+import { card, ellipsePts, glow, glowTexture, grain, keep, rng, shapeOf, wobble } from "./paper.js";
 import { lobes, shade } from "./snip.js";
 import { SIGHTS, buildSight } from "./landmarks.js";
 import { landOf } from "./lands.js";
-import { layValley } from "./valley.js";
+import { flyKite } from "./kite.js";
+import { layValley, stone } from "./valley.js";
 import { LEAVES, floraOf } from "./motifs.js";
 
 const TAU = Math.PI * 2;
@@ -71,6 +72,7 @@ const LAYERS = [
   { z: -47, s: 0.5, roll: 0.24, f: 0.024, haze: 0.7 },
 ];
 const RIME = ["#8fa99c", "#a3baad", "#7f9b8e", "#b8cbc0"]; // (bamboo in the frost)
+const DRY = ["#a59c5c", "#b5aa6a", "#938a4e", "#c2b87e"]; // (and where the year is over)
 const PINES = ["#5f8478", "#6b8f84", "#54786e", "#7a9a90"];
 
 /** An old pine: a bent trunk holding out flat clouds of needles, with `snow` on them up on the ridge. */
@@ -86,7 +88,7 @@ function bentPine(cut, P, c, q, snow = null) {
       [-0.1 + f * 0.2, 1.1],
     ]),
     "#7a5a48",
-    0.005,
+    -0.03,
     0,
   );
   for (const [cx, cy, w] of [
@@ -100,7 +102,7 @@ function bentPine(cut, P, c, q, snow = null) {
     if (snow) cut.add(P(lobes(cx - 0.03, cy + 0.15, w * 0.8, 0.13, 7, 0.18, q, 3)), snow, 0.028, 0);
   }
 }
-function tree(cut, x, y, s, snow, r, q, flora) {
+function tree(cut, x, y, s, snow, r, q, flora, dry) {
   const kind = snow ? "pine" : flora[Math.floor(q() * flora.length)],
     pal = snow ? PINES : LEAVES[kind],
     c = pal[Math.floor(r() * pal.length)];
@@ -141,7 +143,7 @@ function tree(cut, x, y, s, snow, r, q, flora) {
     bentPine(cut, P, c, q, "#e9f0f8");
   } else if (cane || r() < 0.2 || kind === "bamboo") {
     // a clump of bamboo, for a break in the skyline
-    const leaf = snow ? RIME : LEAVES.bamboo;
+    const leaf = snow ? RIME : dry ? DRY : LEAVES.bamboo;
     for (let i = 0; i < 4; i++) {
       const bx = (i - 1.5) * 0.34 + (q() - 0.5) * 0.16,
         h = 2.5 + q() * 1.4,
@@ -155,7 +157,7 @@ function tree(cut, x, y, s, snow, r, q, flora) {
           [bx + lean - 0.04, h],
         ]),
         shade(col, 0.82),
-        0.02,
+        -0.03 + i * 0.001,
         0,
       );
       for (let k = 0; k < 7; k++) {
@@ -206,42 +208,18 @@ function tree(cut, x, y, s, snow, r, q, flora) {
 function litter(cut, x, y, s, snow, color, q) {
   const dark = shade(color, snow ? 0.88 : 0.82);
   if (q() < 0.25) {
-    const w = (0.2 + q() * 0.2) * s;
-    cut.add(
-      [
-        [x - w, y],
-        [x + w, y],
-        [x + w * 0.6, y + w * 0.8],
-        [x - w * 0.3, y + w],
-      ],
-      snow ? "#aab6c8" : "#a89c8c",
-      0.05,
-      0,
-    );
-    cut.add(
-      [
-        [x, y],
-        [x + w, y],
-        [x + w * 0.6, y + w * 0.8],
-      ],
-      snow ? "#8f9db3" : "#8d8274",
-      0.052,
-      0,
-    );
+    stone(cut, x, y, (0.5 + q() * 0.4) * s, snow, 0.05);
     return;
   }
-  for (let k = -1; k <= 1; k++) {
-    const h = (0.24 + q() * 0.16) * s;
-    cut.add(
-      [
-        [x + k * 0.07 * s - 0.05 * s, y],
-        [x + k * 0.07 * s + 0.05 * s, y],
-        [x + k * 0.2 * s, y + h],
-      ],
-      k ? dark : shade(color, 1.1),
-      0.05,
-      0,
-    );
+  // (thin blades of all lengths; what stands out of the snow is a few dry ones)
+  const n = snow ? 3 : 5;
+  for (let k = 0; k < n; k++) {
+    const u = k - (n - 1) / 2,
+      h = (0.2 + q() * 0.24) * s,
+      w = 0.02 * s,
+      a = x + u * 0.07 * s,
+      tip = a + (u * 0.05 + (q() - 0.5) * 0.08) * s;
+    cut.add([[a - w, y], [a + w, y], [tip, y + h]], snow ? "#a99f94" : k % 2 ? dark : shade(color, 0.9), 0.05, 0); // prettier-ignore
   }
 }
 
@@ -268,8 +246,9 @@ function bank(cut, from, s, color) {
     top.push([cx + u * w, y]);
     lip.push([cx + u * w, y + 0.11 * s * (1 - u * u)]);
   }
-  cut.add([...top].reverse(), color, 0.16, 0);
-  cut.add([...top, ...lip.slice(1, -1).reverse()], "#fffaf0", 0.16, 0);
+  // (before the lit windows, too: a door never reaches below its doorstep)
+  cut.add([...top].reverse(), color, 0.24, 0);
+  cut.add([...top, ...lip.slice(1, -1).reverse()], "#fffaf0", 0.24, 0);
 }
 
 /**
@@ -291,7 +270,8 @@ export function createBackdrop({ root, stage, G, snow, r, anims, id, yref, won =
   const lights = []; // { x, m: material index, k } windows and lamps that come on as Kit passes
   const layers = [];
   const air = (haze, y0, y1) => new GFX.AirMaterial(haze, y0, y1);
-  const colors = landOf(id, snow).hills;
+  const land = landOf(id, snow),
+    colors = land.hills;
   const lampMat = (z) => {
     const m = new GFX.UnlitMaterial({ vertexColors: true, fog: false, side: GFX.DOUBLE });
     m.color.setScalar(1 - Math.min(0.3, -z * 0.006));
@@ -401,6 +381,7 @@ export function createBackdrop({ root, stage, G, snow, r, anims, id, yref, won =
       bank(cut, before, size, "#" + new GFX.Color(colors[li]).multiplyScalar(snow ? 0.93 : 0.9).getHexString());
       taken.push([x, size * 7]);
     }
+    const woods = []; // where the trees are
     // woods in clumps with open ground between them, and none in front of a sight
     if (li < 3) {
       let x = x0;
@@ -409,11 +390,13 @@ export function createBackdrop({ root, stage, G, snow, r, anims, id, yref, won =
         for (let i = 0; i < n; i++) {
           x += (0.7 + r() * 1.1) * (0.8 + li * 0.35);
           if (taken.some(([tx, w]) => Math.abs(tx - x) < w)) continue;
-          tree(cut, x, ridge(x) - 0.25, (0.62 + r() * 0.42) * (0.8 + li * 0.35), snow, r, q, flora);
+          tree(cut, x, ridge(x) - 0.25, (0.62 + r() * 0.42) * (0.8 + li * 0.35), snow, r, q, flora, land.dry);
+          woods.push(x);
         }
         x += (5 + r() * 11) * (0.8 + li * 0.3);
       }
     }
+    if (li === 1) flyKite(o, { id, W, ridge, clear: (x) => Math.min(...woods.map((a) => Math.abs(a - x)), ...taken.map(([a, w]) => Math.abs(a - x) - w)) }); // prettier-ignore
     if (li < 2)
       for (let x = x0; x < x1; x += (0.9 + q() * 2.4) * scale)
         litter(cut, x, ridge(x) - (0.12 + q() * 0.75) * 0.5 * unit, (0.8 + q() * 0.5) * scale, snow, colors[li], q);
@@ -459,18 +442,18 @@ export function createBackdrop({ root, stage, G, snow, r, anims, id, yref, won =
       const spans = [];
       for (const l of o.lights) {
         const from = lc.pos.length / 3;
-        lc.add(l.pts, "#ffffff", 0.2, 0);
+        lc.add(l.pts, "#ffffff", l.z || 0.2, 0);
         spans.push({ x: l.x, from, to: lc.pos.length / 3, k: 0 });
         const h = glow("#ffb85a", 2.6 * l.halo, 0);
         h.material.fog = false;
-        h.position.set(l.x, l.y, 0.3);
+        h.position.set(l.x, l.y, (l.z || 0.2) + 0.1);
         h.visible = false;
         g.add(h);
         spans.at(-1).halo = h;
       }
       const lg = lc.geometry();
       g.add(new GFX.Mesh(lg, lampMat(L.z)));
-      lights.push(...spans.map((s) => ({ ...s, attr: lg.attributes.color, seen: -1 })));
+      lights.push(...spans.map((s) => ({ ...s, haze: L.haze, attr: lg.attributes.color, seen: -1 })));
     }
     g.position.z = L.z;
     root.add(g);
@@ -535,7 +518,7 @@ export function createBackdrop({ root, stage, G, snow, r, anims, id, yref, won =
   const mount = new GFX.Mesh(peak.geometry(), air(0.42, -4, 9));
   root.add(mount);
 
-  // ---------- clouds on threads ----------
+  // ---------- clouds ----------
   const sky = new GFX.Group();
   root.add(sky);
   layers.push({ g: sky, follow: 0.93, give: HH * 0.4 });
@@ -563,8 +546,6 @@ export function createBackdrop({ root, stage, G, snow, r, anims, id, yref, won =
     bar(f * 1.1, -0.04, 2.5, 0.31, back, 0.05);
     bar(-f * 1.5, 1.5, 1.1, 0.24, front, 0.08);
     const g = new GFX.Group();
-    // (its thread is part of the same sheet)
-    c.add(rectPts((0.4 - 0.0175 / 0.55) * s, 1.2 * s, 0.035 * sc, 40), snow ? "#8794ad" : "#a08c74", -0.1, 0);
     g.add(new GFX.Mesh(c.geometry(), air(snow ? 0.15 : 0.12, -99, -98)));
     const x = -26 + i * 17 + r() * 9,
       y = atScreen(0.5 + r() * 0.42, z);
@@ -752,8 +733,10 @@ export function createBackdrop({ root, stage, G, snow, r, anims, id, yref, won =
       if (l.seen === l.k && l.mood === M) continue;
       l.seen = l.k;
       l.mood = M;
-      c.set("#5f5a66")
+      // (one that is out is plain paper in the same air as the hill it hangs on, never a black hole in the picture)
+      c.set("#a3917f")
         .multiply(c2.set(M?.light || "#ffffff"))
+        .lerp(c2.set(M?.mist || "#ffffff"), l.haze)
         .lerp(c2.set("#ffd98a"), l.k);
       for (let i = l.from; i < l.to; i++) l.attr.setXYZ(i, c.r, c.g, c.b);
       l.attr.changed();

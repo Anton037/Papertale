@@ -21,19 +21,19 @@ offline after the first load. Nothing is ever sent anywhere: progress stays on t
 - **You see who did it.** The view draws in on both of them, and the book has a line for each ending.
 - **No waiting.** It takes about two seconds, and any button leaves out the rest.
 
-## Version 20.28
+## Version 20.29
 
-**A finisher that finishes.** The last word is harder to have now, and worth it every time.
+**Every level one painting.** One long look at everything behind the path, on all pages, still, in motion and while a page builds.
 
-- **Longer signs, less time.** Five swipes for a common fighter, six for a master, seven for a warden, nine for a Guardian: twenty
-  real signs in their real order. About 0.6 seconds for the first of them, half a second for the last.
-- **A sign that lands ends the fight.** One wrong swipe is forgiven (two in the signs of seven and nine) and the enemy still falls. A
-  warden that was unhurt is left with a quarter of its ink, a Guardian loses a sixth. Any more mistakes and it is parried, as before.
-- **Without a fault there is more:** a heart mends and Kit's eyes stay alight. Its next five blows cut twice as deep. A Guardian
-  loses a quarter, and a warden falls at once.
-- **The storm.** After the eyes in the dark comes a slash for every swipe that was right, faster and faster. Then silence, and Kit's own
-  stroke tears the dark open.
-- The stroke of ink fills more slowly in a Guardian's fight, so the fight is as long and hard as it was.
+- **What looked weird is gone.** Trees and bamboo stand behind the edge of their hill, where their cut-off feet used to show in
+  front of it. The scribbles on cave walls, threads hanging out of the sky, balls and little doors in the earth, stone tents in
+  the grass and lamps like black boxes are gone too.
+- **The cranes look like cranes,** with necks, legs and wings that bend, and the kite no longer follows Kit about: a child on a
+  hill flies it.
+- **Every page keeps to its colours.** The stone inside a hill belongs to the hill (warm in Maple Hollow, violet in the last
+  light), dry pages have dry bamboo, and the hills by the lantern tower and behind the Heron lie in dusk.
+- **Quieter ground.** Fewer things are buried in the earth, in the earth's own tones.
+- **As a page builds,** no block of ground falls out of the sky any more.
 
 What came before is in the [change log](docs/CHANGELOG.md).
 

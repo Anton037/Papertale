@@ -14,6 +14,12 @@ export const HIGHLIGHTS = [
     text: "The last heart ends by what took it: drowned, cut in two, carried off, eaten and more.",
   },
   {
+    v: "20.29",
+    sign: KANJI.pages["1-5"][0], // leaf
+    head: "Every level one painting",
+    text: "The backdrops are drawn anew: cranes, a kite on a hill, and each page in its own colours.",
+  },
+  {
     v: "20.28",
     sign: KANJI.cut, // cut down
     head: "A finisher that finishes",
@@ -48,12 +54,6 @@ export const HIGHLIGHTS = [
     sign: KANJI.cut, // cut down
     head: "Eyes in the dark",
     text: "Before the finisher lands all goes dark, but for two eyes. If red ones open too, beware.",
-  },
-  {
-    v: "20.22",
-    sign: KANJI.fine[0], // to see
-    head: "A clear view",
-    text: "In a fight only signs count: notes, names and boards make way. Two wardens are harder.",
   },
 ];
 

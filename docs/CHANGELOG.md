@@ -2,6 +2,20 @@
 
 What each version of Papertale brought, the newest first. The newest two are in the [README](../README.md).
 
+## Version 20.28
+
+**A finisher that finishes.** The last word is harder to have now, and worth it every time.
+
+- **Longer signs, less time.** Five swipes for a common fighter, six for a master, seven for a warden, nine for a Guardian: twenty
+  real signs in their real order. About 0.6 seconds for the first of them, half a second for the last.
+- **A sign that lands ends the fight.** One wrong swipe is forgiven (two in the signs of seven and nine) and the enemy still falls. A
+  warden that was unhurt is left with a quarter of its ink, a Guardian loses a sixth. Any more mistakes and it is parried, as before.
+- **Without a fault there is more:** a heart mends and Kit's eyes stay alight. Its next five blows cut twice as deep. A Guardian
+  loses a quarter, and a warden falls at once.
+- **The storm.** After the eyes in the dark comes a slash for every swipe that was right, faster and faster. Then silence, and Kit's own
+  stroke tears the dark open.
+- The stroke of ink fills more slowly in a Guardian's fight, so the fight is as long and hard as it was.
+
 ## Version 20.27
 
 **Down in the valleys.** The second look goes on: what had fallen behind the rest of the game has caught up.
