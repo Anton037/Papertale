@@ -163,7 +163,7 @@ function plans(arts, dash, { straw, frost }) {
  * walking past a lantern without striking it is a different state from having struck it. Every state that can be
  * reached must still be able to reach the finish: one that can't is a soft lock (`stuck`).
  */
-export function check(def, { spots = false, marks = true, route = null, foes = false } = {}) {
+export function check(def, { spots = false, marks = true, routes = null, foes = false } = {}) {
   // (a wind at Kit's back is a way over, so in the air it blows whenever it is wanted; one against Kit can be waited out)
   let G = null;
   const back = (def.winds || []).filter((z) => z.power > 0);
@@ -181,6 +181,7 @@ export function check(def, { spots = false, marks = true, route = null, foes = f
   G.slides = [];
   for (const p of G.platforms) if (p.ferry) Object.assign(p, { x0: p.lo, x1: p.hi, moored: true });
   for (const c of G.curtains) c.open = true; // (the wardens are taken as beaten)
+  const glimmers = G.glimmers; // (one that has been reached is taken off the page: every step asks after each that is left)
   const glimSeen = new Set();
   let pageSeen = false,
     charmSeen = false;
@@ -227,6 +228,7 @@ export function check(def, { spots = false, marks = true, route = null, foes = f
     G.t = 0;
     G.hitstop = 0;
     G.boss = null;
+    G.shots.length = 0; // (a Guardian woken by an earlier move may have left some)
     if (G.door) G.door.closed = false;
     for (const p of G.platforms) ((p.y = p.baseY), (p.load = 0));
     for (const g of G.glimmers) ((g.taken = g.drawn = false), (g.x = g.hx), (g.y = g.hy), (g.v = 0));
@@ -252,15 +254,20 @@ export function check(def, { spots = false, marks = true, route = null, foes = f
       x0 = Math.min(x0, h.x);
       x1 = Math.max(x1, h.x);
       zones.forEach((z, i) => h.x > z.x0 && h.x < z.x1 && h.y > z.y0 && h.y < z.y1 && (met |= 1 << i));
-      const fell = G.events.some((e) => e.type === "pit");
-      if (fell || G.events.some((e) => e.type === "hurt" || e.type === "die")) {
-        // a lantern struck on the way into the ink stays lit
-        if (fell && added().length) land();
-        break;
+      if (G.events.length) {
+        const fell = G.events.some((e) => e.type === "pit");
+        if (fell || G.events.some((e) => e.type === "hurt" || e.type === "die")) {
+          // a lantern struck on the way into the ink stays lit
+          if (fell && added().length) land();
+          break;
+        }
+        G.events.length = 0;
       }
-      G.events.length = 0;
       if (!h.ground) left = true;
-      G.glimmers.forEach((g, gi) => g.taken && glimSeen.add(gi));
+      if (G.glimmers.some((g) => g.taken)) {
+        for (const g of G.glimmers) if (g.taken) glimSeen.add(g);
+        G.glimmers = glimmers.filter((g) => !glimSeen.has(g));
+      }
       if (G.page?.taken) pageSeen = true;
       if (G.keepsake?.taken) charmSeen = true;
       if (G.state !== "play") break;
@@ -326,30 +333,28 @@ export function check(def, { spots = false, marks = true, route = null, foes = f
       for (const to of m.to) {
         const open = to.added.length ? opening([...s.open, ...to.added]) : s.open;
         const next = push(to.x, to.y, open, s);
-        if (route) s.out.push({ to: next, plan: m.plan, t: to.t });
+        if (routes) s.out.push({ to: next, plan: m.plan, t: to.t });
         if (foes) s.out.push({ to: next, met: m.met });
       }
       if (foes && m.done) s.out.push({ to: null, met: m.met });
     }
     if (states.size > 60000) throw new Error(`${def.id}: too many states to search`);
   }
-  if (route) return quickest(queue, route, all);
+  if (routes) return routes.map((r) => quickest(queue, r, all));
   if (foes) return zones.map((z, i) => ({ ...z, past: wayPast(queue[0], 1 << i) }));
   // back from the finish: whatever isn't found this way can never get there
   for (const s of ends) s.ok = true;
   for (const s of ends) for (const f of s.from) if (!f.ok) ((f.ok = true), ends.push(f));
   const stuck = def.boss ? [] : [...new Set(queue.filter((s) => !s.ok).map((s) => spotKey(s.x, s.y)))];
 
-  const missing = G.glimmers
-    .map((g, i) => (glimSeen.has(i) ? null : `(${g.hx - 0.5},${Math.floor(g.hy)})`))
-    .filter(Boolean);
+  const missing = glimmers.filter((g) => !glimSeen.has(g)).map((g) => `(${g.hx - 0.5},${Math.floor(g.hy)})`);
   const seen = [...known.keys()].map((k) => k.split(":").map(Number)).map(([x, y]) => [x / 2, y]);
   const far = seen.reduce((a, b) => (b[0] > a[0] ? b : a), [0, 0]);
   return {
     id: def.id,
     far: far.join(),
     finished: def.boss ? "boss" : queue[0].ok,
-    glimmers: `${glimSeen.size}/${G.glimmers.length}`,
+    glimmers: `${glimSeen.size}/${glimmers.length}`,
     page: G.page ? pageSeen : "-",
     charm: G.keepsake ? charmSeen : "-",
     missing,
@@ -379,8 +384,8 @@ function wayPast(first, bit) {
 }
 
 /**
- * The quickest way over the page this search knows, from the first standing spot `route.from(x, y)` holds for to the first
- * `route.to(x, y)` does: a list of { x, y, open, plan, t }, each the spot a move starts from, the move, and how long it takes.
+ * The quickest way over the page this search knows, from the first standing spot `from(x, y)` holds for to the first
+ * `to(x, y)` does: a list of { x, y, open, plan, t }, each the spot a move starts from, the move, and how long it takes.
  */
 function quickest(states, { from, to }, all) {
   const best = new Map(),

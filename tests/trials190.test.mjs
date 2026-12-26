@@ -8,6 +8,7 @@ import { LEVELS, check } from "../tools/reach.mjs";
 import { cellAt } from "../src/game/world.js";
 import { DRUM, FROST, TIDE, VENT } from "../src/game/trials.js";
 import { loadSave } from "../src/save.js";
+import { searchedHere } from "./part.mjs";
 
 const IDLE = { x: 0 };
 function run(G, sec, inp = () => IDLE) {
@@ -130,7 +131,8 @@ test("every duel ground is flat, has room to shut round Kit, and its fighters st
   assert.ok(n >= 8);
 });
 
-test("the rising ink: a steady climber stays ahead of it, a dawdler does not, and a lantern drives it back", () => {
+const climbs = searchedHere(LEVELS.map((l) => l.id)).includes("climb") ? test : () => {}; // (a whole page is searched)
+climbs("the rising ink: a steady climber stays ahead of it, a dawdler does not, and a lantern drives it back", () => {
   const def = LEVELS.find((l) => l.id === "1-6");
   const T = def.tide;
   const up = (x) => x > T.x0 && x < T.x1;
@@ -139,7 +141,7 @@ test("the rising ink: a steady climber stays ahead of it, a dawdler does not, an
   const stops = [T.start, ...createGame(def).lanterns.filter((l) => up(l.x)).sort((a, b) => a.y - b.y)]; // prettier-ignore
   assert.ok(stops.length >= 3, "lanterns on the way up");
   const at = (s) => (x, y) => Math.abs(x - s.x) < 1.6 && y === Math.floor(s.y);
-  const legs = stops.slice(1).map((s, i) => check(def, { marks: false, route: { from: at(stops[i]), to: at(s) } }));
+  const legs = check(def, { marks: false, routes: stops.slice(1).map((s, i) => ({ from: at(stops[i]), to: at(s) })) });
   legs.forEach((l, i) => assert.ok(l, `leg ${i + 1}`));
   for (const l of legs) way.push(...l.way, null);
   const climb = (rest) => {

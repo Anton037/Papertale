@@ -6,9 +6,9 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { LEVELS } from "../tools/reach.mjs";
 import { sweep } from "../tools/sweep.mjs";
-import { mine } from "./part.mjs";
+import { share } from "./part.mjs";
 
-for (const def of LEVELS.filter(mine))
+for (const def of share(LEVELS))
   test(`${def.id} ${def.name}: the bug sweep finds nothing`, () => {
     const p = sweep(def, { runs: 40, sec: 25, seed: 1 });
     assert.deepEqual(
