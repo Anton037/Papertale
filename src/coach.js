@@ -28,9 +28,9 @@ const LOCK = {
 // what a lost fight is told afterwards, while nobody is swinging at Kit: what it was that kept getting through...
 const FELL = {
   greed: {
-    keys: "You struck at raised guards. That makes them quicker and their attacks longer. Parry first, then strike twice.",
+    keys: "You struck at raised guards. That is parried, and the blow that follows always hits. Parry first, then strike twice.",
     touch:
-      "You struck at raised guards. That makes them quicker and their attacks longer. Parry first, then strike twice.",
+      "You struck at raised guards. That is parried, and the blow that follows always hits. Parry first, then strike twice.",
   },
   early: {
     keys: "Your parries came too soon. Let the weapon rise, wait for the gold flash, then parry at once.",
