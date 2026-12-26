@@ -55,11 +55,11 @@ const PAPER_GROUND = [["foot_paper", 0.42]];
 const MIX = {
   gameTap: -3,
   gameDrop: -7,
-  gameSet: -1.5,
+  gameSet: 1,
   gameKnock: -3,
   gameFall: -3,
   gameChime: 0,
-  gameTurn: -4,
+  gameTurn: -1,
   gameMiss: -4,
   gameRight: -3,
   gameShake: -3,
