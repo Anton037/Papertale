@@ -25,19 +25,19 @@ offline after the first load. Nothing is ever sent anywhere: progress stays on t
 - **Quieter ground.** Fewer things are buried in the earth, in the earth's own tones.
 - **As a page builds,** no block of ground falls out of the sky any more.
 
-## Version 20.27
+## Version 20.28
 
-**Down in the valleys.** The second look goes on: what had fallen behind the rest of the game has caught up.
+**A finisher that finishes.** The last word is harder to have now, and worth it every time.
 
-- **Every valley is alive.** Where a gap or a high platform let one look down there was only blank paper. Now there are fields in
-  steps, by season: rice being planted, lily ponds, a dead marsh, the harvest hung up to dry, tea, and snow with tracks in it.
-  Herons fish there, farmers work, scarecrows sway, and stone lanterns light as Kit passes.
-- **The caves' walls** have seams of bright stone, old shells, roots and straw ropes with folded paper.
-- **The feats have a new book:** a picture for every page and three seals beside it. Tap one to read what it asks for.
-- **Hidden hollows keep their secret:** a dark square in the earth no longer shows where they are.
-- **20.27.1, everything together.** One look at all these updates as a single game. Archers and crows no longer get out of the
-  closed gate. Balloon, tower, chimes and fortune box fold away while there is a fight around them, and pop up again after it. A
-  paper that was open once stays open. Enemies no longer turn invisible when Kit falls right after a finisher.
+- **Longer signs, less time.** Five swipes for a common fighter, six for a master, seven for a warden, nine for a Guardian: twenty
+  real signs in their real order. About 0.6 seconds for the first of them, half a second for the last.
+- **A sign that lands ends the fight.** One wrong swipe is forgiven (two in the signs of seven and nine) and the enemy still falls. A
+  warden that was unhurt is left with a quarter of its ink, a Guardian loses a sixth. Any more mistakes and it is parried, as before.
+- **Without a fault there is more:** a heart mends and Kit's eyes stay alight. Its next five blows cut twice as deep. A Guardian
+  loses a quarter, and a warden falls at once.
+- **The storm.** After the eyes in the dark comes a slash for every swipe that was right, faster and faster. Then silence, and Kit's own
+  stroke tears the dark open.
+- The stroke of ink fills more slowly in a Guardian's fight, so the fight is as long and hard as it was.
 
 What came before is in the [change log](docs/CHANGELOG.md).
 

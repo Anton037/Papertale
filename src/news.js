@@ -14,6 +14,12 @@ export const HIGHLIGHTS = [
     text: "The backdrops are drawn anew: cranes, a kite on a hill, and each page in its own colours.",
   },
   {
+    v: "20.28",
+    sign: KANJI.cut, // cut down
+    head: "A finisher that finishes",
+    text: "Longer, faster signs. One that lands fells the enemy, a flawless one gives you even more.",
+  },
+  {
     v: "20.27",
     sign: KANJI.pages["1-1"][0], // reeds
     head: "Down in the valleys",
@@ -48,12 +54,6 @@ export const HIGHLIGHTS = [
     sign: KANJI.fine[0], // to see
     head: "A clear view",
     text: "In a fight only signs count: notes, names and boards make way. Two wardens are harder.",
-  },
-  {
-    v: "20.21",
-    sign: KANJI.fine[0], // to see
-    head: "Read every blow",
-    text: "Attacks are never the same twice. A sign shows each blow, and hammering gets you nowhere.",
   },
 ];
 
