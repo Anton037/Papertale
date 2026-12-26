@@ -10,16 +10,21 @@ import path from "node:path";
 import { chromium } from "playwright";
 import { serve } from "../tools/serve.js";
 import { launchOptions } from "../tools/browser.js";
-import { mine } from "./part.mjs";
+import { share } from "./part.mjs";
 import { HIGHLIGHTS } from "../src/news.js";
+import { CHAPTER1 } from "../src/levels/ch1.js";
+import { CHAPTER2 } from "../src/levels/ch2.js";
+import { CHAPTER3 } from "../src/levels/last.js";
 
 const DIST = path.resolve("work/test-dist");
 const BASE = "/any-folder/";
 const VIEW = { width: 800, height: 450 };
 let server, url, browser;
 
-let nth = 0;
-const test = (name, fn) => mine(name, nth++) && every(name, fn);
+// The tests are gathered first and shared out at the end of this file. `secs` is about how long one takes on GitHub, where
+// it matters which machine gets it.
+const TESTS = [];
+const test = (name, fn, secs = 5) => TESTS.push({ name, fn, secs });
 
 before(async () => {
   assert.ok(fs.existsSync(path.join(DIST, "index.html")), "build first: node build.js --test");
@@ -31,7 +36,11 @@ after(async () => {
   server?.close();
 });
 
-async function open(context, query = "") {
+/**
+ * Opens the game. Nobody looks at the picture here and a machine without a graphics card paints every pixel of it by hand,
+ * so it is drawn at a third of its size; the page around it keeps its own. `sharp` is for the tests about the picture.
+ */
+async function open(context, query = "", { sharp = false } = {}) {
   const page = await context.newPage();
   const errors = [];
   page.on("pageerror", (e) => errors.push(`page error: ${e.message}`));
@@ -41,6 +50,7 @@ async function open(context, query = "") {
     if (!localStorage.getItem("papertale.save.v1"))
       localStorage.setItem("papertale.save.v1", JSON.stringify({ layout: 12, settings: { music: 0, sfx: 0 } }));
   });
+  if (!sharp) await page.addInitScript(() => Object.defineProperty(window, "devicePixelRatio", { get: () => 1 / 3 }));
   await page.goto(url + query);
   return { page, errors };
 }
@@ -108,7 +118,7 @@ test("a fresh start reaches the first page, runs and jumps, and finishes it into
   assert.ok(save.best["1-1"].time > 0, "the time was kept");
   assert.deepEqual(errors, []);
   await context.close();
-});
+}, 28);
 
 test("Enter on the title opens the story at its first card, not the second", async () => {
   const context = await browser.newContext({ viewport: VIEW });
@@ -369,7 +379,7 @@ test("a page left at a page mark carries on from there, and Settings show a save
   assert.match(await page.locator(".savecode .bugmsg").textContent(), /isn't a Papertale save code/);
   assert.deepEqual(errors, []);
   await context.close();
-});
+}, 11);
 
 test("the book is grey until a Guardian is beaten, then its colour floods back in, once", async () => {
   const context = await browser.newContext({ viewport: { width: 780, height: 390 } });
@@ -496,7 +506,7 @@ test("Start over in the settings opens the game as if it had never been played, 
   assert.equal(await game(page, () => window.__papertale.save.best["1-1"].glimmers), 4);
   assert.deepEqual(errors, []);
   await context.close();
-});
+}, 40);
 
 test("lamps light the paper round them", async () => {
   const context = await browser.newContext({ viewport: { width: 780, height: 390 } });
@@ -527,51 +537,6 @@ test("lamps light the paper round them", async () => {
   await context.close();
 });
 
-test("every page's finish lantern and page marks stand up and draw once the hero walks past them", async () => {
-  const context = await browser.newContext({ viewport: VIEW });
-  const { page, errors } = await open(context, "?lv=1-1&skip&unlock=all");
-  await page.waitForFunction(() => window.__papertale?.mode === "play", null, { timeout: 60000 });
-  const ids = await game(page, () => window.__papertale.LEVELS.filter((l) => !l.boss && !l.hush).map((l) => l.id));
-  for (const id of ids) {
-    if (id !== "1-1") {
-      await game(page, (id) => window.__papertale.start(id), id);
-      await page.waitForFunction((id) => window.__papertale?.play?.def?.id === id, id, { timeout: 30000 });
-    }
-    const bad = await game(page, () => {
-      window.__hold = true;
-      const P = window.__papertale,
-        G = P.play.G,
-        L = P.play.level;
-      // stroll past each mark and on to the lantern, brushing through the props on the way
-      const ok = (o) => {
-        if (!o.visible) return false;
-        o.updateWorldMatrix(true, true);
-        let fine = true;
-        o.traverse((c) => (fine = fine && c.matrixWorld.elements.every(Number.isFinite)));
-        return fine;
-      };
-      const out = [];
-      const stops = [...G.marks.map((m, i) => [m, L.marks[i], "mark"]), [G.finish, L.finish.g, "finish"]];
-      for (const [at, obj, what] of stops) {
-        for (const dx of [-5, -4, -3, -2]) {
-          G.hero.x = at.x + dx;
-          G.hero.y = at.y;
-          G.hero.vx = 6;
-          P.advance(0.1, () => ({ x: 1 }));
-        }
-        G.hero.x = at.x - 2;
-        G.hero.y = at.y;
-        P.advance(0.6, () => ({ x: 0 }));
-        if (G.state === "play" && !ok(obj)) out.push(`${what} at ${at.x}`);
-      }
-      return out;
-    });
-    assert.deepEqual(bad, [], `page ${id}`);
-  }
-  assert.deepEqual(errors, []);
-  await context.close();
-});
-
 test("a phone's dense screen gets a sharp picture with smoothed edges, and keeps the sharpness it settled on", async () => {
   const context = await browser.newContext({
     viewport: { width: 780, height: 390 },
@@ -579,7 +544,7 @@ test("a phone's dense screen gets a sharp picture with smoothed edges, and keeps
     hasTouch: true,
     isMobile: true,
   });
-  const { page, errors } = await open(context, "?lv=1-1&skip&unlock=all");
+  const { page, errors } = await open(context, "?lv=1-1&skip&unlock=all", { sharp: true });
   const look = () =>
     game(page, () => {
       const { ratio, renderer } = window.__papertale.app.stage;
@@ -595,18 +560,13 @@ test("a phone's dense screen gets a sharp picture with smoothed edges, and keeps
   assert.equal((await look()).ratio, 1.5);
   assert.deepEqual(errors, []);
   await context.close();
-});
+}, 14);
 
-test("every page keeps to its budget of draw calls, as it builds itself and all along it", async () => {
-  const context = await browser.newContext({ viewport: { width: 780, height: 390 }, hasTouch: true, isMobile: true });
-  const { page, errors } = await open(context, "?lv=1-1&skip&unlock=all");
-  await page.waitForFunction(() => window.__papertale?.mode === "play", null, { timeout: 60000 });
-  const ids = await game(page, () => window.__papertale.LEVELS.map((l) => l.id));
-  for (const id of ids) {
-    if (id !== "1-1") {
-      await game(page, (id) => window.__papertale.start(id), id);
-      await page.waitForFunction((id) => window.__papertale?.play?.def?.id === id, id, { timeout: 30000 });
-    }
+for (const { id } of [CHAPTER1, CHAPTER2, CHAPTER3].flatMap((c) => c.levels))
+  test(`${id}: the page keeps to its budget of draw calls all along, and its marks and lantern stand up and draw`, async () => {
+    const context = await browser.newContext({ viewport: { width: 780, height: 390 }, hasTouch: true, isMobile: true });
+    const { page, errors } = await open(context, `?lv=${id}&skip&unlock=all`);
+    await page.waitForFunction(() => window.__papertale?.mode === "play", null, { timeout: 60000 });
     const r = await game(page, () => {
       window.__hold = true;
       const P = window.__papertale,
@@ -642,10 +602,40 @@ test("every page keeps to its budget of draw calls, as it builds itself and all 
     assert.equal(r.opening, 0, `page ${id}: the opening's strips are still there`);
     assert.ok(r.nodes > 10, `page ${id}: ${r.nodes} moving pieces in the batch`);
     assert.equal(r.scroll, !r.arena, `page ${id}: a painted scroll hangs in the open, clear of the signs`);
-  }
-  assert.deepEqual(errors, []);
-  await context.close();
-});
+    const bad = await game(page, () => {
+      const P = window.__papertale,
+        G = P.play.G,
+        L = P.play.level;
+      if (!G.finish) return []; // (a Guardian's page has none)
+      if (G.state !== "play") return [`the page is not played on: ${G.state}`];
+      // stroll past each mark and on to the lantern, brushing through the props on the way
+      const ok = (o) => {
+        if (!o.visible) return false;
+        o.updateWorldMatrix(true, true);
+        let fine = true;
+        o.traverse((c) => (fine = fine && c.matrixWorld.elements.every(Number.isFinite)));
+        return fine;
+      };
+      const out = [];
+      const stops = [...G.marks.map((m, i) => [m, L.marks[i], "mark"]), [G.finish, L.finish.g, "finish"]];
+      for (const [at, obj, what] of stops) {
+        for (const dx of [-5, -4, -3, -2]) {
+          G.hero.x = at.x + dx;
+          G.hero.y = at.y;
+          G.hero.vx = 6;
+          P.advance(0.1, () => ({ x: 1 }));
+        }
+        G.hero.x = at.x - 2;
+        G.hero.y = at.y;
+        P.advance(0.6, () => ({ x: 0 }));
+        if (G.state === "play" && !ok(obj)) out.push(`${what} at ${at.x}`);
+      }
+      return out;
+    });
+    assert.deepEqual(bad, []);
+    assert.deepEqual(errors, []);
+    await context.close();
+  });
 
 test("nothing is made in the middle of play, and only a slow picture lowers the sharpness", async () => {
   const context = await browser.newContext({
@@ -654,7 +644,7 @@ test("nothing is made in the middle of play, and only a slow picture lowers the 
     hasTouch: true,
     isMobile: true,
   });
-  const { page, errors } = await open(context, "?lv=1-1&skip&unlock=all");
+  const { page, errors } = await open(context, "?lv=1-1&skip&unlock=all", { sharp: true });
   await page.waitForFunction(() => window.__papertale?.mode === "play", null, { timeout: 60000 });
   const r = await game(page, () => {
     window.__hold = true;
@@ -745,7 +735,7 @@ test("nothing is made in the middle of play, and only a slow picture lowers the 
 
 test("the title and the book cost a phone no more than a page: nothing is moved by CSS, nothing is built twice", async () => {
   const context = await browser.newContext({ viewport: { width: 780, height: 390 }, hasTouch: true, isMobile: true });
-  const { page, errors } = await open(context, "?skip");
+  const { page, errors } = await open(context, "?skip", { sharp: true });
   await page.waitForFunction(() => window.__papertale?.mode === "menu" && document.querySelector(".title"), null, {
     timeout: 60000,
   });
@@ -1217,7 +1207,7 @@ test("the picture comes back after the browser takes the graphics card away, and
   assert.ok(slots[5] <= slots[3] + 12 && slots[4] <= slots[2] + 12, `slots pile up: ${slots}`);
   assert.deepEqual(errors, []);
   await context.close();
-});
+}, 18);
 
 test("whatever goes wrong in a frame, the game goes on, and the bug report says what it was", async () => {
   const context = await browser.newContext({ viewport: { width: 500, height: 280 } });
@@ -1285,7 +1275,7 @@ test("whatever goes wrong in a frame, the game goes on, and the bug report says 
   for (const what of ["birds: Error: broken: birds", "event jump: Error", "Kit is nowhere", "broken for good"])
     if (!report.includes(what)) assert.match(await game(page, () => localStorage.getItem("papertale.trouble")), new RegExp(what)); // prettier-ignore
   await context.close();
-});
+}, 18);
 
 test("the last page opens for whoever found everything, is read to its end, and the book keeps it", async () => {
   const context = await browser.newContext({ viewport: { width: 844, height: 390 } });
@@ -1343,7 +1333,7 @@ test("the last page opens for whoever found everything, is read to its end, and 
   assert.ok(save.best["3-1"].time > 0, "it is kept in the save");
   assert.deepEqual(errors, []);
   await context.close();
-});
+}, 33);
 
 test("held upright, the game asks to be turned sideways", async () => {
   const context = await browser.newContext({ viewport: { width: 390, height: 780 }, hasTouch: true, isMobile: true });
@@ -1417,7 +1407,7 @@ test("on a phone the first tap goes full screen, leaving it pauses, and the book
   );
   assert.deepEqual(errors, []);
   await context.close();
-});
+}, 14);
 
 test("on a phone the Guardian fight keeps the hero clear of the thumbs, and controls fade over what matters", async () => {
   const context = await browser.newContext({ viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true });
@@ -1585,7 +1575,7 @@ test("on a phone every tap on a button counts, near misses too, and a held butto
   assert.equal(await got(), "jump", "the next tap after a pause");
   assert.deepEqual(errors, []);
   await context.close();
-});
+}, 12);
 
 test("the sign of the last word is painted with swipes anywhere on the screen, and with keys", async () => {
   for (const phone of [true, false]) {
@@ -1663,7 +1653,7 @@ test("the sign of the last word is painted with swipes anywhere on the screen, a
     assert.deepEqual(errors, []);
     await context.close();
   }
-});
+}, 18);
 
 test("on the smallest phones a Guardian's results show every button without scrolling", async () => {
   for (const viewport of [
@@ -1698,7 +1688,7 @@ test("on the smallest phones a Guardian's results show every button without scro
     assert.deepEqual(errors, []);
     await context.close();
   }
-});
+}, 20);
 
 test("the game installs for offline play and opens without a network", async () => {
   const context = await browser.newContext({ viewport: VIEW });
@@ -1745,4 +1735,6 @@ test("the game installs for offline play and opens without a network", async () 
   assert.ok(played > 1e6, "a recording heard before plays offline");
   assert.deepEqual(errors, []);
   await context.close();
-});
+}, 11);
+
+for (const { name, fn } of share(TESTS, (t) => t.secs)) every(name, fn);

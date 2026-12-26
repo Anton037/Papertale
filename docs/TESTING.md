@@ -16,8 +16,11 @@ It stops the whole process tree on timeout. `--browser --part=2/4` plays the sec
 works with `--unit` too), and
 `npm run check -- --unit` leaves the browser tests out.
 
-On GitHub the groups run side by side (`.github/workflows/test.yml`): formatting, lint and the unit tests on
-three machines that share out the page search and the bug sweep, the browser tests shared out over four. The unit tests roll the same dice on every run (`tools/dice.js` seeds
+On GitHub the groups run side by side (`.github/workflows/test.yml`): the unit tests are shared out over three
+machines (the first also checks formatting and lint), the browser tests over four, and no slow test runs twice. Slow tests are
+dealt by how long they take: the page searches from the table in `tests/part.mjs`, a browser test by the seconds given
+after it (`test(name, fn, secs)`, 5 if left out). Give a new one that takes over 15 seconds its number, or one machine
+ends up with several of them and everybody waits for it. Look at the times in a GitHub run now and then. The unit tests roll the same dice on every run (`tools/dice.js` seeds
 `Math.random`); `PT_SEED=7 npm run test:unit` tries others.
 
 ## Unit tests
