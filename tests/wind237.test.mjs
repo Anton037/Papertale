@@ -1,4 +1,4 @@
-// 20.35: the wind of the snow pages. It shoves nobody, holds its breath for a fight, and is worth opening the wings for.
+// 20.37: the wind of the snow pages. It shoves nobody, holds its breath for a fight, and is worth opening the wings for.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createGame, STEP } from "../src/game/game.js";
