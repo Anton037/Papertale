@@ -52,6 +52,18 @@ export const SONGS = {
   gate: { tracks: ["ritual"], drive: true },
 };
 
+/** Where the recording of a fight runs round, in seconds: from the second number straight back to the first, on the beat,
+ *  so its drums never stop. (Found by comparing three seconds of rhythm at both places.) */
+export const LOOPS = {
+  dawn: [3.04, 49.2622],
+  nights: [0.1, 30.1001],
+  ritual: [0.14, 43.7764],
+  festival: [14.96, 98.96],
+  taiko1: [5.18, 80.2717],
+  karmic: [3.02, 84.6756],
+  taiko2: [0.54, 96.5643],
+};
+
 /** The tune of each page. */
 export const PAGE_SONG = {
   "1-1": "spring",

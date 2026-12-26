@@ -251,17 +251,76 @@ function bank(cut, from, s, color) {
   cut.add([...top, ...lip.slice(1, -1).reverse()], "#fffaf0", 0.24, 0);
 }
 
-/**
- * How far a layer goes along with a camera `dy` above the page's usual ground. It lags behind a climb, but never by more
- * than `give`: from the foot of a tall page to its top there are always hills in the picture.
- */
-export const drift = (dy, follow, give) => dy - give * Math.tanh((dy * (1 - follow)) / give);
+/** A mountain lower than the great one: two or three broken tops, with snow in the hollows below them. */
+function lesserPeak(seed, rock, q) {
+  const cut = new Cut(seed),
+    f = q() < 0.5 ? 1 : -1,
+    tall = 9.5 + q() * 2,
+    P = (pts) => (f > 0 ? pts.map(([a, b]) => [a, b * tall]) : pts.map(([a, b]) => [-a, b * tall]).reverse());
+  cut.add(P([[-25, -1.4], [27, -1.4], [27, 0], [19, 0.16], [13.5, 0.36], [9.6, 0.62], [7.4, 0.66], [4.6, 0.52], [1.4, 0.78], [-1.6, 1], [-3.2, 0.94], [-6.5, 0.62], [-11, 0.33], [-17, 0.12], [-25, 0]]), rock, 0, 0.1); // prettier-ignore
+  cut.add(P([[-1.6, 1], [0.4, 0.62], [-0.8, 0.4], [2.6, 0], [27, 0], [19, 0.16], [13.5, 0.36], [9.6, 0.62], [7.4, 0.66], [4.6, 0.52], [1.4, 0.78]]), shade(rock, 0.88), 0.05, 0.1); // prettier-ignore
+  cut.add(P([[-1.6, 1], [-3.2, 0.94], [-5.4, 0.72], [-4.2, 0.74], [-3.5, 0.6], [-2.4, 0.76], [-1.2, 0.56], [-0.1, 0.72]]), "#fffaf2", 0.1, 0.05); // prettier-ignore
+  cut.add(P([[-1.6, 1], [-0.1, 0.72], [0.6, 0.62], [1.4, 0.7], [2.5, 0.68], [1.4, 0.78]]), "#d9dfee", 0.12, 0); // prettier-ignore
+  cut.add(P([[9.6, 0.62], [7.4, 0.66], [5.9, 0.585], [6.9, 0.53], [7.7, 0.58], [8.6, 0.46], [9.4, 0.54], [10.6, 0.5], [10.9, 0.53]]), "#d9dfee", 0.12, 0); // prettier-ignore
+  return cut;
+}
 
-export function createBackdrop({ root, stage, G, snow, r, anims, id, yref, won = false }) {
+/**
+ * Whatever is far away has a place in the world and stays there: Kit runs past it, the near things fast and the far ones
+ * slowly, and nothing goes along with the camera (but for the sun, the moon and the stars). Only on a page that climbs
+ * high are the layers let up or down a little, so that there are still hills in the picture at its foot and at its top.
+ * How much of a climb a layer stands still for (1: all of it), where `unit` is half the view's height at its depth and
+ * `climb` the farthest the camera gets from its usual height.
+ */
+export const steady = (unit, climb) => Math.min(1, (0.5 * unit) / Math.max(climb, 0.01));
+
+/** One step of `dt` seconds from the height `level` toward `over`: slow, but never more than a storey behind. */
+export function settle(level, over, dt) {
+  const to = level + (over - level) * (1 - Math.exp(-dt / 5));
+  return Math.max(over - 7, Math.min(over + 7, to));
+}
+
+/**
+ * The lie of the land: how high the ground runs around each part of the page (`at(x)`, over the page's usual ground
+ * `yref`), smoothed over a good stretch. The layers rise with the land, not with Kit, so a jump or a stair leaves them be.
+ * `climb`: the most Kit's ways leave the land.
+ */
+export function lieOf(grounds, W, yref) {
+  const STEP = 4,
+    WIDE = 18,
+    n = Math.max(1, Math.ceil(W / STEP));
+  // how high each floor runs at every step of the page
+  const floors = Array.from({ length: n + 1 }, (_, i) =>
+    grounds.filter((t) => t.x0 <= i * STEP + 2 && t.x1 >= i * STEP - 2).map((t) => t.y + 1.8 - yref),
+  );
+  const table = floors.map((_, i) => {
+    let sum = 0,
+      weight = 0;
+    floors.forEach((ys, k) => {
+      if (!ys.length) return; // (a gap)
+      const w = Math.exp(-((((k - i) * STEP) / WIDE) ** 2) / 2) + 1e-9;
+      sum += (w * ys.reduce((a, y) => a + y, 0)) / ys.length;
+      weight += w;
+    });
+    return weight ? sum / weight : 0;
+  });
+  const at = (x) => {
+    const u = Math.max(0, Math.min(n, x / STEP)),
+      i = Math.min(n - 1, Math.floor(u)),
+      k = u - i;
+    return table[i] + (table[i + 1] - table[i]) * k * k * (3 - 2 * k);
+  };
+  return { at, climb: Math.max(0, ...floors.flatMap((ys, i) => ys.map((y) => Math.abs(y - table[i])))) + 2 };
+}
+
+export function createBackdrop({ root, stage, G, snow, r, anims, id, yref, grounds = [], won = false }) {
   const W = G.L.w,
     q = rng(G.L.w + 3), // (for looks only: r places things)
     seed = [...(id || "x")].reduce((a, c) => a * 31 + c.charCodeAt(0), 7) % 997;
-  const flora = floraOf(id);
+  const flora = floraOf(id),
+    lie = lieOf(grounds, G.L.w, yref);
+  /** A layer at rest at height `y` over the land, and how much of Kit's climbs over that land it makes. */
+  const hold = (unit, y = 0) => ({ y, kit: 1 - steady(unit, lie.climb) });
   const D = stage.viewH / 2 / Math.tan((15 * Math.PI) / 180),
     HH = stage.viewH / 2;
   // where a height on screen lies at a depth, with the camera over the page's usual ground
@@ -457,10 +516,10 @@ export function createBackdrop({ root, stage, G, snow, r, anims, id, yref, won =
     }
     g.position.z = L.z;
     root.add(g);
-    layers.push({ g, follow: [0.55, 0.74, 0.85, 0.94][li], give: unit * 0.3 });
+    layers.push({ g, ...hold(unit) });
   });
 
-  // ---------- the great mountain, always on the horizon ----------
+  // ---------- the mountains behind the hills: the great one, and lesser ones farther along ----------
   const peak = new Cut(seed + 7);
   {
     // both sides sweep up to a flat, notched top
@@ -475,6 +534,17 @@ export function createBackdrop({ root, stage, G, snow, r, anims, id, yref, won =
       ].map(([u, v]) => [f * u * 26, v * 17]);
     const rock = snow ? "#7f92bd" : "#7f8fb4";
     peak.add([...slope(1), [0.6, 16.4], [-0.7, 16.9], ...slope(-1).reverse()], rock, 0, 0.1);
+    peak.add(
+      [
+        [-26, -14],
+        [26, -14],
+        [26, 0.02],
+        [-26, 0.02],
+      ],
+      rock,
+      0,
+      0,
+    ); // (its foot, for whoever climbs high)
     peak.add([[2, 0], ...slope(1), [0.6, 16.4], [1.6, 11], [4.5, 6]], shade(rock, 0.88), 0.05, 0.1);
     // its snow, running down in tongues
     const cap = [
@@ -515,13 +585,30 @@ export function createBackdrop({ root, stage, G, snow, r, anims, id, yref, won =
       0,
     );
   }
-  const mount = new GFX.Mesh(peak.geometry(), air(0.42, -4, 9));
-  root.add(mount);
+  {
+    const z = -66,
+      sc = 1 + -z / D,
+      view = stage.viewH * 1.1 * sc, // (about half of what a wide phone sees at that depth)
+      foot = atScreen(0.13, z),
+      gap = view * 1.75,
+      n = Math.max(1, Math.round((W + view * 0.7) / gap)),
+      // (the great one is there where the page begins on some pages, and in the middle or at the end of others)
+      great = seed % n;
+    const rock = snow ? "#7f92bd" : "#7f8fb4";
+    for (let i = 0; i < n; i++) {
+      const cut = i === great ? peak : lesserPeak(seed + i * 13, rock, q);
+      const m = new GFX.Mesh(cut.geometry(), air(0.42, -4, 9));
+      const x = n > 1 ? -view * 0.3 + i * gap + (q() - 0.5) * gap * 0.2 : W * 0.5 - view * 0.4;
+      m.position.set(x, foot, z);
+      root.add(m);
+      layers.push({ g: m, ...hold(HH * sc, foot) });
+    }
+  }
 
   // ---------- clouds ----------
   const sky = new GFX.Group();
   root.add(sky);
-  layers.push({ g: sky, follow: 0.93, give: HH * 0.4 });
+  layers.push({ g: sky, ...hold(HH * (1 + 30 / D)) });
   const n = Math.ceil((W + 60) / 17);
   for (let i = 0; i < n; i++) {
     const z = -20 - r() * 20,
@@ -631,7 +718,7 @@ export function createBackdrop({ root, stage, G, snow, r, anims, id, yref, won =
       const k = Math.min(1, fall.t),
         a = -0.3;
       falling.visible = k < 1;
-      falling.position.set(v.x + (fall.x + fall.dir * k * 0.45) * hw, v.y + fall.y - k * 0.45 * hw * Math.tan(-a), -77);
+      falling.position.set(fall.x + fall.dir * k * 0.45 * hw, fall.y - k * 0.45 * hw * Math.tan(-a), -77);
       falling.rotation.z = a * fall.dir;
       falling.scale.set(15 * Math.sin(k * Math.PI) + 0.5, 1, 1);
       fallMat.opacity = Math.min(1, 2.2 * Math.sin(k * Math.PI)) * starMat.opacity;
@@ -639,8 +726,8 @@ export function createBackdrop({ root, stage, G, snow, r, anims, id, yref, won =
       fall.wait = 9 + Math.random() * 14;
       fall.t = 0;
       fall.dir = Math.random() < 0.5 ? 1 : -1;
-      fall.x = -fall.dir * (0.1 + Math.random() * 0.6);
-      fall.y = HH * (1 + 77 / D) * (0.5 + Math.random() * 0.16);
+      fall.x = v.x - fall.dir * (0.1 + Math.random() * 0.6) * hw;
+      fall.y = v.y + HH * (1 + 77 / D) * (0.5 + Math.random() * 0.16);
     }
   }
 
@@ -663,7 +750,8 @@ export function createBackdrop({ root, stage, G, snow, r, anims, id, yref, won =
 
   const skyfolk = createSkyfolk(root, stage, id, { D, halfH: HH, won });
 
-  let lastMood = null,
+  let level = null, // the height over the land that the layers have settled to
+    lastMood = null,
     orbS = 0.5,
     glowed = -1;
   const c = new GFX.Color();
@@ -700,24 +788,27 @@ export function createBackdrop({ root, stage, G, snow, r, anims, id, yref, won =
       orbMat.color.setRGB(c.r * k, c.g * k, c.b * k);
       ringMat.opacity = (0.1 + M.orb[1] * 0.08) * (1 - night);
     }
-    const dy = v.y - yref;
-    for (const l of layers) l.g.position.y = drift(dy, l.follow, l.give);
-    // the sky's own things keep their place in the frame, sliding a little as Kit crosses the page
+    const rise = lie.at(v.x),
+      over = v.y - yref - rise;
+    // (up and down a tall shaft the hills come after slowly: a jump is over before they have stirred)
+    level = settle(level ?? over, over, dt);
+    for (const l of layers) l.g.position.y = l.y + rise + level * l.kit;
+    // only the lights of the sky keep their place in the frame, sliding a little as Kit crosses the page
     const u = W > 1 ? v.x / W - 0.5 : 0;
     const oz = -70,
       hw = stage.halfW() * (1 + -oz / D);
     orb.position.set(v.x + hw * (0.42 - u * 0.5), v.y - (2.3 * -oz) / D + orbS * HH * (1 + -oz / D), oz);
-    const mz = -66;
-    mount.position.set(v.x - hw * (0.34 + u * 0.55), v.y - (2.3 * -mz) / D + 0.13 * HH * (1 + -mz / D) - dy * 0.03, mz);
-    skyfolk.update(t, u);
-    stars.position.set(v.x * 0.94 + W * 0.03, v.y + 4, -78);
+    skyfolk.update(t);
+    stars.position.set(v.x - hw * u * 0.5, v.y + 4, -78); // (they turn with the moon)
     fallingStar(dt, v, hw);
     starMat.size = 0.362 + Math.sin(t * 1.3) * 0.054;
     beams.forEach((b, i) => {
       b.visible = shaftMat.opacity > 0.005;
       if (!b.visible) return;
-      const span = stage.halfW() * 2.4,
-        x = (((i * 0.37 * span + t * 0.12 - v.x * 0.35) % span) + span) % span;
+      // (up and down they slide along their own slant, which nobody can see)
+      // (they stand on the page: one that is left behind comes in again ahead, well outside the picture)
+      const span = stage.halfW() * 3.4 + 14,
+        x = (((i * 0.37 * span + t * 0.12 - v.x + v.y * Math.tan(0.42)) % span) + span) % span;
       b.position.set(v.x - span / 2 + x, v.y + 1.5, -4.2 - i * 2.2);
     });
     const dark = M ? 1.15 - c2.set(M.light).lightness() * 0.75 : 1; // lamps glow softly by day
