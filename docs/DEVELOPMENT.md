@@ -103,7 +103,7 @@ The code is layered so the game can be played without a browser:
   this chapter out of `CHAPTERS` (the pages with feats and lost pages) and has it in `ALL`; `lastOpen()` in `colour.js` says when it opens.
 - **`src/audio/`**: `audio.js` (buses, reverb, limiter, the four banks, one-shots, noise and tones, and each
   land's air: single sounds with quiet between, never a running loop), `music.js` (plays the recordings `songs.js` names,
-  the last two kept decoded, with crossfades, a second recording for a Guardian's second half, and the chord of each second
+  the last few kept decoded, a fight's looped on the beat (`LOOPS`), with crossfades, a second recording for a Guardian's second half, and the chord of each second
   from `tracks.js` for the jingles), `places.js` (which music the place Kit is in asks for: a cave, a duel, a warden,
   the last stand before a gate; and where the music holds its breath) and `sfx.js` (a recipe per game event,
   layered from recorded paper and nature, instrument notes and a little synthesized air, plus footsteps). The `*-bank.js` modules are generated region tables.
