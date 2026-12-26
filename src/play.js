@@ -31,6 +31,7 @@ import { GREAT } from "./game/greatActs.js";
 import { charmFx } from "./render/charms.js";
 import { createWonderFx } from "./render/wonderFx.js";
 import { createGameFx } from "./render/gameFx.js";
+import { createGusts } from "./render/gusts.js";
 import { createGuide } from "./render/guide.js";
 import { damp, clamp } from "./render/origami.js";
 import { createCoach } from "./coach.js";
@@ -503,8 +504,7 @@ export function createPlay(
   let acc = 0,
     lastFace = 1,
     stepPhase = 0,
-    ambT = 0,
-    shakeT = 0;
+    ambT = 0;
   let blowing = false; // the page's wind is up
 
   const vibrate = (ms) => app.save.settings.vibrate && navigator.vibrate && navigator.vibrate(ms);
@@ -578,6 +578,7 @@ export function createPlay(
         vibrate,
         keep: (n) => app.onGame?.(G, n) ?? 0,
       });
+  const gusts = backdrop ? null : createGusts({ G, stage, fx, snow: white });
   const charmed = backdrop
     ? null
     : charmFx({
@@ -614,6 +615,7 @@ export function createPlay(
     reading?.onEvent(e);
     wonders?.onEvent(e);
     gameFx?.onEvent(e);
+    gusts?.onEvent(e);
     lastWord?.onEvent(e, G);
     charmed?.(e);
     if (!backdrop) level.house.onEvent(e);
@@ -2298,26 +2300,7 @@ export function createPlay(
         z: (snow ? -1 : -1.5) + Math.random() * 3,
       });
     }
-    // wind: snow streams sideways with every gust
     const w = G.wind;
-    if (Math.abs(w) > 3) {
-      shakeT += dt * Math.abs(w) * 0.5;
-      while (shakeT > 1) {
-        shakeT -= 1;
-        fx.scraps(v.x - Math.sign(w) * (hw + 1), v.y + (Math.random() * 2 - 1) * 5, {
-          n: 1,
-          colors: snow ? ["#ffffff", "#e4ecf7"] : ["#fff3c4"],
-          speed: Math.abs(w) * 0.9,
-          dir: w < 0 ? Math.PI : 0,
-          spread: 0.2,
-          up: 0,
-          size: 0.08,
-          life: 2,
-          grav: 0.3,
-          drag: 0.1,
-        });
-      }
-    }
     // (heard as it sets in, once: wind that runs on is only hiss)
     if (Math.abs(w) > 3 && !blowing && !backdrop) sfx.play("breeze", { pan: -Math.sign(w) * 0.6 });
     blowing = Math.abs(w) > 3;
@@ -2474,6 +2457,7 @@ export function createPlay(
     drew("touches", touches, pdt);
     drew("wonders", wonders, pdt);
     drew("games", gameFx, pdt);
+    drew("gusts", gusts, pdt, v, hw);
     drew("guide", guide, pdt, G.state !== "play" || engaged());
     drew("birds", birds, pdt, pt, G, v, hw, !unfolding());
     drew("tellers", tellers, pdt, pt, v, hw, crossed());
@@ -2765,6 +2749,7 @@ export function createPlay(
     parryBtn?.classList.remove("charged");
     for (const glow of [actGlow, ripeGlow, parryGlow, sealGlow]) glow(0);
     lastWord?.dispose();
+    gusts?.dispose();
     reading?.dispose();
     for (const c of coverEls) c.el.classList.remove("under");
     tellers?.dispose();

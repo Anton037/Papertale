@@ -11,7 +11,7 @@ offline after the first load. Nothing is ever sent anywhere: progress stays on t
 
 [Play Papertale](https://anton037.github.io/Papertale/)
 
-## Version 20.40
+## Version 20.44
 
 **Kit has the last blow.** Beating somebody can now look as good as being beaten does.
 
@@ -25,19 +25,18 @@ offline after the first load. Nothing is ever sent anywhere: progress stays on t
   long while a single parry is enough. Whoever isn't finished in time gets back up and fights on.
 - **Not for Guardians.** They have an ending of their own.
 
-## Version 20.35
+## Version 20.39
 
-**Every blow at a raised guard has its price.** Whoever just keeps attacking loses now, fast, against everybody.
+**The last blow decides.** How Kit's last heart goes no longer depends on whose blow it was, but on the blow.
 
-- **Parried, stunned, struck.** Swing at a guard and the blow is beaten aside. Kit reels just long enough for the answer to land:
-  a red cut, one heart, every time. No button helps against it. What helps is not to have swung.
-- **Later pages take the very first blow.** So do wardens there. Weapons that are only raised come down on whoever swings at them.
-- **Guardians too.** One that has had enough beats Kit off with a wing, and that costs a heart as well.
-- **Harder to foresee.** Longer strings, late beats, heavy blows that hang in the air a moment longer, and now and then a raised
-  weapon comes back as another blow. A sign that has lit up still never lies.
-- **Shorter openings,** quicker arrows, and shinobi and archers that last longer. Eight perfect parries in a row mend a heart
-  (five against a Guardian).
-- **Fair where it should be.** A blow just after an opening has closed only rings, and nobody is struck twice for one mistake.
+- **What hit is what you see.** The wave the monk stamps out of the ground throws Kit up and over; it used to flatten it, as if he
+  had stood there with his staff. Only what really comes down on Kit's head flattens it.
+- **Every weapon has its weight.** A plain blow with wood knocks Kit over, one with a run behind it sends it off the page, one
+  round the ankles takes its feet away. A thrown Kit is a real body: it bounces, meets walls, or lands in the ink and drowns.
+- **Blades cut the way they came:** level, steep out of a leap, or from the ground up.
+- **Arrows are counted.** Only those that really come stick in Kit, at the angle they flew, and one with a wall behind Kit pins it there.
+- **Ink soaks from the side it struck,** in its own colour. A flying cut is through at once, without anybody putting a sword away.
+- **Nobody finishes what they can't reach.** Whoever shot, or stands on another ledge, only looks on.
 
 What came before is in the [change log](docs/CHANGELOG.md).
 

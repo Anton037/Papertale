@@ -244,6 +244,7 @@ const MIX = {
   bossLand: -5.5,
   feathers: -3.5,
   breeze: -9,
+  windBack: -8,
   gustSlow: -5,
   gustFast: -6,
   owlScreech: -1,
@@ -621,6 +622,36 @@ export function createSfx(A) {
       A.foley("wooden_resonator", { gain: 0.42, rate: 1.35 });
     },
     "arrows drop": () => rec("sheet", 0.3, { rate: 0.8, at: 0.28 }),
+    "pinned hit": () => rec("cut", 0.22, { rate: 1.5 }),
+    "pinned pin": () => {
+      A.foley("wooden_resonator", { gain: 0.44, rate: 1.3 });
+      A.tone({ freq: 190, glide: 0.8, dur: 0.35, gain: 0.05, type: "triangle" }); // (it hums where it stuck)
+    },
+    "pinned sag": () => rec("sheet", 0.26, { rate: 0.85 }),
+    "sliced slash": () => oneCut(1.15, 0.44),
+    "sliced part": () => {
+      rec("slide", 0.4, { rate: 0.8 });
+      rec("sheet", 0.3, { rate: 0.8, at: 0.3 });
+    },
+    "tossed up": () => {
+      A.drum("odaiko", { gain: 0.4 });
+      rec("whisk", 0.34, { rate: 1.2, at: 0.05 });
+    },
+    "tripped sweep": () => {
+      rec("whisk", 0.4, { rate: 1 });
+      A.foley("wooden_resonator", { gain: 0.24, rate: 1.2 });
+    },
+    "knocked hit": () => {
+      A.foley("wooden_resonator", { gain: 0.44, rate: 0.95 });
+      A.drum("taiko", { gain: 0.3, rate: 1.1 });
+    },
+    ...Object.fromEntries(
+      ["tossed", "tripped", "knocked"].flatMap((way) => [
+        [`${way} wall`, () => A.foley("wooden_resonator", { gain: 0.36, rate: 0.7 })],
+        [`${way} land`, () => rec("crumple", 0.36, { rate: 1.05 })],
+        [`${way} still`, () => A.note("rin", 93, { dur: 1, gain: 0.06 })],
+      ]),
+    ),
     "flat crush": () => {
       A.drum("odaiko", { gain: 0.5 });
       A.drum("taiko", { gain: 0.4 });
@@ -1927,6 +1958,11 @@ export function createSfx(A) {
     breeze: () => {
       rec("gust", 0.3, { rate: 0.75 });
       rec("flutter", 0.12, { rate: 0.7, at: 0.2 });
+    },
+    // the fight is over: it breathes out
+    windBack: () => {
+      rec("gust", 0.34, { rate: 0.9 });
+      rec("flutter", 0.14, { rate: 0.9, at: 0.12 });
     },
     gustSlow: () => {
       rec("gust", 0.4, { rate: 0.8 });

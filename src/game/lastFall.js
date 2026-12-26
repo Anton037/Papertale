@@ -1,6 +1,8 @@
 // How Kit's last heart goes. What took it finishes what it began, and each does that in its own way: a blade passes
 // through and is put away before Kit comes apart, a spear lifts Kit off its feet, ink closes over it, a crow carries it
-// off. Here is who does what and when (`G.fall`); the picture of it is in render/lastFalls.js.
+// off. It is always the blow that decides, not whose it was: a monk's staff sends Kit flying, the wave it stamps out of
+// the ground throws Kit up, and nobody finishes what they can't reach. Whoever strikes says how (`blow` in what is handed
+// to hurtHero). Here is who does what and when (`G.fall`); the picture of it is in render/lastFalls.js.
 import { C } from "./hero.js";
 import { boxOf, cellAt, isSolid } from "./world.js";
 
@@ -19,7 +21,8 @@ export const FALLS = {
 
 /**
  * Each end. `len`: how long it takes; `at`: when something in it happens that is seen and heard; `stands`: Kit comes down on
- * its feet first and waits for it there; `near`: it needs whoever did it at arm's length, on the same ground (or it is `else`).
+ * its feet first and waits for it there; `reach`: it needs whoever did it this close, on the same ground (or it is `else`);
+ * `tumbles`: Kit is thrown as the blow threw it and falls as it falls, so `land` and `still` come when they come.
  */
 export const ENDS = {
   // the page itself
@@ -28,17 +31,29 @@ export const ENDS = {
   thorns: { len: 1.75, stands: true, at: { prick: 0.02, tear: 0.75 } },
   ice: { len: 1.95, stands: true, at: { freeze: 0.05, crack: 0.8, shatter: 1.12 } },
   // the Hush's fighters
-  cut: { len: 2.5, stands: true, at: { ready: 0.02, slash: 0.4, click: 1.12, part: 1.2 } },
-  shreds: { len: 2.3, stands: true, at: { slash: 0.24, slash2: 0.38, slash3: 0.52, part: 0.95 } },
-  batted: { len: 1.75, stands: true, at: { ready: 0.02, bat: 0.38, star: 1.12 } },
-  speared: { len: 2.35, stands: true, near: 6, else: "batted", at: { ready: 0.02, pierce: 0.36, flick: 1.3 } },
-  arrows: { len: 2.05, stands: true, at: { hit: 0.02, hit2: 0.3, hit3: 0.66, drop: 0.95 } },
-  flat: { len: 2.1, stands: true, at: { ready: 0.02, crush: 0.46, peel: 1.05 } },
+  cut: { len: 2.5, stands: true, reach: 4.5, else: "sliced", at: { ready: 0.02, slash: 0.4, click: 1.12, part: 1.2 } },
+  shreds: {
+    len: 2.3,
+    stands: true,
+    reach: 4.5,
+    else: "sliced",
+    at: { slash: 0.24, slash2: 0.38, slash3: 0.52, part: 0.95 },
+  },
+  batted: { len: 1.75, stands: true, reach: 4, else: "knocked", at: { ready: 0.02, bat: 0.38, star: 1.12 } },
+  speared: { len: 2.35, stands: true, reach: 6, else: "knocked", at: { ready: 0.02, pierce: 0.36, flick: 1.3 } },
+  arrows: { len: 1.65, stands: true, at: { hit: 0.02, drop: 0.55 } }, // (one, and as many more as really come)
+  pinned: { len: 1.9, at: { hit: 0.02, sag: 0.95 } }, // (there was a wall behind Kit)
+  flat: { len: 2.1, stands: true, reach: 4, else: "knocked", at: { ready: 0.02, crush: 0.46, peel: 1.05 } },
   snowball: { len: 2.05, at: { roll: 0.02, stop: 1.15 } },
   unfold: { len: 2.55, stands: true, at: { beat: 0.16, beat2: 0.5, beat3: 0.84 } },
-  bound: { len: 1.95, stands: true, near: 9, else: "batted", at: { cast: 0.05, wrap: 0.26, yank: 0.5, drop: 0.85 } },
+  bound: { len: 1.95, stands: true, reach: 9, else: "knocked", at: { cast: 0.05, wrap: 0.26, yank: 0.5, drop: 0.85 } },
   carried: { len: 2.1, stands: true, at: { grab: 0.34, away: 0.55 } },
   melt: { len: 1.75, stands: true, at: { soak: 0.02, run: 0.35 } },
+  // what came from farther off, or was no weapon at all
+  sliced: { len: 1.7, stands: true, at: { slash: 0.02, part: 0.42 } },
+  tossed: { len: 2.6, tumbles: true, at: { up: 0.02 } },
+  tripped: { len: 2.6, tumbles: true, at: { sweep: 0.02 } },
+  knocked: { len: 2.6, tumbles: true, at: { hit: 0.02 } },
   // the great ones
   eaten: { len: 2.3, stands: true, at: { snap: 0.26, toss: 0.92, gulp: 1.32 } },
   taken: { len: 2.1, stands: true, at: { grab: 0.34, away: 0.55 } },
@@ -48,79 +63,106 @@ export const ENDS = {
   blotted: { len: 1.75, stands: true, at: { drip: 0.02, blot: 0.3 } },
 };
 
-const BY_KIND = {
-  footman: "batted",
-  shield: "batted",
-  blade: "cut",
-  master: "cut",
-  still: "cut",
-  shade: "shreds",
-  shinobi: "shreds",
-  lancer: "speared",
-  oni: "flat",
-  archer: "batted", // (at arm's length it strikes with its bow)
-  archerV: "batted",
-  roller: "snowball",
-  crow: "carried",
-  icicle: "ice",
+/** What the weapon of each does: [a plain blow with it, one with all its weight or a run behind it]. */
+const WEAPONS = {
+  footman: ["knocked", "batted"], // (wood)
+  shield: ["knocked", "batted"],
+  blade: ["cut"],
+  master: ["cut"],
+  still: ["cut"],
+  shade: ["shreds"],
+  shinobi: ["shreds"],
+  lancer: ["speared"],
+  oni: ["batted"],
+  archer: ["knocked"], // (at arm's length it strikes with its bow)
+  archerV: ["knocked"],
+  roller: ["tossed"],
+  crow: ["carried"],
+  icicle: ["ice"],
+  // the wardens, by what they carry
+  sword: ["cut"],
+  twin: ["cut"],
+  general: ["cut"],
+  chain: ["cut"], // (the sickle)
+  monk: ["knocked", "batted"],
+  drummer: ["knocked", "batted"],
 };
-const BY_STYLE = {
-  sword: "cut",
-  twin: "cut",
-  general: "cut",
-  monk: "flat",
-  archer: "batted",
-  drummer: "unfold",
-  chain: "bound",
+/** Blows that do the same whoever deals them. */
+const BY_BLOW = {
+  low: "tripped", // round at the height of an ankle
+  wave: "tossed", // along the ground, from where something heavy came down
+  burst: "tossed", // out of the snow under Kit's feet
+  smash: "flat", // down on Kit's head
+  hook: "bound", // the weight on its chain
+  // the Guardians'
+  body: "knocked",
+  water: "swept",
+  claws: "taken",
+  line: "sliced",
+  wing: "sliced",
+  // what has no hand
+  word: "blotted",
+  storm: "blown",
+  surge: "swept",
+  "hush swat": "struck",
+  "hush letters": "struck",
+  "hush rain": "melt",
+  "hush cry": "blown",
 };
-/** What a Guardian was doing when it struck. */
-const BY_MOVE = {
-  heron: {
-    sweep: "swept",
-    tide: "swept",
-    stamp: "flat",
-    dive: "swept",
-    volley: "melt",
-    rain: "melt",
-    hunt: "melt",
-    script: "melt",
-  },
-  owl: { foot: "batted", gale: "blown", volley: "melt" },
-};
-const BY_NAME = { word: "blotted", storm: "blown", surge: "swept" };
+/** How a fighter's blow (moves.js) has to be named for that. */
+const nameOf = (m) => (typeof m !== "object" ? m : m.slam ? "smash" : m.low ? "low" : null);
+const weighty = (m) => m === "charge" || !!(m && (m.dash || m.heavy || m.leap || m.up || m.spin));
+/** How steep a blade came: 0 level, up to upright; below 0 from the ground up. */
+const steepness = (m) => (m?.up ? -0.8 : m?.leap ? 1.1 : m?.spin || m?.through || m === "charge" ? 0.08 : 0.42);
 
 /** What flew at Kit, by what it was made of. */
 function shotEnd(s) {
   if (s.arrow || s.feather || s.bird || s.star) return "arrows";
   if (s.roll || s.ball || s.pellet) return "snowball";
   if (s.shard) return "ice";
-  if (s.stone || s.slam) return "flat";
+  if (s.slam) return "tossed"; // (a wave in the ground)
+  if (s.stone) return "knocked";
   if (s.beat) return "unfold";
-  if (s.crescent) return "cut";
+  if (s.crescent) return "sliced";
+  if (s.letter) return "struck";
   return "melt";
 }
+const sharp = (s) => shotEnd(s) === "arrows";
 
-/** Who or what took the last heart: { way, by (a fighter, or the Guardian, if it is there to finish it), kind }. */
+/**
+ * How the last heart goes: { way, by, kind, blow... }. `by`: a fighter, or the Guardian, if it is there to finish it; `far`:
+ * it only looks on; `a`: how steep a blade came; `vx, vy`: how what flew was flying; `force`: how hard Kit is thrown.
+ */
 export function endOf(G, from, { pit = false } = {}) {
   const name = typeof from?.by === "string" ? from.by : null,
     flew = from && from.r !== undefined && from.vx !== undefined,
-    e = flew ? from.src : from?.by && !name ? from.by : from,
+    e = flew ? from.src || from.by : from?.by && !name ? from.by : from,
     foe = G.foes.includes(e) && !e.dead ? e : null,
-    kind = from?.kind === "gold" ? "gold" : "violet";
-  if (pit) return { way: BY_NAME[name] || "drown", by: null, kind };
-  if (name) return { way: BY_NAME[name] || "struck", by: null, kind };
+    kind = from?.kind === "gold" ? "gold" : "violet",
+    m = from?.blow;
+  if (pit) return { way: BY_BLOW[name] || "drown", by: null, kind };
   if (flew) {
-    const way = from.letter ? "struck" : shotEnd(from);
-    // (a fighter that has thrown something is wherever it stands: it only looks on)
-    return { way, by: foe, kind, bird: !!(from.feather || from.bird), star: !!from.star, far: true };
+    const d = Math.hypot(from.vx, from.vy) || 1;
+    // (whoever has let something fly is wherever it stands and only looks on; but a drummer drums to the end)
+    return { way: shotEnd(from), by: foe, kind, far: !from.beat, a: 0.42, vx: from.vx / d, vy: from.vy / d, force: from.stone ? 1 : 0.8, what: from.feather || from.bird ? "quill" : from.star ? "star" : from.stone ? "stone" : null }; // prettier-ignore
   }
-  if (foe) return { way: foe.kind === "warden" ? BY_STYLE[foe.style] || "cut" : BY_KIND[foe.kind] || "batted", by: foe, kind }; // prettier-ignore
+  const blow = name || nameOf(m),
+    a = from?.a ?? steepness(m),
+    force = blow === "burst" || blow === "body" || weighty(m) ? 1 : 0.6;
+  if (name) return { way: BY_BLOW[name] || "struck", by: null, kind, a, force, black: name === "hush rain" };
+  if (foe) {
+    const W = WEAPONS[foe.kind === "warden" ? foe.style : foe.kind] || ["knocked"],
+      way = BY_BLOW[blow] || W[weighty(m) ? W.length - 1 : 0];
+    return { way: m?.bash ? "batted" : way, by: foe, kind, a, force };
+  }
   const b = G.boss;
   if (b && !b.dead) {
-    const way = BY_MOVE[b.id]?.[b.mode] || (b.id === "heron" ? "eaten" : "taken");
-    return { way, by: way === "eaten" || way === "taken" ? b : null, kind };
+    const own = b.id === "heron" ? "eaten" : "taken", // (the bill, the claws)
+      way = BY_BLOW[blow] || own;
+    // (a foot coming down is not held back to come down again)
+    return { way, by: way === own ? b : null, kind, a, force, now: way === "flat" };
   }
-  return { way: "thorns", by: null, kind };
+  return { way: BY_BLOW[blow] || "thorns", by: null, kind, a, force };
 }
 
 /** Is there air to stand in at (x, y), and ground under it? */
@@ -138,33 +180,78 @@ function wayFree(G, x0, x1, y) {
 export function beginFall(G, from, opt) {
   const h = G.hero,
     f = endOf(G, from, opt);
-  const e = f.by && f.by !== G.boss ? f.by : null,
-    E = ENDS[f.way];
-  if (E.near && !(e && !f.far && Math.abs(e.x - h.x) < E.near && Math.abs(e.y - h.y) < 1.5)) f.way = E.else;
-  const src = f.by || from;
+  const src = f.vx === undefined ? f.by || from : null;
   Object.assign(f, {
     t: 0,
     wait: 0,
-    on: !ENDS[f.way].stands, // (it has begun)
-    len: ENDS[f.way].len,
+    on: false, // (it has begun)
     done: new Set(),
     // the way the blow went
-    dir: src && src.x !== undefined && Math.abs(src.x - h.x) > 0.05 ? Math.sign(h.x - src.x) : -h.face,
+    dir: Math.abs(f.vx || 0) > 0.3 ? Math.sign(f.vx) : src?.x !== undefined && Math.abs(src.x - h.x) > 0.05 ? Math.sign(h.x - src.x) : -h.face, // prettier-ignore
     face: h.face,
     x: h.x,
     y: h.y,
     surface: null,
   });
   G.fall = f;
+  if (f.way === "arrows") f.wall = wallBehind(G, f);
+  becomes(f, f.wall ? "pinned" : f.way);
   if (f.way === "drown") goUnder(G, f);
   if (f.way === "drown" || f.way === "lost") h.sunk = true;
-  if (f.on) begins(G, f);
+  if (!ENDS[f.way].stands || f.now) begins(G, f);
   else {
     // (staggered, not thrown: it is to be on its feet for this)
     h.vx *= 0.3;
     h.vy = Math.min(h.vy, 4);
   }
   return f;
+}
+/** This is how it goes, then. Each fall has moments of its own: some of them are only settled on the way. */
+function becomes(f, way) {
+  f.way = way;
+  f.len = ENDS[way].len;
+  f.at = { ...ENDS[way].at };
+  if (!f.now || way !== "flat") return;
+  Object.assign(f.at, { crush: 0.03, peel: 0.65 });
+  f.len -= 0.4;
+}
+
+const PIN = 5; // how far an arrow carries Kit to pin it to something
+/** What there is to be pinned to: { x, face } of a wall the arrow would have flown into, or null. */
+function wallBehind(G, f) {
+  const h = G.hero;
+  if (Math.abs(f.vy) > 0.6) return null;
+  for (let d = 0.5; d < PIN; d += 0.25) {
+    const x = Math.floor(h.x + f.dir * d),
+      y = Math.floor(h.y + 0.5);
+    if (x < 0 || x >= G.L.w) return null; // (the end of the page is only air)
+    if ("w^".includes(cellAt(G.L, x, Math.floor(h.y)))) return null;
+    if (isSolid(G.L, x, y, G.extraSolid)) {
+      if (!isSolid(G.L, x, y + 1, G.extraSolid)) return null; // (a step is no wall)
+      return { x: (f.dir > 0 ? x : x + 1) - f.dir * 0.3 };
+    }
+  }
+  return null;
+}
+
+/** Can whoever struck be at Kit's side to finish it? Not over a drop, and not through a wall. */
+function reaches(G, f, far) {
+  const h = G.hero,
+    e = f.by;
+  if (!e || f.far) return false;
+  return Math.abs(e.x - h.x) < far && Math.abs(e.y - h.y) < 1.3;
+}
+
+/** One more has found Kit while it still stood there. Returns whether it did. */
+export function joins(G, s) {
+  const f = G.fall,
+    h = G.hero;
+  if (f?.way !== "arrows" || !f.on || !sharp(s) || f.at.hit3 || f.t >= f.at.drop) return false;
+  if (Math.hypot(s.x - h.x, s.y - h.y - h.h / 2) > s.r + 0.38) return false;
+  f.at[f.at.hit2 ? "hit3" : "hit2"] = f.t;
+  f.at.drop = f.t + 0.42;
+  f.len = f.at.drop + 1.1;
+  return true;
 }
 
 /** Whoever is to finish it lets go of what it was doing. (Not before its own step is over: it may have struck in that.) */
@@ -179,12 +266,49 @@ export function takesOver(G) {
 }
 
 function begins(G, f) {
-  const h = G.hero;
+  const h = G.hero,
+    E = ENDS[f.way];
+  if (E.reach && !f.now && !reaches(G, f, E.reach)) {
+    f.far = true; // (it did what it did from there, and that has to do)
+    becomes(f, E.else);
+    f.force = 0.35;
+  }
   f.on = true;
+  if (ENDS[f.way].tumbles) thrown(f, h);
+  if (f.now) h.vy = -20;
   f.x = h.x;
   f.y = h.y;
   if (f.by && f.by !== G.boss) Object.assign(f, { ex: f.by.x, ey: f.by.y });
   G.emit("lastFall", { way: f.way, at: "begin", x: h.x, y: h.y, dir: f.dir, kind: f.kind });
+}
+
+/** Kit goes the way the blow sent it, as hard as that was. From here on it is a body like any other. */
+function thrown(f, h) {
+  const k = f.force;
+  h.ground = null;
+  if (f.way === "tossed") Object.assign(h, { vx: f.dir * 3.4 * k, vy: 13 + 7 * k });
+  else if (f.way === "tripped") Object.assign(h, { vx: f.dir * 2.6, vy: 9.5 });
+  else Object.assign(h, { vx: f.dir * (3 + 10 * k), vy: 6 + 5 * k });
+}
+
+/** It has come down (at `speed`): the first time it bounces, and then it lies there. */
+export function lands(G, speed) {
+  const f = G.fall,
+    h = G.hero;
+  if (!f?.on || !ENDS[f.way].tumbles || f.landed) return;
+  f.landed = f.t;
+  f.at.land = f.t;
+  f.at.still = f.t + 0.7;
+  f.len = f.t + 1.55;
+  h.vy = Math.min(7, speed * 0.32);
+  h.vx *= 0.55;
+  h.ground = null;
+}
+/** ...or into a wall, and off it again. */
+export function meets(G, speed) {
+  const f = G.fall;
+  if (!f?.on || !ENDS[f.way].tumbles || f.landed || f.at.wall || speed < 3) return;
+  f.at.wall = f.t;
 }
 
 /** It drops whatever it was about to do. */
@@ -205,8 +329,7 @@ function goUnder(G, f) {
     // (its middle may be over the bank: the ink it dipped into is beside it)
     const side = [0, -1, 1].find((d) => [0, -1, 1].some((q) => cellAt(G.L, cx + d, cy + q) === "w"));
     if (side === undefined) {
-      f.way = "lost";
-      f.len = ENDS.lost.len;
+      becomes(f, "lost");
       return;
     }
     if (side) h.x = cx + side + 0.5;
@@ -224,7 +347,8 @@ export function sinks(G) {
   h.sunk = true;
   if (!f || f.way === "drown") return;
   if (f.on && f.t > 0.8) return void (f.len = Math.min(f.len, f.t + 0.75)); // (it has had its end: this is only where it lies)
-  Object.assign(f, { way: "drown", t: 0, len: ENDS.drown.len, on: false, by: null, done: new Set() });
+  Object.assign(f, { t: 0, on: false, by: null, now: false, done: new Set() });
+  becomes(f, "drown");
   goUnder(G, f);
   begins(G, f);
 }
@@ -243,7 +367,7 @@ export function stepFall(G, dt, press) {
     f.hurried = true;
     f.len = Math.min(f.len, f.t + FALLS.hurry);
   }
-  const at = ENDS[f.way].at;
+  const at = f.at;
   for (const k in at)
     if (f.t >= at[k] && !f.done.has(k)) {
       f.done.add(k);
@@ -260,7 +384,7 @@ export function carries(G, dt) {
   const f = G.fall,
     h = G.hero,
     t = f.t,
-    at = ENDS[f.way].at,
+    at = f.at,
     b = f.by;
   if (!f.on) return false;
   switch (f.way) {
@@ -314,6 +438,17 @@ export function carries(G, dt) {
       h.y = lerp(f.y, b.y, k) + Math.sin(k * Math.PI) * 0.55;
       return true;
     }
+    case "pinned": {
+      // along with the arrow, as fast as that flies, and there it hangs
+      const way = f.wall.x - f.x,
+        k = span(t, 0, Math.max(0.05, Math.abs(way) / 20));
+      h.x = f.x + way * k;
+      h.y = f.y + 0.16 * k - 0.1 * ease(span(t, at.sag, at.sag + 0.3));
+      h.vx = h.vy = 0;
+      h.ground = null;
+      if (k === 1) at.pin ??= t;
+      return true;
+    }
     case "snowball":
       h.vx = f.dir * 6.5 * (1 - span(t, 0.7, at.stop));
       return false;
@@ -353,12 +488,12 @@ export function carries(G, dt) {
 
 /** The spear goes in level and is lifted: its angle from level ground. */
 export function spearAngle(f) {
-  const at = ENDS.speared.at;
+  const at = f.at;
   return lerp(0.02, 0.86, ease(span(f.t, at.pierce + 0.12, at.pierce + 0.5))) - 0.9 * ease(span(f.t, at.flick - 0.1, at.flick + 0.05)); // prettier-ignore
 }
 
 /** Kit staggers on its feet until it is met: for these it doesn't slide. */
-const HELD = new Set(["cut", "shreds", "speared", "arrows", "flat", "unfold", "bound", "melt", "ice", "thorns", "struck", "blotted"]); // prettier-ignore
+const HELD = new Set(["cut", "sliced", "shreds", "speared", "arrows", "flat", "unfold", "bound", "melt", "ice", "thorns", "struck", "blotted"]); // prettier-ignore
 export const held = (f) => HELD.has(f.way) && f.on && !f.off;
 
 /** What whoever took the heart does while it lasts. */
@@ -366,7 +501,7 @@ export function finishes(G, e, dt) {
   const f = G.fall,
     h = G.hero,
     t = f.t,
-    at = ENDS[f.way].at;
+    at = f.at;
   e.mt += dt;
   e.t += dt;
   e.box = boxOf(e);
@@ -455,6 +590,10 @@ export function finishes(G, e, dt) {
       e.out = Math.max(0, far - 0.6);
       return void kata("look");
     }
+    case "tripped":
+    case "knocked":
+      // (that was all it took: it comes out of its own blow and looks)
+      return void kata(t < 0.4 ? "through" : t < 1.1 ? "look" : "sheathe");
     default:
       return void kata("stand");
   }
@@ -475,7 +614,7 @@ function settles(G, e, dt) {
 /** A crow comes round, has it by the scruff, and is off with it. */
 function crowTakes(G, e, f, dt) {
   const h = G.hero,
-    at = ENDS.carried.at;
+    at = f.at;
   e.mode = "stalk";
   if (!f.on || f.way !== "carried") {
     e.vx = e.vy = 0;
@@ -504,7 +643,7 @@ export function feasts(G, b, dt) {
     h = G.hero,
     t = f.t,
     s = b.feast,
-    at = ENDS[f.way].at,
+    at = f.at,
     floor = G.def.arena.floor;
   b.t += dt;
   b.mt += dt;
