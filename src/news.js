@@ -10,6 +10,12 @@ const { pages } = KANJI;
  */
 export const HIGHLIGHTS = [
   {
+    v: "20.14",
+    sign: KANJI.cut, // cut down
+    head: "Paint the last word",
+    text: "Press the red seal, then swipe a sign stroke by stroke. Perfect fells most fighters, a smudge hurts you.",
+  },
+  {
     v: "20.13",
     sign: pages["1-3"][0], // a crow, heard before it is seen
     head: "Hear who you fight",
@@ -32,12 +38,6 @@ export const HIGHLIGHTS = [
     sign: pages["2-1"][0], // wind
     head: "A smooth menu",
     text: "Title, book and levels run smoother on phones, above all on your last heart.",
-  },
-  {
-    v: "20.9",
-    sign: KANJI.cut, // cut down
-    head: "The last word",
-    text: "Fight well to fill the stroke of ink, then press the red seal (E on a PC).",
   },
   {
     v: "20.5",
@@ -70,6 +70,8 @@ export function newer(a, b) {
 export const newSince = (since) => (since ? HIGHLIGHTS.filter((h) => newer(h.v, since)) : []);
 
 export const NEWS = {
+  20.14:
+    "Papertale 20.14: the last word has to be painted. While the page is black and white, swipe a real sign stroke by stroke before each one dries (arrow keys on a PC). Without a fault it fells anybody but wardens and Guardians, a missed stroke halves it, and a smudge is parried",
   20.13:
     "Papertale 20.13: you hear who you are fighting. Wooden swords knock, steel rings, a monk's staff jingles and an oni growls, each falls in its own way, and when the Heron takes the light, the music goes under with it",
   20.12:

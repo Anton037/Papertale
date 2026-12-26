@@ -1464,10 +1464,13 @@ test("the sign of the last word is painted with swipes anywhere on the screen, a
       const { G } = window.__papertale.play,
         h = G.hero,
         e = G.foes.find((f) => f.kind === "footman");
-      Object.assign(h, { x: e.x - 3, y: e.y, vx: 0, vy: 0, inv: 9 });
-      G.brush.ink = 12;
+      window.__papertale.advance(1.5);
+      for (const wait of [0.6, 0.05]) {
+        Object.assign(h, { x: e.x - 3, y: e.y, vx: 0, vy: 0, hp: 5, inv: 9, stunT: 0, hurtT: 0 });
+        G.brush.ink = 12;
+        window.__papertale.advance(wait);
+      }
     });
-    await go(0.2);
     if (phone) {
       await page.waitForTimeout(450); // (the seal is stamped)
       const b = await page.locator("#tWord").boundingBox();
@@ -1481,8 +1484,8 @@ test("the sign of the last word is painted with swipes anywhere on the screen, a
         const w = window.__papertale.play.G.word;
         return w && { phase: w.phase, grade: w.grade, marks: w.marks, q: w.ask && w.sign.s[w.ask.i] };
       });
-    assert.equal((await word())?.phase, "say");
-    await go(1.1);
+    assert.ok(await word(), "the page has stopped");
+    for (let i = 0; i < 40 && (await word()).phase === "say"; i++) await go(0.05);
     // (over the stick, over the buttons and in the middle)
     const from = [
       [150, 250],
