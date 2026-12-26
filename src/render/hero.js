@@ -708,7 +708,8 @@ export function createHeroView(stage) {
     parrySide: 1, // the ring opens towards the ink it meets
     snow: false,
     teeter: 0, // standing still with the toes over a drop: Kit wobbles at the edge
-    cheer: 0, // the finish lantern lit: a happy hop and a spin
+    glad: false, // the finish lantern is lit, and once Kit stands...
+    cheer: 0, // ...a happy hop and a spin
     wet: false, // out of an ink pool: Kit shakes itself dry as soon as it stands still
     still: 0, // how long it has stood
     shake: 0,
@@ -819,7 +820,11 @@ export function createHeroView(stage) {
     }
     st.teeter = damp(st.teeter, edge, edge ? 5 : 12, dt);
     if (st.teeter > 0.01) lean.rotation.z += st.teeter * (-0.12 + Math.sin(t * 9) * 0.1);
-    // the finish lantern lit: a hop and a full turn, once
+    // the finish lantern lit: a hop and a full turn, once, as soon as Kit has landed and come to a stop
+    if (st.glad && h.ground && Math.abs(h.vx) < 1 && h.landT <= 0.06 && !h.atk && !h.dash && !h.dodge && !h.draw) {
+      st.glad = false;
+      st.cheer = 0.7;
+    }
     if (st.cheer > 0) {
       st.cheer = Math.max(0, st.cheer - dt);
       const u = 1 - st.cheer / 0.7;
@@ -1197,7 +1202,7 @@ export function createHeroView(stage) {
     } else if (e.type === "land") pose.land(e.v);
     else if (e.type === "jump" || e.type === "bigJump") st.takeoff = 0.1;
     else if (e.type === "stomp") st.stompLand = 0.18;
-    else if (e.type === "finish") st.cheer = 0.7;
+    else if (e.type === "finish") st.glad = true;
     else if (e.type === "pit") {
       // the puppet sinks into the ink where it fell, and unfolds again on the safe spot
       ghost(e.x, e.y, 0, "#2b2140", { life: 0.32, op: 0.85, sink: true });
@@ -1206,6 +1211,7 @@ export function createHeroView(stage) {
     } else if (e.type === "newLook") {
       st.popIn = st.popLen = 0.35;
     } else if (e.type === "respawn") {
+      st.glad = false;
       // after the ink drains (0.5 s), the hero unfolds onto the page
       st.popLen = 0.22;
       st.popIn = 0.22 + 0.3;

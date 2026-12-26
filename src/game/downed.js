@@ -36,7 +36,9 @@ function body(G, dt) {
   const lay = h.ground;
   h.vx *= Math.pow(lay ? 0.0005 : 0.4, dt);
   h.vy = Math.max(-C.fallMax, h.vy - C.G * C.fallMul * dt);
+  const was = h.vx;
   const hit = move(G.L, h, dt, { extraSolid: G.extraSolid, platforms: G.platforms });
+  if (hit.wallL || hit.wallR) h.vx = was * -0.25;
   if (hit.platform) h.x += hit.platform.dx || 0;
   h.x = Math.max(0.4, Math.min(G.L.w - 0.4, h.x));
   h.ground = hit.ground;

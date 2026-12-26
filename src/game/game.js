@@ -1,5 +1,6 @@
 // One page being played: the level, the hero, the ink creatures, the shots, the pickups and page marks, the boss,
 // and the events the picture and the sound read each frame. Pure logic, so bots can play it in Node.
+import { goOn, throughGate, windDown } from "./after.js";
 import { heartsLess, makeCharm, takeCharm, wearNow } from "./charms.js";
 import { inDen, makeDens, updateDens } from "./secrets.js";
 import { parseLevel, cellAt, isSolid } from "./world.js";
@@ -16,7 +17,7 @@ import { makeHush } from "./hush.js";
 import { makeWonders, strikeBell, resetWonders, moveFerries, updateWonders } from "./wonders.js";
 
 export const STEP = 1 / 120;
-const DEAD_LEN = 0.9; // a fall: this long until the page resets behind the ink
+const DEAD_LEN = 0.85; // a fall: this long until the page resets behind the ink
 const RESPAWN_INV = 1;
 const MAGNET = 1.7; // a glimmer this close to the hero (centre to centre) flies to it
 const PIT_HOLD = 0.3; // after a fall into ink, the held direction is ignored this long
@@ -50,6 +51,7 @@ export function createGame(
     events: [],
     state: "play",
     stateT: 0,
+    over: false, // won or finished: only what was under way goes on (after.js)
     unlocks: { dash: false, ...unlocks },
     // what Kit has been taught by this page: the Crane's wings, the Moon Hare's legs and mallet
     arts: arts || def.arts || ["wings", "moon"],
@@ -583,8 +585,9 @@ export function createGame(
       return;
     }
     if (G.state === "done" || G.state === "won") {
-      G.hero.vx *= Math.pow(0.02, dt);
-      return;
+      if (!G.over) windDown(G);
+      G.over = true;
+      return void goOn(G, dt);
     }
     G.stats.time += dt;
     // weather: a level's gusts
@@ -689,7 +692,7 @@ export function createGame(
         h.hp = h.maxHp;
         G.emit("mark", { x: m.x, y: m.y });
       }
-    if (G.finish && Math.abs(G.finish.x - hx) < 0.9 && Math.abs(G.finish.y - h.y) < 2) {
+    if (throughGate(G, clearLine)) {
       G.state = "done";
       G.stateT = 0;
       settle();

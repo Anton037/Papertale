@@ -2303,7 +2303,7 @@ export function createPlay(
       lastFace = h.face;
     }
     // footsteps from the run cycle
-    if (h.ground && Math.abs(h.vx) > 1 && G.state === "play") {
+    if (h.ground && Math.abs(h.vx) > 1 && (G.state === "play" || G.state === "done")) {
       const k = Math.floor(h.runPhase * KIT.stride - 0.55); /* the front paws come down */
       if (k !== stepPhase) {
         stepPhase = k;
