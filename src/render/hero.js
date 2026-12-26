@@ -1263,6 +1263,7 @@ export function createHeroView(stage, fx = null) {
       st.parryFlash = 1;
       if (h) st.parrySide = Math.sign(e.x - h.x) || h.face;
     } else if (e.type === "land") pose.land(e.v);
+    else if (e.type === "clash" || e.type === "ballBurst" || (e.type === "hitBoss" && e.glance)) pose.knock();
     else if (e.type === "jump" || e.type === "bigJump") st.takeoff = 0.1;
     else if (e.type === "stomp") st.stompLand = 0.18;
     else if (e.type === "finish") st.glad = true;

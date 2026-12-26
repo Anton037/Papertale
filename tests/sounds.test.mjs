@@ -9,7 +9,7 @@ import { FOLEY_CLIPS } from "../src/audio/foley-bank.js";
 import { AIR_CLIPS } from "../src/audio/ambience-bank.js";
 import { Music, chordOf } from "../src/audio/music.js";
 import { airOf, pick, voices } from "../src/audio/air.js";
-import { DAWN, PAGE_SONG, SONGS } from "../src/audio/songs.js";
+import { LOOPS, DAWN, PAGE_SONG, SONGS } from "../src/audio/songs.js";
 import { TRACKS } from "../src/audio/tracks.js";
 import { followFeet, followGuardian } from "../src/audio/footfalls.js";
 import { actorOf, armOf } from "../src/audio/arms.js";
@@ -40,6 +40,7 @@ function listener() {
     tone: (o) => heard.push(["tone", "", o]),
     chirp: (o) => heard.push(["chirp", "", o]),
     duck() {},
+    unduck() {},
   };
 }
 // every recipe's name, from the source (the table itself is private to createSfx)
@@ -269,7 +270,7 @@ function pageOf(id) {
   return { G, caves, at: (x, y) => (Object.assign(G.hero, { x, y }), placeOf(G, caves)) };
 }
 
-test("every place has its music: caves, duel grounds, wardens, the climbing ink and the falling slope", () => {
+test("every place has its music: caves, duel grounds, wardens, and the last stand", () => {
   const { G: g12, at: at12 } = pageOf("1-2");
   assert.equal(at12(65, 3), "cave", "the cellar under the square");
   assert.equal(at12(65, 8), null, "the square over it");
@@ -506,4 +507,134 @@ test("every kind of blow has a warning of its own, all said within 0.3 s; withou
   };
   const all = ["cut", "heavy", "dash", "leap", "throw", "low", "slam"].map((tell) => said({ kind: "gold", tell }));
   assert.equal(new Set([...all, said({ kind: "gold" })]).size, 8);
+});
+
+test("a fight's drums run round on the beat, and every fight's recording says where", () => {
+  for (const [id, s] of Object.entries(SONGS))
+    for (const n of s.drive ? [...s.tracks, ...(s.phase2 ? [s.phase2] : [])] : []) {
+      const [from, to] = LOOPS[n];
+      assert.ok(from > 0.05 && to - from > 25, `${id}: ${n}`);
+    }
+});
+
+test("a fight that goes on again at once goes on in its music, in time; one much later begins anew", async () => {
+  const { ctx, music, started } = stage();
+  const at = async (sec, place) => {
+    ctx.currentTime = sec;
+    music.visit(place);
+    await settle();
+    return started.at(-1);
+  };
+  music.play("steps");
+  await settle();
+  await at(10, "warden");
+  await at(50, null);
+  const [name, from, src] = await at(53, "warden");
+  assert.equal(name, "nights");
+  assert.ok(src.loop);
+  // begun at 10, now 53: 43 s in, which is once round (30 s) and 13 more
+  assert.ok(Math.abs(from - 13) < 0.1, `${from}`);
+  const [, tune] = await at(56, null);
+  assert.ok(Math.abs(tune - 16) < 0.1, "the page's tune (at 10 when it came back at 50) never stopped either");
+  assert.equal((await at(100, "warden"))[1], 0);
+  music.stop();
+});
+
+test("the tune that plays goes on until the next one is ready", async () => {
+  const { music } = stage();
+  const now = music.decode;
+  music.play("title");
+  await settle();
+  let ready;
+  music.decode = (name) => new Promise((r) => (ready = () => r({ name, duration: 100 })));
+  music.play("steps");
+  await settle();
+  assert.equal(music.current.id, "title");
+  music.decode = now;
+  ready();
+  await settle();
+  assert.equal(music.current.id, "steps");
+  // a Guardian's second half asked for while its song is on the way (practice) is not forgotten
+  music.play("boss_owl");
+  music.setPhase(2);
+  await settle();
+  assert.equal(music.current.voice.name, "taiko2");
+  music.stop();
+});
+
+test("a tune left in the quiet between two pieces comes back with the next piece", async () => {
+  const { ctx, music, started } = stage();
+  music.play("summer");
+  await settle();
+  started.at(-1)[2].onended();
+  ctx.currentTime = 101;
+  music.visit("duel");
+  await settle();
+  ctx.currentTime = 140;
+  music.visit(null);
+  await settle();
+  assert.deepEqual(started.at(-1).slice(0, 2), ["waters", 0]);
+  music.stop();
+});
+
+test("a fight's music draws back when it is over or Kit is down, and swells if it goes on", async () => {
+  const { G, caves } = pageOf("1-1");
+  const follow = followPlaces(G, caves);
+  const ring = G.rings[0];
+  Object.assign(G.hero, { x: 140, y: 5 });
+  const go = (sec, state = "play") => {
+    G.state = state;
+    let last;
+    for (let t = 0; t < sec; t += 1 / 60) last = follow(1 / 60);
+    return [last, follow.ebb];
+  };
+  assert.deepEqual(go(1), [null, false]);
+  ring.state = "on";
+  assert.deepEqual(go(0.2), ["duel", false], "the drums are there at once");
+  // down: they wait, drawn back, through the fall and for the next try
+  assert.deepEqual(go(2, "dead"), ["duel", true]);
+  ring.state = "wait";
+  assert.deepEqual(go(4), ["duel", true]);
+  ring.state = "on";
+  assert.deepEqual(go(0.2), ["duel", false]);
+  // won: a moment, then the page's own
+  ring.state = "won";
+  assert.deepEqual(go(1.2), ["duel", true]);
+  assert.deepEqual(go(1), [null, false]);
+  // won, and out through the gate at once: no fight is heard over the results
+  G.rings.find((r) => r.gate).state = "on";
+  assert.deepEqual(go(0.2), ["gate", false]);
+  assert.deepEqual(go(1, "done"), [null, false]);
+
+  const { ctx, music } = stage();
+  music.play("steps");
+  await settle();
+  music.setEbb(true);
+  assert.equal(music.lean, 1, "a page's tune never ebbs");
+  music.visit("duel");
+  await settle();
+  music.setEbb(true);
+  assert.ok(music.lean < 0.6);
+  music.setEbb(false);
+  assert.equal(music.lean, 1);
+  music.setEbb(true);
+  ctx.currentTime = 5;
+  music.visit(null);
+  await settle();
+  assert.equal(music.lean, 1, "and the tune after it comes in whole");
+  music.stop();
+});
+
+test("a small blow doesn't bring the music up out of a great one's quiet", () => {
+  const a = new Audio(),
+    asked = [];
+  const gain = { value: 0.05, cancelScheduledValues() {}, setValueAtTime() {}, setTargetAtTime() {} };
+  gain.linearRampToValueAtTime = (v) => asked.push(v);
+  a.ctx = { currentTime: 0 };
+  a.musicDuck = { gain };
+  a.duck(4);
+  assert.equal(asked.length, 0);
+  gain.value = 1;
+  a.duck(4);
+  assert.equal(asked.length, 1);
 });

@@ -2,6 +2,7 @@
 // gold lunges in strings with uneven beats (parry each one), a violet slam (jump or slip it), and gold spit at range.
 // Blades mostly glance off its guard; every parry cracks it, and once the guard breaks it stands open.
 // What each page's warden fights with, and what it does instead of all this, is in kits.js.
+import { fend } from "./fend.js";
 import { move, overlap, boxOf, isSolid } from "./world.js";
 import { hurtHero, stunHero, C } from "./hero.js";
 import { tryParry, shoot } from "./foes.js";
@@ -78,7 +79,7 @@ export function wardenReads(G, e, how) {
     g = greed(G);
   spam(G);
   const ring = () => {
-    G.emit("clash", { x: e.x + Math.sign(h.x - e.x) * 0.9, y: e.y + (how === "stomp" ? 1.8 : 1.1) });
+    fend(G, e, how);
     if (how === "stomp") h.vx = (h.x < e.x ? -1 : 1) * 6;
     return true;
   };
@@ -95,6 +96,7 @@ export function wardenReads(G, e, how) {
     return true;
   }
   stunHero(G, e);
+  fend(G, e, how, true);
   G.emit("foeParry", { x: e.x + e.face * 0.9, y: e.y + 1.2 });
   e.left = 1 + more;
   lunge(G, e, 0.68);
