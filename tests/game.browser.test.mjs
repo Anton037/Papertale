@@ -1045,12 +1045,16 @@ test("the page answers Kit: struck things, birds, ink underneath, company at res
       .filter((p) => p.ground && !"#CIR".includes(L.cells[(Math.floor(p.y) - 1) * L.w + Math.floor(p.x)]))
       .map((p) => p.x);
     out.offPage = level.perches.filter((p) => p.x < 0 || p.x > L.w).length;
+    // (a bird passes over every third perch by chance: not while this looks for one)
+    const dice = Math.random;
+    Math.random = () => 0.6;
     for (let i = 0; i < 40 && !birds.birds.some((b) => b.on && b.mode === "sit"); i++) {
       h.x += 3;
       h.y = L.h;
       P.advance(0.5);
       h.y = L.h;
     }
+    Math.random = dice;
     const b = birds.birds.find((q) => q.on && q.mode === "sit");
     out.bird = !!b;
     if (b) birds.alarm(b.x, b.y, 2);
