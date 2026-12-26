@@ -43,6 +43,7 @@ import {
   nextBlow,
 } from "./moves.js";
 import { greed, spam } from "./greed.js";
+import { bareStep } from "./takes.js";
 
 export const DUEL = {
   flash: 0.36, // from the flash to the strike, always
@@ -296,7 +297,7 @@ const comeback = (e) => (e.kind === "footman" ? DASH : e.kind === "still" ? IAI 
  * Whatever way the blows come in, from behind, out of the air or in a rush: two in quick succession are all anybody
  * stands still for.
  */
-const AWAY = new Set(["dart", "skip", "over", "vanish", "open"]);
+const AWAY = new Set(["bare", "dart", "skip", "over", "vanish", "open"]);
 export function pressed(G, e, how) {
   if (how === "parry" || how === "reflect" || e.hp <= 0) return;
   if (G.t - (e.pressT ?? -9) > DUEL.press) e.press = 0;
@@ -306,7 +307,8 @@ export function pressed(G, e, how) {
 
 /** Somebody's body has knocked it off its feet: one blow lands before it has them under it again (the elites only reel). */
 export function bowledOver(G, e, dir) {
-  if (e.mode === "lock" || e.mode === "vanish" || e.mode === "gather" || e.mode === "open") return false;
+  if (e.mode === "lock" || e.mode === "vanish" || e.mode === "gather" || e.mode === "open" || e.mode === "bare")
+    return false;
   e.then = null;
   e.steps = 0;
   const elite = ELITE.has(e.kind);
@@ -358,6 +360,7 @@ export function duelTakes(G, e, n, how) {
     guard = TYPES[e.kind].guard,
     sentBack = how === "counter" || how === "reflect" || how === "wave";
   if (how === "parry") return n;
+  if (e.mode === "bare") return n; // (nothing holds it up any more)
   if (how === "slash" && (e.mode === "over" || ((e.mode === "dart" || e.mode === "skip") && e.mt < 0.16))) {
     spam(G, 0.5);
     return 0; // (it isn't there any more)
@@ -1095,9 +1098,12 @@ export function updateDuelist(G, e, dt, { hc, hb, resting, seen, hurtFoe, taken 
       slow();
       if (e.mt > e.openFor) again(e);
       break;
+    case "bare":
+      if (bareStep(G, e, dt)) again(e);
+      break;
   }
   // on guard it is as solid as a wall to someone walking: it has to be slipped, jumped or beaten
-  const solid = e.mode !== "open" && e.mode !== "vanish" && e.mode !== "gather" && e.mode !== "over";
+  const solid = e.mode !== "open" && e.mode !== "bare" && e.mode !== "vanish" && e.mode !== "gather" && e.mode !== "over";
   if (solid && h.ground && !h.dodge && !h.dash && Math.abs(dy) < 1 && far < 0.75 && h.vx * dx < 0) {
     h.x -= h.vx * dt;
     h.vx = 0;

@@ -187,7 +187,8 @@ function begins(G, f) {
   G.emit("lastFall", { way: f.way, at: "begin", x: h.x, y: h.y, dir: f.dir, kind: f.kind });
 }
 
-function stopFor(e) {
+/** It drops whatever it was about to do. */
+export function stopFor(e) {
   Object.assign(e, { str: null, glint: null, then: null, wind: 0, butt: 0, crouch: 0, leaping: false, skids: 0, stun: 0, stagger: 0, hopFor: 0, star: null, spring: null, lit: 0, aim: null, says: null, fury: false }); // prettier-ignore
   e.vx = 0;
   e.kata = "stand";

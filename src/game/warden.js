@@ -8,6 +8,7 @@ import { tryParry, shoot } from "./foes.js";
 import { KITS, KIT_BLOWS } from "./kits.js";
 import { FLARE, signOf } from "./moves.js";
 import { greed, spam } from "./greed.js";
+import { bareStep } from "./takes.js";
 
 export const WARDEN = {
   hp: 50,
@@ -49,6 +50,7 @@ const offGround = (e, x) => x < e.range.lo - 0.8 || x > e.range.hi + 0.8;
 
 /** How much of a blow gets through: all of it while it is open, a scratch while it is on guard. */
 export function wardenTakes(e, n, how, x = e.x) {
+  if (e.mode === "bare") return n;
   if (e.mode === "open" || (e.mode === "rest" && !e.struck)) {
     // only so many blows fit into an opening: then it shakes Kit off (in updateWarden)
     e.took = (e.took || 0) + 1;
@@ -73,7 +75,7 @@ export function wardenReads(G, e, how) {
   // (its own arrows and drum beats, sent back, are parries like any other)
   if (K.echo && how === "reflect" && e.mode !== "open" && e.hp > 2) crack(G, e);
   if (["parry", "reflect", "counter", "wave", "slip"].includes(how) || e.mode === "wait") return false;
-  if (e.mode === "open" || (e.mode === "rest" && !e.struck)) return false;
+  if (e.mode === "bare" || e.mode === "open" || (e.mode === "rest" && !e.struck)) return false;
   const h = G.hero,
     g = greed(G);
   spam(G);
@@ -230,10 +232,10 @@ export function updateWarden(G, e, dt, { hc, hb, resting, seen, hurtFoe }) {
   const ctx = { G, e, dt, h, hc, near, turn, slow, touches, hurtFoe };
   if (e.mode === "stalk") Object.assign(e, { hitsAt: G.stats.hits, spared: false });
   // (standing off its ground, where its moves can't come, is no way to open it)
-  if (!["wait", "stalk", "rest", "open"].includes(e.mode) && offGround(e, h.x)) e.spared = true;
+  if (!["wait", "stalk", "rest", "open", "bare"].includes(e.mode) && offGround(e, h.x)) e.spared = true;
   e.struck = e.spared || G.stats.hits > e.hitsAt;
   e.vaultCd = Math.max(0, (e.vaultCd || 0) - dt);
-  if (K.turns && e.mode !== "swap" && e.mode !== "leap") K.turns(ctx);
+  if (K.turns && e.mode !== "bare" && e.mode !== "swap" && e.mode !== "leap") K.turns(ctx);
   switch (e.mode) {
     case "wait":
       slow();
@@ -339,6 +341,12 @@ export function updateWarden(G, e, dt, { hc, hb, resting, seen, hurtFoe }) {
       slow();
       if (e.took >= W.blows) shakeOff(G, e);
       else if (e.mt > W.open) {
+        set(e, "stalk");
+        e.cd = 0.3;
+      }
+      break;
+    case "bare":
+      if (bareStep(G, e, dt)) {
         set(e, "stalk");
         e.cd = 0.3;
       }
