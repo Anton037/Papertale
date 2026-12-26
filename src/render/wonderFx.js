@@ -165,7 +165,9 @@ export function createWonderFx({ G, fx, hud, level, shake, vibrate, kick, stage,
         vibrate(60);
         for (const x of [e.x0 + 0.5, e.x1 - 0.5])
           fx.scraps(x, e.y + 0.2, { n: 16, colors: SPILL, speed: 5, up: 6, size: 0.14, life: 0.9, grav: 11 });
-        fx.word(e.x, e.y + 4.4, e.gate ? "Nobody left behind!" : "Settle it!", "big");
+        // (the ground before a gate lies at the end of the page: over its middle the words would lie on the hearts)
+        if (e.gate) fx.word(h.x, h.y + 2.6, "Nobody left behind!", "big");
+        else fx.word(e.x, e.y + 4.4, "Settle it!", "big");
         break;
       case "foeRise":
         fx.ring(e.x, e.y + 0.08, { color: "#8a63d6", r0: 0.3, r1: 1.8, flat: true, life: 0.45, blend: "normal" });

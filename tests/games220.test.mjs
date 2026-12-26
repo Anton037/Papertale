@@ -42,7 +42,9 @@ test("every page but the Guardians' has one small game, on open ground away from
     }
     for (const f of G.foes)
       assert.ok(Math.abs(f.x - g.x) > 6 || Math.abs(f.y - g.y) > 4, `${def.id}: a ${f.kind} by the game`);
-    for (const s of G.signs) assert.ok(Math.abs(s.x - g.x) > 4 || Math.abs(s.y - g.y) > 3, `${def.id}: a sign by it`);
+    // (a notice board is wider than an animal: it must not run into the one of the game)
+    for (const s of G.signs)
+      assert.ok(Math.abs(s.x - g.x) > (s.who ? 4 : 8) || Math.abs(s.y - g.y) > 3, `${def.id}: a sign by it`);
     assert.ok(goalOf(def) > 0);
   }
   assert.ok(LEVELS.filter((l) => l.games?.length).length >= 12);

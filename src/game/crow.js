@@ -137,7 +137,7 @@ export function crowEvades(G, e, how) {
   const above = how === "bounce" || how === "stomp" || how === "dive";
   if (above) return e.mode !== "down" && (G.t < (e.shy || 0) || e.mode === "up");
   if (how !== "slash" && how !== "draw" && how !== "dash") return false;
-  if (e.mode === "down" || e.mode === "stall" || e.mode === "ruffle" || (e.mode === "call" && !e.called)) return false;
+  if (e.mode === "down" || e.mode === "stall" || e.mode === "ruffle" || (e.mode === "call" && !e.cried)) return false;
   if (e.mode === "swoop" || e.mode === "bank") {
     // it rolls over the blow and comes on
     if (G.t - (e.rolled ?? -9) > 0.4) G.emit("crowRoll", { x: e.x, y: e.y });
@@ -191,7 +191,7 @@ function chooses(G, e, overInk) {
   if (!first && !overInk && G.hero.ground) {
     if (e.wild && !e.flocked && e.maxHp > CROW.hp.first) {
       e.flocked = true;
-      e.called = false;
+      e.cried = false;
       e.caws = 0;
       go(e, "call");
       return;
@@ -470,7 +470,7 @@ export function updateCrow(G, e, dt, { hc, hb, resting, seen, taken }) {
       break;
     case "call": {
       e.face = dx < 0 ? -1 : 1;
-      if (!e.called) {
+      if (!e.cried) {
         steer(e, e.x, hc.y + T.over + 0.6, dt);
         fly(G, e, dt);
         if (e.mt > e.caws * 0.3 && e.caws < 3) {
@@ -478,7 +478,7 @@ export function updateCrow(G, e, dt, { hc, hb, resting, seen, taken }) {
           G.emit("crowCall", { x: e.x, y: e.y + 0.4, n: e.caws, face: e.face });
         }
         if (e.mt > T.call.wind) {
-          e.called = true;
+          e.cried = true;
           e.mt = 0;
           flock(G, e, hc);
         }

@@ -27,7 +27,7 @@ import { asideSave, bringBack, grade, keepStars, loadSave, openUpTo, pageKept, r
 import { earnFeats, featTally, featsNow, featsOf } from "./feats.js";
 import { inkOf, newInks } from "./inks.js";
 import { LAST, backdropPage, isNight, isWon, lastOpen, newlyWon } from "./colour.js";
-import { newPapers, paperOf, starCounts, treasure } from "./papers.js";
+import { keepPapers, newPapers, paperOf, starCounts, treasure } from "./papers.js";
 import { behind as runPast } from "./game/gate.js";
 import { wear, wornBy } from "./game/charms.js";
 import { setKit } from "./ui/art.js";
@@ -71,6 +71,7 @@ async function boot() {
     LEVELS.map((l) => l.id),
   );
   redrawn(save, starCounts(LEVELS));
+  keepPapers(save, LEVELS);
   if (q.get("unlock") === "all") save.unlocked = LEVELS.map((l) => l.id);
   if (q.has("skip"))
     for (const k of ["prologue", "ch1", "wings", "heronIntro", "ch2", "moon", "owlIntro", "lastPage"])
@@ -437,6 +438,7 @@ async function boot() {
       }
       const picked = screens.book(CHAPTERS, save, device, { restored, won, last: CHAPTER3.levels[0] });
       const names = newPapers(shown, treasure(save, LEVELS)).map((p) => p.name);
+      keepPapers(save, LEVELS);
       shown = treasure(save, LEVELS);
       if (names.length) note(`Kit has a new paper: ${names.join(", ")}`, 5);
       const v = await picked;
@@ -650,7 +652,10 @@ async function boot() {
     } else await wait(1.9); // (the lanterns go up from the finish)
     const opened = practice ? [] : newPapers(before, treasure(save, LEVELS)),
       inks = practice ? [] : newInks(hadFeats, featsGot());
-    if (!practice) shown = treasure(save, LEVELS);
+    if (!practice) {
+      keepPapers(save, LEVELS);
+      shown = treasure(save, LEVELS);
+    }
     app.hud.show(false);
     touch.show(false);
     busy = false;

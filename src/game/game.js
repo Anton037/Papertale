@@ -13,7 +13,7 @@ import { BOSSES } from "./bosses.js";
 import { curtainFor } from "./warden.js";
 import { countLeft } from "./gate.js";
 import { makeGames, updateGames } from "./games.js";
-import { makeTrials, resetTrials, beforeHero, updateTrials, sunk } from "./trials.js";
+import { makeTrials, resetTrials, beforeHero, updateTrials, keepIn, sunk } from "./trials.js";
 import { makeHush } from "./hush.js";
 import { makeWonders, strikeBell, resetWonders, moveFerries, updateWonders } from "./wonders.js";
 
@@ -675,6 +675,7 @@ export function createGame(
     updateGames(G, dt, inp);
     if (G.state !== "play") return;
     updateFoes(G, dt);
+    keepIn(G);
     for (const e of G.foes)
       if (e.dead && e.curtain && !e.curtain.open && !G.foes.some((o) => o.curtain === e.curtain && !o.dead)) {
         e.curtain.open = true;

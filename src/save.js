@@ -15,6 +15,7 @@ const DEFAULT = {
   charms: {}, // page id -> true: the paper charm hidden there is found
   charm: null, // the one Kit wears (src/game/charms.js)
   lows: {}, // Guardian page id -> the least of its ink left in a lost fight
+  papers: {}, // paper id -> true: it has been open once, and stays so (src/papers.js)
   paper: "own", // the paper Kit is folded from (src/papers.js)
   ink: "own", // what Kit's tail is dipped in (src/inks.js)
   resume: null, // the page left part way: { id, mark, taken, page, time, deaths, hits, parries, best }
@@ -65,6 +66,7 @@ function sanitize(raw) {
     seen: only(raw.seen, (x) => typeof x === "boolean"),
     best: only(raw.best, isObj),
     dash: raw.dash === true,
+    papers: only(raw.papers, (x) => x === true),
     paper: typeof raw.paper === "string" ? raw.paper : base.paper,
     ink: typeof raw.ink === "string" ? raw.ink : base.ink,
     stars: only(raw.stars, (x) => isObj(x) && nat(x.n) && Array.isArray(x.at) && x.at.every(nat)),
@@ -155,7 +157,9 @@ export function redrawn(save, stars) {
   for (const [id, b] of Object.entries(save.best)) {
     const n = stars[id];
     if (!n || !b.total || b.total === n) continue;
-    b.glimmers = Math.min(n, Math.floor((starsKept(save, id) / b.total) * n));
+    // (rounded up, so nobody ends up with a smaller share than before; but "every one" only for whoever had every one)
+    const had = starsKept(save, id);
+    b.glimmers = had >= b.total ? n : Math.min(n - 1, Math.ceil((had / b.total) * n));
     delete save.stars?.[id];
     b.total = n;
     delete b.time;

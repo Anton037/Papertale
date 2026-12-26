@@ -159,8 +159,8 @@ export function patrol(G, e) {
 /** Could this one stand at `x`? */
 const standsAt = (G, e, x) =>
   floorBelow(G.L, x, e.y + 0.01, 1) &&
-  !isSolid(G.L, Math.floor(x), Math.floor(e.y + 0.5)) &&
-  !isSolid(G.L, Math.floor(x), Math.floor(e.y + 1.2));
+  !isSolid(G.L, Math.floor(x), Math.floor(e.y + 0.5), G.extraSolid) &&
+  !isSolid(G.L, Math.floor(x), Math.floor(e.y + 1.2), G.extraSolid);
 
 /** How far there is ground to go from here in direction `dir`, up to `most`. */
 function roomFor(G, e, dir, most) {

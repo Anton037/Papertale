@@ -270,8 +270,27 @@ function score(G, g, n, goal) {
   G.emit("gameWon", { kind: g.kind, x: g.x, y: g.y + 2, n });
 }
 
+/** A game as nobody has touched it yet. */
+const FRESH = {
+  balloon: (g) => ({ bx: g.x, by: g.y + 0.45, vx: 0, vy: 0, n: 0, up: false, home: true, t: PLAY.balloon.rest }),
+  daruma: (g) => ({ left: g.of, ph: 0, state: "still", t: 0 }),
+  chimes: () => ({ state: "still", t: 0 }),
+  fortune: () => ({ state: "still", t: 0, shakes: 0 }),
+};
+/** Is there a fight on the ground a game stands on? (Most stand before the gate, where whoever was left behind comes out.) */
+const foughtOn = (G, g) => G.rings.some((r) => r.state === "on" && g.x > r.x0 && g.x < r.x1 && Math.abs(g.y - r.y) < 3);
+
 export function updateGames(G, dt, inp) {
-  for (const g of G.games) if (Math.abs(G.hero.x - g.x) < 24) RULES[g.kind](G, g, dt);
+  for (const g of G.games) {
+    // (it folds itself away until that is settled: a blow meant for a fighter is not one at a balloon)
+    const away = foughtOn(G, g);
+    if (away && !g.away) {
+      if (g.up) G.emit("gameDrop", { x: g.bx, y: g.y, n: g.n, best: g.best });
+      Object.assign(g, FRESH[g.kind](g));
+    }
+    g.away = away;
+    if (!away && Math.abs(G.hero.x - g.x) < 24) RULES[g.kind](G, g, dt);
+  }
   // crouching beside an animal: after a moment the paw comes out
   const h = G.hero,
     by = !!inp.down && !!h.ground && !h.atk && Math.abs(h.vx) < 1.5;
