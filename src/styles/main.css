@@ -1,6 +1,8 @@
 @font-face { font-family: "Zen Antique"; font-weight: 400; font-display: swap; src: url(./fonts/zen-antique-latin-400-normal.woff2) format("woff2"); }
 @font-face { font-family: "Yuji Boku"; font-weight: 400; font-display: swap; src: url(./fonts/yuji-boku-kanji.woff2) format("woff2"); unicode-range: U+306e, U+4e2d, U+4e8b, U+4f11, U+51f6, U+52dd, U+5409, U+58a8, U+591c, U+5927, U+5c01, U+5c0f, U+5cb8, U+5d16, U+5dba, U+5ddd, U+65ac, U+672b, U+67f1, U+689f, U+6bb5, U+6c17, U+6c37, U+6c60, U+6cbc, U+6d1e, U+6df1, U+6e08, U+6e6f, U+706f, U+70cf, U+7269, U+77f3, U+7c60, U+7d05, U+7d19, U+8449, U+8466, U+86cd, U+898b, U+8a9e, U+8c37, U+8ca0, U+904a, U+9053, U+96ea, U+971c, U+9802, U+98a8, U+9dfa; }
 @font-face { font-family: "Baskervville"; font-weight: 400; font-display: swap; src: url(./fonts/baskervville-latin-400-normal.woff2) format("woff2"); }
+/* (its own figures sink under the line, and a page called 1-1 read as letters: these stand upright) */
+@font-face { font-family: "Baskervville"; font-weight: 400; font-display: swap; src: url(./fonts/zen-antique-latin-400-normal.woff2) format("woff2"); unicode-range: U+30-39; }
 
 :root {
   --paper: #f7ecd6;
@@ -356,7 +358,7 @@ body.touch-play #pageTitle.guardian { top: 63%; bottom: auto; }
 /* the red sun behind the name, with the paper's grain in it */
 .title::before { content: ""; position: absolute; z-index: -1; left: 50%; top: 50%; width: min(84vh, 600px); aspect-ratio: 1; transform: translate(-50%, -50%); border-radius: 50%; background: radial-gradient(rgba(255,240,215,.09) 1px, transparent 1px) 0 0 / 5px 5px, radial-gradient(circle at 40% 34%, #dc5a42, #c03a2a 62%, #a53022); box-shadow: 0 0 0 1px rgba(255,240,215,.25), 0 18px 50px rgba(30,12,20,.45); }
 .title .name { display: flex; align-items: center; justify-content: center; gap: clamp(12px, 2vw, 24px); }
-.title .seal { font-size: clamp(22px, 3.7vw, 42px); background: #fff3df; color: #a62f22; box-shadow: inset 0 0 0 2px rgba(166,47,34,.55), 0 4px 10px rgba(30,12,20,.4); }
+.title .seal { line-height: 1.24; font-size: clamp(22px, 3.7vw, 42px); background: #fff3df; color: #a62f22; box-shadow: inset 0 0 0 2px rgba(166,47,34,.55), 0 4px 10px rgba(30,12,20,.4); }
 /* Kit is painted on a small canvas (portrait.js). Nothing here may be turned or moved by CSS: with the moving page behind
    it, that cost Firefox more than the page itself, and even fading the line to press cost half as much. */
 .inkpad { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
@@ -460,7 +462,8 @@ body.touch-play #pageTitle.guardian { top: 63%; bottom: auto; }
 .papers { max-width: min(860px, 94vw); text-align: center; }
 .papers p { font-size: 16px; margin: 0 0 10px; }
 .card.inks .plist { grid-template-columns: repeat(4, 1fr); }
-.plist { display: grid; grid-template-columns: repeat(auto-fit, minmax(138px, 1fr)); gap: 10px; }
+.papers:not(.inks) { width: min(860px, 94vw); }
+.plist { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; }
 .paper { display: flex; flex-direction: column; align-items: center; padding: 10px 8px; font-size: 15px; }
 .paper .kit { width: 86px; height: 74px; filter: drop-shadow(0 3px 3px rgba(70,40,25,.35)); }
 .paper span { font-size: 12.5px; font-weight: 500; color: var(--ink-soft); }
@@ -559,6 +562,7 @@ body.touch-play #pageTitle.guardian { top: 63%; bottom: auto; }
 .big-grade.stamped { opacity: 1; animation: stamp .42s cubic-bezier(.2,1.6,.4,1); }
 @keyframes stamp { 0% { opacity: 0; transform: scale(2.2) rotate(-9deg); filter: blur(2px); } 60% { opacity: 1; transform: scale(.94) rotate(-3deg); filter: none; } 100% { transform: scale(1) rotate(-3deg); } }
 .big-grade.stamped { transform: rotate(-3deg); }
+.stats .new { margin-right: 2px; }
 .new { color: var(--red); font-size: 13px; font-weight: 600; margin-left: 6px; }
 
 /* settings */
@@ -576,8 +580,8 @@ body.touch-play #pageTitle.guardian { top: 63%; bottom: auto; }
 .set input:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; border-radius: 6px; }
 .keys { font-size: 15px; line-height: 1.6; columns: 2; margin-top: 10px; }
 .keys kbd { font: inherit; }
-.keys div { padding-left: 96px; text-indent: -96px; break-inside: avoid; }
-.keys b { display: inline-block; min-width: 92px; text-indent: 0; }
+.keys div { position: relative; padding-left: 122px; break-inside: avoid; }
+.keys b { position: absolute; left: 0; top: 0; }
 
 /* from one scene to the next: four strokes of a broad brush ink the screen over, and run on out of it */
 #pageTurn { position: fixed; inset: 0; z-index: 45; pointer-events: none; overflow: hidden; visibility: hidden; }
@@ -700,8 +704,29 @@ body.touch-play #pageTitle.guardian { top: 63%; bottom: auto; }
   #note { top: auto; bottom: calc(10px + var(--safe-b)); }
   /* (over the title it goes along the top, clear of the line that says how to open the book) */
   body:has(.title) #note { top: calc(8px + var(--safe-t)); bottom: auto; }
+  /* (settings and the save code lie side by side: nothing to scroll for) */
+  .card.settings:not(.savecode) { max-width: min(790px, 95vw); }
+  .settings:not(.savecode) .set { grid-template-columns: auto 1fr auto 1fr; gap: 0 14px; font-size: 15px; margin: 2px 0; }
+  .settings:not(.savecode) .set label:nth-of-type(even) { padding-left: 18px; }
+  .settings:not(.savecode) .set label { min-height: 38px; }
+  .card.settings .keys { columns: 3; font-size: 12px; line-height: 1.32; column-gap: 16px; margin: 2px 0 4px; }
+  .settings .keys div { padding-left: 90px; margin-bottom: 1px; }
+  .settings .credit { margin-top: 4px; font-size: 11px; line-height: 1.3; }
+  .savecode { max-width: min(760px, 94vw); display: grid; grid-template-columns: 1fr 1fr; gap: 4px 24px; }
+  .savecode > * { grid-column: 1; }
+  .savecode > h2, .savecode > .bugmsg { grid-column: 1 / -1; }
+  .savecode > .btns, .savecode > .btns:last-child { position: static; margin: 4px 0 0; padding: 0; }
+  .savecode > p:nth-of-type(2), #cTheirs, .savecode > .btns:last-child { grid-column: 2; }
+  .savecode > p { grid-row: 2; }
+  .savecode > .bugtext { grid-row: 3; height: 84px; }
+  .savecode > .btns { grid-row: 4; }
+  .savecode > .bugmsg { grid-row: 5; }
   .fcols { gap: 2px 18px; }
-  .fpage { margin-bottom: 2px; padding-block: 1px; }
+  .featbook { padding-top: 10px; }
+  .featbook h2 { font-size: 21px; margin-bottom: 0; }
+  .fpage { margin-bottom: 1px; padding-block: 0; }
+  .fpage .art { height: 28px; }
+  .fseal { height: 30px; padding-block: 2px; }
   .fcol .num { margin-bottom: 1px; font-size: 14px; }
   .ftell { font-size: 14px; }
   .pinfo { font-size: 13px; line-height: 1.4; }
@@ -717,7 +742,6 @@ body.touch-play #pageTitle.guardian { top: 63%; bottom: auto; }
   .card h2 { font-size: 22px; margin-bottom: 4px; }
   .pause-card .btns.stack { flex-direction: row; }
   .set { margin: 6px 0; }
-  .card.settings .keys { font-size: 13px; line-height: 1.45; margin-bottom: 6px; }
   .screen { padding-top: calc(8px + var(--safe-t)); padding-bottom: calc(8px + var(--safe-b)); }
   .card { max-height: calc(100dvh - 16px - var(--safe-t) - var(--safe-b)); }
 }
@@ -729,9 +753,8 @@ body.touch-play #pageTitle.guardian { top: 63%; bottom: auto; }
 .nojs { position: fixed; inset: 0; display: grid; place-items: center; margin: 0; color: var(--paper); font-family: "Zen Antique", Georgia, serif; font-size: 22px; }
 .screen > .version { position: absolute; right: calc(14px + var(--safe-r)); bottom: calc(10px + var(--safe-b)); font-size: 14px; font-weight: 600; color: rgba(255, 248, 230, 0.85); text-shadow: 0 1px 3px rgba(0,0,0,.6); }
 .setver { float: right; margin: 9px 0 0 16px; font-size: 13px; font-weight: 700; color: var(--ink-soft); }
-/* (the credits come after the buttons here, so the buttons don't reach down over them) */
-.card.settings > .btns { margin-bottom: 0; }
-.settings .credit { margin: 0; font-size: 13px; color: var(--ink-soft); }
+.card.settings:not(.savecode) { max-width: min(720px, 94vw); }
+.settings .credit { margin: 10px 0 0; font-size: 13px; color: var(--ink-soft); }
 .settings .credit a { color: inherit; }
 .bugmsg { font-size: 14px; font-weight: 600; color: var(--ink-soft); text-align: center; margin-top: 6px; }
 .bugmsg:empty { display: none; }

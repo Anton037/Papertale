@@ -786,7 +786,7 @@ test("the title and the book cost a phone no more than a page: nothing is moved 
   await context.close();
 });
 
-test("in a fight only the signs count: notes go low, boards behind a fighter fold away and come back", async () => {
+test("in a fight only the signs count: notes go low", async () => {
   const context = await browser.newContext({ viewport: { width: 844, height: 390 } });
   const { page, errors } = await open(context, "?lv=1-3&skip&unlock=all");
   await page.waitForFunction(() => window.__papertale?.mode === "play", null, { timeout: 60000 });
@@ -796,14 +796,12 @@ test("in a fight only the signs count: notes go low, boards behind a fighter fol
       { G, level } = play,
       h = G.hero;
     const warden = G.foes.find((e) => e.kind === "warden"),
-      board = level.signBoards
-        .filter((s) => s.pop)
-        .sort((a, b) => Math.abs(a.x - warden.x) - Math.abs(b.x - warden.x))[0],
+      x0 = warden.x,
       low = () => document.querySelector("#toast").classList.contains("low");
-    const stand = (mode, sec, dx = 1) => {
+    const stand = (mode, sec) => {
       for (let t = 0; t < sec; t += 0.1) {
-        Object.assign(h, { x: board.x + 3, y: warden.y, vx: 0, vy: 0, hp: h.maxHp });
-        Object.assign(warden, { x: board.x + dx, mode, t: 0 });
+        Object.assign(h, { x: x0 - 3, y: warden.y, vx: 0, vy: 0, hp: h.maxHp });
+        Object.assign(warden, { x: x0, mode, t: 0 });
         advance(0.1, () => ({ x: 0 }));
       }
     };
@@ -811,11 +809,9 @@ test("in a fight only the signs count: notes go low, boards behind a fighter fol
     stand("wait", 2);
     app.hud.toast("A note", 9);
     stand("wait", 0.2);
-    out.calm = [low(), board.pop.aside, board.pop.p > 0.9];
+    out.calm = low();
     stand("stalk", 0.8);
-    out.fight = [low(), board.pop.aside, board.pop.p < 0.1];
-    stand("wait", 3, 20); // (it has gone its way)
-    out.after = [board.pop.aside, board.pop.p > 0.9];
+    out.fight = low();
     // and nothing in the scene has a corner that is nowhere
     out.nowhere = 0;
     app.stage.scene.traverse((o) => {
@@ -825,9 +821,8 @@ test("in a fight only the signs count: notes go low, boards behind a fighter fol
     return out;
   });
   assert.deepEqual(r, {
-    calm: [false, false, true],
-    fight: [true, true, true],
-    after: [false, true],
+    calm: false,
+    fight: true,
     nowhere: 0,
   });
   assert.deepEqual(errors, []);
@@ -1043,7 +1038,6 @@ test("the page answers Kit: struck things, birds, ink underneath, company at res
       level.strike(p.x - 0.1, p.x + 0.1, p.y + 0.3);
     }
     out.missed = [...kinds].filter((k) => k && !struck.includes(k));
-    out.twice = level.pops.some((p) => p.kind === "sign" && struck.filter((k) => k === "sign").length > 1);
     level.onStruck = answer;
     // birds sit where a bird can sit, and a noise sends them off
     const L = G.L;
@@ -1086,7 +1080,6 @@ test("the page answers Kit: struck things, birds, ink underneath, company at res
     return out;
   });
   assert.deepEqual(r.missed, [], "every kind of prop answers a blow");
-  assert.equal(r.twice, false, "a second blow at the same moment is not answered again");
   assert.deepEqual(r.afloat, [], "birds on the ground have ground under them");
   assert.equal(r.offPage, 0, "no bird sits past the page's ends");
   assert.ok(r.bird, "a bird came to sit on the page");

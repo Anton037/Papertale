@@ -90,18 +90,19 @@ export const blows = (zones) => (t, x) => {
 /**
  * A whole page out of its stretches, drawn one after another: `parts` is a list of [width, draw]. Every stretch is drawn
  * in its own columns (0 is its left edge), so one can grow or move without touching the next. Besides the kit above it
- * may put up a sign, blow a wind, mark out a duel ground and set the tide.
+ * may set down an animal with a tip, blow a wind, mark out a duel ground or raise a tower.
  */
 export function book(h, parts) {
   const w = parts.reduce((a, [n]) => a + n, 0),
     p = page(w, h),
     signs = {},
+    hints = [],
     rings = [],
     zones = [];
   const dens = [],
     games = [],
     ways = [];
-  let tide = null,
+  let tower = null,
     x = 0;
   for (const [n, draw] of parts) {
     const o = x;
@@ -131,16 +132,18 @@ export function book(h, parts) {
        * well hidden as a lost page (tests/gate223.test.mjs)
        */
       stars: (...spots) => (spots.forEach(([a, y]) => p.at(o + a, y, "g")), q),
-      /** a sign standing at (a, y); `touch` is what it says on a phone, where that differs */
-      sign(a, y, text, touch) {
+      /**
+       * a tip: a small animal sits at (a, y) and tells Kit (`who`: see render/beasts.js). `touch` is what it says on a
+       * phone, where that differs. Two on a page are plenty: only what nobody can find out by trying.
+       */
+      tell(who, a, y, text, touch) {
         const n = Object.keys(signs).length + 1;
-        signs[n] = touch ? { text, touch } : { text };
+        signs[n] = touch ? { who, text, touch } : { who, text };
         return q.at(a, y, String(n));
       },
-      /** the same, but no board says it: a small animal sits there and tells Kit (`who`: see render/beasts.js) */
-      tell(who, a, y, text, touch) {
-        q.sign(a, y, text, touch);
-        signs[Object.keys(signs).length].who = who;
+      /** what is only said to somebody who is stuck here (coach.js): nothing stands there */
+      hint(a, y, text, touch) {
+        hints.push({ x: o + a + 0.5, y, text, ...(touch ? { touch } : null) });
         return q;
       },
       wind(a, b, { power = -30, ph = 0, calm = 1.6, warn = 0.7, len = 1.3 } = {}) {
@@ -172,9 +175,9 @@ export function book(h, parts) {
         ways.push({ x: o + a + 0.5, y, dir });
         return q;
       },
-      /** the rising ink: between two columns, from y0; it wakes above `from` and is over above `to` */
-      tide(a, b, { y0, from, to, start }) {
-        tide = { x0: o + a, x1: o + b, y0, from, to, start: { x: o + start[0] + 0.5, y: start[1] } };
+      /** a house the page climbs from inside: its walls stand at columns a and b, its roof at `to`, its door by `start` */
+      tower(a, b, to, start) {
+        tower = { x0: o + a, x1: o + b, to, start: { x: o + start[0] + 0.5, y: start[1] } };
         return q;
       },
     };
@@ -186,11 +189,12 @@ export function book(h, parts) {
   return {
     map,
     signs,
+    hints,
     ...(games.length ? { games } : null),
     ...(ways.length ? { ways } : null),
     ...(rings.length ? { rings } : null),
     ...(dens.length ? { dens } : null),
-    ...(tide ? { tide } : null),
+    ...(tower ? { tower } : null),
     ...(zones.length ? { wind: blows(zones), winds: zones } : null),
   };
 }

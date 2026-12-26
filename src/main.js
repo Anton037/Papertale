@@ -511,7 +511,7 @@ async function boot() {
       const left = G.glimmers.filter((g) => !g.taken).length;
       if (behind)
         out.push(
-          `<span class="pmiss">✦ ${behind} glimmer${behind === 1 ? "" : "s"} left behind you${left > behind ? `, ${left - behind} still ahead` : ""}</span>`,
+          `<span class="pmiss">✦ ${behind} star${behind === 1 ? "" : "s"} left behind you${left > behind ? `, ${left - behind} still ahead` : ""}</span>`,
         );
       if (G.page && !G.page.taken && G.page.x < hx - 2)
         out.push('<span class="pmiss">The lost page is somewhere behind you</span>');

@@ -1,5 +1,5 @@
 // What plays where: each song is a list of recordings (public/audio/music-<name>.mp3, see tools/build-music.py) that
-// take turns. A song that drives (a fight, a chase) runs on without a break; a Guardian's has a second recording for its
+// take turns. A song that drives (a fight) runs on without a break; a Guardian's has a second recording for its
 // second half. The last three, and the caves', belong to places inside a page (places.js); `under`: it plays below a roof;
 // `book`: outside the pages, so no place changes it.
 export const SONGS = {
@@ -48,8 +48,8 @@ export const SONGS = {
   duel: { tracks: ["dawn"], drive: true },
   // a page's warden: fiddle and flute over the drums
   warden: { tracks: ["nights"], drive: true },
-  // the ink climbing the tower, the slope coming down
-  chase: { tracks: ["ritual"], drive: true },
+  // the last stand before a gate, with everybody who was run past
+  gate: { tracks: ["ritual"], drive: true },
 };
 
 /** The tune of each page. */

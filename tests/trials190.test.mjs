@@ -1,14 +1,13 @@
 // 19.0: every page has a rule of its own: the drum's two paints, vents that breathe, frost blooms, duel grounds that shut,
-// the ink that climbs the tower, winds at Kit's back, and one avalanche after another.
+// and winds at Kit's back.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createGame, STEP } from "../src/game/game.js";
 import { blows, page } from "../src/levels/build.js";
-import { LEVELS, check } from "../tools/reach.mjs";
+import { LEVELS } from "../tools/reach.mjs";
 import { cellAt } from "../src/game/world.js";
-import { DRUM, FROST, TIDE, VENT } from "../src/game/trials.js";
+import { DRUM, FROST, VENT } from "../src/game/trials.js";
 import { loadSave } from "../src/save.js";
-import { searchedHere } from "./part.mjs";
 
 const IDLE = { x: 0 };
 function run(G, sec, inp = () => IDLE) {
@@ -131,66 +130,6 @@ test("every duel ground is flat, has room to shut round Kit, and its fighters st
   assert.ok(n >= 8);
 });
 
-const climbs = searchedHere(LEVELS.map((l) => l.id)).includes("climb") ? test : () => {}; // (a whole page is searched)
-climbs("the rising ink: a steady climber stays ahead of it, a dawdler does not, and a lantern drives it back", () => {
-  const def = LEVELS.find((l) => l.id === "1-6");
-  const T = def.tide;
-  const up = (x) => x > T.x0 && x < T.x1;
-  // the quickest way up, as the search finds it, played with a rest of `rest` seconds after every move
-  const way = [];
-  const stops = [T.start, ...createGame(def).lanterns.filter((l) => up(l.x)).sort((a, b) => a.y - b.y)]; // prettier-ignore
-  assert.ok(stops.length >= 3, "lanterns on the way up");
-  const at = (s) => (x, y) => Math.abs(x - s.x) < 1.6 && y === Math.floor(s.y);
-  const legs = check(def, { marks: false, routes: stops.slice(1).map((s, i) => ({ from: at(stops[i]), to: at(s) })) });
-  legs.forEach((l, i) => assert.ok(l, `leg ${i + 1}`));
-  for (const l of legs) way.push(...l.way, null);
-  const climb = (rest) => {
-    const G = createGame(def);
-    G.foes = [];
-    Object.assign(G.hero, { x: T.start.x, y: T.start.y });
-    let least = Infinity,
-      sunk = 0;
-    const step = (inp) => {
-      G.hero.inv = 9;
-      G.step(STEP, { ...IDLE, ...inp });
-      sunk += G.events.filter((e) => e.type === "pit").length;
-      G.events.length = 0;
-      if (G.tide.y !== null && !G.tide.over) least = Math.min(least, G.hero.y - G.tide.y);
-    };
-    let lamp = 1;
-    for (const w of way) {
-      if (!w) {
-        const l = G.lanterns.find((q) => Math.abs(q.x - stops[lamp].x) < 0.1 && q.y === stops[lamp].y);
-        l.lit = true;
-        lamp++;
-        continue;
-      }
-      Object.assign(G.hero, { x: w.x, y: w.y, vx: 0, vy: 0 });
-      const st = {};
-      for (let t = STEP; t < w.t && !sunk; t += STEP) step(w.plan(t, G, st));
-      for (let t = 0; t < rest && !sunk; t += STEP) step({});
-      if (sunk) break;
-    }
-    return { least, sunk };
-  };
-  const quick = climb(0.3),
-    slow = climb(3);
-  assert.equal(quick.sunk, 0);
-  assert.ok(quick.least > 0.8 && quick.least < 9, `it is always near (${quick.least.toFixed(1)})`);
-  assert.ok(slow.sunk > 0, "three seconds on every ledge are too many");
-
-  const G = createGame(def);
-  G.foes = [];
-  Object.assign(G.hero, { x: stops[1].x, y: stops[1].y, inv: 9 });
-  G.hero.safe = { x: stops[1].x, y: stops[1].y };
-  assert.ok(types(run(G, 0.1)).includes("tideRise"));
-  run(G, TIDE.warn + 2);
-  const y = G.tide.y;
-  G.lanterns.find((l) => l.x === stops[1].x && l.y === stops[1].y).lit = true;
-  assert.ok(types(run(G, 0.1)).includes("tideFalls"));
-  assert.ok(G.tide.y < y || G.tide.y <= stops[1].y - TIDE.drop, "driven back");
-});
-
 test("a wind at Kit's back carries open wings over a gap no jump crosses", () => {
   const winds = [{ x0: 10, x1: 45, power: 30, ph: 0, calm: 0.4, warn: 0.3, len: 3 }];
   const far = (more) => {
@@ -202,24 +141,6 @@ test("a wind at Kit's back carries open wings over a gap no jump crosses", () =>
     return G.hero.x - x;
   };
   assert.ok(far({ wind: blows(winds) }) > far({}) + 1.5);
-});
-
-test("Crumbling Drifts has three avalanches, one after the other", () => {
-  const G = level("2-4");
-  G.foes.length = 0;
-  assert.equal(G.slides.length, 3);
-  for (const s of G.slides) {
-    Object.assign(G.hero, { x: s.from - 2, y: s.y, vx: 0, vy: 0, inv: 9 });
-    run(G, 0.05);
-    assert.equal(G.slide, s);
-    G.hero.x = s.from + 0.5;
-    assert.ok(types(run(G, 0.1)).includes("avalanche"));
-    G.hero.x = s.to + 3;
-    G.hero.y = 8;
-    s.x = s.to - 1;
-    run(G, 1);
-    assert.ok(s.over);
-  }
 });
 
 test("a save from an older drawing of a page starts that page from its beginning", () => {

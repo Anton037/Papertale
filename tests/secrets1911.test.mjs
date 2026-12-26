@@ -81,29 +81,6 @@ test("no two pages hide theirs alike, and each has its whisper", () => {
   assert.equal(new Set(Object.values(WHISPERS)).size, LEVELS.length);
 });
 
-test("the snow goes over whoever sits in the hollow under the slope", () => {
-  const def = LEVELS.find((l) => l.id === "2-4"),
-    ride = (shelter) => {
-      const G = play(def),
-        den = hidingPage(G),
-        s = G.slides.find((q) => q.from < den.mouth.x && q.to > den.mouth.x);
-      G.foes.length = 0;
-      put(G, s.from + 1, s.y);
-      G.step(STEP, IDLE);
-      let buried = 0;
-      for (let i = 0; i < 120 * 14 && !s.over; i++) {
-        // (inside, or on the snow right beside it)
-        put(G, den.mouth.x + (shelter ? -1.5 : 1.5), den.rects[0][1] + 0.01);
-        G.step(STEP, IDLE);
-        buried += G.events.splice(0).filter((e) => e.type === "buried").length;
-        if (buried) break;
-      }
-      return { buried, over: s.over };
-    };
-  assert.deepEqual(ride(true), { buried: 0, over: true });
-  assert.equal(ride(false).buried, 1);
-});
-
 test("bamboo and stone never hang in the air out of a jump's reach of anything", () => {
   // a wall of bamboo starts on the ground, or as the bound part of a clump with ground under it
   for (const def of LEVELS) {

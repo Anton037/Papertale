@@ -1,14 +1,14 @@
 // The small games by the path as paper (their rules are in game/games.js): the balloon, the daruma on its tower of rings, the
-// rack of wind chimes and the box of fortunes, each with a little board that says how it goes. Everything that keeps its
+// rack of wind chimes and the box of fortunes. Nothing is written on them: a first blow shows how each goes. Everything that keeps its
 // colours is poured into the page's batch and only turns on its hinge, so a game costs next to nothing until it is played.
 import * as GFX from "../engine/index.js";
 import { PLAY, LUCK, steady, swayOf } from "../game/games.js";
 import { FORTUNES } from "../fortunes.js";
 import { KANJI } from "../kanji.js";
-import { card, ellipsePts, glow, keep, rectPts, textTexture } from "./paper.js";
+import { card, ellipsePts, glow, keep, rectPts } from "./paper.js";
 import { hinge, vivid } from "./batch.js";
 import { into } from "./props.js";
-import { KIN, SHU, SHU_D, SUMI, WASHI, crest, roof, shide } from "./motifs.js";
+import { AI, KIN, SHU, SHU_D, SUMI, WASHI, crest, roof, shide } from "./motifs.js";
 import { Snip, shade } from "./snip.js";
 import { clamp, damp } from "./origami.js";
 
@@ -16,35 +16,17 @@ const TAU = Math.PI * 2;
 const BACK = -0.62; // (behind Kit, before the bushes)
 const WOOD = "#7a5338",
   WOOD_D = "#5a3b2a";
-const GORES = [
-  "#d8452f",
-  "#f7ecd6",
-  "#3f7f9c",
-  "#f0bd45",
-  "#f7ecd6",
-  "#5f9d5c",
-  "#d8452f",
-  "#f7ecd6",
-  "#7a5aa8",
-  "#f0bd45",
-];
-const RINGS = ["#d8452f", "#f0bd45", "#4f9a63", "#3a6ea5", "#7a5aa8"];
+// (the colours of the crest, the banners and the armour, and no others: a toy of this world)
+const GORES = [SHU, WASHI, AI, WASHI, KIN, WASHI, SHU, WASHI, AI, KIN];
+const RINGS = [SHU, KIN, "#5f7f4f", "#4a6394", "#8c4a3a"];
 const GLASS = ["#a9dbe6", "#f6b9c4", "#c9e3a5", "#f5d68c"],
   STRIPS = ["#3a86a8", "#d5486a", "#5d9440", "#d08a1e"];
-const HOW = {
-  balloon: ["Keep it in the air", "ten blows in a row"],
-  daruma: ["Strike the rings out", "while it stands straight"],
-  chimes: ["Listen to the wind,", "then ring its tune"],
-  fortune: ["Three blows,", "one fortune"],
-};
-/** How far each game's board stands from its middle, and how much room the game keeps free to each side. */
-const BOARD = { balloon: -2.9, daruma: -2.8, chimes: -4.8, fortune: -2.25 };
+/** How much room each game keeps free to each side. */
 export const GAME_ROOM = { balloon: 4.2, daruma: 4.1, chimes: 6.2, fortune: 3.2 };
 /** Is anything `half` wide at (x, y) in a game's way? */
 export const nearGame = (G, x, y, half = 0) =>
   G.games.some((g) => Math.abs(g.y - y) < 3 && Math.abs(g.x - x) < GAME_ROOM[g.kind] + half);
 
-const lay = (g, o, z) => ((o.position.z = z), g.add(o));
 /** 0 to 1 and a little past it, as paper springs open. */
 const spring = (k) => (k <= 0 ? 0 : k >= 1 ? 1 : 1 + 2.2 * (k - 1) ** 3 + 1.2 * (k - 1) ** 2);
 
@@ -59,7 +41,6 @@ export function createGamesView({ G, snow, root, anims }) {
     seat.position.y = -g.y;
     fold.add(seat);
     root.add(hinge(fold));
-    board(g);
     const events = { balloon, daruma, chimes, fortune }[g.kind](g);
     let up = 1,
       v = 0;
@@ -82,30 +63,6 @@ export function createGamesView({ G, snow, root, anims }) {
     o.position.set(g.x, g.y, z);
     putUp(hinge(vivid(o)));
     return o;
-  }
-
-  // ---------- the little board ----------
-  function board(g) {
-    const { tex, aspect } = textTexture(HOW[g.kind], { w: 420, font: '42px "Zen Antique", serif' });
-    const h = 0.84,
-      w = h * aspect,
-      o = new GFX.Group(),
-      s = new Snip(),
-      low = 1.2; // (Kit plays in front of it: its words stand over the ears)
-    for (const f of [-1, 1]) s.strip(f * (w / 2 - 0.22), 0, f * (w / 2 - 0.22), low + 0.1, 0.1, WOOD_D, -0.01);
-    o.add(card(rectPts(-w / 2 - 0.07, low - 0.07, w + 0.14, h + 0.14), "#b08a58", { depth: 0.03, amp: 0.015 }));
-    lay(o, card(rectPts(-w / 2, low, w, h), "#f6ecd6", { depth: 0.03, amp: 0.02, seed: g.x }), 0.03);
-    s.strip(-w / 2 - 0.16, low + h + 0.12, w / 2 + 0.16, low + h + 0.12, 0.11, snow ? "#f3f7fc" : SHU_D, 0.075);
-    s.strip(-w / 2 - 0.1, low + h + 0.05, w / 2 + 0.1, low + h + 0.05, 0.04, SUMI, 0.076);
-    o.add(s.mesh());
-    const face = new GFX.Mesh(
-      new GFX.PlaneGeometry(w * 0.94, h * 0.94),
-      new GFX.LitMaterial({ map: tex, transparent: true, roughness: 0.95 }),
-    );
-    face.position.y = low + h / 2;
-    lay(o, face, 0.066);
-    o.position.set(g.x + BOARD[g.kind], g.y, BACK - 0.35);
-    putUp(hinge(vivid(o)));
   }
 
   // ---------- the paper balloon ----------

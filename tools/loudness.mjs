@@ -114,7 +114,7 @@ const LIST = [
   S("hitBoss", { how: "slash" }),
   S("bossLand"),
   ...[0.35, 0.85].map((weight) => S("foeStep", { kind: "#", weight }, `foeStep ${weight}`)),
-  ..."drawStance drawReady drawCut cutShot strawCut soak inkWave bell bellFades ferry avalanche slideOver buried shrine"
+  ..."drawStance drawReady drawCut cutShot strawCut soak inkWave bell bellFades ferry shrine"
     .concat(" shadowStops tide eyes lastStroke lastFlash lastCut lastMissed")
     .split(" ")
     .map((n) => S(n)),
@@ -131,7 +131,7 @@ const LIST = [
     .map((n) => S(n)),
   S("drumTurn", { turn: "p" }),
   S("wave", { n: 2 }),
-  ..."drumSoon ventBlow bloom ringShut foeRise ringWon tideRise tideFalls tideOver".split(" ").map((n) => S(n)),
+  ..."drumSoon ventBlow bloom ringShut foeRise ringWon".split(" ").map((n) => S(n)),
 ]
   // (and every recipe not named above, as it is)
   .concat([...new Set(RECIPES)].filter((n) => !NAMED.has(n)).map((n) => S(n)))

@@ -1,6 +1,6 @@
 // What the small games by the path and the petting throw into the air: scraps, words and a rocket of paper for whoever wins
 // (their rules are in game/games.js, their pieces in render/games.js). play.js hands every event here once.
-const PARTY = ["#d8452f", "#f0bd45", "#f7ecd6", "#4f9a63", "#3a6ea5", "#f6b9c4"];
+const PARTY = ["#c8402f", "#d9a53a", "#f7ecd6", "#5f7f4f", "#4a6394", "#f7ecd6"];
 const PETALS = ["#f6bccb", "#f0aabf", "#fbd3dc"];
 const CHIME = ["#a9dbe6", "#f6b9c4", "#c9e3a5", "#f5d68c"];
 const DONE = {
@@ -23,7 +23,8 @@ export function createGameFx({ G, fx, hud, level, shake, vibrate, keep, onWon })
       case "gameTap":
         fx.scraps(e.x, e.y - 0.2, { n: 4, colors: PARTY, speed: 2.5, up: 0.6, size: 0.07, life: 0.5, grav: 6 });
         fx.ring(e.x, e.y - 0.3, { color: "#fff3d6", r0: 0.15, r1: 0.8, life: 0.22, opacity: 0.6 });
-        if (e.n > 1) fx.word(e.x, e.y + 0.75, String(e.n), e.n >= 8 ? "gold" : "");
+        if (e.n === 1) fx.word(e.x, e.y + 0.9, "Ten in a row?");
+        else fx.word(e.x, e.y + 0.75, String(e.n), e.n >= 8 ? "gold" : "");
         break;
       case "gameDrop":
         fx.scraps(e.x, e.y + 0.1, { n: 5, colors: ["#e6cb86", "#c9a456"], speed: 1.6, up: 0.6, size: 0.08, life: 0.6 });
@@ -38,6 +39,7 @@ export function createGameFx({ G, fx, hud, level, shake, vibrate, keep, onWon })
         fx.sparks(e.x - e.dir * 0.4, e.y, { n: 5, dir: e.dir > 0 ? 0 : Math.PI, spread: 1.4 });
         shake(0.12);
         vibrate(10);
+        if (e.n === 1) fx.word(e.x, e.y + 2.2, "While it stands straight!");
         reached(e.n);
         break;
       case "gameFall":

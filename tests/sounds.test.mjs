@@ -280,15 +280,9 @@ test("every place has its music: caves, duel grounds, wardens, the climbing ink 
   g11.rings[0].state = "on";
   assert.equal(at11(160, 5), "duel");
 
-  const { G: g16, at: at16 } = pageOf("1-6");
-  g16.tide.y = 2;
-  assert.equal(at16(80, 9), "chase");
-  g16.tide.over = true;
-  assert.equal(at16(80, 9), null);
-
-  const { G: g24, at: at24 } = pageOf("2-4");
-  g24.slide.x = 40;
-  assert.equal(at24(60, 6), "chase");
+  g11.rings[0].state = "wait";
+  g11.rings.find((r) => r.gate).state = "on";
+  assert.equal(at11(160, 5), "gate");
 
   const { at: at25 } = pageOf("2-5");
   for (const [x, y] of [[5, 5], [80, 19], [200, 20], [300, 14]]) assert.equal(at25(x, y), "cave"); // prettier-ignore
@@ -300,8 +294,8 @@ test("each page fetches the music of its places, and no more", () => {
   const list = (id) => placesOn(of[id].G, of[id].caves).join(" ");
   assert.equal(list("1-1"), "duel");
   assert.equal(list("1-2"), "cave warden");
-  assert.equal(list("1-6"), "warden chase");
-  assert.equal(list("2-4"), "cave duel warden chase");
+  assert.equal(list("1-6"), "warden");
+  assert.equal(list("2-4"), "cave duel warden");
   assert.equal(list("1-B"), "");
   for (const d of PAGES) for (const s of list(d.id).split(" ").filter(Boolean)) assert.ok(SONGS[s], s);
 });

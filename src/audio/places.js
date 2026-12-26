@@ -1,5 +1,5 @@
-// Which music the place Kit is in asks for: under a cave's roof, in a duel, with a warden, or with the ink or the slope
-// close behind. Everywhere else, and in passages too short to change the tune for, the page's own music plays.
+// Which music the place Kit is in asks for: under a cave's roof, in a duel, with a warden, or before the
+// gate with everybody who was run past. Everywhere else, and in passages too short to change the tune for, the page's own music plays.
 
 // a roof shorter than this is walked under before a tune could change: the page's music only sounds muffled there
 const CAVE = 14;
@@ -8,8 +8,8 @@ const NEAR = 8,
   FAR = 14;
 // seconds a place has to last before the music follows it, and how long the music stays once it is over (so stepping in
 // and out of a cave's mouth, or the breath between a fall and the next try, doesn't flick it back and forth)
-const ENTER = { cave: 0.35, duel: 0.1, warden: 0.1, chase: 0.1 };
-const LEAVE = { cave: 1, duel: 1.8, warden: 1.8, chase: 1.4 };
+const ENTER = { cave: 0.35, duel: 0.1, warden: 0.1, gate: 0.1 };
+const LEAVE = { cave: 1, duel: 1.8, warden: 1.8, gate: 1.8 };
 const ELITE = new Set(["master", "shade", "oni"]);
 // how far a fox shrine, or a still master waiting for its one cut, quiets the music
 const SHRINE = 6.5,
@@ -21,12 +21,9 @@ const off = (f, h) => (Math.abs(f.y - h.y) < 4 ? Math.abs(f.x - h.x) : Infinity)
 /** The music for how things stand now, or null for the page's own. `was` is what it asked for last. */
 export function placeOf(G, caves, was = null) {
   const h = G.hero;
-  const s = G.slide,
-    ink = G.tide;
-  if (s && s.x !== null && !s.over) return "chase";
-  if (ink && ink.y !== null && !ink.over) return "chase";
   for (const f of G.foes) if (f.kind === "warden" && !f.dead && f.mode !== "wait") return "warden";
-  if (G.rings.some((r) => r.state === "on")) return "duel";
+  const ring = G.rings.find((r) => r.state === "on");
+  if (ring) return ring.gate ? "gate" : "duel";
   const reach = was === "duel" ? FAR : NEAR;
   for (const f of G.foes) if (ELITE.has(f.kind) && !f.dead && f.ring === undefined && off(f, h) < reach) return "duel";
   const x = Math.floor(h.x);
@@ -51,7 +48,6 @@ export function placesOn(G, caves) {
   // (the ground before the gate only shuts for whoever ran past somebody: its music is fetched when it is wanted)
   if (G.rings.some((r) => !r.gate) || G.foes.some((f) => ELITE.has(f.kind))) out.push("duel");
   if (G.foes.some((f) => f.kind === "warden")) out.push("warden");
-  if (G.slides.length || G.tide) out.push("chase");
   return out;
 }
 
@@ -76,7 +72,7 @@ export function followPlaces(G, caves) {
     }
     if (next === now) return now;
     t += dt;
-    if (t >= (ENTER[next] || 0) && (next === "chase" || t >= (LEAVE[now] || 0))) now = next;
+    if (t >= (ENTER[next] || 0) && t >= (LEAVE[now] || 0)) now = next;
     return now;
   };
 }

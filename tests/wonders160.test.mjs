@@ -1,4 +1,4 @@
-// 16.0: the great stroke and the soaked blade, bells and painted bridges, the ferry, the avalanche, fox shrines, and what
+// 16.0: the great stroke and the soaked blade, bells and painted bridges, the ferry, fox shrines, and what
 // the Guardians learned: the last stroke, the shadow hunt, the tide and the whiteout.
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -148,45 +148,6 @@ test("the ferry carries Kit over and comes back for whoever is left on the bank"
   Object.assign(G.hero, { x: 5, y: 4 });
   run(G, 11);
   assert.ok(p.x0 < p.lo + 0.1, "back");
-});
-
-test("the avalanche: outrun by a runner who jumps the gaps, and it begins again for one who stands still", () => {
-  const G = level("2-4");
-  G.foes.length = 0;
-  const s = G.slide;
-  Object.assign(G.hero, { x: s.from - 1, y: s.y });
-  G.hero.safe = { x: s.from - 1, y: s.y };
-  const L = G.L;
-  const wall = (x, y) => isSolid(L, Math.floor(x), Math.floor(y + 0.5));
-  const drop = (x, y) => {
-    for (let cy = Math.floor(y - 0.5); cy > y - 6; cy--)
-      if (isSolid(L, Math.floor(x), cy) || cellAt(L, Math.floor(x), cy) === "S") return false;
-    return true;
-  };
-  let held = 0;
-  const said = types(
-    run(G, 22, (g) => {
-      const h = g.hero;
-      if (s.over) return IDLE;
-      if (h.ground && (wall(h.x + 1.2, h.y) || drop(h.x + 0.9, h.y))) held = 40;
-      const jump = held === 40;
-      held = Math.max(0, held - 1);
-      const ice = cellAt(L, Math.floor(h.x + 2), Math.floor(h.y + 0.5)) === "X";
-      return { x: 1, jump, jumpHeld: held > 0, act: ice && !h.ground };
-    }),
-  );
-  assert.ok(said.includes("avalanche"));
-  assert.ok(
-    said.includes("slideOver"),
-    `outrun (${G.hero.x.toFixed(0)} of ${s.to}, ${said.filter((t) => t === "buried")})`,
-  );
-
-  const H = level("2-4");
-  H.foes.length = 0;
-  Object.assign(H.hero, { x: H.slide.from + 1, y: H.slide.y });
-  const caught = types(run(H, 6));
-  assert.ok(caught.includes("buried"));
-  assert.ok(H.hero.x < H.slide.from && H.slide.x === null && H.hero.hp < H.hero.maxHp, "back before its mark");
 });
 
 test("fox shrines: found by standing still, once, and every second one is a heart for good", () => {

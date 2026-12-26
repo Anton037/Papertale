@@ -15,14 +15,28 @@ const tellers = LEVELS.flatMap((def) =>
     .map((s) => ({ ...s, id: def.id })),
 );
 
-test("some tips on every page before a Guardian's are told by an animal, and never most of them", () => {
-  for (const def of LEVELS.filter((d) => !d.boss)) {
-    const signs = createGame(def).signs,
-      told = signs.filter((s) => s.who).length;
-    assert.ok(told >= 1, `${def.id} has nobody to talk to`);
-    assert.ok(told < signs.length, `${def.id} has no board left`);
+test("nobody but an animal gives a tip, one to three of them on a page, and what else there is to know is kept for the stuck", () => {
+  for (const def of LEVELS) {
+    const G = createGame(def);
+    assert.ok(
+      G.signs.every((s) => s.who),
+      `${def.id}: a tip without an animal`,
+    );
+    if (def.boss) assert.equal(G.signs.length, 0, def.id);
+    else assert.ok(G.signs.length >= 1 && G.signs.length <= 3, `${def.id}: ${G.signs.length} tips`);
+    for (const h of G.hints) assert.ok(h.text.length && h.x > 0 && h.x < G.L.w, `${def.id}: a hint at ${h.x}`);
   }
   assert.deepEqual([...new Set(tellers.map((s) => s.who))].sort(), [...KINDS].sort(), "every animal is met somewhere");
+});
+
+test("whoever gets no further is told how, once, and never in a fight", () => {
+  const coach = createCoach([{ x: 20, y: 3, text: ["Strike", "the bell."] }], () => false);
+  const wait = (x, sec, busy = false) =>
+    Array.from({ length: sec }, () => coach.stay(1, { x, y: 3 }, busy)).filter(Boolean);
+  assert.deepEqual(wait(24, 60, true), [], "in a fight");
+  assert.deepEqual(wait(60, 60), [], "nothing to know there");
+  assert.deepEqual([...wait(24, 20), ...wait(50, 20), ...wait(24, 20)], [], "on the move");
+  assert.deepEqual(wait(24, 100), ["Old Moth whispers: Strike the bell."]);
 });
 
 test("every animal has something to say to everything, short enough for its bubble", () => {

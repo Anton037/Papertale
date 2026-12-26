@@ -19,8 +19,7 @@ export function share(list, secs = () => 1) {
   return list.filter((item) => here.has(item));
 }
 
-// The searches over whole pages, in seconds: by far the slowest of the unit tests (tests/levels.test.mjs, and the climb in
-// tests/trials190.test.mjs)
+// The searches over whole pages, in seconds: by far the slowest of the unit tests (tests/levels.test.mjs)
 const SEARCH = {
   "2-4": 44,
   "2-1": 40,
@@ -30,7 +29,6 @@ const SEARCH = {
   "2-6": 28,
   "1-5": 25,
   "1-6": 23,
-  climb: 23,
   "1-2": 22,
   "1-4": 17,
   "2-B": 6,
@@ -38,5 +36,5 @@ const SEARCH = {
   "1-1": 9,
   "1-B": 3,
 };
-/** Is this search (a page's id, or the climb) done here? */
-export const searchedHere = (ids) => share([...ids, "climb"], (id) => SEARCH[id] ?? 30);
+/** Is this search (a page's id) done here? */
+export const searchedHere = (ids) => share(ids, (id) => SEARCH[id] ?? 30);

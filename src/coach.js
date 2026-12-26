@@ -1,5 +1,6 @@
-// Old Moth's reminders: when the player seems stuck on something a sign taught (struck by gold ink again and again,
-// or falling at the same place), the lesson is shown once more, once per visit to the page. Pure, so it is tested.
+// Old Moth's whispers: nothing on a page is written on boards, so whoever seems stuck (struck by gold ink again and again,
+// falling at the same place, or getting no further) is told what there is to know, once per visit to the page. That is
+// what an animal there said, or a page's `hint` (levels/build.js). Pure, so it is tested.
 import { NAMES } from "./voices.js";
 
 const HINTS = {
@@ -103,8 +104,6 @@ const BY = {
   word: "Your own last word got you: a smudged sign is turned aside. Follow each grey stroke before it dries.",
   storm: "The storm got you. Hold Jump, and the wind carries your wings above the snow.",
   surge: "The waves got you. They roll out to both sides from where it lands: jump the one that comes to you.",
-  avalanche: "The avalanche got you. It is slower than a clean run: don't stop to fight, and jump early.",
-  tide: "The rising ink got you. Climb past whoever stands in your way: every lantern drives the ink back down.",
 };
 const TOLD = 2; // struck the same way this often in one life, it is worth a word
 const HACKED = 8; // blows in one life that met a guard, for that to be the lesson
@@ -112,7 +111,10 @@ const TRIES = 3; // struck (or fallen) this many times before the reminder
 const KNOWS = 4; // parries after which nobody has to be told what gold stands for
 const NEAR = 8; // falls this close together count as the same place
 
-/** `signs`: the page's signs ({x, text, touch}); `touch()`: whether the touch controls are in use. */
+const LOST = 30, // seconds about the same place without a fight, before whoever is there is told how to go on
+  ABOUT = 13; // how far that place reaches
+
+/** `signs`: what the page has to say, and where ({x, y, text, touch}); `touch()`: whether the touch controls are in use. */
 export function createCoach(signs, touch) {
   const said = new Set();
   const struck = { gold: 0, violet: 0 };
@@ -150,19 +152,33 @@ export function createCoach(signs, touch) {
       null
     );
   };
+  /** What `s` has to say, once. */
+  const tell = (s) => {
+    const lines = (touch() && s.touch) || s.text;
+    return say(`sign${s.x}`, `${s.who ? `${NAMES[s.who]} said` : "Old Moth whispers"}: ${lines.join(" ")}`);
+  };
+  let place = null, // where Kit has been for a while, and for how long
+    stayed = 0;
+  /** Kit gets no further for a long time: what there is to know about the place, or null. `busy`: a fight, or somebody speaks. */
+  onEvent.stay = (dt, h, busy) => {
+    if (!place || Math.abs(h.x - place.x) > ABOUT || Math.abs(h.y - place.y) > ABOUT * 0.7) {
+      place = { x: h.x, y: h.y };
+      stayed = 0;
+    }
+    if (busy || (stayed += dt) < LOST) return null;
+    stayed = 0;
+    const about = signs
+      .filter((s) => !s.who && !said.has(`sign${s.x}`) && Math.abs(s.x - h.x) < ABOUT * 1.4 && Math.abs(s.y - h.y) < 9)
+      .sort((a, b) => Math.abs(a.x - h.x) - Math.abs(b.x - h.x))[0];
+    return about ? tell(about) : null;
+  };
+  return onEvent;
   /** Read one game event; returns a reminder to show now, or null. */
-  return function onEvent(e) {
+  function onEvent(e) {
     // a fall into ink that takes the last heart says "hurt" and then "die": one fall, counted once
     const fall = (e.type === "hurt" && e.pit) || (e.type === "die" && !pitBefore);
     pitBefore = e.type === "hurt" && e.pit;
-    if (e.type === "hurt" && e.by) {
-      by[e.by] = (by[e.by] || 0) + 1;
-      // (what chases Kit puts it back at the start of the chase, and that is as good a moment as any)
-      if (e.pit && by[e.by] >= TOLD) {
-        const tip = say(`fell${e.by}`, BY[e.by]);
-        if (tip) return tip;
-      }
-    }
+    if (e.type === "hurt" && e.by) by[e.by] = (by[e.by] || 0) + 1;
     if (e.type === "clash" || e.type === "foeParry") life.greed++;
     else if (e.type === "parry") life.greed = Math.max(0, life.greed - 2);
     if (e.type === "hurt" && e.ink) life[e.early ? "early" : e.ink]++;
@@ -196,10 +212,8 @@ export function createCoach(signs, touch) {
       falls = falls.filter((x) => !near(x));
       // the nearest sign before this place (a sign further back than a screen or two is about something else)
       const sign = signs.filter((s) => s.x <= e.x + 2 && s.x > e.x - 30).sort((a, b) => b.x - a.x)[0];
-      if (!sign) return null;
-      const lines = (touch() && sign.touch) || sign.text;
-      return say(`sign${sign.x}`, `${sign.who ? NAMES[sign.who] : "Old Moth's sign"} said: ${lines.join(" ")}`);
+      return sign ? tell(sign) : null;
     }
     return null;
-  };
+  }
 }

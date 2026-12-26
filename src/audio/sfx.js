@@ -78,10 +78,7 @@ const MIX = {
   wave: -3.5,
   ringWon: -2,
   gateOpen: -2,
-  tideFalls: -1,
-  tideOver: -2,
   tileBreaks: 0,
-  tideRise: -6,
   bloom: 4,
   step: -6,
   foeStep: -7,
@@ -296,9 +293,6 @@ const MIX = {
   bell: -3,
   bellFades: -5,
   ferry: -5,
-  avalanche: -3,
-  slideOver: -3,
-  buried: -5.5,
   shrine: -1,
   charm: -1,
   charmOn: -6,
@@ -1131,19 +1125,6 @@ export function createSfx(A) {
       [0, 0.16, 0.44].forEach((at, i) => A.drum("taiko", { when: A.now + at, gain: 0.34, rate: 1 + i * 0.12 }));
       [74, 81, 86].forEach((m, i) => A.note("rin", m, { when: A.now + 0.44 + i * 0.07, dur: 1, gain: 0.07 }));
     },
-    tideRise: () => {
-      A.drum("tumba", { gain: 0.42, rate: 0.5 });
-      A.drum("taiko", { when: A.now + 0.3, gain: 0.4, rate: 0.6 });
-      rec("splash", 0.4, { rate: 0.5 });
-    },
-    tideFalls: () => {
-      rec("splash", 0.3, { rate: 0.65 });
-      A.note("rin", 79, { dur: 0.9, gain: 0.07 });
-    },
-    tideOver: () => {
-      A.drum("taiko", { gain: 0.36, rate: 1 });
-      [74, 78, 81, 86].forEach((m, i) => A.note("rin", m, { when: A.now + i * 0.08, dur: 1, gain: 0.07 }));
-    },
     drumBeat: ({ kind }) => {
       A.drum("taiko", { gain: 0.4, rate: kind === "gold" ? 1.35 : 0.7 });
       A.drum("shime", { gain: 0.24, rate: kind === "gold" ? 1.4 : 0.75 });
@@ -1864,25 +1845,6 @@ export function createSfx(A) {
     ferry: () => {
       rec("foot_wood", 0.32, { rate: 0.7 });
       rec("splash", 0.2, { rate: 0.6, at: 0.1 });
-    },
-    // the slope lets go: a crack over the ridge, and then all of it
-    avalanche: () => {
-      rec("ice", 0.5, { rate: 0.5 });
-      A.drum("taiko", { gain: 0.5, rate: 0.8 });
-      rec("rubble", 0.5, { rate: 0.6, at: 0.15 });
-      A.noise({ dur: 2.6, freq: 180, sweep: 1.6, q: 0.6, gain: 0.3, type: "lowpass", attack: 0.9 });
-      flurry("foot_snow", 8, 0.18, 0.4, { at: 0.5, rate: 0.6 });
-      [0.6, 0.95, 1.3, 1.65].forEach((at) => A.drum("taiko", { when: A.now + at, gain: 0.3 }));
-    },
-    slideOver: () => {
-      rec("rubble", 0.4, { rate: 0.7 });
-      flurry("foot_snow", 5, 0.14, 0.34, { at: 0.1, rate: 0.8 });
-      [72, 76, 79, 84].forEach((m, i) => A.note("koto", m, { when: A.now + 0.35 + i * 0.07, dur: 0.6, gain: 0.12 }));
-    },
-    buried: () => {
-      rec("foot_snow", 0.6, { rate: 0.5 });
-      rec("crunch", 0.4, { rate: 0.6, at: 0.05 });
-      A.noise({ dur: 0.7, freq: 500, sweep: 0.3, q: 0.6, gain: 0.2, type: "lowpass" });
     },
     // two claps before the shrine, its lamp catches, and a slow answer
     shrine: () => {

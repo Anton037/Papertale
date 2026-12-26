@@ -1,5 +1,5 @@
 // What a page's own rule looks like (see game/trials.js): the drum's red and gold planks, the duel grounds with their
-// banners and the walls of ink that shut them, and the ink that climbs the tower.
+// banners and the walls of ink that shut them, and the tower from inside.
 import * as GFX from "../engine/index.js";
 import { card, paperMat, rectPts, rng } from "./paper.js";
 import { hinge, vivid } from "./batch.js";
@@ -20,10 +20,7 @@ const PAINT = {
 export function createTrials({ G, L, snow, still, root, anims, front, stilts }) {
   planks();
   G.rings.forEach(ring);
-  if (G.tide) {
-    tower(G.tide);
-    well(G.tide);
-  }
+  if (G.tower) tower(G.tower);
 
   // ---------- planks painted for the drum: one fat stroke each, whole on its own beats and an outline between ----------
   function planks() {
@@ -191,7 +188,7 @@ export function createTrials({ G, L, snow, still, root, anims, front, stilts }) 
     const solid = (cy) => cy >= 0 && cy < L.h && L.cells[cy * L.w + Math.floor(x + w / 2)] === "#";
     let from = L.h;
     for (let cy = top - 1; cy >= 0 && solid(cy); cy--) from = cy;
-    from = Math.max(from, Math.floor(G.tide.start.y));
+    from = Math.max(from, Math.floor(G.tower.start.y));
     // (storey by storey, so that only what is in view is drawn)
     for (let y = from; y < top; y += 7) {
       const c = new Snip(),
@@ -211,62 +208,5 @@ export function createTrials({ G, L, snow, still, root, anims, front, stilts }) 
       for (const e of [0.3, w - 0.3]) c.dot(x + e, y + 0.19, 0.09, "#c99a55", z + 0.04, 0.09, 8);
       still(c.mesh());
     }
-  }
-
-  // ---------- the ink in the tower: a dark body with a torn, lit crest that heaves as it climbs ----------
-  function well(s) {
-    const w = s.x1 - s.x0,
-      deep = s.to - s.y0 + 4,
-      g = new GFX.Group();
-    const wave = (k, up) => {
-      const pts = [
-        [0, -deep],
-        [w, -deep],
-      ];
-      for (let i = 0; i <= w * 2; i++) {
-        const a = w - i / 2;
-        pts.push([a, up + Math.sin(a * 0.9 + k * 2.1) * 0.2 + Math.sin(a * 2.3 + k) * 0.1]);
-      }
-      return pts;
-    };
-    const cols = ["#1d1430", "#33205a", "#56379a"],
-      layers = cols.map((c, i) => {
-        const m = card(wave(i, i * 0.16), c, {
-          depth: 0.06,
-          amp: 0,
-          cast: false,
-          mat: paperMat(c, { emissive: "#5b34b0", emissiveIntensity: 0.18 + i * 0.14 }),
-        });
-        m.position.z = front - 0.05 - i * 0.75;
-        g.add(hinge(m, [-2, w + 2]));
-        return m;
-      });
-    const foam = new Snip(),
-      q = rng(91);
-    for (let i = 0; i < w * 1.6; i++) {
-      const a = q() * w;
-      foam.dot(
-        a,
-        Math.sin(a * 0.9) * 0.2 - 0.12 - q() * 0.5,
-        0.05 + q() * 0.09,
-        i % 3 ? "#8a63d6" : "#d9c4ff",
-        front + 0.03,
-        0.04 + q() * 0.06,
-        7,
-      );
-    }
-    const fm = foam.mesh();
-    g.add(fm);
-    root.add(hinge(vivid(g), [s.x0 - 2, s.x1 + 2]));
-    let y = s.y0;
-    anims.push((t, dt) => {
-      const to = s.over || s.y === null ? s.y0 : s.y;
-      y += (to - y) * Math.min(1, dt * (to < y ? 2.6 : 9));
-      g.position.set(s.x0, y, 0);
-      layers.forEach((m, i) => {
-        m.position.x = Math.sin(t * (1.1 + i * 0.3) + i * 2) * 0.22;
-        m.position.y = Math.sin(t * (1.7 + i * 0.4) + i) * 0.1;
-      });
-    });
   }
 }

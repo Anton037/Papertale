@@ -1,4 +1,4 @@
-// The effects of what's new since 16.0: the great stroke and the violet brush, the bells, the ferry, the avalanche, the
+// The effects of what's new since 16.0: the great stroke and the violet brush, the bells, the ferry, the
 // fox shrines, and the Guardians' last stroke, shadow, tide and whiteout. play.js hands every event here once.
 
 const STRAW = ["#e6cb86", "#c9a456", "#b98f45"];
@@ -18,8 +18,7 @@ export function createWonderFx({ G, fx, hud, level, shake, vibrate, kick, stage,
   };
   const press = () => (touch() ? "Parry or Strike" : "Parry or Strike (K or J)");
   const h = G.hero;
-  let slideT = 0,
-    rippleT = 0,
+  let rippleT = 0,
     snowT = 0;
 
   function onEvent(e) {
@@ -122,21 +121,6 @@ export function createWonderFx({ G, fx, hud, level, shake, vibrate, kick, stage,
       case "ferry":
         level.stir(e.x, 3, 0.8);
         break;
-      case "avalanche":
-        slideT = 1;
-        shake(1);
-        vibrate(120);
-        hud.toast("Run!", 2.2);
-        break;
-      case "slideOver":
-        fx.scraps(e.x, G.hero.y + 1, { n: 40, colors: SNOW, speed: 9, up: 3, size: 0.2, life: 1.4, grav: 7 });
-        fx.word(h.x, h.y + 1.9, "Outrun!", "big");
-        shake(0.6);
-        break;
-      case "buried":
-        fx.scraps(e.x, e.y + 0.6, { n: 36, colors: SNOW, speed: 7, up: 3, size: 0.22, life: 1 });
-        shake(0.8);
-        break;
       case "shrine":
         fx.burst(e.x, e.y + 1.8, { color: "#ffd76a", size: 6, life: 0.9 });
         for (let i = 0; i < 2; i++) fx.ring(e.x, e.y + 1.8, { color: "#ffe9a8", r1: 2.4 + i * 2, life: 0.6 + i * 0.3 });
@@ -196,18 +180,6 @@ export function createWonderFx({ G, fx, hud, level, shake, vibrate, kick, stage,
         fx.ring(e.x, e.y + 2.2, { color: "#ffd98a", r0: 0.4, r1: 4, life: 0.8 });
         fx.scraps(e.x - 1.5, e.y + 3, { n: 16, colors: SPILL, speed: 3, up: 2, size: 0.13, life: 1, grav: 7 });
         vibrate(40);
-        break;
-      case "tideRise":
-        hud.toast("The ink is coming up. Climb!", 2.6);
-        shake(0.8);
-        vibrate(120);
-        break;
-      case "tideFalls":
-        fx.word(e.x, e.y + 3, "It draws back", "");
-        shake(0.35);
-        break;
-      case "tideOver":
-        fx.word(h.x, h.y + 2, "Out of its reach!", "big");
         break;
       case "bloom":
         fx.ring(e.x, e.y, { color: "#cdeefa", r0: 0.2, r1: 1.2, life: 0.3 });
@@ -415,41 +387,6 @@ export function createWonderFx({ G, fx, hud, level, shake, vibrate, kick, stage,
 
   function update(dt) {
     if (G.state !== "play") return;
-    // the avalanche throws snow up before it, and the ground trembles the nearer it is
-    const s = G.slide;
-    if (s && s.x !== null && !s.over) {
-      const near = Math.max(0, 1 - (h.x - s.x) / 12);
-      stage.view.shake = Math.max(stage.view.shake, 1 + near * 3);
-      slideT += dt * 26;
-      for (; slideT > 1; slideT--)
-        fx.scraps(s.x + Math.random() * 1.6, (s.foot ?? s.y) + Math.random() * 4.5 - 0.5, {
-          n: 1,
-          colors: SNOW,
-          speed: 6,
-          up: 3,
-          size: 0.2,
-          life: 0.8,
-          grav: 9,
-          dir: 0.4,
-          spread: 1.6,
-        });
-    }
-    // the tide spits at whoever it is close to
-    const w = G.tide;
-    if (w && w.y !== null && !w.over && h.y - w.y < 6) {
-      slideT += dt * 10;
-      stage.view.shake = Math.max(stage.view.shake, (6 - h.y + w.y) * 0.25);
-      for (; slideT > 1; slideT--)
-        fx.scraps(h.x + (Math.random() * 2 - 1) * 7, w.y, {
-          n: 1,
-          colors: SPILL,
-          speed: 2,
-          up: 5,
-          size: 0.13,
-          life: 0.8,
-          grav: 9,
-        });
-    }
     // the ferry draws its wake
     const p = h.platform;
     if (p?.ferry && Math.abs(p.v) > 1) {

@@ -97,7 +97,7 @@ const FLUFF = { n: 9, speed: 2.6, up: 1.4, size: 0.09, life: 1.5, grav: 2, drag:
 const SPLASH = { n: 14, colors: ["#d8f2f4", "#bfe0e2", "#ffffff"], speed: 5, up: 3, size: 0.08, life: 0.7, grav: 13 };
 // what is heard all over the page, wherever it happens
 const CARRIES = new Set(
-  "avalanche slideOver tideRise tideFalls tideOver ringShut ringWon wave bell bellFades drumSoon drumTurn gate gateOpen"
+  "ringShut ringWon wave bell bellFades drumSoon drumTurn gate gateOpen"
     .concat(" bossStart bossFight bossPhase bossRage bossDown lostPage charm finish")
     .split(" "),
 );
@@ -122,9 +122,10 @@ export function createPlay(
   const { stage, views, fx, sfx, hud } = app;
   const G = createGame(def, { unlocks, practice, shrines, charm, charms, kept });
   const resumed = !!resume && G.resume(resume);
-  // behind the title and the book the page is scenery: no tutorial signs over the logo, no ink creatures wandering by
+  // behind the title and the book the page is scenery: no tips over the logo, no ink creatures wandering by
   if (backdrop) {
     G.signs.length = 0;
+    G.hints = [];
     G.foes.length = 0;
     G.games.length = 0;
   }
@@ -231,13 +232,7 @@ export function createPlay(
           sing: (x) => sfx.play("birdsong", { pan: panAt(x) }),
           off: (x) => sfx.play("birdsOff", { pan: panAt(x) }),
         });
-  // a notice board folds away behind a fight: a rustle of paper, and whoever sat on it is off
-  if (!backdrop)
-    level.onBoard = (b) => {
-      birds?.alarm(b.x, b.y1, b.w / 2 + 0.6);
-      sfx.play("rustle", { k: 0.6, snow: level.theme.snowy, pan: panAt(b.x) });
-    };
-  // the small animals by the path, who say what other pages have a sign for
+  // the small animals by the path, who say the little that nobody can find out by trying
   const tellers = backdrop
     ? null
     : createTellers(level.root, level, G, {
@@ -508,7 +503,8 @@ export function createPlay(
   let blowing = false; // the page's wind is up
 
   const vibrate = (ms) => app.save.settings.vibrate && navigator.vibrate && navigator.vibrate(ms);
-  const shake = (k) => (stage.view.shake = Math.max(stage.view.shake, k * 10));
+  // (a blow is felt, not a quake: the page never moves by more than a seventh of a cell or so)
+  const shake = (k) => (stage.view.shake = Math.max(stage.view.shake, Math.min(5.5, k * 8)));
   const kick = (dx, dy) => {
     stage.view.kick.x += dx;
     stage.view.kick.y += dy;
@@ -533,8 +529,8 @@ export function createPlay(
   };
   const footfalls = backdrop ? null : followFeet(G),
     guardian = backdrop ? null : followGuardian(G);
-  // Old Moth's reminders when the player seems stuck on what a sign taught
-  const coach = backdrop ? null : createCoach(G.signs, touchPlay);
+  // Old Moth's whispers when the player seems stuck
+  const coach = backdrop ? null : createCoach([...G.signs, ...G.hints], touchPlay);
   const wonders = backdrop
     ? null
     : createWonderFx({
@@ -562,7 +558,7 @@ export function createPlay(
         onSet() {
           if (app.save.seen.guide) return;
           app.save.seen.guide = true;
-          hud.toast("The paper crane knows where a glimmer is hidden. Follow it.", 5);
+          hud.toast("The paper crane knows where a star is hidden. Follow it.", 5);
         },
       });
   const gameFx = backdrop
@@ -1510,7 +1506,6 @@ export function createPlay(
       case "wordSaid":
         app.save.seen.word = true;
         if (toldWord) hud.hush();
-        level.hushSigns(true, h.x);
         vibrate(20);
         break;
       case "signStroke":
@@ -1543,9 +1538,6 @@ export function createPlay(
         vibrate(70);
         kick(-e.dir * 0.4, 0.1);
         break;
-      case "wordFailed":
-        level.hushSigns(false);
-        break;
       case "wordCut":
         shake(0.5);
         vibrate(60);
@@ -1553,7 +1545,6 @@ export function createPlay(
         break;
       case "wordDone":
         // all that was held back is let go at once
-        level.hushSigns(false);
         shake(e.grade === "perfect" ? 1.1 : 0.6);
         fx.stir(e.x, e.y, 6, e.dir * 9, 3, 1, 5);
         if (e.grade === "perfect") {
@@ -1668,7 +1659,7 @@ export function createPlay(
         fx.scraps(e.x, e.y, { n: 6, colors: ["#ffd25e", "#fff3d8"], speed: 3, up: 1, size: 0.08, life: 0.5, grav: 2 });
         hud.glimmers(G, true);
         if (e.n === G.stats.glimmerTotal) {
-          fx.word(e.x, e.y + 1.2, "Every glimmer!", "big");
+          fx.word(e.x, e.y + 1.2, "Every star!", "big");
           fx.ring(e.x, e.y, { color: "#ffe9a8", r1: 3, life: 0.5 });
           sfx.play("allGlimmers");
           vibrate(40);
@@ -1930,7 +1921,7 @@ export function createPlay(
       const floor = A.floor + (b.sea ? b.sea * (GREAT.storm.top - A.floor + 0.4) : 0);
       const bx = b.rx ?? b.x; // drawn (interpolated) positions, as the hero's
       // its head: the Heron's stands high over its body, and a freed Guardian floats up off the page
-      const top = (b.ry ?? b.y) + (b.id === "owl" ? 3.4 : 7) + (b.dead ? FREED_LIFT[b.id] : 0);
+      const top = (b.ry ?? b.y) + (b.id === "owl" ? 3.4 : 7.5) + (b.dead ? FREED_LIFT[b.id] : 0);
       const x0 = Math.min(h.x, bx) - 4.5,
         x1 = Math.max(h.x, bx) + 4.5;
       // (...with room over Kit for whatever drops out of it)
@@ -1982,12 +1973,9 @@ export function createPlay(
       v.bounds = { x0: A.x0 - 4 - hw * 0.4, x1: A.x1 + 4 + hw * 0.4, y0: -6, y1: G.L.h + 8 };
       return;
     }
-    // with the avalanche behind, the frame draws back and looks over Kit's shoulder, so the snow is always in it
-    const chased = !!G.slide && G.slide.x !== null && !G.slide.over;
-    // (and where the ink climbs, or a duel ground has shut, there is more to see at once)
-    const flood = !!G.tide && G.tide.y !== null && !G.tide.over;
+    // (where a duel ground has shut there is more to see at once)
     const shut = G.rings.some((r) => r.state === "on");
-    cam.zoom = damp(cam.zoom, chased || shut ? 0.92 : flood ? 0.86 : 1, 3, dt);
+    cam.zoom = damp(cam.zoom, shut ? 0.92 : 1, 3, dt);
     v.zoom = cam.zoom;
     // touch: the play line sits a little higher so the buttons along the bottom cover the ground, not the action,
     // and the frame may run past the page's end so the finish never hides under them
@@ -1995,7 +1983,7 @@ export function createPlay(
     const lift = touchLift();
     v.bounds = { x0: 0, x1: G.L.w + (touch ? 8 : 0), y0: -1.4, y1: G.L.h + 5 };
     // look ahead the way the hero is moving (a standing turn only nudges the frame), eased in
-    const look = chased ? -1 : clamp(h.vx * LOOK_VX, -LOOK_MAX, LOOK_MAX) + h.face * LOOK_FACE;
+    const look = clamp(h.vx * LOOK_VX, -LOOK_MAX, LOOK_MAX) + h.face * LOOK_FACE;
     cam.look = damp(cam.look, look, 2.2, dt);
     v.tx = h.x + cam.look;
     // vertical: settle on the ground, follow quickly when falling far or climbing out of frame
@@ -2244,7 +2232,9 @@ export function createPlay(
     drew("taunts", taunts, pdt);
     drew("stirrings", stirrings, pdt, pt, v, hw);
     try {
-      if (!G.word && G.state === "play") level.clearBoards((e) => after(e, G.hero), dt);
+      const tip =
+        coach && !G.word && G.state === "play" && coach.stay(dt, G.hero, engaged() || tellers.list.some((o) => o.say));
+      if (tip) hud.toast(tip, 6);
       hud.tick(G, dt, G.state === "play" && engaged());
     } catch (err) {
       trouble.note("hud", err);

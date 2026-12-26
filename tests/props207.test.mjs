@@ -18,13 +18,13 @@ const page = (id) => {
 
 test("inside the tower there is no cave", () => {
   const { G, L, cell } = page("1-6"),
-    tower = (x) => x >= G.tide.x0 && x < G.tide.x1;
+    tower = (x) => x >= G.tower.x0 && x < G.tower.x1;
   const finds = (house) => {
     const caves = findCaves(L, cell, house),
       pits = findPits(L, cell, house);
     let n = 0;
-    for (let y = 1; y < G.tide.to; y++)
-      for (let x = G.tide.x0; x < G.tide.x1; x++) if (caves.has(x, y) || pits.has(x, y)) n++;
+    for (let y = 1; y < G.tower.to; y++)
+      for (let x = G.tower.x0; x < G.tower.x1; x++) if (caves.has(x, y) || pits.has(x, y)) n++;
     return n;
   };
   assert.ok(finds(null) > 50, "without being told, it would be taken for one");
