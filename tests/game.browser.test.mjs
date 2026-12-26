@@ -61,7 +61,8 @@ async function turnPages(page, until, timeout = 60000) {
   const end = Date.now() + timeout;
   while (Date.now() < end) {
     if (await until()) return;
-    if (await page.locator('#screens button[data-v="next"]').count()) await press(page, "next").catch(() => {});
+    // (the last card's button may be on its way out: then there is nothing to wait half a minute for)
+    if (await page.locator('#screens button[data-v="next"]').count()) await press(page, "next", 2000).catch(() => {});
     else await page.waitForTimeout(300);
   }
   throw new Error("story cards did not lead on");
@@ -530,7 +531,7 @@ test("every page's finish lantern and page marks stand up and draw once the hero
   const context = await browser.newContext({ viewport: VIEW });
   const { page, errors } = await open(context, "?lv=1-1&skip&unlock=all");
   await page.waitForFunction(() => window.__papertale?.mode === "play", null, { timeout: 60000 });
-  const ids = await game(page, () => window.__papertale.LEVELS.filter((l) => !l.boss).map((l) => l.id));
+  const ids = await game(page, () => window.__papertale.LEVELS.filter((l) => !l.boss && !l.hush).map((l) => l.id));
   for (const id of ids) {
     if (id !== "1-1") {
       await game(page, (id) => window.__papertale.start(id), id);
@@ -631,7 +632,7 @@ test("every page keeps to its budget of draw calls, as it builds itself and all 
       out.opening = page.pieces.filter((c) => c.set === "opening").length;
       out.nodes = page.nodes.length;
       const hung = P.play.level.scroll;
-      out.arena = !!G.def.arena;
+      out.arena = !!(G.def.arena || G.def.hush);
       out.scroll = !!hung && !G.signs.some((s) => Math.abs(s.x - hung.x) < 4 && Math.abs(s.y - hung.y) < 5);
       return out;
     });
@@ -781,7 +782,7 @@ test("the title and the book cost a phone no more than a page: nothing is moved 
       same: window.__was === window.__papertale.play,
       drawn,
       pictures: [...document.querySelectorAll(".book .art")].filter((i) => i.complete && i.naturalWidth > 0).length,
-      pages: window.__papertale.LEVELS.length,
+      pages: window.__papertale.LEVELS.filter((l) => !l.hush).length, // (the last page is blank until it is read)
       pieces: document.querySelectorAll(".book *").length,
     };
   });
@@ -1260,6 +1261,9 @@ test("the last page opens for whoever found everything, is read to its end, and 
       G = P.play.G,
       R = P.app.stage.renderer,
       out = { most: 0 };
+    // (small pictures, as above: the ending is long, and a machine without a graphics card must keep up with it)
+    R.setSize = () => ([R.canvas.width, R.canvas.height] = [84, 39]);
+    P.app.stage.resize();
     P.advance(1);
     G.hero.x = 87.5;
     P.advance(1);
@@ -1277,9 +1281,12 @@ test("the last page opens for whoever found everything, is read to its end, and 
     out.made = [...R.known].filter((o) => !before.has(o)).map((o) => o.name || o.type || o.constructor.name);
     G.hero.x = G.hush.x - 2;
     Object.assign(G.hush, { mode: "hand", mt: 0, read: 12, out: 1, hold: 1.7, k: 0 });
+    for (let k = 0; k < 40 && G.state !== "won"; k++) P.advance(0.25);
+    out.state = G.state;
     window.__hold = false;
     return out;
   });
+  assert.equal(r.state, "won");
   assert.ok(r.most <= 75, `${r.most} draw calls`);
   assert.deepEqual(r.made, [], "nothing is made in the middle of the fight");
   // the ending is told, and the book opens again with the last page in its colours
