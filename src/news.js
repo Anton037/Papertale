@@ -8,7 +8,7 @@ import { KANJI } from "./kanji.js";
  */
 export const HIGHLIGHTS = [
   {
-    v: "20.41",
+    v: "20.42",
     sign: KANJI.play, // to play
     head: "Good company",
     text: "Let Kit rest a while: birds, a frog or a mouse come by. Mind the snow on the trees.",

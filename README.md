@@ -11,7 +11,7 @@ offline after the first load. Nothing is ever sent anywhere: progress stays on t
 
 [Play Papertale](https://anton037.github.io/Papertale/)
 
-## Version 20.41
+## Version 20.42
 
 **Good company.** Let Kit sit still, and the level comes to it. The longer it rests, the more of them.
 
