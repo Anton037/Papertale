@@ -16,6 +16,7 @@ import {
   updateDuelist,
   duelWorded,
 } from "./duelist.js";
+import { charmMended, charmParried, mendsAt } from "./charms.js";
 import { wordBlow, wordParry } from "./lastWord.js";
 import { patient, greed, spam } from "./greed.js";
 
@@ -421,14 +422,16 @@ export function tryParry(G, x, y, reach = 1.45) {
   G.stats.best = Math.max(G.stats.best, G.stats.chain);
   G.hitstop = Math.max(G.hitstop, 0.085);
   G.emit("parry", { x, y, chain: G.stats.chain });
-  if (G.stats.chain % C.mendEvery === 0 && h.hp < h.maxHp) {
+  if (G.stats.chain % mendsAt(G, C.mendEvery) === 0 && h.hp < h.maxHp) {
     h.hp++;
     G.emit("mend", { x: h.x, y: h.y + h.h });
+    charmMended(G);
   }
   if (G.stats.chain % C.counterEvery === 0) {
     if (h.counter <= 0) G.emit("counterReady", { x: h.x, y: h.y + h.h / 2 });
     h.counter = C.counterLen;
   }
+  charmParried(G, x, y);
   return true;
 }
 

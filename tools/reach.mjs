@@ -27,6 +27,11 @@ function plans(arts, dash, { straw, frost }) {
       // a run-up, then the jump
       P.push((t) => ({ x: dir, jump: t > 0.25 && t < 0.25 + 1 / 60, jumpHeld: t > 0.25 && t < 0.25 + hold }));
     }
+    // off an edge and straight back in under it
+    P.push((t, G, st) => {
+      if (!G.hero.ground) st.off ??= t;
+      return { x: st.off === undefined ? dir : t - st.off < 0.06 ? 0 : -dir };
+    });
     // jump straight up then drift
     P.push((t) => ({ x: t > 0.15 ? dir : 0, jump: t < 1 / 60, jumpHeld: t < 0.35 }));
     if (wings) P.push((t) => ({ x: t > 0.15 ? dir : 0, jump: t < 1 / 60, jumpHeld: true }));
@@ -174,7 +179,8 @@ export function check(def, { spots = false, marks = true, route = null } = {}) {
   for (const p of G.platforms) if (p.ferry) Object.assign(p, { x0: p.lo, x1: p.hi, moored: true });
   for (const c of G.curtains) c.open = true; // (the wardens are taken as beaten)
   const glimSeen = new Set();
-  let pageSeen = false;
+  let pageSeen = false,
+    charmSeen = false;
   let sims = 0;
   // What has been opened, as a sorted list of cells. Snow bridges grow back by themselves, so they never count.
   const openNow = () => [...G.L.broken].filter((k) => !"Sk".includes(G.L.cells[k])).sort((a, b) => a - b);
@@ -222,6 +228,8 @@ export function check(def, { spots = false, marks = true, route = null } = {}) {
     for (const p of G.platforms) ((p.y = p.baseY), (p.load = 0));
     for (const g of G.glimmers) ((g.taken = g.drawn = false), (g.x = g.hx), (g.y = g.hy), (g.v = 0));
     if (G.page) G.page.taken = false;
+    if (G.keepsake) G.keepsake.taken = false;
+    G.charm = null;
     G.events.length = 0;
     sims++;
     const to = [];
@@ -249,6 +257,7 @@ export function check(def, { spots = false, marks = true, route = null } = {}) {
       if (!h.ground) left = true;
       G.glimmers.forEach((g, gi) => g.taken && glimSeen.add(gi));
       if (G.page?.taken) pageSeen = true;
+      if (G.keepsake?.taken) charmSeen = true;
       if (G.state !== "play") break;
       if (left && h.ground && h.vy === 0 && t > 0.2) {
         land();
@@ -334,6 +343,7 @@ export function check(def, { spots = false, marks = true, route = null } = {}) {
     finished: def.boss ? "boss" : queue[0].ok,
     glimmers: `${glimSeen.size}/${G.glimmers.length}`,
     page: G.page ? pageSeen : "-",
+    charm: G.keepsake ? charmSeen : "-",
     missing,
     stuck: stuck.map((k) => k.split(":").map(Number)).map(([x, y]) => `(${x / 2},${y})`),
     spots: seen.length,
