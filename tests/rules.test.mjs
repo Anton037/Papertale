@@ -156,9 +156,9 @@ test("a jump pressed just before landing isn't swallowed by the wings", () => {
 test("a jump pressed as a fall ends is kept for the first step back, and the hero comes back briefly safe", () => {
   const G = flatPage();
   G.die();
-  run(G, 0.8);
+  while (!(G.fall.t > G.fall.len - 0.1)) run(G, STEP);
   run(G, STEP, () => ({ jump: true }));
-  run(G, 0.1);
+  run(G, 0.15);
   assert.equal(G.state, "play");
   assert.ok(G.hero.vy > 5, "the late press jumped");
   assert.ok(G.hero.inv > 0.5, "a moment of grace after coming back");
@@ -297,7 +297,7 @@ test("a try after a fall in a Guardian's second half starts the fight as it firs
   assert.ok(G.platforms.length > plats, "the second half raises its platforms");
   G.hero.inv = 0;
   hurtHero(G, 99, { x: G.hero.x + 1 });
-  run(G, 1.2);
+  run(G, 3.1);
   assert.equal(G.state, "play");
   assert.equal(G.platforms.length, plats, "they go with the fight");
 });

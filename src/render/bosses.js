@@ -1618,8 +1618,9 @@ export function createBossView(stage, fx) {
     };
     R.neck.lay(base, ctrl, head);
     R.head.position.set(head.x, head.y, 0.12);
-    const aim =
-      b.mode === "jab" && b.aim
+    const aim = b.feast
+      ? b.feast.aim || 0
+      : b.mode === "jab" && b.aim
         ? Math.atan2(b.aim.y - b.head.y, (b.aim.x - b.head.x) * f)
         : leap?.aim
           ? Math.atan2(leap.aim.y - b.head.y, (leap.aim.x - b.head.x) * f || 0.01)
@@ -1640,8 +1641,9 @@ export function createBossView(stage, fx) {
                       : 0;
     R.head.rotation.z = damp(R.head.rotation.z, clamp(aim, -1.2, 1.2), 14, dt);
     // bill opens to spit and to call the rain
-    const open =
-      b.mode === "volley" && b.glint
+    const open = b.feast
+      ? b.feast.open || 0
+      : b.mode === "volley" && b.glint
         ? 0.35
         : (b.mode === "rain" && b.mt < 1) || b.mode === "hunt" || (b.mode === "tide" && b.rising)
           ? 0.45
@@ -1818,8 +1820,9 @@ export function createBossView(stage, fx) {
     if (g) R.glint.material.color.copy(g);
     R.glint.scale.setScalar(2.4 + Math.sin(t * 28) * 0.35);
     R.feet.position.x = Math.sin(st.walkPh) * 0.08 * st.walk;
-    R.feet.position.y = (b.mode === "dive" && b.mt > 0.6 && !b.landed) || b.glideP || swoops || drops ? -0.3 : 0;
-    R.feet.rotation.z = (b.mode === "dive" && !b.landed) || b.glideP || swoops || drops ? 0.6 * f : 0;
+    R.feet.position.y =
+      (b.mode === "dive" && b.mt > 0.6 && !b.landed) || b.glideP || b.feast || swoops || drops ? -0.3 : 0;
+    R.feet.rotation.z = (b.mode === "dive" && !b.landed) || b.glideP || b.feast || swoops || drops ? 0.6 * f : 0;
     marks.forEach((m) => (m.visible = false));
   }
 

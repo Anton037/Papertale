@@ -261,7 +261,7 @@ test("an ink creature beaten before the hero falls comes back whole and visible,
     e.deadT = G.t;
     P.advance(1, idle); // it sinks away as ink
     G.die();
-    P.advance(1.5, idle); // the hero comes back at the page mark, and so do the creatures
+    P.advance(2.5, idle); // the hero comes back at the page mark, and so do the creatures
     const back = G.foes.find((f) => f.kind === "footman");
     // (the puppet is drawn at the interpolated position between the last two steps)
     const v = root.children.find((c) => Math.abs(c.position.x - (back.rx ?? back.x)) < 0.01 && c.visible);

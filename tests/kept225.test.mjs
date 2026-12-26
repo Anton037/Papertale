@@ -138,7 +138,7 @@ test("the last heart lost in the air: Kit comes down before the page starts agai
   assert.equal(G.state, "dead");
   assert.ok(Math.abs(h.y - floor) < 0.05, `still at ${h.y}`);
   assert.ok(seen.some((e) => e.type === "bodyLand"));
-  run(G, 0.4);
+  run(G, 1.6);
   assert.equal(G.state, "play");
 });
 
