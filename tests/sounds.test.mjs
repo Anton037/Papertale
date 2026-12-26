@@ -5,6 +5,7 @@ import fs from "node:fs";
 import { Audio } from "../src/audio/audio.js";
 import { createSfx } from "../src/audio/sfx.js";
 import { ENDS } from "../src/game/lastFall.js";
+import { TAKES } from "../src/game/takes.js";
 import { FOLEY_CLIPS } from "../src/audio/foley-bank.js";
 import { AIR_CLIPS } from "../src/audio/ambience-bank.js";
 import { Music, chordOf } from "../src/audio/music.js";
@@ -59,10 +60,12 @@ const VARIANTS = [
 
 test("every sound a recipe asks for is in the banks", () => {
   assert.ok(names.length > 70, `found the recipes (${names.length})`);
-  const ends = Object.entries(ENDS).flatMap(([way, { at }]) => Object.keys(at).map((k) => ({ way, at: k })));
+  const moments = (of) => Object.entries(of).flatMap(([way, { at }]) => Object.keys(at).map((k) => ({ way, at: k })));
+  const ends = moments(ENDS);
+  for (const { way, at } of moments(TAKES)) assert.ok(source.includes(`"${way} ${at}":`), `${way} ${at} is heard`);
   const told = (d) => source.includes(`"${d.way} ${d.at}":`); // (a few moments of an end are only seen)
   for (const name of names)
-    for (const data of name === "lastFall" ? ends.filter(told) : VARIANTS) {
+    for (const data of name === "take" ? moments(TAKES) : name === "lastFall" ? ends.filter(told) : VARIANTS) {
       const A = listener();
       const sfx = createSfx(A);
       if (name === "step") sfx.step(data.kind);

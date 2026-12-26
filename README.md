@@ -11,6 +11,20 @@ offline after the first load. Nothing is ever sent anywhere: progress stays on t
 
 [Play Papertale](https://anton037.github.io/Papertale/)
 
+## Version 20.45
+
+**Kit has the last blow.** Beating somebody can now look as good as being beaten does.
+
+- **Takedowns.** Now and then the last blow becomes one of seven finishes: a single line through the enemy that only shows once the
+  ink is flicked off, a throw over Kit's back, a spin like a top, one light push, and more. Mostly it follows from the
+  blow Kit struck. A footman seldom gets one, a warden nearly always. They change how a fight ends, never how it goes.
+- **Executions.** Parry, strike into the opening, stay unhurt, and do it again: with every such round it gets likelier that a guard
+  drops for good. A red **斬** hangs over the enemy and a ring closes round it. Strike close by before it is shut, and
+  Kit ends it: a leap before the moon, all nine tails at once, or a ring of ink that swallows the enemy whole.
+- **Rare, and never to be counted on.** The strong drop their guard more seldom, a hit starts the count again, and once in a
+  long while a single parry is enough. Whoever isn't finished in time gets back up and fights on.
+- **Not for Guardians.** They have an ending of their own.
+
 ## Version 20.44
 
 **True colours.** Every fighter, Guardian and level watched up close once more, this time in motion.
@@ -22,15 +36,6 @@ offline after the first load. Nothing is ever sent anywhere: progress stays on t
   everything near them pale. Gold stays gold, and orange stays orange.
 - **The Guardians' ink splashes on the ground.** It used to fall on inside the earth and lit it up from within.
 - **An enemy in the air** no longer hides behind its own words.
-
-## Version 20.43
-
-**On your home screen.** Papertale opens from its own icon, without the browser around it.
-
-- **Home screen app** in the book. Chrome and its relatives open their own install window. Firefox on Android and the iPhone only
-  allow it from their menu, so the book shows the steps there, and leaves full screen so the menu can be reached.
-- **Opened from the icon**, the game has the whole screen, sideways. If the phone's own bars are still up (Firefox may leave them),
-  the first tap clears them away.
 
 What came before is in the [change log](docs/CHANGELOG.md).
 
@@ -46,6 +51,8 @@ What came before is in the [change log](docs/CHANGELOG.md).
   shinobi and snowball rollers, samurai and spearmen, and four elites that are each beaten in a way of their own (the
   storm master, the still master, the shade and the oni). They guard, parry, dodge and feint, and neighbours of one class
   differ in temper. Hacking at a raised guard gets Kit parried: read the flash, parry, then strike.
+- **The last blow.** By chance, and oftener the stronger it was, Kit makes a takedown of it. Who parries and strikes a few
+  rounds without a scratch may see a guard drop for good: Strike close by then is an execution.
 - **Wardens.** Every page after the first ends with a warden behind a curtain of ink, and no two pages in a row with the
   same fight: a swordsman, a warrior monk, an archer captain, a drummer, a chain, twins or an old general.
 - **Gold and violet.** Gold ink glints before it strikes: paint the ring just in time and it flies back at whoever sent

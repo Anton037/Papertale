@@ -26,6 +26,7 @@ import { createTaunts } from "./render/taunts.js";
 import { JOLTS, LAST_LINES } from "./lastLines.js";
 import { closing } from "./game/lastFall.js";
 import { INK, LIGHT } from "./render/heroInk.js";
+import { bareNear } from "./game/takes.js";
 import { GREAT } from "./game/greatActs.js";
 import { charmFx } from "./render/charms.js";
 import { createWonderFx } from "./render/wonderFx.js";
@@ -1810,7 +1811,29 @@ export function createPlay(
           sfx.play("chain", { n: bounces, pan: panAt(e.x) });
         }
         break;
+      case "bare":
+        // its guard drops for good: its last ink splashes out of it, and the seal comes down on it (render/takes.js)
+        fx.burst(e.x, e.y - 0.6, { color: "#ffffff", size: 3, life: 0.14 });
+        fx.ring(e.x, e.y - 0.6, { color: "#e2402e", r0: 0.4, r1: 2.6, life: 0.45, blend: "normal", outline: true });
+        fx.scraps(e.x, e.y - 0.6, { n: 14, colors: [...INK_BITS, "#e2402e"], speed: 6, up: 3, size: 0.11, life: 0.8 });
+        shake(0.4);
+        vibrate(35);
+        if (!app.save.seen.bare) {
+          hud.toast(`Its guard is down! ${touchPlay() ? "Tap Strike" : "Press J"} close to it, before the ring closes.`, 4, { low: true }); // prettier-ignore
+          toldBare = true;
+        }
+        break;
+      case "bareOver":
+        fx.scraps(e.x, e.y - 0.8, { n: 5, colors: DUST, speed: 2.5, up: 1, size: 0.09, life: 0.4 });
+        break;
+      case "take":
+        finishing(e);
+        break;
       case "foeDown":
+        if (e.how === "take") {
+          finished(e);
+          break;
+        }
         fx.scraps(e.x, e.y, { n: 18, colors: INK_BITS, speed: 7, up: 3, size: 0.15, life: 0.9 });
         fx.ring(e.x, e.y, { color: "#b277ff", r1: 1.8, life: 0.3, opacity: 0.6 });
         level.nudge(e.x, e.y - 0.6, 1.6, 0.8);
@@ -1976,6 +1999,137 @@ export function createPlay(
         fx.word(G.hero.x, G.hero.y + 2.2, "Gust!", "violet");
         break;
     }
+  }
+
+  let toldBare = false;
+  /** The ground takes a body from high up. */
+  function thuds(x, y, k) {
+    fx.scraps(x, y + 0.1, { n: Math.round(12 * k), colors: DUST, speed: 5 * k, up: 2.5, size: 0.12, life: 0.7 });
+    fx.ring(x, y, { color: "#fff2d0", r0: 0.4, r1: 2.8 * k, life: 0.4, flat: true });
+    level.nudge(x, y, 2.6, 1);
+    ripple(x, 2 * k, 1.6, 0.5);
+    shake(0.45 * k);
+    kick(0, -0.12 * k);
+    vibrate(30);
+  }
+  /** Kit finishes somebody: what flies, and how it is felt, moment by moment (game/takes.js). */
+  function finishing({ way, at, x, y, dir, exec }) {
+    const mid = y + 0.8,
+      ink = (n, speed, o) => fx.scraps(x, mid, { n, colors: INK, speed, up: 2, size: 0.1, life: 0.7, grav: 12, ...o });
+    switch (`${way} ${at}`) {
+      case "iai cut":
+        fx.sparks(x, mid, { n: 10, dir: dir > 0 ? 0 : Math.PI, spread: 0.7 });
+        fx.scraps(x - dir * 1.2, y + 0.08, { n: 8, colors: DUST, speed: 4, up: 1, size: 0.1, life: 0.5, dir: dir > 0 ? Math.PI : 0, spread: 0.6 }); // prettier-ignore
+        shake(0.3);
+        kick(dir * 0.16, 0);
+        break;
+      case "sky up":
+        fx.scraps(x, y + 0.1, { n: 9, colors: DUST, speed: 4, up: 3, size: 0.11, life: 0.6 });
+        ink(8, 7, { dir: Math.PI / 2, spread: 0.7 });
+        kick(0, 0.14);
+        shake(0.22);
+        break;
+      case "sky turn":
+        fx.burst(x, mid, { color: "#ffffff", size: 2, life: 0.12 });
+        ink(8, 6);
+        shake(0.18);
+        break;
+      case "sky down":
+        ink(7, 6, { dir: -Math.PI / 2, spread: 0.8 });
+        shake(0.2);
+        break;
+      case "sky land":
+        thuds(x, y, 1.1);
+        break;
+      case "mallet land":
+        thuds(x, y, 1.25);
+        break;
+      case "toss heave":
+        fx.scraps(x, y + 0.1, { n: 6, colors: DUST, speed: 3, up: 2, size: 0.1, life: 0.5 });
+        break;
+      case "toss land":
+        thuds(x, y, 1);
+        break;
+      case "push touch":
+        fx.ring(x - dir * 0.3, mid, { color: "#fff3d8", r0: 0.08, r1: 0.55, life: 0.22 });
+        break;
+      case "top whip":
+        fx.burst(x, mid, { color: "#ffffff", size: 1.6, life: 0.1 });
+        ink(8, 6);
+        shake(0.2);
+        break;
+      case "top hum":
+        fx.scraps(x, y + 0.06, { n: 10, colors: DUST, speed: 3.4, up: 0.8, size: 0.09, life: 0.7 });
+        break;
+      case "crane fold":
+      case "crane fold2":
+      case "crane fold3":
+        fx.scraps(x, mid, { n: 5, colors: ["#fffaf0", "#e9dcc4"], speed: 3.5, up: 1, size: 0.09, life: 0.6, grav: 5 });
+        shake(0.12);
+        vibrate(10);
+        break;
+      case "crane fly":
+        fx.ring(x, mid + 0.3, { color: "#fff6dc", r0: 0.2, r1: 1.6, life: 0.35 });
+        fx.scraps(x, mid + 0.3, { n: 9, colors: ["#fffaf0", "#ffd25e"], speed: 3, up: 1.5, size: 0.08, life: 0.9, grav: 2 }); // prettier-ignore
+        break;
+      case "moon leap":
+        fx.scraps(G.hero.x, y + 0.08, { n: 9, colors: DUST, speed: 3.6, up: 1.5, size: 0.11, life: 0.6 });
+        break;
+      case "moon cut":
+        fx.burst(x, mid, { color: "#fff6dc", size: 5, life: 0.2 });
+        fx.sparks(x, mid, { n: 16, dir: dir > 0 ? -0.6 : Math.PI + 0.6, spread: 1.1 });
+        ink(14, 8);
+        level.nudge(x, y, 2.6, 1);
+        shake(0.7);
+        kick(dir * 0.18, -0.18);
+        break;
+      case "tails lash":
+        fx.burst(x, mid, { color: "#ffffff", size: 2.6, life: 0.16 });
+        ink(18, 8, { life: 0.9 });
+        shake(0.6);
+        kick(dir * 0.2, 0);
+        break;
+      case "tails burst":
+        fx.burst(x, mid, { color: "#ffffff", size: 4.5, life: 0.22 });
+        fx.ring(x, mid, { color: "#fff3d8", r0: 0.3, r1: 3.4, life: 0.4 });
+        ink(16, 9);
+        shake(0.6);
+        break;
+      case "sink open":
+        fx.scraps(x, y + 0.12, { n: 12, colors: INK_BITS, speed: 3.5, up: 4, size: 0.1, life: 0.7, grav: 14 });
+        break;
+      case "sink gulp":
+        fx.scraps(x, y + 0.12, { n: 10, colors: INK_BITS, speed: 3, up: 3.5, size: 0.1, life: 0.6, grav: 14 });
+        shake(0.2);
+        break;
+      case "sink close":
+        fx.scraps(x, y + 0.12, { n: 20, colors: INK_BITS, speed: 3, up: 8, size: 0.13, life: 0.9, grav: 15, dir: Math.PI / 2, spread: 0.8 }); // prettier-ignore
+        fx.ring(x, y, { color: "#2b2140", r0: 0.4, r1: 2.6, life: 0.5, flat: true });
+        shake(0.4);
+        break;
+    }
+    if (exec && at === "begin") {
+      app.save.seen.bare = true;
+      if (toldBare) hud.hush();
+    }
+    if (exec && ["cut", "lash", "close"].includes(at)) vibrate(45);
+  }
+  /** ...and it is over with them. */
+  function finished(e) {
+    const f = G.foes.find((q) => q.dead && q.kind === e.kind && Math.abs(q.x - e.x) < 0.1),
+      way = f?.taken,
+      gone = way === "sink" || way === "crane";
+    if (!f) return;
+    if (!gone) fx.scraps(e.x, e.y, { n: 12, colors: INK_BITS, speed: 5, up: 3, size: 0.13, life: 0.9 });
+    if (WORTHY.has(e.kind) || f.executed) fx.word(e.x + 0.9, f.y + 2.4, KANJI.cut, "stamp");
+    if (!gone && way !== "tails") fx.blot(f.x, f.y, { n: 5, size: 0.95, wide: 1.3 });
+    // (a crane is free already: that is what they were folded into)
+    const wait = f.fall?.way === "cut" ? 0.4 : 0;
+    const how = way === "crane" ? "crane" : freed.free(e.kind, e.x, e.y, f.y, G.hero.x, { wait });
+    if (how && how !== "bloom") regrow.grow(f, wait + 0.9);
+    if (e.kind === "warden")
+      for (const dx of [-0.6, 0.6]) freed.free(e.kind, e.x + dx, e.y + 0.3, f.y, G.hero.x, { wait });
+    if (how && way !== "crane") sfx.play("freed", { how, pan: panAt(e.x) });
   }
 
   // where the hero may stand across a touch screen in a Guardian fight, as a share of half its width from the middle:
@@ -2203,6 +2357,7 @@ export function createPlay(
     parryBtn = document.getElementById("tParry"),
     sealBtn = document.getElementById("tWord"), // the last word's
     actGlow = createGlow(actBtn, "255,200,90"),
+    ripeGlow = createGlow(actBtn, "255,90,60", "255,243,223"),
     parryGlow = createGlow(parryBtn, "255,200,90"),
     sealGlow = createGlow(sealBtn, "255,120,90", "255,243,223");
   let humT = 0.6,
@@ -2213,6 +2368,8 @@ export function createPlay(
   let wasCharged = false,
     wasCaught = false,
     wasFull = false,
+    wasBare = false,
+    bareT = 0,
     nearT = 0,
     toldWord = false,
     wasClose = null,
@@ -2275,7 +2432,7 @@ export function createPlay(
       trouble.note("feel", err);
     }
     // while the last word is had only Kit and the camera move: everything else hangs in the air where it was
-    const pdt = G.word ? dt * 0.04 : dt;
+    const pdt = G.word || G.take ? dt * 0.04 : dt;
     lag += dt - pdt;
     const pt = t - lag;
     try {
@@ -2291,7 +2448,7 @@ export function createPlay(
     }
     const hw = stage.halfW();
     drew("hero", views.hero, G, dt, t);
-    drew("foes", views.foes, G, pdt, pt);
+    drew("foes", views.foes, G, pdt, pt, dt);
     drew("guardian", views.boss, G, pdt, pt);
     drew("level", level, pdt, pt);
     drew("wash", wash, pdt);
@@ -2319,7 +2476,11 @@ export function createPlay(
     drew("stirrings", stirrings, pdt, pt, v, hw);
     try {
       const tip =
-        coach && !G.word && G.state === "play" && coach.stay(dt, G.hero, engaged() || tellers.list.some((o) => o.say));
+        coach &&
+        !G.word &&
+        !G.take &&
+        G.state === "play" &&
+        coach.stay(dt, G.hero, engaged() || tellers.list.some((o) => o.say));
       if (tip) hud.toast(tip, 6);
       hud.tick(G, dt, G.state === "play" && engaged());
     } catch (err) {
@@ -2425,7 +2586,7 @@ export function createPlay(
       if (!backdrop) shake(0.25);
     }
     // nothing left to strike: one whisk of the tail, and the last ink is off it
-    if (drawn > 0 && !h.atk && !G.word && (drawn -= dt) <= 0) {
+    if (drawn > 0 && !h.atk && !G.word && !G.take && (drawn -= dt) <= 0) {
       const at = views.hero.flick();
       if (G.state === "play" && !backdrop) {
         sfx.play("inkOff", { pan: panAt(h.x) });
@@ -2497,6 +2658,19 @@ export function createPlay(
         }
       }
     }
+    // somebody is being finished: the frame draws in on the two of them
+    const push = views.hero.takes.push;
+    if (push > 0) {
+      const v = stage.view,
+        T = G.take;
+      v.zoom *= 1 + push;
+      if (T) {
+        const h = G.hero,
+          e = T.e;
+        v.tx = ((h.rx ?? h.x) + (e.rx ?? e.x)) / 2;
+        v.ty = Math.max(T.y + 0.4, ((h.ry ?? h.y) + T.y) / 2 + 0.3) + 1.5 - touchLift() * 0.6;
+      }
+    }
     // (into the dark and out of it the picture cuts: nobody sees the camera go)
     const close = lastWord?.close;
     if (close) {
@@ -2541,6 +2715,16 @@ export function createPlay(
       sealBtn.classList.toggle("near", near);
       sealGlow(near ? 1.4 : 0);
     }
+    // somebody stands there with its guard down, close enough: Strike is all it takes
+    if ((bareT -= dt) <= 0) {
+      bareT = 0.05;
+      const ripe = !G.take && G.state === "play" && !!bareNear(G);
+      if (ripe !== wasBare) {
+        wasBare = ripe;
+        actBtn?.classList.toggle("ripe", ripe);
+        ripeGlow(ripe ? 1.5 : 0);
+      }
+    }
     const caught = G.hero.locked && G.state === "play";
     if (caught !== wasCaught) parryGlow(caught ? 1 : 0);
     if (caught !== wasCaught) parryBtn?.classList.toggle("charged", (wasCaught = caught));
@@ -2554,7 +2738,7 @@ export function createPlay(
     setting(under > 0);
     gloom += (under - gloom) * (1 - Math.exp(-3 * dt));
     // (and so is a pond whose light the Heron has swallowed)
-    stage.setShade(Math.max(gloom, 0.85 * (G.boss?.night || 0)));
+    stage.setShade(Math.max(gloom, 0.85 * (G.boss?.night || 0), 0.95 * views.hero.takes.dark));
     if (!backdrop) {
       app.audio.setCave(gloom);
       app.music.setDeep(gloom);
@@ -2579,7 +2763,7 @@ export function createPlay(
     actBtn?.classList.remove("charged");
     sealBtn.classList.add("hidden");
     parryBtn?.classList.remove("charged");
-    for (const glow of [actGlow, parryGlow, sealGlow]) glow(0);
+    for (const glow of [actGlow, ripeGlow, parryGlow, sealGlow]) glow(0);
     lastWord?.dispose();
     gusts?.dispose();
     reading?.dispose();

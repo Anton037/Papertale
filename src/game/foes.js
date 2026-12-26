@@ -24,6 +24,7 @@ import { charmMended, charmParried, mendsAt } from "./charms.js";
 import { wordBlow, wordParry } from "./lastWord.js";
 import { signOf } from "./moves.js";
 import { patient, greed, spam } from "./greed.js";
+import { bare, flowBlow, flowParry, takesDown } from "./takes.js";
 import { counter, countering, mayCounter } from "./counter.js";
 
 const KINDS = {
@@ -405,13 +406,17 @@ const GONE = new Set(["over", "dart", "skip", "vanish", "gather"]);
 
 export function hurtFoe(G, e, n, how, dir) {
   if (how === "word") return void (e.dead || worded(G, e, n, dir));
-  if (e.dead) return;
+  if (e.dead || G.take?.e === e) return;
   const told = G.events.length;
   if (evades(G, e, how)) {
     if (G.events.length === told && how !== "slip") missed(G, e);
     return;
   }
-  if (e.kind === "warden") {
+  if (how === "parry") flowParry(G, e);
+  // (that was one round too many: its guard doesn't come up again)
+  const spent = flowBlow(G, e, how) && e.hp > n;
+  if (spent) bare(G, e);
+  else if (e.kind === "warden") {
     if (wardenReads(G, e, how)) return;
     n = wardenTakes(e, n, how, G.hero.x);
   } else if (isDuelist(e)) n = duelTakes(G, e, n, how);
@@ -445,13 +450,16 @@ export function hurtFoe(G, e, n, how, dir) {
   if (e.kind === "crow") crowStruck(G, e, how);
   else if (isDuelist(e)) pressed(G, e, how);
   else getsAway(G, e, how);
-  if (e.hp <= 0) {
-    e.dead = e.felled = true;
-    e.deadT = G.t;
-    G.stats.foes++;
-    felled(G, e, how);
-    G.emit("foeDown", { x: e.x, y: e.y + e.h / 2, kind: e.kind, way: e.fall?.way });
-  }
+  if (e.hp <= 0 && !takesDown(G, e, how)) fell(G, e, how);
+}
+/** It is beaten. */
+export function fell(G, e, how) {
+  if (e.dead) return;
+  e.dead = e.felled = true;
+  e.deadT = G.t;
+  G.stats.foes++;
+  if (how !== "take") felled(G, e, how);
+  G.emit("foeDown", { x: e.x, y: e.y + e.h / 2, kind: e.kind, way: e.fall?.way, how });
 }
 
 /** A body comes flying into `o`: it loses its footing, and whatever it was about to do. (A warden stands like a wall.) */

@@ -27,8 +27,12 @@ const NEAR = { deep: rgb("#141f52"), body: rgb("#2b4796"), rim: rgb("#b9dcff") }
 export const INK = ["#1b2a63", "#3a5cb0", "#a9d4ff"];
 /** ...and of the light along a stroke in the air, and round ink that is alight. */
 export const LIGHT = { plain: "#a9c8ff", heavy: "#e8f3ff", halo: "#6f97de" };
+/** What a stroke of the tail is painted in, near and far (whatever ink it has been dipped in). */
+export const PAINT = { near: NEAR, far: FAR };
 /** The same inks alight, after a sign without a fault: a white heart in a strong line of their colour (see dipIn). */
 const ALIGHT = new Map([NEAR, FAR, WOOD, INNER, LOADED, GOLD].map((ink) => [ink, {}]));
+/** `ink` as it is painted now: alight or not. */
+export const dyed = (ink, alight) => (alight && ALIGHT.get(ink)) || ink;
 /** `a` with `k` of `b` in it. */
 const mix = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k);
 const hex = (c) =>
@@ -109,7 +113,7 @@ export function createHeroInk(parent) {
     last = 0,
     alight = false;
   /** The ink a stroke is laid in: the bright kind while the tail is alight. */
-  const dye = (ink) => (alight && ALIGHT.get(ink)) || ink;
+  const dye = (ink) => dyed(ink, alight);
   /**
    * One stroke of the brush from (x, y), `len` long towards `angle`, bending by `curl` on the way. `k`: how much of it is
    * painted yet. It swells soon after the brush goes down and runs dry towards its tip; `blunt` keeps its width.

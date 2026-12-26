@@ -6,11 +6,12 @@ import { heartsLess, makeCharm, takeCharm, wearNow } from "./charms.js";
 import { inDen, makeDens, updateDens } from "./secrets.js";
 import { parseLevel, cellAt, isSolid } from "./world.js";
 import { makeHero, updateHero, hurtHero, heroHits, C } from "./hero.js";
-import { makeFoe, foeChars, patrol, updateFoes, updateShots, hurtFoe } from "./foes.js";
+import { makeFoe, foeChars, patrol, updateFoes, updateShots, hurtFoe, fell } from "./foes.js";
 import { freshWord, wordFull, wordCalled, wordFalls, wordTick, WORD } from "./lastWord.js";
 import { CROW, dropLoot } from "./crow.js";
 import { downStep, goDown } from "./downed.js";
 import { stepFall } from "./lastFall.js";
+import { dropTake, executes, freshFlow, takeStep } from "./takes.js";
 import { BOSSES } from "./bosses.js";
 import { curtainFor } from "./warden.js";
 import { countLeft } from "./gate.js";
@@ -87,6 +88,9 @@ export function createGame(
     fall: null, // how Kit's last heart is going (lastFall.js)
     brush: freshWord(), // the stroke of ink that fills in a fight (lastWord.js)...
     word: null, // ...and, while the page stands still for it, the last word
+    flow: freshFlow(), // Kit's run of rounds without a scratch...
+    take: null, // ...and somebody being finished in style, while the page stands still for it (takes.js)
+    bared: null,
     door: null,
     wind: 0, // how hard it blows, and which way...
     breath: false, // ...and whether it is holding its breath for a fight (wind.js)
@@ -281,9 +285,11 @@ export function createGame(
     keep(n);
   };
 
+  const felled = (e, how) => fell(G, e, how);
   let sight = null; // (what the others could see before)
   G.die = ({ pit = false, from = null } = {}) => {
     if (G.state !== "play") return;
+    dropTake(G, felled);
     G.word = null; // (a fall ends whatever was being painted)
     goDown(G, from, { pit });
     // nobody else begins anything: they stand and look on
@@ -321,7 +327,8 @@ export function createGame(
     G.lift = G.wind = 0;
     G.breath = false;
     G.brush = freshWord();
-    G.word = null;
+    G.word = G.take = G.bared = null;
+    G.flow = freshFlow();
     resetWonders(G);
     resetTrials(G);
     G.hush?.reset();
@@ -608,6 +615,19 @@ export function createGame(
       for (const k of ONCE) if (inp[k]) held[k] = inp[k];
       return;
     }
+    if (G.take) {
+      const T = G.take;
+      if (!T.begun) held = null;
+      // (what is pressed as it ends is for what comes after it)
+      if (T.t > T.len - 0.2) for (const k of ONCE) if (inp[k]) (held ||= {})[k] = inp[k];
+      takeStep(
+        G,
+        dt,
+        ONCE.some((k) => inp[k]),
+        felled,
+      );
+      return;
+    }
     if (held) {
       inp = { ...inp };
       for (const k of ONCE) if (held[k] && !inp[k]) inp[k] = held[k];
@@ -657,7 +677,8 @@ export function createGame(
     }
     moveFerries(G, dt);
     beforeHero(G);
-    if (wordCalled(G, dt, inp)) return;
+    inp = executes(G, inp);
+    if (G.take || wordCalled(G, dt, inp)) return;
     wordFalls(G, dt, hurtFoe);
     // (what isn't full dries up when nothing comes of it)
     if (G.brush.ink && !wordFull(G) && G.t - G.brush.at > WORD.dries)

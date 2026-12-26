@@ -252,7 +252,7 @@ test("each end has its line in the book, and every moment that is heard is one t
   for (const [way, line] of Object.entries(LAST_LINES))
     assert.ok(line.length <= 36, `${way}: short enough for a phone`);
   const source = fs.readFileSync(new URL("../src/audio/sfx.js", import.meta.url), "utf8");
-  const table = source.slice(source.indexOf("const LAST = {"), source.indexOf("const S = {"));
+  const table = source.slice(source.indexOf("const LAST = {"), source.indexOf("};", source.indexOf("const LAST = {")));
   const told = [...table.matchAll(/^ {4}"(\w+) (\w+)":/gm)];
   assert.ok(told.length > 35);
   for (const [, way, at] of told) assert.ok(at in ENDS[way].at || ["pin", "hit2", "hit3"].includes(at), `${way} ${at}`);

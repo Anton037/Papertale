@@ -1,5 +1,6 @@
 // The Hush's creatures as folded ink-paper puppets (the crows and the ice; its fighters are in inkfolk.js), and every shot in
 // flight. Gold always means "parry me", violet always means "get out of the way".
+import { takenLook } from "./takes.js";
 import { landOf } from "./lands.js";
 import { unfoldAt, folkAt } from "./unfold.js";
 import * as GFX from "../engine/index.js";
@@ -853,7 +854,9 @@ export function createFoesView(stage, fx = null) {
     }
   }
 
-  function update(G, dt, t) {
+  /** `real`: how long the frame was, while the page itself stands still for a last word or somebody's end. */
+  function update(G, held, t, real = held) {
+    const T = G.take?.begun ? G.take : null;
     setHour(landOf(G.def?.id, G.def?.theme === "snow").snowy ? "cold" : G.def?.dusk ? "night" : "");
     bind(G);
     const hx = G.hero.x,
@@ -862,6 +865,7 @@ export function createFoesView(stage, fx = null) {
     G.foes.forEach((e, i) => {
       const v = views[i];
       const R = v.root;
+      const dt = T?.e === e ? real : held;
       if (v.floor)
         v.floor.visible = unfoldAt(v.floor.position.x) >= 0.9 && Math.abs(v.floor.position.x - stage.view.x) < hw + 5;
       // (as the page opens, each pops up last of all, once its ground and all that stands on it are there)
@@ -878,6 +882,7 @@ export function createFoesView(stage, fx = null) {
         if (v.tell) v.tell.g.visible = false;
         if (v.mound) v.mound.visible = false;
         const fighter = !!v.torso;
+        if (e.sunk) return void (R.visible = false); // (nothing of it is left, nor of what it held)
         if (e.worded) return evaporate(e, v, R, ex, ey, dt, G.t - e.deadT);
         if (fighter) {
           poseFall(e, v, R, {
@@ -947,15 +952,16 @@ export function createFoesView(stage, fx = null) {
             R.position.x += Math.sin(a) * mid;
             R.position.y += mid - Math.cos(a) * mid;
           }
-          if (G.fall) v.bar.visible = false;
-          if (G.word)
+          if (G.fall || T || e.mode === "bare") v.bar.visible = false;
+          if (G.word || T)
             v.tell.g.visible = false; // (nothing but the sign Kit is painting is to be read then)
           else v.tell.show(e, e.dig ? (e.rx ?? e.x) : ex, e.dig ? ey + 1.1 : ey + v.bar.position.y + 0.72, dt);
           if (e.kind === "roller") poseMound(e, v, R, dt, t, fx);
+          if (T?.e === e) takenLook(T, e, v, R, ex, ey);
           break;
         case "crow": {
           poseCrow(e, v, R, dt, t, G, { x: lookX, y: lookY }, fx);
-          if (G.word) v.tell.g.visible = false;
+          if (G.word || T) v.tell.g.visible = false;
           else v.tell.show(e, ex, ey + 1.35, dt, 0.8);
           break;
         }

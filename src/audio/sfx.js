@@ -148,6 +148,9 @@ const MIX = {
   hurt: -6.5,
   die: -2,
   lastFall: -2,
+  take: -2,
+  bare: -2,
+  bareOver: -5,
   respawn: -7.5,
   pit: -5.5,
   glimmer: 2.5,
@@ -725,6 +728,117 @@ export function createSfx(A) {
       rec("plop", 0.5, { rate: 0.5 });
     },
   };
+  /** Into the ground with it. */
+  const pound = (gain) => {
+    A.drum("odaiko", { gain });
+    A.drum("taiko", { gain: gain * 0.8 });
+    rec("crumple", gain * 0.8, { rate: 0.85 });
+  };
+  /** The lights go down: a stroke of the big drum far off, and a breath held. */
+  const hushed = () => {
+    A.drum("odaiko", { gain: 0.4, rate: 0.8 });
+    A.note("rin", 67, { dur: 2.2, gain: 0.13 });
+    A.duck(11, 2.2);
+  };
+  const folded = (rate) => {
+    rec("slap", 0.34, { rate });
+    rec("crinkle", 0.4, { rate, at: 0.02 });
+  };
+  /** Kit finishing somebody, moment by moment: "way moment", as the game tells them. */
+  const TAKEN = {
+    "iai ready": () => A.foley("brass_plate", { gain: 0.08, rate: 1.7 }),
+    "iai cut": () => {
+      oneCut(0.95, 0.52);
+      A.duck(10, 0.9); // (and then nothing at all)
+    },
+    "iai flick": () => {
+      rec("whisk", 0.42, { rate: 1.1 });
+      A.drum("hyoshigi", { gain: 0.24, rate: 1.25, when: A.now + 0.07 });
+    },
+    "sky up": () => {
+      rec("whisk", 0.46, { rate: 0.75 });
+      A.drum("taiko", { gain: 0.42 });
+      A.tone({ freq: 240, glide: 2.4, dur: 0.32, gain: 0.05, type: "sine" });
+    },
+    "sky turn": () => {
+      rec("whisk", 0.4, { rate: 1.15 });
+      rec("slap", 0.36);
+    },
+    "sky down": () => rec("whisk", 0.5, { rate: 0.8 }),
+    "sky land": () => pound(0.52),
+    "mallet leap": () => rec("sheet", 0.36, { rate: 1.25 }),
+    "mallet land": () => pound(0.58),
+    "toss grab": () => rec("whisk", 0.4, { rate: 0.85 }),
+    "toss heave": () => {
+      rec("sheet", 0.42, { rate: 0.8 });
+      rec("wings", 0.24, { rate: 1.1 });
+    },
+    "toss land": () => pound(0.5),
+    "push touch": () => {
+      rec("pat", 0.5, { rate: 1.1 });
+      A.note("koto", 88, { when: A.now + 0.02, dur: 0.4, gain: 0.1 });
+    },
+    "top whip": () => {
+      rec("whisk", 0.5, { rate: 0.9 });
+      rec("slap", 0.34);
+    },
+    "top hum": () => {
+      A.tone({ freq: 190, glide: 0.62, dur: 0.95, gain: 0.05, type: "triangle" });
+      flurry("whisk", 5, 0.13, 0.2, { rate: 1.3 });
+    },
+    "top wobble": () => A.foley("wooden_resonator", { gain: 0.24, rate: 1.2 }),
+    "crane fold": () => folded(0.9),
+    "crane fold2": () => folded(1.05),
+    "crane fold3": () => folded(1.25),
+    "crane fly": () => {
+      rec("page", 0.3, { rate: 1.3 });
+      flurry("flutter", 5, 0.12, 0.3, { rate: 1.1 });
+      [76, 81, 88].forEach((m, i) => A.note("koto", m, { when: A.now + i * 0.07, dur: 0.6, gain: 0.1 }));
+    },
+    "moon dark": hushed,
+    "moon leap": () => rec("sheet", 0.4, { rate: 0.9 }),
+    "moon moon": () => {
+      A.note("rin", 91, { dur: 1.6, gain: 0.12 });
+      A.note("shakuhachi", 74, { dur: 0.7, gain: 0.14 });
+    },
+    "moon cut": () => {
+      oneCut(0.72, 0.62);
+      A.drum("odaiko", { gain: 0.5 });
+    },
+    "moon flick": () => {
+      rec("whisk", 0.44, { rate: 1.05 });
+      A.drum("hyoshigi", { gain: 0.34, rate: 1.15, when: A.now + 0.08 });
+    },
+    "tails dark": hushed,
+    "tails tails": () => {
+      flurry("whisk", 9, 0.055, 0.3, { rate: 0.8 });
+      A.note("shakuhachi", 69, { dur: 0.8, gain: 0.12 });
+    },
+    "tails lash": () => {
+      for (let i = 0; i < 9; i++) rec("slap", 0.3, { rate: 0.85 + i * 0.05, at: i * 0.026 });
+      gather("taiko", 7, 0.5, 0.36, { at: 0.08 });
+    },
+    "tails burst": () => {
+      A.drum("odaiko", { gain: 0.55 });
+      rec("tear", 0.5, { rate: 0.7 });
+      flurry("flutter", 6, 0.2, 0.12, { at: 0.1 });
+    },
+    "sink dark": hushed,
+    "sink ring": () => rec("scribble", 0.44, { rate: 0.8 }),
+    "sink open": () => {
+      rec("plop", 0.5, { rate: 0.55 });
+      rec("bubbles", 0.36, { rate: 0.6, at: 0.2 });
+    },
+    "sink gulp": () => {
+      rec("bubbles", 0.42, { rate: 0.75 });
+      A.tone({ freq: 150, glide: 0.5, dur: 0.6, gain: 0.09, type: "sine" });
+    },
+    "sink close": () => {
+      rec("splash", 0.44, { rate: 0.65 });
+      rec("plop", 0.5, { rate: 0.45, at: 0.06 });
+      A.drum("odaiko", { gain: 0.42 });
+    },
+  };
   const S = {
     step(kind) {
       const t = A.now;
@@ -1030,6 +1144,21 @@ export function createSfx(A) {
     },
     // what took the last heart finishes it (game/lastFall.js): each moment of each end
     lastFall: ({ way, at }) => LAST[`${way} ${at}`]?.(),
+    // ...and what Kit does about them (game/takes.js)
+    take: ({ way, at }) => TAKEN[`${way} ${at}`]?.(),
+    // a guard drops for good: the weapon's point strikes the ground, and one bowl is struck and left to ring
+    bare: () => {
+      A.foley("brass_plate", { gain: 0.24, rate: r(1.25, 0.06) });
+      A.drum("taiko", { gain: 0.36, rate: 0.85, when: A.now + 0.1 });
+      A.note("rin", 79, { when: A.now + 0.06, dur: 1.8, gain: 0.2 });
+      A.note("rin", 86, { when: A.now + 0.2, dur: 1.4, gain: 0.1 });
+      A.duck(6, 0.9);
+    },
+    // the moment has gone by
+    bareOver: () => {
+      rec("slide", 0.3, { rate: 1.2 });
+      A.foley("brass_plate", { gain: 0.1, rate: 1.7 });
+    },
     // smoothed out and folded again
     respawn: () => {
       rec("slide", 0.3, { rate: 0.9 });
