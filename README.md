@@ -11,6 +11,18 @@ offline after the first load. Nothing is ever sent anywhere: progress stays on t
 
 [Play Papertale](https://anton037.github.io/Papertale/)
 
+## Version 20.39
+
+**True colours.** Every fighter, Guardian and level watched up close once more, this time in motion.
+
+- **The ink glows, not the eyes.** After a flawless sign the tip of Kit's tail shines white-hot in its own ink. So does every blow,
+  and it dims with each of the five. A row of shining drops under the hearts counts them.
+- **Kit stays a fox when it is hit.** It used to turn into something like a pink piglet. Now it is a white blink and a flash of red.
+- **Light keeps its colour.** The golden flash before a blow burned out to a white disc on bright levels, and lanterns made
+  everything near them pale. Gold stays gold, and orange stays orange.
+- **The Guardians' ink splashes on the ground.** It used to fall on inside the earth and lit it up from within.
+- **An enemy in the air** no longer hides behind its own words.
+
 ## Version 20.35
 
 **Every blow at a raised guard has its price.** Whoever just keeps attacking loses now, fast, against everybody.
@@ -24,17 +36,6 @@ offline after the first load. Nothing is ever sent anywhere: progress stays on t
 - **Shorter openings,** quicker arrows, and shinobi and archers that last longer. Eight perfect parries in a row mend a heart
   (five against a Guardian).
 - **Fair where it should be.** A blow just after an opening has closed only rings, and nobody is struck twice for one mistake.
-
-## Version 20.34
-
-**Nothing gets through.** Whoever takes no harm from a blow now shows why.
-
-- **Every blow is blocked for all to see.** The blade, spear, club, bow or board goes to exactly where Kit strikes: high, low, from
-  behind or from above. There is a spark and a ring each time, by what is in the enemy's hands.
-- **Hammering is met by a flurry.** Each blow after the first is caught somewhere else, and the ring climbs. Kit feels it in its tail.
-- **Also in the middle of their own attack.** They knock Kit's tail aside and go on with what they were doing.
-- **The Guardians too.** The Heron meets a blow it has seen coming with a shin and a wing, the Owl throws up the wing on Kit's side.
-- **A blow at somebody who has just gone** cuts the air, or the smoke. No blow is swallowed without a sign any more.
 
 What came before is in the [change log](docs/CHANGELOG.md).
 
