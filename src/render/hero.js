@@ -986,7 +986,8 @@ export function createHeroView(stage, fx = null) {
     pose.update(R, G, dt, t, st, ink, { dead, hurt: hq, doze, breathe });
     // (what only a Kit at rest does: a hop, a whirl after its own tail, a yawn, eyes shut in bliss)
     const E = idle.E;
-    R.eye.scale.y = (st.blink < 0.12 || doze > 0.5 ? 0.15 : Math.max(0.15, (1 - st.sit * 0.25) * E.eye)) * 1.25;
+    R.eye.scale.y =
+      (st.blink < 0.12 || end?.shut || doze > 0.5 ? 0.15 : Math.max(0.15, (1 - st.sit * 0.25) * E.eye)) * 1.25;
     R.shine.visible = R.eye.scale.y > 0.5;
     lean.position.y += E.lift;
     if (E.spin) flip.scale.x = roundTo(Math.cos(st.turn + E.spin));
