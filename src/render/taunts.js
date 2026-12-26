@@ -222,11 +222,11 @@ export function createTaunts(G, stage, layer, { speak, rand, quiet = () => false
   function update(dt) {
     const live = G.state === "play" || G.state === "dead";
     voices.tick(dt);
-    if (G.word) {
+    if (G.word || G.duel) {
       hush(); // (Kit has the word)
       next = null;
     }
-    if (G.state === "play" && !G.word) watch(dt);
+    if (G.state === "play" && !G.word && !G.duel) watch(dt);
     // (a tip can be read in peace: only what has to be said is said beside it, and a sneer already out folds away)
     if (quiet()) {
       if (next && !next.force) next = null;

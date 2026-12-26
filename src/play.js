@@ -1988,12 +1988,51 @@ export function createPlay(
     return true;
   }
 
+  /** A Guardian's last stand: closer with every blow sent back, up with Kit, and wide for the stroke that ends it. */
+  function standCam(b, h, dt) {
+    const d = G.duel,
+      A = G.def.arena,
+      v = stage.view,
+      VH = stage.viewH,
+      aspect = stage.camera.aspect,
+      touch = touchPlay(),
+      bx = b.id === "owl" && d.act === "row" ? h.x : (b.rx ?? b.x);
+    v.bounds = { x0: A.x0 - 14, x1: A.x1 + 14, y0: -8, y1: G.L.h + 12 };
+    let x = (h.x + bx) / 2,
+      y,
+      half, // of the height of the picture, in cells
+      rate = 3;
+    if (d.act === "climb" || d.act === "hang") {
+      // (both of them stay in it: what Kit has to answer comes from below)
+      const low = b.id === "owl" ? b.y : (b.head?.y ?? b.y);
+      half = clamp((h.y - low) / 2 + 2.6, 4, 6.2);
+      y = d.act === "hang" ? (h.y + low) / 2 + 0.6 : h.y + 0.4;
+      x = h.x * 0.65 + bx * 0.35;
+      rate = 5;
+    } else if (d.act === "stroke" || d.act === "hush") {
+      half = 7.6;
+      y = A.floor + 5.6 - (touch ? 0.8 : 0);
+      rate = d.act === "stroke" ? 22 : 9;
+    } else {
+      const wide = Math.max(Math.abs(h.x - bx) / 2 + 3.4 - d.n * 0.15, b.id === "owl" ? 7 - d.n * 0.2 : 0);
+      half = Math.max(wide / aspect, b.id === "owl" ? 4.8 : 6.3 - d.n * 0.1);
+      // (its head stays in the picture: that is where the gold flashes)
+      y = A.floor + half * (touch ? 0.42 : 0.68);
+      if (touch) x = clamp(x, h.x - SAFE_R * half * aspect, h.x + SAFE_L * half * aspect);
+    }
+    cam.zoom = damp(cam.zoom, VH / 2 / half, rate, dt);
+    v.zoom = cam.zoom;
+    v.tx = x;
+    v.ty = y;
+  }
+
   function camera(dt) {
     const H = G.hero,
       h = { x: H.rx ?? H.x, y: H.ry ?? H.y, face: H.face, vx: H.vx, vy: H.vy, ground: H.ground },
       b = G.boss,
       v = stage.view;
     if (G.state === "dead" && G.fall && lastLook(h, dt)) return;
+    if (b && G.def.arena && G.duel) return standCam(b, h, dt);
     if (b && G.def.arena) {
       // a boss fight: frame the hero and the whole boss (a perched owl too) with a margin, zooming out as needed
       const A = G.def.arena;
@@ -2170,7 +2209,8 @@ export function createPlay(
   }
 
   // a fall: ink closes in on the hero, the page resets behind it, and the ink drains away again
-  const inkFade = document.getElementById("inkFade");
+  const inkFade = document.getElementById("inkFade"),
+    bossBar = document.getElementById("bossBar");
   const lastLine = document.getElementById("lastLine"); // (what the book says about it)
   lastLine.classList.remove("on");
   const blot = inkFade.firstElementChild;
@@ -2218,6 +2258,7 @@ export function createPlay(
     blotT = 0; // until a stamp of it lands
   let wasCharged = false,
     wasCaught = false,
+    wasAloft = false,
     wasFull = false,
     nearT = 0,
     toldWord = false,
@@ -2541,6 +2582,9 @@ export function createPlay(
       sealBtn.classList.toggle("near", near);
       sealGlow(near ? 1.4 : 0);
     }
+    // (from the leap on nothing lies over the picture)
+    const aloft = G.duel ? ["climb", "hang", "stroke", "hush"].includes(G.duel.act) : !!G.boss?.dead;
+    if (aloft !== wasAloft) bossBar.classList.toggle("away", (wasAloft = aloft));
     const caught = G.hero.locked && G.state === "play";
     if (caught !== wasCaught) parryGlow(caught ? 1 : 0);
     if (caught !== wasCaught) parryBtn?.classList.toggle("charged", (wasCaught = caught));
@@ -2578,6 +2622,7 @@ export function createPlay(
     inkFade.style.opacity = "0";
     actBtn?.classList.remove("charged");
     sealBtn.classList.add("hidden");
+    bossBar.classList.remove("away");
     parryBtn?.classList.remove("charged");
     for (const glow of [actGlow, parryGlow, sealGlow]) glow(0);
     lastWord?.dispose();

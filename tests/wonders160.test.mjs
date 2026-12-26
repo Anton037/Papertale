@@ -1,5 +1,5 @@
 // 16.0: the great stroke and the soaked blade, bells and painted bridges, the ferry, fox shrines, and what
-// the Guardians learned: the last stroke, the shadow hunt, the tide and the whiteout.
+// the Guardians learned: the shadow hunt, the tide and the whiteout.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createGame, STEP, heartsOf } from "../src/game/game.js";
@@ -8,7 +8,6 @@ import { LEVELS } from "../tools/reach.mjs";
 import { VERSES } from "../src/story.js";
 import { C, KIT } from "../src/game/hero.js";
 import { hurtFoe } from "../src/game/foes.js";
-import { LAST } from "../src/game/bosses.js";
 import { cellAt, isSolid } from "../src/game/world.js";
 
 const IDLE = { x: 0 };
@@ -198,34 +197,6 @@ function fight(id) {
   G.boss.mt = 0;
   return G;
 }
-
-test("the last stroke: only the answer after the flash wins, and a mistake costs a heart but never the last", () => {
-  for (const id of ["1-B", "2-B"]) {
-    const start = () => {
-      const G = fight(id);
-      G.boss.hp = 1;
-      G.boss.hurt(5, "slash");
-      assert.equal(G.boss.mode, "last", id);
-      assert.equal(G.state, "play");
-      return G;
-    };
-    let G = start();
-    let said = run(G, 6, (g) => ({ parry: g.duel?.flash }));
-    assert.ok(types(said).includes("lastCut") && G.boss.dead && G.state === "won", `${id}: won`);
-
-    G = start();
-    said = run(G, LAST.face + 0.2, (g) => ({ act: g.boss.mt > LAST.face + 0.05 }));
-    assert.equal(said.find((e) => e.type === "lastMissed")?.why, "early");
-    assert.ok(!G.boss.dead && G.boss.hp > 1 && G.hero.hp === G.hero.maxHp - 1, `${id}: too soon`);
-
-    G = start();
-    G.hero.hp = 1;
-    said = [];
-    for (let i = 0; i < 60 && !said.length; i++) said = run(G, 0.1).filter((e) => e.type === "lastMissed");
-    assert.equal(said[0]?.why, "late");
-    assert.equal(G.hero.hp, 1, `${id}: never the last heart`);
-  }
-});
 
 test("the Heron under the ink, and the tide: gone from reach, parried as it comes up, and dry on the planks", () => {
   let G = fight("1-B");

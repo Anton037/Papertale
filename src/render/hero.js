@@ -843,7 +843,10 @@ export function createHeroView(stage, fx = null) {
     else if (h.dash || h.draw) tilt = -0.25;
     else if (!h.ground) tilt = clamp(h.vy * 0.012, -0.2, 0.18);
     else if (h.ground && Math.abs(h.vx) > 1) tilt = -0.06 * Math.sign(h.vx) * h.face;
-    st.tilt = damp(st.tilt, tilt, 18, dt);
+    // (up a neck, on a back, or straight down: in a Guardian's last stand it is the stand that says how Kit lies)
+    const stand = G.duel && G.duel.act !== "row" ? G.duel : null;
+    if (stand) tilt = stand.tilt;
+    st.tilt = damp(st.tilt, tilt, stand ? 34 : 18, dt);
     st.fold = damp(st.fold, flat, flat ? 40 : 18, dt);
     lean.rotation.z = st.tilt;
     lean.position.set(0, 0, 0);
@@ -903,6 +906,7 @@ export function createHeroView(stage, fx = null) {
         st.flipDir = 0;
       } else spin += a;
     }
+    if (stand) spin += stand.spin * TAU;
     if (Math.abs(spin) > 1e-4) {
       const c = (h.h || 0.9) * 0.5 * lean.scale.y;
       lean.rotation.z += spin;
@@ -1129,7 +1133,7 @@ export function createHeroView(stage, fx = null) {
 
     // afterimages
     ghostT -= dt;
-    if ((h.dodge || h.dash || h.draw || (h.dive && h.dive.t < 0.3)) && ghostT <= 0) {
+    if ((h.dodge || h.dash || h.draw || stand?.act === "stroke" || (h.dive && h.dive.t < 0.3)) && ghostT <= 0) {
       ghostT = h.draw ? 0.025 : h.dive && !h.dodge && !h.dash ? 0.06 : 0.04;
       // the slip's pale blue would vanish on snow; the plunge leaves a streak of ink
       const col = h.dash || h.draw ? "#5f86d8" : h.dodge ? (st.snow ? "#7fa3d6" : "#dcecff") : INK[1];

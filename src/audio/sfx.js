@@ -353,6 +353,8 @@ const MIX = {
   lastFlash: -2,
   lastCut: -4,
   lastMissed: -1.5,
+  lastParry: -3,
+  lastFree: -3,
 };
 // close and dry (no room reverb): the hero's own movement and the menu
 // how the small animals speak: voice, pitch, how long a syllable is and how soon the next one follows
@@ -2199,16 +2201,50 @@ export function createSfx(A) {
       A.drum("gong", { gain: 0.3, rate: 0.8 });
       A.drum("taiko", { when: A.now + 0.9, gain: 0.35, rate: 0.8 });
     },
+    // a blow of the row on its way: one beat, and the glint is heard with it
+    lastGlint: () => A.drum("taiko", { gain: 0.24, rate: 1.25 }),
+    // each one sent back rings higher than the last, and the drum under them comes closer
+    lastParry: ({ n = 1, of = 5 }) => {
+      A.note("rin", [76, 79, 83, 86, 91][Math.min(4, n - 1)] ?? 76, { dur: 0.9, gain: 0.16 });
+      A.drum("taiko", { gain: 0.2 + n * 0.05, rate: 0.7 + n * 0.05 });
+      rec("tear", 0.1 + n * 0.05, { rate: 1.3 - n * 0.08, at: 0.04 });
+      if (n >= of) A.drum("gong", { gain: 0.34, rate: 0.9 });
+    },
+    lastDown: () => {
+      rec("wings", 0.4, { rate: 0.7 });
+      rec("crumple", 0.35, { rate: 0.6, at: 0.12 });
+    },
     lastFlash: () => {
       A.note("rin", 96, { dur: 0.8, gain: 0.26 });
       A.drum("anvil", { gain: 0.2 });
       A.drum("suzu", { gain: 0.16 });
     },
+    // up it goes, one paw after the other, each on a higher string
+    lastClimb: () => rec("flutter", 0.3, { rate: 1.3 }),
+    lastStep: ({ n = 1 }) => {
+      A.note("koto", [62, 64, 67, 69, 74, 76][Math.min(5, n - 1)] ?? 62, { dur: 0.5, gain: 0.2 });
+      A.drum("hyoshigi", { gain: 0.12, rate: 1.2 });
+    },
+    lastLeap: () => {
+      A.noise({ dur: 0.7, freq: 500, sweep: 4, q: 0.8, gain: 0.14 });
+      A.note("koto", 79, { dur: 0.9, gain: 0.2 });
+    },
+    // straight down through it...
     lastCut: () => {
-      rec("cut", 0.7, { rate: 0.7 });
-      rec("blade", 0.3, { rate: 0.75 });
-      rec("tear", 0.5, { rate: 0.7, at: 0.05 });
+      rec("cut", 0.7, { rate: 0.6 });
+      rec("blade", 0.3, { rate: 0.7 });
+      rec("tear", 0.55, { rate: 0.6, at: 0.05 });
       A.foley("brass_plate", { gain: 0.34, rate: 1.3 });
+    },
+    // ...and nothing, but one small bell
+    lastLands: ({ boss }) => {
+      A.drum("taiko", { gain: 0.55, rate: 0.6 });
+      if (boss === "owl") rec("rubble", 0.35, { rate: 0.7 });
+      A.note("rin", 88, { when: A.now + 0.45, dur: 1.2, gain: 0.1 });
+    },
+    lastFree: () => {
+      A.drum("gong", { gain: 0.28, rate: 0.7 });
+      rec("wings", 0.4, { rate: 0.8 });
     },
     lastMissed: () => {
       rec("cut", 0.4, { rate: 0.6 });

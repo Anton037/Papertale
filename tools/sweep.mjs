@@ -282,8 +282,8 @@ function play(def, r, { seed, style, sec, at, restarts, practice, trace }) {
     if (G.boss && G.boss.state === "fight" && !G.boss.dead) {
       bossT = G.boss.mode === bossMode ? bossT + STEP : 0;
       bossMode = G.boss.mode;
-      // (a great act may last until it blows over by itself)
-      if (bossT > (GREAT[bossMode] ? GREAT[bossMode].over + 5 : 9)) {
+      // (a great act may last until it blows over by itself, and a last stand goes on for as long as Kit keeps its feet)
+      if (bossT > (bossMode === "last" ? 32 : GREAT[bossMode] ? GREAT[bossMode].over + 5 : 9)) {
         report(`the Guardian stuck in ${bossMode} for ${bossT.toFixed(1)} s`);
         bossT = -1e9;
       }

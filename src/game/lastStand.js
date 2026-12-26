@@ -7,8 +7,8 @@
 //   the leap   Kit hangs in the air before the sun while the Guardian turns on it once more. One last gold flash, one press.
 //   the stroke straight down through it, and the sun behind it comes apart. Nothing moves. Then it bursts into paper birds.
 // All of it is played with one button (Parry or Strike, either will do). A mistake costs a heart, though never the last one;
-// the second (or the first, on the last heart) lets the Guardian break free with a little of its ink back. The creases
-// it has by then stay in it, so the next stand is a shorter one.
+// the second lets the Guardian break free with a little of its ink back. Up to two of the creases it has by then stay in
+// it, so the next stand is a shorter one.
 import { heroCentre, hurtHero } from "./hero.js";
 
 export const STAND = {
@@ -34,6 +34,7 @@ export const STAND = {
   hush: 0.8, // and nothing moves
   back: 0.07, // the ink it has again when it breaks free
 };
+const HIGH = 2.7; // how far over the snow the Owl's eyes open
 const { max, min, sin, abs, sign, PI } = Math;
 const lerp = (a, b, t) => a + (b - a) * t;
 const clamp01 = (t) => max(0, min(1, t));
@@ -77,6 +78,7 @@ export function lastStand(G, b) {
       deaf: 0,
       flash: false, // now is the time to press...
       lit: 0, // ...and how long it has been
+      begun: false, // whether a blow of this row has been struck yet
       blow: null,
       feints: 0,
       tilt: 0, // how Kit lies in the air or on a neck (render/hero.js)
@@ -104,7 +106,7 @@ export function lastStand(G, b) {
   function next(d) {
     const k = d.n / (d.of - 1);
     // (never the first of a stand, never two running, and at least one before the last)
-    const feint = d.begun && !d.blow?.feint && (Math.random() < STAND.odds || (!d.feints && d.n === d.of - 1));
+    const feint = !!d.begun && !d.blow?.feint && (Math.random() < STAND.odds || (!d.feints && d.n === d.of - 1));
     if (feint) d.feints++;
     d.begun = true;
     d.blow = {
@@ -126,14 +128,14 @@ export function lastStand(G, b) {
     const H = G.hero,
       dies = H.hp <= 1;
     d.left--;
-    G.emit("lastMissed", { why, x: H.x, y: H.y, over: dies || d.left <= 0 });
+    G.emit("lastMissed", { why, x: H.x, y: H.y, over: d.left <= 0 });
     H.parry = null;
     if (!dies) {
       H.inv = 0;
       H.dodge = null;
-      hurtHero(G, 1, { ...b, id: b.id, x: b.x, y: b.y, kind: "gold" });
-    }
-    if (dies || d.left <= 0) return breakFree(d);
+      hurtHero(G, 1, { x: b.x, y: b.y, kind: "gold", by: b });
+    } else Object.assign(H, { hurtT: 0.35, vx: (b.x > H.x ? -1 : 1) * 9, vy: 10 }); // (thrown back, and that is all)
+    if (d.left <= 0) return breakFree(d);
     // (from up there Kit comes down again, and has the last blow to meet once more)
     if (d.act !== "row") d.n = max(0, d.n - 1);
     b.crease = d.n;
@@ -172,7 +174,7 @@ export function lastStand(G, b) {
       rest = { x: b.x + f * 1.85, y: b.y + 6.85 };
     const out = w.lead + w.glint; // when it lands
     if (heron) {
-      const back = { x: rest.x - f * 1.2, y: w.low ? b.y + 3.4 : rest.y + 0.7 },
+      const back = { x: rest.x - f * 1.2, y: w.low ? b.y + 4.7 : rest.y + 0.6 },
         dart = 0.13;
       if (d.gone !== undefined) {
         // thrown back, and coming down again
@@ -210,9 +212,9 @@ export function lastStand(G, b) {
     const eyes = w.t > w.lead - 0.3;
     if (w.t < w.lead || (w.feint && !w.veers)) {
       b.hidden = true;
-      if (eyes && !b.pass?.lit) G.emit("eyes", { x: hc.x + s * far, y: A.floor + 2 });
+      if (eyes && !b.pass?.lit) G.emit("eyes", { x: hc.x + s * far, y: A.floor + HIGH + 2 });
       b.x = hc.x + s * far;
-      b.y = A.floor;
+      b.y = A.floor + HIGH;
       b.pass = { lit: eyes && w.t < w.lead + 0.24 };
       d.pose = "swoop";
       return;
@@ -222,7 +224,8 @@ export function lastStand(G, b) {
     d.pose = "swoop";
     const u = (w.t - w.lead) / (w.feint ? STAND.feint : w.glint);
     b.x = hc.x + s * lerp(far, w.feint ? -far : 0.9, u);
-    b.y = A.floor + (w.feint ? 1 + 4.2 * sin(clamp01(u * 1.15) * PI * 0.5) : 0.2);
+    // (down at Kit from over the thumbs' buttons, or not quite down, and past)
+    b.y = A.floor + (w.feint ? HIGH + 0.4 + 1.6 * u * u : lerp(HIGH, 0.2, sin(clamp01(u) * PI * 0.5)));
   }
 
   /** The two of them meet. */
