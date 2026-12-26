@@ -14,7 +14,7 @@ const VALLEYS = {
   "1-3": { kind: "marsh", folk: ["scarecrow", "scarecrow", "heron"], water: "#c9bfa4" },
   "1-4": { kind: "pond", folk: ["heron", "farmer"], bridge: true, bloom: ["#7d86d6", "#a08fdc", "#f3e6f4"] },
   "1-5": { kind: "harvest", folk: ["farmer", "scarecrow"] },
-  "1-6": { kind: "tea", folk: ["farmer"], lamps: true },
+  "1-6": { kind: "tea", folk: ["farmer"], lamps: true, leaf: ["#7488b4", "#667aa6"], tip: ["#a9bde0", "#98add4"] }, // (in the last light green turns to mud) prettier-ignore
   "1-B": { kind: "pond", folk: [], water: "#9fb0c0" },
   "2-1": { kind: "snow", folk: ["hare"] },
   "2-2": { kind: "snow", folk: ["hare", "heron"], ice: true },
@@ -211,7 +211,7 @@ export function layValley(o, { id, x0, x1, ridge, unit, scale, color, snow, q })
     return ridge(x) * 0.4 + ridge(x0) * 0.6 - unit * (STEPS[k] + 0.075 * Math.sin(u) + 0.05 * Math.sin(u * 2.7 + 1.3) + 0.02 * Math.sin(u * 6.1)); // prettier-ignore
   };
   const tone = STEPS.map((_, k) => shade(color, (k % 2 ? 0.985 : 0.93) - k * 0.022));
-  const z = (k) => 0.2 + k * 0.05;
+  const z = (k) => 0.3 + k * 0.05;
   // a piece of step k from xa to xb: its top follows the edge `a` below it, its foot `b`
   const field = (k, xa, xb, a, b, col, dz, round = 0) => {
     const n = round ? 14 : Math.max(3, Math.ceil((xb - xa) / 2.3)),
@@ -275,16 +275,30 @@ export function layValley(o, { id, x0, x1, ridge, unit, scale, color, snow, q })
   }
 }
 
-function stone(cut, x, y, s, snow, z) {
+/** A round stone, lit from the left, half a cap of snow on it. */
+export function stone(cut, x, y, s, snow, z) {
   const w = 0.42 * s;
-  cut.add(at([[-1, 0], [1, 0], [0.72, 0.7], [0.1, 1], [-0.7, 0.66]], x, y, w), snow ? "#a3afc4" : "#a39888", z, 0); // prettier-ignore
-  cut.add(at([[0.1, 0], [1, 0], [0.72, 0.7], [0.1, 1]], x, y, w), snow ? "#8b98b2" : "#8b8072", z + 0.004, 0); // prettier-ignore
-  if (snow) cut.add(at([[-0.82, 0.52], [0.78, 0.56], [0.72, 0.8], [0.1, 1.12], [-0.7, 0.8]], x, y, w), "#f6f9fd", z + 0.008, 0); // prettier-ignore
+  cut.add(at([[-1, 0], [1, 0], [0.94, 0.36], [0.58, 0.68], [0, 0.78], [-0.6, 0.64], [-0.95, 0.32]], x, y, w), snow ? "#a3afc4" : "#a39888", z, 0); // prettier-ignore
+  cut.add(at([[0.3, 0], [1, 0], [0.94, 0.36], [0.58, 0.68], [0.12, 0.42]], x, y, w), snow ? "#8b98b2" : "#8b8072", z + 0.004, 0); // prettier-ignore
+  if (snow) cut.add(at([[-0.9, 0.42], [-0.3, 0.54], [0.2, 0.46], [0.84, 0.52], [0.6, 0.76], [0, 0.9], [-0.62, 0.74]], x, y, w), "#f6f9fd", z + 0.008, 0); // prettier-ignore
 }
 /** A bush with the snow lying on it. */
 function mound(cut, x, y, s, z, q) {
-  cut.add(lobes(x, y + 0.2 * s, 0.6 * s, 0.34 * s, 6, 0.14, q, 2), "#8ea79f", z, 0);
-  cut.add(lobes(x - 0.04 * s, y + 0.36 * s, 0.52 * s, 0.2 * s, 5, 0.14, q, 2), "#f2f6fb", z + 0.005, 0);
+  // (a dome that sits on the slope with a flat foot, and the snow only on its crown)
+  const dome = (k, low, jag) => {
+    const pts = [];
+    for (let i = 0; i <= 10; i++) {
+      const a = (i / 10) * Math.PI,
+        e = 1 + (i % 2 ? 0.05 : -0.04) - k;
+      pts.push([Math.cos(a) * 0.62 * e, low + Math.sin(a) * (0.6 * e - low)]);
+    }
+    for (let i = 1; i < jag; i++) pts.push([-0.62 * (1 - k) * (1 - (i / jag) * 2), low + (i % 2 ? 0.12 : -0.03)]);
+    return at(pts, x, y, s);
+  };
+  cut.add(dome(0, 0, 0), "#8ea79f", z, 0);
+  for (let i = 0; i < 3; i++)
+    cut.add(ellipsePts(x + (i - 1) * 0.3 * s + (q() - 0.5) * 0.1 * s, y + 0.16 * s, 0.09 * s, 0.07 * s, 6), "#7b958d", z + 0.002, 0); // prettier-ignore
+  cut.add(dome(0.12, 0.3, 6), "#f2f6fb", z + 0.005, 0);
 }
 function reeds(cut, x, y, s, z, cols, q) {
   for (let i = 0; i < 6; i++) {
@@ -302,6 +316,7 @@ function lamp(o, x, y, s, z, snow) {
   add([[-0.24, 0.6], [0.24, 0.6], [0.2, 1.04], [-0.2, 1.04]], "#8d8a86", 0.004); // prettier-ignore
   add([[-0.46, 1], [0.46, 1], [0.12, 1.34], [-0.12, 1.34]], snow ? "#eef3fa" : "#7b7a80", 0.006); // prettier-ignore
   o.lights.push({
+    z: z + 0.01,
     x,
     y: y + 0.82 * s,
     halo: 0.55 * s,
@@ -446,17 +461,23 @@ const grow = {
     const { cut } = o;
     for (let r = 0; r < 3; r++) {
       const pts = [],
-        n = Math.ceil(w / (0.75 * big)),
+        n = Math.ceil(w / (0.42 * big)),
         drop = 0.3 + r * 0.6 * big;
+      // (one round bush beside the other, and a full round one at each end)
       for (let i = 0; i <= n; i++) {
         const a = x + r * 0.5 + (w * i) / n,
-          e = Math.min(1, Math.sin((i / n) * Math.PI) * 4);
-        pts.push([a, y(a) - drop + (0.3 + 0.09 * Math.abs(Math.sin(i * 1.9 + r))) * big * e]);
+          e = i % n ? 1 : 0.25;
+        pts.push([a, y(a) - drop + (i % 3 ? 0.38 : 0.24) * big * e]);
       }
       const foot = [...pts].reverse().map(([a]) => [a, y(a) - drop - 0.22 * big]);
-      cut.add([...foot.reverse(), ...[...pts].reverse()], r % 2 ? "#5f8f58" : "#6d9c5e", z + 0.012 + r * 0.004, 0);
+      cut.add(
+        [...foot.reverse(), ...[...pts].reverse()],
+        (V.leaf || ["#6d9c5e", "#5f8f58"])[r % 2],
+        z + 0.012 + r * 0.004,
+        0,
+      );
       const light = pts.map(([a, b]) => [a, b - 0.1 * big]);
-      cut.add([...light, ...[...pts].reverse()], r % 2 ? "#86b06a" : "#94bd74", z + 0.014 + r * 0.004, 0);
+      cut.add([...light, ...[...pts].reverse()], (V.tip || ["#94bd74", "#86b06a"])[r % 2], z + 0.014 + r * 0.004, 0);
     }
     if (V.lamps && k < 4 && q() < 0.55) lamp(o, x + w + 0.8, y(x + w + 0.8) - 0.15, big * 0.95, z + 0.03);
   },

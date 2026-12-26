@@ -693,7 +693,7 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
         const from = y;
         while (y < L.h && !solid(y)) y++;
         if (y >= L.h) return null;
-        if (y - from > 1) return [from, y];
+        if (y - from > 1 && y > G.hero.y) return [from, y]; // (one under the way Kit stands on comes up with it)
       }
     });
     const [a, b] = rooms,
@@ -703,10 +703,16 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
     roofs.set(x0, at);
     return at;
   };
+  // (a darker sheet only a few cells across is no layer of earth any more: it looked like a ball or a little door)
+  const broad = (loop) => {
+    const span = (i) => Math.max(...loop.map((p) => p[i])) - Math.min(...loop.map((p) => p[i]));
+    return span(0) >= 6 && span(1) >= 2;
+  };
   for (const gg of groundGroups) {
     // (what covers a hollow is a piece of its own)
     const test = (c, x, y) => gg.test(c, x, y) && (gg.wall || !hollow(x, y));
-    const loops = gg.layer ? traceLoops(L, test).map(tornOff) : traceLoops(L, test);
+    let loops = traceLoops(L, test);
+    if (gg.layer) loops = loops.filter(broad).map(tornOff);
     if (!loops.length) continue;
     const shapes = loopsToShapes(loops, gg.color.length * 7);
     const thick = gg.layer ? 0.05 : gg.wall ? 0.2 : Z.front - Z.back,

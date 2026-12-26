@@ -37,7 +37,10 @@ const WHITE = {
   hills: ["#dfe8f3", "#c4d2e6", "#a9bad6", "#94a6c8"],
   wall: ["#6a7490", "#4c556b"],
 };
+// (grass by the last violet light: a true green would turn to mud in it)
+const DUSK = ["#93a3b4", "#a2a5c2", "#b2aac8", "#c0b2ce"];
 const PAGES = {
+  "1-B": { hills: DUSK },
   "1-1": { petals: ["#f3c34a", "#fbf5e6", "#f2a3b8", "#f7d774"] },
   "1-2": {
     cap: "#5f9660",
@@ -59,6 +62,7 @@ const PAGES = {
     blades: ["#cdb970", "#bda662", "#98834a"],
     rim: "#d8c787",
     earth: "#b4936a",
+    wall: ["#85725c", "#625343"],
     earthSide: "#8f7150",
     back: ["tree", "susuki", "susuki", "lily", "cattails", "susuki", "tree", "rock"],
     front: ["lily", "tuft", "tuft", "rock"],
@@ -85,6 +89,8 @@ const PAGES = {
     blades: ["#bfb762", "#aea656", "#8a843e"],
     rim: "#cbc474",
     earth: "#bd8a58",
+    // (the stone inside a hill is of the same family as the hill: blue slate looked like a hole in this page)
+    wall: ["#866a55", "#634d3e"],
     earthSide: "#976a42",
     back: ["tree", "susuki", "bush", "flowers", "tree", "susuki", "rock", "tree"],
     front: ["flowers", "tuft", "rock", "tuft"],
@@ -96,13 +102,19 @@ const PAGES = {
     fliers: ["#d8492f", "#c8402f", "#e07038"],
   },
   "1-6": {
+    hills: DUSK,
+    wall: ["#776a86", "#574c66"],
     back: ["tree", "bush", "reeds", "flowers", "tree", "bush", "rock"],
     petals: ["#fbf5e6", "#e8c9f0", "#f6d98a"],
     litter: ["#f0aabf", "#f9cdd8", "#ea9ab2"],
     fliers: null,
   },
   "2-1": { back: ["pine", "sasa", "rock", "pine", "sasa", "flowers"] },
-  "2-2": { back: ["pine", "pine", "rock", "sasa", "flowers", "bush"], front: ["flowers", "rock", "tuft"] },
+  "2-2": {
+    back: ["pine", "pine", "rock", "sasa", "flowers", "bush"],
+    front: ["flowers", "rock", "tuft"],
+    wall: ["#757285", "#555264"],
+  },
   "2-3": { back: ["pine", "rock", "sasa", "rock", "pine", "flowers"] },
   "2-4": { back: ["pine", "rock", "susuki", "bush", "susuki", "pine"], front: ["rock", "tuft", "tuft"], dry: true },
   "2-5": {
