@@ -393,7 +393,6 @@ body.touch-play #pageTitle.guardian { top: 63%; bottom: auto; }
 @media (max-height: 500px) { .pages .lv .seal { font-size: 12px; top: 3px; right: 3px; } .chead .seal { font-size: 13px; } }
 .chapter + .chapter { padding-left: 34px; }
 .chapter:first-child { padding-right: 34px; }
-.chapter.locked { filter: grayscale(.75); }
 .chead { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 12px; }
 .chapter h2 { font: 400 30px "Zen Antique", serif; margin: 0; flex: 1; white-space: nowrap; }
 .chapter .num { font-family: "Zen Antique", serif; color: var(--ink-soft); }
@@ -416,16 +415,11 @@ body.touch-play #pageTitle.guardian { top: 63%; bottom: auto; }
 .pages .lv { position: relative; display: flex; flex-direction: column; justify-content: flex-end; align-items: stretch; gap: 0; margin: 0; padding: 0; height: clamp(74px, 17vh, 142px); min-width: 0; overflow: hidden; border-radius: 6px; background: #d8c7a2; box-shadow: 0 0 0 2px #fffaf0, 0 3px 7px 1px rgba(70,40,25,.45); }
 .pages .lv .pic { position: absolute; inset: 0; }
 .art { display: block; width: 100%; height: 100%; }
-/* the ink took the book's colour, and the Guardians hold it (colour.js): pictures are grey until theirs is beaten.
-   In the book a page is a pale sketch at first, full grey ink once Kit has been through it, then in colour */
-.pic.grey .art, .pages .done .art { filter: grayscale(1) sepia(.14); }
+/* every picture in the book is in colour (colour.js); a locked page lies in the shade, its colours still to be seen */
 .pages .lv .art { transition: transform .3s; }
-.chapter:not(.won) .lv:not(.done) .art { filter: grayscale(1) sepia(.14) contrast(.55) brightness(1.28); }
-.chapter.won .lv:not(:disabled) .art { filter: none; }
 .pages .pic { isolation: isolate; overflow: hidden; }
-.chapter:not(.won) .chead .seal { background: #6d6470; }
 .pages .lv:disabled { opacity: 1; }
-.chapter .lv:disabled .art { filter: grayscale(1) brightness(.42) contrast(.8); }
+.pages .lv:disabled .art { filter: brightness(.85) saturate(.9); }
 .pages .lv:disabled::after { content: ""; position: absolute; inset: 0; background: linear-gradient(rgba(43,33,64,.25), rgba(43,33,64,.7)); }
 .pages .lv:disabled .nm, .pages .lv:disabled .meta { background: none; color: #d9cfe6; opacity: .85; z-index: 1; }
 .pages .lv .nm, .pages .lv .meta { position: relative; background: rgba(251,243,223,.94); padding: 3px 8px 0; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -612,10 +606,6 @@ body.touch-play #pageTitle.guardian { top: 63%; bottom: auto; }
 
 /* a picture that is painted as it is shown: the brush draws the bare paper off it */
 .pic .bare { position: absolute; inset: -6% -40%; background: var(--stroke-paper) center / 100% 100% no-repeat; pointer-events: none; animation: paintOff 1s .15s cubic-bezier(.45,.05,.5,1) both; }
-/* the colour floods back out of one point: a sheet that takes all colour, and the hole in it that grows */
-@property --hole { syntax: "<percentage>"; inherits: false; initial-value: 0%; }
-.pic .flood { position: absolute; inset: 0; pointer-events: none; mix-blend-mode: saturation; background: radial-gradient(farthest-corner at var(--at), transparent calc(var(--hole) - 14%), #808080 var(--hole)); animation: flood 1.5s cubic-bezier(.5,0,.7,.6) both; }
-@keyframes flood { from { --hole: 0%; } 96% { opacity: 1; } to { --hole: 116%; opacity: 0; } }
 @keyframes paintOff { from { transform: none; } to { transform: translateX(118%) rotate(-1deg); } }
 .spread .pic { overflow: hidden; isolation: isolate; }
 /* a ring drawn in one breath: it closes as far as the page's glimmers were found */

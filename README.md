@@ -11,6 +11,15 @@ offline after the first load. Nothing is ever sent anywhere: progress stays on t
 
 [Play Papertale](https://anton037.github.io/Papertale/)
 
+## Version 20.36
+
+**One book, in colour.** Some pictures in the book were grey and others coloured, side by side.
+
+- **Every picture alike.** The pages in the book, Old Moth's story, the lost pages, the results and the page behind the title
+  are in full colour from the start, like the levels themselves.
+- **Locked pages** lie in the shade under their seal, with their own colours still to be seen.
+- **Grey ink belongs to the Guardians.** Only the page a Guardian is fought on is drained, and its colour floods back as it is freed.
+
 ## Version 20.35
 
 **Every blow at a raised guard has its price.** Whoever just keeps attacking loses now, fast, against everybody.
@@ -24,17 +33,6 @@ offline after the first load. Nothing is ever sent anywhere: progress stays on t
 - **Shorter openings,** quicker arrows, and shinobi and archers that last longer. Eight perfect parries in a row mend a heart
   (five against a Guardian).
 - **Fair where it should be.** A blow just after an opening has closed only rings, and nobody is struck twice for one mistake.
-
-## Version 20.34
-
-**Nothing gets through.** Whoever takes no harm from a blow now shows why.
-
-- **Every blow is blocked for all to see.** The blade, spear, club, bow or board goes to exactly where Kit strikes: high, low, from
-  behind or from above. There is a spark and a ring each time, by what is in the enemy's hands.
-- **Hammering is met by a flurry.** Each blow after the first is caught somewhere else, and the ring climbs. Kit feels it in its tail.
-- **Also in the middle of their own attack.** They knock Kit's tail aside and go on with what they were doing.
-- **The Guardians too.** The Heron meets a blow it has seen coming with a shin and a wing, the Owl throws up the wing on Kit's side.
-- **A blow at somebody who has just gone** cuts the air, or the smoke. No blow is swallowed without a sign any more.
 
 What came before is in the [change log](docs/CHANGELOG.md).
 

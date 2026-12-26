@@ -382,7 +382,7 @@ test("a page left at a page mark carries on from there, and Settings show a save
   await context.close();
 }, 11);
 
-test("the book is grey until a Guardian is beaten, then its colour floods back in, once", async () => {
+test("every picture in the book and the story has the same look, whichever Guardian is beaten", async () => {
   const context = await browser.newContext({ viewport: { width: 780, height: 390 } });
   await context.addInitScript(() => {
     if (!localStorage.getItem("papertale.save.v1"))
@@ -391,24 +391,23 @@ test("the book is grey until a Guardian is beaten, then its colour floods back i
         JSON.stringify({ layout: 12, settings: { music: 0, sfx: 0 }, best: { "1-B": { time: 100 } } }),
       );
   });
-  const { page, errors } = await open(context, "?skip&unlock=all");
+  const { page, errors } = await open(context, "?skip");
   await page.locator(".title h1").waitFor({ timeout: 60000 });
   await page.waitForTimeout(400);
   await page.keyboard.press("Enter");
   await page.locator(".shelf").waitFor({ timeout: 60000 });
-  const look = () =>
-    game(page, () => ({
-      won: [...document.querySelectorAll(".shelf .chapter")].map((c) => c.classList.contains("won")),
-      floods: document.querySelectorAll(".shelf .flood").length,
-      grey: [...document.querySelectorAll(".shelf .chapter")].map((c) =>
-        getComputedStyle(c.querySelector(".lv.boss .art")).filter.includes("grayscale(1)"),
-      ),
-    }));
-  assert.deepEqual(await look(), { won: [true, false], floods: 7, grey: [false, true] });
-  await press(page, "settings");
-  await press(page, "back");
-  await page.waitForFunction(() => document.querySelectorAll(".shelf").length === 1);
-  assert.equal((await look()).floods, 0, "it is seen once");
+  const looks = (sel) =>
+    game(page, (q) => [...new Set([...document.querySelectorAll(q)].map((a) => getComputedStyle(a).filter))], sel);
+  assert.deepEqual(await looks(".shelf .lv:not(:disabled) .art"), ["none"]);
+  const locked = await looks(".shelf .pages .lv:not(.leaf):disabled .art");
+  assert.ok(locked.length === 1 && !locked[0].includes("grayscale"), String(locked));
+  await press(page, "story");
+  // (the first two cards used to wait for different Guardians)
+  for (let i = 0; i < 2; i++) {
+    await page.locator(".story .art").last().waitFor();
+    assert.deepEqual(await looks(".story .pic, .story .art"), ["none"]);
+    await press(page, "next");
+  }
   assert.deepEqual(errors, []);
   await context.close();
 });
