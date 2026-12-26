@@ -175,3 +175,27 @@ test("a raised weapon sometimes comes back as another blow, always before its si
   }
   assert.ok(turned >= 3, `${turned} turned`);
 });
+
+test("a Guardian that has had enough of the hammering beats Kit off, and that costs a heart as well", () => {
+  for (const def of [CHAPTER1, CHAPTER2].map((c) => c.levels.find((d) => d.boss))) {
+    const G = createGame(def, { unlocks: { dash: true } }),
+      h = G.hero;
+    Object.assign(h, { x: def.arena.x0 + 4, y: def.arena.floor });
+    for (let t = 0; t < 20 && G.boss?.state !== "fight"; t += STEP) G.step(STEP, { ...idle, x: 1 });
+    const b = G.boss;
+    assert.ok(b, def.id);
+    const hp = h.hp;
+    let blows = 0;
+    for (let t = 0; t < 6 && h.hp === hp; t += STEP) {
+      if (b.mode !== "idle") Object.assign(b, { mode: "idle", mt: 0 });
+      Object.assign(h, { x: b.x - 1.2, y: Math.max(h.y, def.arena.floor), face: 1 });
+      h.inv = 0.1; // (out of harm's way of everything but that)
+      b.mt = 0;
+      G.step(STEP, { ...idle, act: Math.floor(t * 120) % 20 === 0, jumpHeld: true, jump: h.ground });
+      blows += G.events.filter((q) => q.type === "breakOut").length;
+      G.events.length = 0;
+    }
+    assert.equal(h.hp, hp - 1, `${def.id}: one heart`);
+    assert.equal(blows, 1, `${def.id}: by the beat of its wing`);
+  }
+});
