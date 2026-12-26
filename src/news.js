@@ -14,6 +14,12 @@ export const HIGHLIGHTS = [
     text: "Papertale opens like an app, without the browser: tap Home screen app in the book.",
   },
   {
+    v: "20.35",
+    sign: KANJI.fine[0], // to look
+    head: "Guards bite back",
+    text: "Strike a raised guard and you are parried, stunned and hit. Read their attacks instead.",
+  },
+  {
     v: "20.34",
     sign: KANJI.shut, // shut
     head: "Nothing gets through",
@@ -48,12 +54,6 @@ export const HIGHLIGHTS = [
     sign: KANJI.pages["1-5"][0], // leaf
     head: "Every level one painting",
     text: "The backdrops are drawn anew: cranes, a kite on a hill, and each page in its own colours.",
-  },
-  {
-    v: "20.28",
-    sign: KANJI.cut, // cut down
-    head: "A finisher that finishes",
-    text: "Longer, faster signs. One that lands fells the enemy, a flawless one gives you even more.",
   },
 ];
 

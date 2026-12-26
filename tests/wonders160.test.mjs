@@ -83,6 +83,7 @@ test("a great stroke goes through a shield, and through a samurai in mid-blow; o
   ]) {
     const G = strip((p) => p.at(9, 4, ch));
     const e = G.foes[0];
+    G.hero.x = e.x - 2;
     Object.assign(e, { mode, mt: 0, cd: 9, hopCd: 9, face: -1, str: [{ kind: "gold", hold: 0.1 }], n: 0 });
     const hp = e.hp;
     hurtFoe(G, e, 9, "draw");

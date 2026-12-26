@@ -82,7 +82,7 @@ test("the firefly mends sooner and costs a heart, also when it is put on and off
   const none = game(null),
     G = game("firefly");
   assert.equal(G.maxHp, none.maxHp - 1);
-  assert.equal(mendsAt(G, 5), CHARM.mendEvery);
+  assert.equal(mendsAt(G, 5), 3);
   wear(G, null);
   assert.equal(G.maxHp, none.maxHp);
   assert.equal(G.hero.hp, none.maxHp - 1, "taking it off is no way to be healed");
