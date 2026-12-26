@@ -8,6 +8,12 @@ import { KANJI } from "./kanji.js";
  */
 export const HIGHLIGHTS = [
   {
+    v: "20.28",
+    sign: KANJI.cut, // cut down
+    head: "A finisher that finishes",
+    text: "Longer, faster signs. One that lands fells the enemy, a flawless one gives you even more.",
+  },
+  {
     v: "20.27",
     sign: KANJI.pages["1-1"][0], // reeds
     head: "Down in the valleys",
@@ -48,12 +54,6 @@ export const HIGHLIGHTS = [
     sign: KANJI.fine[0], // to see
     head: "Read every blow",
     text: "Attacks are never the same twice. A sign shows each blow, and hammering gets you nowhere.",
-  },
-  {
-    v: "20.20",
-    sign: KANJI.play, // play
-    head: "Games by the path",
-    text: "A balloon, a tower, wind chimes, a fortune box. And crouch by an animal to pet it.",
   },
 ];
 

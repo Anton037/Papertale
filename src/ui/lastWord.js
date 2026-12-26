@@ -112,12 +112,13 @@ export function createLastWord(stage, input, touching = () => false, eyeAt = nul
       sign.done(e.grade);
     } else if (e.type === "wordDark") sign.dark();
     else if (e.type === "wordEyes" || e.type === "wordTheirs") sign.look(e.type === "wordTheirs");
+    else if (e.type === "wordSlash") sign.slash({ ...e, size: st.at.boss ? 2.2 : 0.95 });
     else if (e.type === "wordCut") {
       phase("cutting");
       stage.noir.turned = 1;
       sign.cut(e.dir);
       // (whoever is still there to answer says something to the sign instead)
-      const left = e.grade === "smudge" || (e.grade === "half" && G.word);
+      const left = e.grade === "smudge" || (e.grade === "good" && G.word);
       if (left) {
         them.firstChild.textContent = answerTo(st.kind, e.grade);
         G.word.reply = true;
@@ -131,6 +132,7 @@ export function createLastWord(stage, input, touching = () => false, eyeAt = nul
       sign.parried(p.x, p.y);
     } else if (e.type === "wordHush") phase("hush");
     else if (e.type === "wordDone" || e.type === "wordFailed") {
+      sign.loose();
       phase("after");
       st.after = 0.5;
       document.body.classList.remove("wording");
@@ -145,6 +147,7 @@ export function createLastWord(stage, input, touching = () => false, eyeAt = nul
       q = stage.project(x + 1, y, 0, {});
     return { x: p.x, y: p.y, dir, u: Math.abs(q.x - p.x) * large };
   }
+  const spot = (x, y) => onScreen([x, y], 1);
   /**
    * Where the camera is while it is dark: right before Kit's face, and, once somebody else's eyes have opened too, where
    * it sees them both.
@@ -165,6 +168,14 @@ export function createLastWord(stage, input, touching = () => false, eyeAt = nul
     };
   }
 
+  /** ...and in the storm: whoever stands in the middle of it, a little nearer with every stroke. */
+  function stormShot(w) {
+    const { x, y } = w.mid,
+      big = st.at.boss,
+      near = clamp(w.t / 0.8, 0, 1);
+    return { shot: 3, x, y: y + 0.1, half: (big ? 4.4 : 2.3) - (big ? 0.7 : 0.45) * near, wide: 0 };
+  }
+
   function update(G, dt) {
     const w = G.word;
     const want = w ? 1 : 0;
@@ -179,7 +190,7 @@ export function createLastWord(stage, input, touching = () => false, eyeAt = nul
       sign.end();
     }
     const dark = w?.phase === "dark" && !!st.at;
-    st.close = dark && w.t > 0.14 ? closeUp(w) : null;
+    st.close = dark && w.t > 0.14 ? closeUp(w) : st.at && w?.phase === "storm" ? stormShot(w) : null;
     if (st.word && st.at) sign.line = stage.project(st.at.x, st.at.y, 0, pt).y;
     if (st.word)
       sign.update(
@@ -193,7 +204,9 @@ export function createLastWord(stage, input, touching = () => false, eyeAt = nul
               them: onScreen(theirEye(), -st.at.to.dir),
               left: WORD.dark[w.grade] - w.t,
             }
-          : undefined,
+          : st.at
+            ? { at: spot }
+            : undefined,
       );
     if (!st.word || !st.at) return;
     const a = st.at,
