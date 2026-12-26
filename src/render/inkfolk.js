@@ -2063,10 +2063,11 @@ const CTR_BACK = 0.12; // how long the block stands before the weapon is drawn b
 /** The answer to a blow at a raised guard: out of the block straight into the cut, and through Kit with the whole body. */
 function counterPose(e, v, S) {
   const { t } = e.ctr;
+  // (the still one has its blade out already, from the block: it isn't put away first)
+  if (v.type === "still" && t < COUNTER.swing) return t < CTR_BACK ? POSES.blade.guard : POSES.blade.wind;
   if (t < CTR_BACK) return S.guard || THROW;
   // (who has no blade swings what there is: the bow, a snowball, a fist)
-  // (the still one has its blade out already, from the block: it isn't put away first)
-  if (t < COUNTER.swing) return v.type === "roller" ? HEAVE : v.type === "still" ? POSES.blade.wind : S.wind || THROW;
+  if (t < COUNTER.swing) return v.type === "roller" ? HEAVE : S.wind || THROW;
   if (v.type === "roller") return SLAM;
   return S.strike || THROWN;
 }
