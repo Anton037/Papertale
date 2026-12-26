@@ -2706,7 +2706,7 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
       o.k = Math.min(1, o.k + 1.8 * dt); // about 0.55 s
       const e = 1 + 2.4 * Math.pow(o.k - 1, 3) + 1.4 * Math.pow(o.k - 1, 2);
       o.g.scale.y = Math.max(0.01, e);
-      o.g.visible = !G.duel; // (the last stroke is fought on bare ground, with nothing before the sun)
+      o.g.visible = !G.duel; // (the last stand is fought on bare ground, with nothing before the sun)
       o.g.position.y = p.y;
     }
   }

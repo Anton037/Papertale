@@ -116,7 +116,9 @@ const LIST = [
   S("bossLand"),
   ...[0.35, 0.85].map((weight) => S("foeStep", { kind: "#", weight }, `foeStep ${weight}`)),
   ..."drawStance drawReady drawCut cutShot strawCut soak inkWave bell bellFades ferry shrine"
-    .concat(" shadowStops tide eyes lastStroke lastFlash lastCut lastMissed")
+    .concat(
+      " shadowStops tide eyes lastStroke lastFlash lastCut lastMissed lastGlint lastParry lastDown lastClimb lastStep lastLeap lastLands lastFree",
+    )
     .split(" ")
     .map((n) => S(n)),
   ..."wings wingsDry beat dash dive pogo spring cling wallJump lantern gate iceBreak shiver crumble regrow"

@@ -11,6 +11,19 @@ offline after the first load. Nothing is ever sent anywhere: progress stays on t
 
 [Play Papertale](https://anton037.github.io/Papertale/)
 
+## Version 20.41
+
+**A Guardian's last stand.** The end of a boss fight is no longer one press and one slash. It has to be earned.
+
+- **Five last blows,** each faster than the one before. Parry on the gold flash, or strike on it: one button is enough. Each blow
+  met tears a gold crease into the Guardian.
+- **It bluffs.** A blow without a flash is a feint. Whoever answers it has wasted the answer, and that hurts.
+- **Then up.** On the next flash Kit runs up the Heron's bent neck, or is carried into the sky on the Owl's back. It hangs before the
+  sun or the moon for a breath, and on the last flash it falls with one long stroke that cuts the sky's light in two.
+- **A breath of silence,** and the Guardian bursts into paper birds. The colour comes flooding back behind them.
+- **What a mistake costs.** A heart, but never the last one. After the second the Guardian breaks free with a little ink left, and
+  up to two creases stay for the next try.
+
 ## Version 20.37
 
 **A wind to ride.** The wind of the snow levels never pushes Kit about any more, and it can be seen.
@@ -21,20 +34,6 @@ offline after the first load. Nothing is ever sent anywhere: progress stays on t
 - **It can be read.** A windsock of red ribbons stands on the banks: limp in a calm, fluttering just before a gust, straight out
   while it lasts. Long brush strokes curl across the page, and all the falling snow goes with them.
 - **The Frost Owl's gale** follows the same rules. It throws more snow for it.
-
-## Version 20.35
-
-**Every blow at a raised guard has its price.** Whoever just keeps attacking loses now, fast, against everybody.
-
-- **Parried, stunned, struck.** Swing at a guard and the blow is beaten aside. Kit reels just long enough for the answer to land:
-  a red cut, one heart, every time. No button helps against it. What helps is not to have swung.
-- **Later pages take the very first blow.** So do wardens there. Weapons that are only raised come down on whoever swings at them.
-- **Guardians too.** One that has had enough beats Kit off with a wing, and that costs a heart as well.
-- **Harder to foresee.** Longer strings, late beats, heavy blows that hang in the air a moment longer, and now and then a raised
-  weapon comes back as another blow. A sign that has lit up still never lies.
-- **Shorter openings,** quicker arrows, and shinobi and archers that last longer. Eight perfect parries in a row mend a heart
-  (five against a Guardian).
-- **Fair where it should be.** A blow just after an opening has closed only rings, and nobody is struck twice for one mistake.
 
 What came before is in the [change log](docs/CHANGELOG.md).
 
@@ -65,7 +64,8 @@ What came before is in the [change log](docs/CHANGELOG.md).
   underfoot, and ink rain and dives once it is hurt. The **Frost Owl** keeps to two pine branches above Snow Ridge: gold
   feather volleys that ride its gusts, feathers that hang and fly one by one, a gold rake along the snow, fast ice
   shards, marked talon dives, and frost-stiff feathers that turn blows half aside (its own reflected feathers,
-  and blows while it is grounded or folded, land in full).
+  and blows while it is grounded or folded, land in full). Out of ink, each makes a last stand: five blows
+  to meet, a climb, and one falling stroke.
 - **Two chapters of seven pages.** Lantern Pond (the Reed Path, Glowworm Banks, Crow Marsh, the Ink Pond, Maple Hollow,
   Lantern Night and the Heron's Pond) and Snow Ridge (Windy Steps, Frozen Brook, Icicle Cliffs, Crumbling Drifts, the
   Steam Caves, Summit Night and the Owl's Summit), each with its own fighters, music, ambience and light. Every page but

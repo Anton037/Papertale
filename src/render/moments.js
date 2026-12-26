@@ -1,8 +1,8 @@
 // What a Guardian fight turns the whole page into for a moment: the shadow that hunts under the pond, the ink that
-// rises over it, the snow that swallows the summit, and the last stroke, when everything but the two of them goes dark
-// before a red sun. (The rules are in game/bosses.js; the puppets in render/bosses.js.)
+// rises over it, the snow that swallows the summit, and the last stand, when everything but the two of them goes dark
+// (lastStand.js draws what they have before them). (The rules are in game/bosses.js; the puppets in render/bosses.js.)
 import * as GFX from "../engine/index.js";
-import { ellipsePts, glow, shapeOf } from "./paper.js";
+import { glow, shapeOf } from "./paper.js";
 import { clamp, damp } from "./origami.js";
 import { ensoGeo, strokeMat } from "./brushwork.js";
 
@@ -63,10 +63,8 @@ export function createMoments(stage) {
     crest = add(quad, "#b18cff", 6);
   top.rotation.x = -Math.PI / 2;
 
-  // the veil that takes the page away behind the two fighters, and the sun
+  // the veil that takes the page away behind the two fighters (the sun before it is in lastStand.js)
   const veil = add(quad, "#ffffff", 1);
-  const sun = add(new GFX.ShapeGeometry(shapeOf(ellipsePts(0, 0, 4.4, 4.4, 48))), "#c8402f", 2);
-  const streak = add(quad, "#ffffff", 9);
 
   // the Owl's eyes in the whiteout
   // (ringed with ink: light alone would be lost on the white)
@@ -88,17 +86,13 @@ export function createMoments(stage) {
     return { g, f };
   });
 
-  const st = { night: 0, white: 0, gold: 0, cut: 0, cutX: 0, cutW: 0, cutY: 0 };
+  const st = { night: 0, white: 0, gold: 0 };
 
   function onEvent(e) {
-    if (e.type === "lastFlash") st.gold = 1;
-    if (e.type === "lastCut") {
-      st.cut = 1;
-      st.gold = 0.8;
-      st.cutX = (e.from + e.to) / 2;
-      st.cutW = Math.abs(e.to - e.from) + 26;
-      st.cutY = e.y;
-    }
+    // (a breath of light with every flash of the row, and all of it with the great ones)
+    if (e.type === "lastGlint") st.gold = Math.max(st.gold, 0.16);
+    if (e.type === "lastFlash") st.gold = 0.55;
+    if (e.type === "lastCut") st.gold = 1;
   }
 
   function update(G, dt, t) {
@@ -154,15 +148,15 @@ export function createMoments(stage) {
       face.material.color.copy(C_INK).lerp(C_VIOLET, 0.12 + warn * 0.25);
     }
 
-    // ---- the whiteout and the last stroke share the veil ----
+    // ---- the whiteout and the last stand share the veil ----
     const duel = b.mode === "last" && !!G.duel;
-    st.night = damp(st.night, duel || st.cut > 0 ? 1 : 0, duel ? 5 : 4, dt);
+    st.night = damp(st.night, duel ? 1 : 0, duel ? 5 : 3, dt);
     st.white = b.white || 0;
     st.gold = Math.max(0, st.gold - dt * 3.2);
     // the light the Heron has swallowed; every lantern that burns gives a little of the page back
     const lamps = b.eclipse ? b.eclipse.lamps.filter((l) => l.lit > 0).length : 0;
     st.lamps = damp(st.lamps || 0, lamps, 3, dt);
-    const dark = Math.max(st.night * 0.93, (b.night || 0) * (0.95 - st.lamps * 0.13));
+    const dark = Math.max(st.night * 0.97, (b.night || 0) * (0.95 - st.lamps * 0.13));
     const k = Math.max(dark, st.white * 0.9);
     show(veil, k < 0.01 ? 0 : k);
     if (veil.visible) {
@@ -171,20 +165,6 @@ export function createMoments(stage) {
       veil.material.color.copy(st.white > dark ? C_SNOW : C_NIGHT);
       if (st.gold > 0) veil.material.color.lerp(C_GOLD, st.gold * 0.85);
     }
-    show(sun, st.night > 0.02 ? st.night : 0);
-    if (sun.visible) {
-      sun.position.set((G.hero.x + b.x) / 2, A.floor + 3.4, -1.15);
-      sun.scale.setScalar(0.6 + st.night * 0.4);
-    }
-    // the stroke itself: one white line right across the page, gone thin at once
-    st.cut = Math.max(0, st.cut - dt * 1.5);
-    show(streak, st.cut > 0.3 ? 1 : st.cut * 3);
-    if (streak.visible) {
-      streak.position.set(st.cutX, st.cutY, 1.3);
-      streak.rotation.z = 0.05;
-      streak.scale.set(st.cutW, 0.02 + Math.pow(st.cut, 4) * 0.3, 1);
-    }
-
     // ---- two eyes in the snow ----
     const lit = b.pass && b.hidden && b.pass.lit;
     st.eyes = damp(st.eyes || 0, lit ? 1 : 0, lit ? 26 : 40, dt);

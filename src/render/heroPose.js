@@ -452,7 +452,11 @@ export function createHeroPose() {
       rate = 90;
     }
     // the great stroke: down on its haunches, the tail up under a swelling drop; then one long lunge through
-    s.draw = mix(s.draw, h.hold > C.drawFrom - 0.08 || G.duel ? 1 : 0, 1 - Math.exp(-(h.hold > 0 ? 16 : 24) * dt));
+    s.draw = mix(
+      s.draw,
+      h.hold > C.drawFrom - 0.08 || (G.duel && G.duel.act !== "climb") ? 1 : 0,
+      1 - Math.exp(-(h.hold > 0 ? 16 : 24) * dt),
+    );
     if (s.draw > 0.02 && !h.draw) {
       const q = s.draw,
         set = h.hold >= h.drawAt ? 1 : 0;

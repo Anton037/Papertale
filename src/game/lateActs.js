@@ -24,7 +24,7 @@ export const LATE = {
   foot: { fly: 0.75, near: 2.5, wind: 0.44, first: 0.68, slam: 0.66, step: 7, reach: 3, spent: 1.5 },
 };
 
-/** Is this fight still the one it was before that blow? A parry can end the half, or call for the last stroke. */
+/** Is this fight still the one it was before that blow? A parry can end the half, or call for its last stand. */
 export const goesOn = (b, phase) => !b.dead && b.phase === phase && b.mode !== "last" && b.mode !== "folded";
 
 /** A wave to each side of (x, the floor). They run on by themselves, whatever the Guardian does next. */

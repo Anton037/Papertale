@@ -10,6 +10,7 @@ import { GOLD, VIOLET } from "./foes.js";
 import { SUMI } from "./motifs.js";
 import { shade } from "./snip.js";
 import { createMoments } from "./moments.js";
+import { createLastStand } from "./lastStand.js";
 import { createLateStrokes } from "./lateStrokes.js";
 import { createGreatStrokes } from "./greatStrokes.js";
 import { GREAT } from "../game/greatActs.js";
@@ -51,6 +52,10 @@ function reach(x, y) {
   angles[1] = knee;
   return angles;
 }
+// the last stand (game/lastStand.js): how low the Heron crouches, how it leans and how wide its wings are in each pose
+const STAND_LOW = { still: 0.5, wind: 0.25, stab: 0.4, down: 0.7, rears: 0.1, snaps: 0, cut: 0.35 },
+  STAND_LEAN = { still: -0.12, wind: 0.14, reel: 0.4, down: -0.5, rears: 0.22, snaps: 0.3, cut: 0.12 },
+  STAND_WINGS = { still: 0.3, wind: 0.5, stab: 0.75, reel: 0.95, down: 0.55, rears: 0.8, snaps: 1.1, cut: 0.9 };
 // lift-off: starts gently (no jump in speed) and eases out into a hover
 const liftOff = (u) => u * u * (3 - 2 * u);
 
@@ -1253,6 +1258,7 @@ export function createBossView(stage, fx) {
   stage.scene.add(diveMark);
 
   const moments = createMoments(stage),
+    stand = createLastStand(stage),
     late = createLateStrokes(stage),
     great = createGreatStrokes(stage);
 
@@ -1300,6 +1306,7 @@ export function createBossView(stage, fx) {
     });
     st.seen = 1;
     great.prepare(b.id);
+    stand.prepare(b.id);
     st.drain = 0;
     st.pale = 0;
   }
@@ -1351,6 +1358,7 @@ export function createBossView(stage, fx) {
     else sign(G.boss, dt);
     const b = G.boss;
     moments.update(G, dt, t);
+    stand.update(G, dt, t);
     late.update(G, dt, t);
     great.update(G, dt, t);
     if (!b) {
@@ -1450,12 +1458,16 @@ export function createBossView(stage, fx) {
     return b.dead ? 0 : 1 - clamp((st.fendT - 0.16) / 0.26, 0, 1);
   }
   function heronPose(b, G, dt, t, intro) {
-    const f = b.face;
+    const f = b.face,
+      D = b.mode === "last" ? G.duel : null, // (what it does in its last stand: "wind", "stab", "reel", "down"...)
+      dp = D?.pose;
     // the jab: the whole bird lunges into it (a stride forward, the body thrown low), so the neck doesn't have to
     // stretch the whole way across the pond on its own
     const jabOut =
       b.head &&
-      ((b.mode === "jab" && b.jabWind > 0 && b.mt > b.jabWind) || (b.eclipse?.kind === "stab" && b.eclipse.k > 0));
+      (dp === "stab" ||
+        (b.mode === "jab" && b.jabWind > 0 && b.mt > b.jabWind) ||
+        (b.eclipse?.kind === "stab" && b.eclipse.k > 0));
     const reachX = jabOut ? Math.max(0, (b.head.x - b.x) * f - 2) : 0;
     st.lunge = damp(st.lunge || 0, Math.min(3.2, reachX * 0.35), jabOut ? 16 : 7, dt);
     const bx = (b.rx ?? b.x) + f * st.lunge;
@@ -1477,7 +1489,12 @@ export function createBossView(stage, fx) {
     const leap = b.mode === "cross" && b.leap?.up && !b.leap.down ? b.leap : null,
       stab = leap && leap.t > LATE.cross.air * LATE.cross.stab && leap.t < LATE.cross.air * LATE.cross.stab + 0.22;
     st.tuck = damp(st.tuck || 0, leap ? (leap.t > LATE.cross.air * 0.72 ? 0.15 : 1) : 0, 14, dt);
-    st.crouch = damp(st.crouch || 0, b.mode === "cross" ? (b.leap?.down ? 0.7 : b.crouch) : 0, 16, dt);
+    st.crouch = damp(
+      st.crouch || 0,
+      b.mode === "cross" ? (b.leap?.down ? 0.7 : b.crouch) : D ? (STAND_LOW[dp] ?? 0) : 0,
+      16,
+      dt,
+    );
     const gold = b.script?.gold,
       E = b.eclipse, // (in the dark: drinking the light, thrusting, or thrown back)
       drinks = E && E.t < GREAT.dark.swallow,
@@ -1487,31 +1504,35 @@ export function createBossView(stage, fx) {
     st.bob = Math.sin(t * 2) * 0.06;
     const lean = folded
       ? -0.75
-      : leap
-        ? stab
-          ? -0.62
-          : -0.2
-        : gold
-          ? gold.k < 0.55
-            ? 0.3
-            : -0.38
-          : st.lunge > 0.2
-            ? -0.18 - st.lunge * 0.14
-            : thrust
-              ? -0.3
-              : b.mode === "recoil" || E?.reel > 0 || drinks
-                ? 0.25
-                : b.mode === "jab"
-                  ? jabK > 0
-                    ? -0.18
-                    : 0.1
-                  : b.mode === "rain" || b.mode === "hunt"
-                    ? 0.15
-                    : b.mode === "rush"
-                      ? rushing
-                        ? -0.42
-                        : 0.12
-                      : 0;
+      : D
+        ? st.lunge > 0.2
+          ? -0.18 - st.lunge * 0.14
+          : (STAND_LEAN[dp] ?? 0)
+        : leap
+          ? stab
+            ? -0.62
+            : -0.2
+          : gold
+            ? gold.k < 0.55
+              ? 0.3
+              : -0.38
+            : st.lunge > 0.2
+              ? -0.18 - st.lunge * 0.14
+              : thrust
+                ? -0.3
+                : b.mode === "recoil" || E?.reel > 0 || drinks
+                  ? 0.25
+                  : b.mode === "jab"
+                    ? jabK > 0
+                      ? -0.18
+                      : 0.1
+                    : b.mode === "rain" || b.mode === "hunt"
+                      ? 0.15
+                      : b.mode === "rush"
+                        ? rushing
+                          ? -0.42
+                          : 0.12
+                        : 0;
     // each drop it spits throws it forward, out of the breath it took for it
     const spits = b.mode === "volley" || b.mode === "script";
     if (spits && st.breath && !b.glint) S.lean.v -= 2.6;
@@ -1608,8 +1629,8 @@ export function createBossView(stage, fx) {
                       ? 0.45
                       : b.mode === "tide" || b.sinkP?.up
                         ? 0.95
-                        : b.mode === "last"
-                          ? 0.3
+                        : D
+                          ? (STAND_WINGS[dp] ?? 0.3) + (dp === "reel" || dp === "rears" ? Math.sin(t * 24) * 0.15 : 0)
                           : b.mode === "rise"
                             ? 0.9 + Math.sin(t * 10) * 0.1
                             : b.dead
@@ -1660,34 +1681,44 @@ export function createBossView(stage, fx) {
       ? b.feast.aim || 0
       : b.mode === "jab" && b.aim
         ? Math.atan2(b.aim.y - b.head.y, (b.aim.x - b.head.x) * f)
-        : leap?.aim
-          ? Math.atan2(leap.aim.y - b.head.y, (leap.aim.x - b.head.x) * f || 0.01)
-          : thrust
-            ? Math.atan2(E.aim.y - b.head.y, (E.aim.x - b.head.x) * f || 0.01)
-            : drinks
-              ? 0.9
-              : b.mode === "script" && !gold
-                ? b.mt < LATE.script.dip
-                  ? -1.1
-                  : -0.45
-                : b.mode === "rain" || b.mode === "hunt" || b.sinkP?.up
-                  ? 1.0
-                  : folded
-                    ? -0.9
-                    : b.mode === "volley"
-                      ? -0.25
-                      : 0;
+        : dp
+          ? dp === "down"
+            ? -0.75
+            : dp === "still"
+              ? -0.12
+              : dp === "wind"
+                ? 0.1
+                : Math.atan2(G.hero.y + 0.4 - b.head.y, (G.hero.x - b.head.x) * f || 0.01)
+          : leap?.aim
+            ? Math.atan2(leap.aim.y - b.head.y, (leap.aim.x - b.head.x) * f || 0.01)
+            : thrust
+              ? Math.atan2(E.aim.y - b.head.y, (E.aim.x - b.head.x) * f || 0.01)
+              : drinks
+                ? 0.9
+                : b.mode === "script" && !gold
+                  ? b.mt < LATE.script.dip
+                    ? -1.1
+                    : -0.45
+                  : b.mode === "rain" || b.mode === "hunt" || b.sinkP?.up
+                    ? 1.0
+                    : folded
+                      ? -0.9
+                      : b.mode === "volley"
+                        ? -0.25
+                        : 0;
     R.head.rotation.z = damp(R.head.rotation.z, clamp(aim, -1.2, 1.2), 14, dt);
     // bill opens to spit and to call the rain
     const open = b.feast
       ? b.feast.open || 0
       : b.mode === "volley" && b.glint
         ? 0.35
-        : (b.mode === "rain" && b.mt < 1) || b.mode === "hunt" || (b.mode === "tide" && b.rising)
-          ? 0.45
-          : b.mode === "rise" || drinks
-            ? 0.5
-            : 0;
+        : dp === "reel" || dp === "rears" || dp === "snaps"
+          ? 0.6
+          : (b.mode === "rain" && b.mt < 1) || b.mode === "hunt" || (b.mode === "tide" && b.rising)
+            ? 0.45
+            : b.mode === "rise" || drinks
+              ? 0.5
+              : 0;
     R.billBot.rotation.z = damp(R.billBot.rotation.z, -open, 20, dt);
     R.billTop.rotation.z = damp(R.billTop.rotation.z, open * 0.3, 20, dt);
     // tells
@@ -1730,19 +1761,23 @@ export function createBossView(stage, fx) {
   }
 
   function owlPose(b, G, dt, t, intro) {
-    const f = b.face;
+    const f = b.face,
+      dp = b.mode === "last" ? G.duel?.pose : null;
     R.root.position.set(b.rx ?? b.x, (b.ry ?? b.y) + (1 - intro) * 9, b.mode === "white" ? -0.1 : -0.4);
     R.root.rotation.y = damp(R.root.rotation.y, f > 0 ? 0.25 : -0.25, 8, dt);
     const folded = b.mode === "folded";
     const flying = b.flying || b.state === "intro";
     const beat = flying ? Math.sin(t * 16) : 0;
     const W = b.tempest,
-      limp = W && (W.dazed > 0 || W.drive), // (it hangs in the clouds, or goes down through them)
-      swoops = W?.kind === "swoop" && W.t > W.at,
+      limp = (W && (W.dazed > 0 || W.drive)) || dp === "down" || dp === "cut", // (it hangs in the clouds, or goes down through them)
+      swoops = (W?.kind === "swoop" && W.t > W.at) || dp === "swoop",
       drops = W?.kind === "drop" && W.t > W.at;
     let wl = 0,
       wr = 0;
-    if (limp) wl = wr = W.drive ? 2.3 : 0.75 + Math.sin(t * 5) * 0.18;
+    if (dp === "still" && !flying) wl = wr = 0.55;
+    else if (dp === "reel" || dp === "snaps") wl = wr = 2 + Math.sin(t * 34) * 0.3;
+    else if (dp === "rears") wl = wr = 1.5 + Math.sin(t * 20) * 0.6;
+    else if (limp) wl = wr = W?.drive || dp === "cut" ? 2.3 : 0.75 + Math.sin(t * 5) * 0.18;
     else if (swoops) wl = wr = 1.55 + Math.sin(t * 30) * 0.1;
     else if (drops) wl = wr = 2.2;
     else if (W && W.t < GREAT.storm.call + GREAT.storm.rise) wl = wr = 1.45 + Math.sin(t * 11) * 0.75;
@@ -1805,7 +1840,7 @@ export function createBossView(stage, fx) {
       folded
         ? 1.3 * f
         : limp
-          ? (W.drive ? 1.5 : 0.35 + Math.sin(t * 3.1) * 0.16) * f
+          ? (W?.drive ? 1.5 : dp === "cut" ? 0.95 : 0.35 + Math.sin(t * 3.1) * 0.16) * f
           : swoops
             ? -0.75 * f
             : W?.kind === "swoop"
@@ -1869,6 +1904,11 @@ export function createBossView(stage, fx) {
     R.feet.position.y =
       (b.mode === "dive" && b.mt > 0.6 && !b.landed) || b.glideP || b.feast || swoops || drops ? -0.3 : 0;
     R.feet.rotation.z = (b.mode === "dive" && !b.landed) || b.glideP || b.feast || swoops || drops ? 0.6 * f : 0;
+    // (in its last stand it tumbles and dives as one piece, feet and all)
+    if (dp) {
+      R.feet.rotation.z = R.body.rotation.z;
+      R.feet.position.y = 0;
+    }
     marks.forEach((m) => (m.visible = false));
   }
 
@@ -1877,6 +1917,7 @@ export function createBossView(stage, fx) {
     prepare,
     onEvent(e) {
       moments.onEvent(e);
+      stand.onEvent(e);
       great.onEvent(e);
     },
     /** Where it looks out of on the page, as [x, y], and how large its eyes are next to Kit's. */

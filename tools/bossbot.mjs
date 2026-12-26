@@ -24,12 +24,13 @@ export function brain(G, mem) {
     return inp;
   }
   const miss = () => Math.random() > SKILL;
-  // the last stroke: hands still until the flash, then the answer
+  // the last stand: hands still but for the gold flashes, and one answer to each
   if (G.duel) {
     if (!G.duel.flash) mem.answer = null;
     else {
-      mem.answer ??= miss() ? 9 : 0.2 + Math.random() * 0.12;
-      inp.parry = b.mt > G.duel.at + mem.answer;
+      mem.answer ??= miss() ? 9 : 0.2 + Math.random() * 0.1;
+      inp.parry = G.duel.lit > mem.answer;
+      if (inp.parry) mem.answer = 9;
     }
     return inp;
   }

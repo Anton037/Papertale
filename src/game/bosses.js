@@ -8,17 +8,11 @@ import { hurtHero, heroHits, heroCentre } from "./hero.js";
 import { tryParry, shoot } from "./foes.js";
 import { greed, spam } from "./greed.js";
 import { wordBlow } from "./lastWord.js";
+import { lastStand } from "./lastStand.js";
 import { cross, script, ring, onFoot, dropRing, surgeTick } from "./lateActs.js";
 import { dark, storm } from "./greatActs.js";
 
 const RAGE = 0.35; // the share of its ink left when a Guardian goes all out
-/**
- * The last stroke. A Guardian whose ink runs out doesn't fall yet: it draws itself up, the page goes quiet, and both stand
- * still. One gold flash comes, after a wait nobody can count, and only a press after it (Parry or Act, either will do)
- * wins. Too soon or too late costs a heart, never the last one, and the Guardian fights on with a little of its ink back;
- * every try after that leaves a little longer to answer.
- */
-export const LAST = { face: 0.9, wait: [0.9, 2.9], answer: 0.42, longer: 0.1, back: 0.07, apart: 6.5 };
 const lerp = (a, b, t) => a + (b - a) * t;
 const ease = (t) => (t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2);
 
@@ -84,7 +78,8 @@ function baseBoss(G, o) {
     G.shots = [];
     G.emit("bossDown", { boss: b.id, x: b.x, y: b.y });
   };
-  let tries = 0;
+  const stand = lastStand(G, b);
+  /** Its ink has run out: it doesn't fall yet, but makes its last stand (lastStand.js). */
   b.standOff = () => {
     const H = G.hero;
     b.endMove();
@@ -96,19 +91,6 @@ function baseBoss(G, o) {
     G.shots = [];
     b.surges = [];
     b.due = [];
-    // room between them: the Guardian draws back from Kit, or past it where the arena ends
-    const A = G.def.arena,
-      side = Math.sign(b.x - H.x) || 1;
-    const to = H.x + side * LAST.apart;
-    const x = to > A.x0 + 3 && to < A.x1 - 3 ? to : H.x - side * LAST.apart;
-    const [w0, w1] = LAST.wait;
-    G.duel = {
-      from: { x: b.x, y: b.y },
-      to: Math.max(A.x0 + 3, Math.min(A.x1 - 3, x)),
-      at: LAST.face + w0 + Math.random() * (w1 - w0),
-      len: LAST.answer + tries * LAST.longer,
-      flash: false,
-    };
     Object.assign(H, {
       atk: null,
       dash: null,
@@ -121,48 +103,10 @@ function baseBoss(G, o) {
     });
     H.vx = 0;
     H.drop = 1.5; // (down off a plank, if that is where it was)
-    tries++;
+    stand.begin();
     G.emit("lastStroke", { boss: b.id, x: b.x, y: b.y });
   };
-  /** Both standing still: moves the Guardian to its place, then waits for the flash and the answer. */
-  b.lastTick = (inp) => {
-    const d = G.duel,
-      H = G.hero;
-    const k = ease(Math.min(1, b.mt / LAST.face));
-    b.x = lerp(d.from.x, d.to, k);
-    b.y = lerp(d.from.y, G.def.arena.floor, k);
-    b.face = H.x < b.x ? -1 : 1;
-    H.face = -b.face;
-    H.inv = Math.max(H.inv, 0.1);
-    const pressed = !!(inp?.parry || inp?.act);
-    if (!d.flash) {
-      if (b.mt >= d.at) {
-        d.flash = true;
-        G.emit("lastFlash", { x: b.x, y: b.y + b.aimH });
-      } else if (pressed && b.mt > LAST.face) b.lastMissed("early");
-      return;
-    }
-    if (pressed) {
-      const from = H.x;
-      H.x = Math.max(G.def.arena.x0 + 1, Math.min(G.def.arena.x1 - 1, b.x - Math.sign(H.x - b.x || 1) * 2.6));
-      H.y = G.def.arena.floor;
-      G.hitstop = 0.28;
-      H.atk = { kind: "sheathe", t: 0, active: [9, 9], dur: 0.6, cancel: 0.6, hit: new Set() };
-      G.emit("lastCut", { x: b.x, y: b.y + 1, from, to: H.x });
-      b.fall();
-    } else if (b.mt > d.at + d.len) b.lastMissed("late");
-  };
-  b.lastMissed = (why) => {
-    G.duel = null;
-    b.hp = b.maxHp * LAST.back;
-    b.mode = "idle";
-    b.mt = -0.6;
-    b.onMissed?.();
-    G.hero.inv = 0;
-    G.emit("lastMissed", { why, x: G.hero.x, y: G.hero.y });
-    if (G.hero.hp > 1) hurtHero(G, 1, b);
-    else G.hero.inv = 1;
-  };
+  b.lastTick = stand.tick;
   // what a move keeps while it runs (a foot in the air, a dive's path, a volley fired...). A move cut short (by the
   // second half beginning, a fold, or a new move picked) must not leave any of it behind: a stale "already fired"
   // made the next volley a dud, a stale glint lit a tell with no attack behind it, a stale dive path teleported it
@@ -451,9 +395,7 @@ export function heron(G) {
         }
         break;
       case "last":
-        b.head = { x: rest.x + b.face * 0.3, y: rest.y - 0.9 };
-        b.glint = G.duel?.flash ? "gold" : null;
-        b.lastTick(inp);
+        b.lastTick(dt, inp);
         break;
       case "sink": {
         // it folds away into its own ink and hunts as a shadow under the pond; where the shadow stops and glints gold,
@@ -1013,10 +955,7 @@ export function owl(G) {
           );
         break;
       case "last":
-        b.glint = G.duel?.flash ? "gold" : null;
-        b.flying = b.mt < LAST.face;
-        b.landed = !b.flying;
-        b.lastTick(inp);
+        b.lastTick(dt, inp);
         break;
       case "white": {
         // the snow closes in and the Owl is gone. Two eyes open at one edge of it, level with Kit; then it is there, and

@@ -72,6 +72,7 @@ button { font: inherit; color: inherit; }
 #pageIcon.found::after { background: var(--paper-d); }
 .round { pointer-events: auto; width: 44px; height: 44px; border-radius: 50%; border: 0; background: var(--paper); box-shadow: 0 2px 0 var(--paper-d), 0 4px 8px rgba(0,0,0,.25); font-size: 14px; cursor: pointer; }
 #bossBar { position: absolute; left: 50%; bottom: calc(18px + var(--safe-b)); transform: translateX(-50%); width: min(560px, 56vw); text-align: center; }
+#bossBar.away { opacity: 0; }
 #bossName { font-family: "Zen Antique", serif; font-size: 22px; color: var(--paper); text-shadow: 0 2px 4px rgba(0,0,0,.6); margin-bottom: 4px; }
 #bossName::before { content: attr(data-seal); display: inline-block; font: 400 .72em/1.05 "Yuji Boku", serif; color: #fff3df; background: var(--red); border-radius: 3px; padding: .12em .2em .18em; margin-right: .5em; vertical-align: .08em; text-shadow: none; box-shadow: inset 0 0 0 1px rgba(255,243,223,.55); }
 #bossName:not([data-seal])::before { display: none; }

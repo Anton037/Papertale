@@ -8,6 +8,12 @@ import { KANJI } from "./kanji.js";
  */
 export const HIGHLIGHTS = [
   {
+    v: "20.41",
+    sign: KANJI.cut, // cut down
+    head: "A Guardian's last stand",
+    text: "Parry its last five blows, climb it, and fall with one stroke that splits the sky.",
+  },
+  {
     v: "20.37",
     sign: KANJI.pages["2-1"][0], // wind
     head: "A wind to ride",
@@ -48,12 +54,6 @@ export const HIGHLIGHTS = [
     sign: KANJI.luck.bad, // bad luck
     head: "How Kit falls",
     text: "The last heart ends by what took it: drowned, cut in two, carried off, eaten and more.",
-  },
-  {
-    v: "20.29",
-    sign: KANJI.pages["1-5"][0], // leaf
-    head: "Every level one painting",
-    text: "The backdrops are drawn anew: cranes, a kite on a hill, and each page in its own colours.",
   },
 ];
 

@@ -1,5 +1,5 @@
 // The effects of what's new since 16.0: the great stroke and the violet brush, the bells, the ferry, the
-// fox shrines, and the Guardians' last stroke, shadow, tide and whiteout. play.js hands every event here once.
+// fox shrines, and the Guardians' last stand, shadow, tide and whiteout. play.js hands every event here once.
 
 const STRAW = ["#e6cb86", "#c9a456", "#b98f45"];
 const VIOLETS = ["#6a35c9", "#a35cff", "#2b1a52", "#e6d4ff"];
@@ -193,7 +193,7 @@ export function createWonderFx({ G, fx, hud, level, shake, vibrate, kick, stage,
         shake(0.4);
         break;
       case "eyes":
-        tell("eyes", "Watch for its eyes, and parry as it comes through.", 4);
+        if (!G.duel) tell("eyes", "Watch for its eyes, and parry as it comes through.", 4);
         break;
       // what the Guardians keep back until late (lateActs.js)
       case "heronLeap":
@@ -357,30 +357,72 @@ export function createWonderFx({ G, fx, hud, level, shake, vibrate, kick, stage,
         shake(1.4);
         vibrate(140);
         break;
+      // ---- a Guardian's last stand (game/lastStand.js) ----
       case "lastStroke":
-        duck(16, 4.5);
-        hud.toast(`The last stroke. Stand still, wait for the gold flash, then ${press()}.`, 3.6, { low: true });
+        duck(18, 7);
+        hud.toast(`Its last stand. ${press()} on every gold flash. A blow without one is a feint: let it pass.`, 4, {
+          low: true,
+        });
         shake(0.5);
         break;
+      case "lastParry": {
+        // every blow sent back opens the Guardian a little more: light comes out of its creases
+        duck(18, 7);
+        const last = e.n >= e.of;
+        fx.burst(e.x, e.y, { color: "#ffd76a", size: 3 + e.n * 1.3, life: 0.3 + e.n * 0.04 });
+        fx.ring(e.x, e.y, { color: "#ffe9b0", r0: 0.4, r1: 2 + e.n * 0.7, life: 0.35 });
+        fx.scraps(e.x, e.y, {
+          n: 8 + e.n * 4,
+          colors: ["#ffe9b0", "#fff6dc", "#4d4584"],
+          speed: 6 + e.n,
+          up: 2,
+          size: 0.13,
+          life: 0.9,
+        });
+        shake(0.25 + e.n * 0.1);
+        kick((h.x < e.x ? 1 : -1) * 0.25, 0);
+        vibrate(last ? 60 : 25);
+        break;
+      }
       case "lastFlash":
-        fx.burst(e.x, e.y, { color: "#ffe9b0", size: 9, life: 0.4 });
-        fx.ring(e.x, e.y, { color: "#fff6dc", r1: 5, life: 0.35 });
-        fx.word(e.x, e.y + 1, "Now!", "big");
+        fx.burst(e.x, e.y, { color: "#ffe9b0", size: 7, life: 0.4 });
+        // (a ring that closes: when it is gone, so is the chance)
+        fx.ring(e.x, e.y, { color: "#fff6dc", r0: 3.4, r1: 0.5, life: e.up ? 0.8 : 0.46 });
+        fx.word(e.x, e.y + 1.2, "Now!", "big");
         vibrate(40);
+        break;
+      case "lastStep":
+        fx.scraps(e.x, e.y, { n: 4, colors: ["#6b69ad", "#383168"], speed: 2.5, up: 2, size: 0.1, life: 0.6 });
+        fx.ring(e.x, e.y, { color: "#ffe9b0", r0: 0.1, r1: 0.7, life: 0.2 });
+        break;
+      case "lastLeap":
+        fx.ring(e.x, e.y, { color: "#ffffff", r0: 0.3, r1: 2.4, life: 0.3 });
+        fx.scraps(e.x, e.y, { n: 14, colors: ["#6b69ad", "#ffffff", "#383168"], speed: 6, size: 0.14, life: 0.9 });
+        shake(0.4);
         break;
       case "lastCut":
         shake(1);
-        fx.scraps((e.from + e.to) / 2, e.y, {
-          n: 30,
-          colors: ["#ffffff", "#ffe9b0", "#c8402f"],
-          speed: 12,
-          up: 1,
-          size: 0.12,
+        vibrate(80);
+        break;
+      case "lastLands":
+        fx.ring(e.x, e.y + 0.05, { color: "#ffe9b0", r0: 0.5, r1: 7, flat: true, life: 0.6 });
+        fx.scraps(e.x, e.y + 0.2, {
+          n: 26,
+          colors: e.boss === "owl" ? SNOW : ["#ffffff", "#ffe9b0", "#c8402f"],
+          speed: 10,
+          up: 3,
+          size: 0.14,
           life: 0.9,
         });
+        shake(e.boss === "owl" ? 1.3 : 0.7);
         break;
       case "lastMissed":
-        fx.word(e.x, e.y + 1.8, e.why === "early" ? "Too soon" : "Too late", "");
+        fx.word(e.x, e.y + 1.8, { early: "Too soon", late: "Too late", feint: "A feint!" }[e.why], "");
+        break;
+      case "lastFree":
+        fx.ring(e.x, e.y, { color: "#a77bff", r0: 0.5, r1: 5, life: 0.45 });
+        fx.word(e.x, e.y + 1, "It breaks free", "violet");
+        shake(0.7);
         break;
     }
   }
