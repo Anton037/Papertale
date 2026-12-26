@@ -1858,15 +1858,14 @@ const FEND = {
 const BRACER = { mid: 0.55, high: 1.15, low: -0.35, over: 1.8, back: 2.75 };
 const BOARD = { mid: [0.6, 0.14, 0], high: [0.55, 0.42, 0.35], low: [0.6, -0.16, -0.2], over: [0.12, 0.98, 1.45], back: [-0.62, 0.2, 0.1] }; // prettier-ignore
 const GLINT = new GFX.Color("#f4f7ff");
-const BLOCK = { holds: 0.13, len: 0.36 }; // seconds
-/** Is the weapon taken: raised for a blow everybody has to be able to read, or striking it? */
-const busy = (e) =>
-  ["flash", "strike", "lock", "wind", "lunge", "leap", "crouch", "spit", "charge", "sweep", "cast", "aim"].includes(
-    e.mode,
-  ) ||
-  e.butt > 0.1 || // (raised only just now, it is still in the way)
-  e.wind > 0 ||
-  !!e.leaping;
+const BLOCK = { holds: 0.13, len: 0.36 }, // seconds
+  FLICK = { holds: 0.06, len: 0.2 }; // ...out of a blow it is already drawing back for, and back to it
+const STRIKES = new Set(["strike", "lock", "lunge", "leap", "charge", "sweep", "cast", "reaped", "drum"]);
+const DRAWS = new Set(["flash", "wind", "crouch", "spit", "aim", "volley", "rain", "stamp", "reap"]);
+/** Is the weapon out of its hands, so to speak: in the middle of a blow of its own? */
+const busy = (e) => STRIKES.has(e.mode) || e.leaping === true;
+/** ...or only on its way back for one? */
+const drawing = (e) => DRAWS.has(e.mode) || e.butt > 0.1 || e.wind > 0 || e.crouch > 0;
 
 /** Starts, runs and ends the block, and lays it over the pose `p`. */
 function fending(e, v, p, dt) {
@@ -1883,6 +1882,7 @@ function fending(e, v, p, dt) {
     const j = v.j,
       jv = v.jv;
     b.arm = busy(e);
+    b.of = drawing(e) && !(e.mt < 0.05) ? FLICK : BLOCK; // (time enough, if it has only just begun)
     if (b.arm) j.off = mix(j.off, BRACER[b.at], 0.6);
     else {
       const to = guardOf(v)[b.at];
@@ -1896,11 +1896,12 @@ function fending(e, v, p, dt) {
     v.squash.v -= f.at === "over" ? 2.2 : 0.9;
   }
   const b = v.block;
-  if (!b || b.t >= BLOCK.len) return p;
+  if (!b || b.t >= b.of.len) return p;
   b.t += dt;
-  let w = 1 - clamp((b.t - BLOCK.holds) / (BLOCK.len - BLOCK.holds), 0, 1) ** 2;
-  // (an answer that lights up is not to be hidden behind it)
-  if (!b.arm && e.mode && busy(e)) w *= clamp(1 - e.mt / 0.07, 0, 1);
+  const { holds, len } = b.of;
+  let w = 1 - clamp((b.t - holds) / (len - holds), 0, 1) ** 2;
+  // (what it strikes back with comes first)
+  if (!b.arm && busy(e)) w = 0;
   if (e.dead || e.mode === "open") w = 0;
   b.w = w;
   if (!w) return p;
@@ -2190,7 +2191,7 @@ export function poseFighter(e, v, R, dt, t, look, fx = null) {
     v.squash.v -= 1.6;
   }
   const p = fending(e, v, poseOf(e, v, look, t), dt),
-    fends = v.block && v.block.t < BLOCK.len ? v.block.w : 0,
+    fends = v.block && v.block.t < v.block.of.len ? v.block.w : 0,
     j = v.j,
     jv = v.jv;
   // a blow goes through the whole body: the chest gives, the head snaps after it, the weapon is knocked out of line
