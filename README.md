@@ -11,6 +11,18 @@ offline after the first load. Nothing is ever sent anywhere: progress stays on t
 
 [Play Papertale](https://anton037.github.io/Papertale/)
 
+## Version 20.31.1
+
+**Everything fits together.** The four updates of the day, checked as one game.
+
+- **Throwing stars are throwing stars.** What shinobi and other fighters throw used to be a splinter of ice, even in spring, and Kit's last
+  heart froze over from it. It is folded steel now, spins, sounds like it, and sticks.
+- **Wardens stay hard.** The stroke of ink fills more slowly against them, as it does against Guardians, so one good minute
+  no longer ends the fight.
+- **Violet comes when it has been explained.** Nobody on the first page uses it any more, and the frog on the second also speaks of Slip.
+- **Ice in the brook** hangs in points under snow instead of standing about like grey tables, and two words said at once no longer
+  lie on top of each other.
+
 ## Version 20.31
 
 **Only the fight.** A polish pass through every level, menu and Guardian.
@@ -25,16 +37,6 @@ offline after the first load. Nothing is ever sent anywhere: progress stays on t
 - **Menus with nothing cut off.** Settings, save code and feats fit on a phone without scrolling, and what one finds is called a
   star everywhere.
 - **Fixed:** a weapon that landed off the screen could stop the enemies' picture.
-
-## Version 20.30
-
-**How Kit falls.** The last heart no longer ends in the same crumple every time. What took it finishes what it began.
-
-- **21 endings.** In the ink Kit paddles, is soaked and goes under. A sword master passes, puts the blade away, and only then
-  does Kit come apart. A lancer lifts it off its feet, an oni presses it flat, a drummer beats it back into an open sheet, a
-  crow carries it off. The Heron eats it, the Owl takes it home. Ice, arrows, snowballs, chains and the Hush have theirs too.
-- **You see who did it.** The view draws in on both of them, and the book has a line for each ending.
-- **No waiting.** It takes about two seconds, and any button leaves out the rest.
 
 What came before is in the [change log](docs/CHANGELOG.md).
 

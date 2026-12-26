@@ -3,7 +3,7 @@
 import { landOf } from "./lands.js";
 import { unfoldAt, folkAt } from "./unfold.js";
 import * as GFX from "../engine/index.js";
-import { part, creatureMat, damp, clamp } from "./origami.js";
+import { part, creatureMat, damp, clamp, throwingStar } from "./origami.js";
 import { paperMat, glow, ellipsePts, disposeTree } from "./paper.js";
 import { floorOf } from "./house.js";
 import { DUEL } from "../game/duelist.js";
@@ -35,6 +35,7 @@ const SHOT_KINDS = [
   "bird",
   "crescent",
   "stone",
+  "star",
 ];
 
 const P2 = (...n) => Array.from({ length: n.length / 2 }, (_, i) => [n[i * 2], n[i * 2 + 1]]);
@@ -555,6 +556,8 @@ function buildShot(kind) {
     );
   } else if (kind === "stone") {
     core = stoneOf();
+  } else if (kind === "star") {
+    core = part(throwingStar(0.34), creatureMat({ emissive: "#5a3a08", rough: 0.4 }), { depth: 0.04 });
   } else if (kind === "wave") {
     // the violet ink off Kit's tail: a tall crescent, bent forward, pale along its edge
     const arc = (r0, r1, k) => {
@@ -741,13 +744,15 @@ export function createFoesView(stage, fx = null) {
                 ? "crescent"
                 : s.stone
                   ? "stone"
-                  : s.shard
-                    ? "shard"
-                    : s.roll || s.ball
-                      ? "snow"
-                      : s.pellet
-                        ? "pellet"
-                        : s.kind;
+                  : s.star
+                    ? "star"
+                    : s.shard
+                      ? "shard"
+                      : s.roll || s.ball
+                        ? "snow"
+                        : s.pellet
+                          ? "pellet"
+                          : s.kind;
 
   let warm = false; // (a page of hot springs: see lands.js)
   function bind(G) {
@@ -1051,6 +1056,7 @@ export function createFoesView(stage, fx = null) {
       else if (sv.kind.startsWith("arrow")) sv.core.rotation.x = t * 9;
       else if (sv.kind.startsWith("beat")) sv.core.scale.setScalar(1 + Math.sin((G.t - s.born) * 22) * 0.12);
       else if (sv.kind === "crescent") sv.core.scale.setScalar(Math.min(1.15, 0.4 + (G.t - s.born) * 6));
+      else if (sv.kind === "star") sv.core.rotation.z = -Math.sign(s.vx) * (G.t - s.born) * 24;
       else if (sv.kind === "stone") sv.core.rotation.z = -Math.sign(s.vx) * (G.t - s.born) * 9;
       else if (sv.kind === "wave") sv.core.scale.setScalar(Math.min(1, 0.5 + (G.t - s.born) * 5));
       else if (sv.kind === "snow") sv.core.rotation.z = s.spin || 0;

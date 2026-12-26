@@ -51,6 +51,7 @@ const VARIANTS = [
   ...KINDS.map((kind) => ({ kind })),
   { n: 3, press: true, snow: true, big: true, how: "counter", v: 25 },
   { shard: true, glance: true, folded: true },
+  { star: true },
   { how: "reflect", folded: true },
   { warm: true, k: 1 },
 ];

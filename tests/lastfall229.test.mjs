@@ -82,6 +82,7 @@ test("what flies, falls and flows has its own end too", () => {
     [shot({ arrow: true }), "arrows"],
     [shot({ feather: true }), "arrows"],
     [shot({ shard: true }), "ice"],
+    [shot({ star: true }), "arrows"], // (steel sticks: it freezes nobody)
     [shot({ slam: true }), "flat"],
     [shot({ crescent: true }), "cut"],
     [{ x: 31, y: 4, by: "word" }, "blotted"],

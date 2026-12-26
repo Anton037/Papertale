@@ -60,7 +60,7 @@ ends up with several of them and everybody waits for it. Look at the times in a 
 - **Kit** (`ink170`, `strokes181`, `pose171`): the ink wings, the great leap and the mallet; which of the nine strokes
   comes out of which movement; joints that never leave their range.
 - **Pages and their looks** (`pond10`, `snow101`, `wonders160`, `pages12`, `samurai150`, `painted180`, `plumage184`, `caves185`, `pictures186`): the things
-  a page is built from (gates, reeds, ice, bells, ferry, avalanche, shrines), and what a new page needs so nothing of its
+  a page is built from (gates, reeds, ice, bells, ferry, shrines), and what a new page needs so nothing of its
   picture, wares, warden or colour is missing.
 - **Kept fixed** (`fixes91`, `logic103`, `fixes124`, `fixes161`), **the engine and the clock** (`engine`, `clock`) and
   **the sounds** (`sounds`: every recipe runs and every sound it asks for exists).

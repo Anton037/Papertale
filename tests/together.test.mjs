@@ -79,10 +79,10 @@ test("scratching a warden's guard fills the stroke no faster than glancing off a
   assert.equal(G.brush.ink, 0, "a blow that only rings is worth nothing");
   G.greed = null;
   hurtFoe(G, e, 2, "stomp");
-  assert.equal(G.brush.ink, WORD.scratch);
+  assert.equal(G.brush.ink, WORD.scratch * WORD.big);
   set(e, "open");
   hurtFoe(G, e, 4, "slash");
-  assert.equal(G.brush.ink, WORD.scratch + WORD.blow);
+  assert.equal(G.brush.ink, (WORD.scratch + WORD.blow) * WORD.big);
 });
 
 test("a crow doesn't dive while a duelist strikes, nor the other way round", () => {

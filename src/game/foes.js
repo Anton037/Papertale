@@ -743,10 +743,10 @@ export function updateFoes(G, dt) {
                 vx: ((hc.x - x) / d) * 12,
                 vy: ((hc.y - y) / d) * 12,
                 kind: "gold",
-                shard: true,
+                star: true,
                 src: e,
               });
-              G.emit("spit", { x, y, kind: "gold", shard: true });
+              G.emit("spit", { x, y, kind: "gold", star: true });
             } else if (!e.star && e.crouch > PACE.shinobi.crouch) {
               e.crouch = 0;
               // (it leaps to where Kit is going: backing off in a straight line is no way out)

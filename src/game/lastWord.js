@@ -15,7 +15,7 @@ export const WORD = {
   full: 12,
   parry: 2,
   blow: 1,
-  big: 0.6, // against a Guardian everything counts only so much: fewer words, but each of them is felt
+  big: 0.6, // against a Guardian or a warden everything counts only so much: fewer words, but each of them is felt
   same: 0.5, // the same stroke as the one before
   lost: 2, // what a hit washes off: one parry's worth
   scratch: 0.5, // a blow that only glances off a Guardian
@@ -60,11 +60,14 @@ const { max, min, abs, sign, floor } = Math;
 export const freshWord = () => ({ ink: 0, move: null, at: 0, want: 0, lit: 0, deep: false });
 export const wordFull = (G) => G.brush.ink >= WORD.full;
 
+/** A warden has begun its fight. */
+const dueling = (G) => G.foes.some((e) => e.kind === "warden" && !e.dead && e.mode !== "wait");
+
 function gain(G, n, parry = false) {
   const w = G.brush;
   if (G.word || wordFull(G) || G.hush) return;
   w.at = G.t;
-  w.ink = min(WORD.full, w.ink + inkGain(G, n, parry) * (G.boss ? WORD.big : 1));
+  w.ink = min(WORD.full, w.ink + inkGain(G, n, parry) * (G.boss || dueling(G) ? WORD.big : 1));
   if (wordFull(G)) G.emit("wordFull", { x: G.hero.x, y: G.hero.y + 0.6 });
 }
 export const wordParry = (G) => gain(G, WORD.parry, true);
