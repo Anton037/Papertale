@@ -949,8 +949,10 @@ export function createHeroView(stage, fx = null) {
     }
 
     // hurt: blink and flash
-    st.flash = Math.max(0, st.flash - dt * 4);
-    mat.emissive.setRGB(st.flash * 1.1, st.flash * 0.45, st.flash * 0.3);
+    // (white for a blink, then a deep red that is gone before Kit has its feet again)
+    st.flash = Math.max(0, st.flash - dt * 5.5);
+    const white = Math.max(0, st.flash - 0.72) * 3.2;
+    mat.emissive.setRGB(st.flash * 0.75 + white * 0.3, white, white * 0.85);
     st.hurtInv = Math.max(0, st.hurtInv - dt);
     root.visible =
       !(!G.word && st.hurtInv > 0 && h.inv > 0 && !h.dodge && Math.floor(t * 20) % 2 === 0 && h.hurtT <= 0) || dead;

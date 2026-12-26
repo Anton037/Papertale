@@ -130,7 +130,7 @@ mediump vec3 screen(mediump vec3 c) {
   if (p >= 0.76) {
     mediump float q = 1.0 - 0.0576 / (p - 0.52);
     c *= q / p;
-    c = mix(c, vec3(q), 1.0 - 1.0 / (0.15 * (p - q) + 1.0));
+    c = mix(c, vec3(q), 1.0 - 1.0 / (0.05 * (p - q) + 1.0));
   }
   mediump vec3 bright = 1.055 * pow(max(c, vec3(0.0031308)), vec3(0.41666)) - 0.055;
   return mix(bright, c * 12.92, vec3(lessThanEqual(c, vec3(0.0031308))));
