@@ -54,7 +54,7 @@ export const PACE = {
   // up close: an archer swings its bow (gold), a roller slams its snowball into the ground (violet, along the ground) and
   // has empty hands for a moment
   butt: { wind: 0.36, met: 0.3, bow: 2, ball: 2.3, cd: 0.7, empty: 0.95 },
-  breath: 0.42, // after a shot or a blow a thrower is open for this long, to a rush as well
+  breath: 0.34, // after a shot or a blow a thrower is open for this long, to a rush as well
   close: 3.6, // this near, a thrower doesn't wait: it answers at once
   crow: { aim: 0.58, speed: 16 }, // (the rest of it is in crow.js)
   // (open: how long a leap that found nobody leaves it off balance; wary: how soon it has another log for a plain blow)
@@ -62,7 +62,7 @@ export const PACE = {
   wary: 1.8, // whoever has just got away from a blow can't do it again for this long
   press: 1.3, // blows this close together count as one attack
   away: 3.4, // how far it gets from whoever has landed two of them
-  stun: 0.85, // how long a parried shinobi lies there
+  stun: 0.6, // how long a parried shinobi lies there
 };
 export const foeChars = Object.keys(KINDS);
 
@@ -105,8 +105,8 @@ export function makeFoe(e, i, { fierce = false, warden } = {}) {
         ...base,
         w: 0.8,
         h: 1.6,
-        hp: fierce ? 24 : 15,
-        whole: fierce ? 24 : 15,
+        hp: fierce ? 32 : 20,
+        whole: fierce ? 32 : 20,
         cd: PACE.spit.first,
         violet: kind === "archerV",
         fierce,
@@ -123,8 +123,8 @@ export function makeFoe(e, i, { fierce = false, warden } = {}) {
         ...base,
         w: 0.8,
         h: 1.4,
-        hp: fierce ? 18 : 12,
-        whole: fierce ? 18 : 12,
+        hp: fierce ? 24 : 16,
+        whole: fierce ? 24 : 16,
         fierce,
         cd: 0.6 + (i % 3) * 0.3,
         ground: true,
