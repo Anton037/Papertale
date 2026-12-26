@@ -465,6 +465,7 @@ export function createSfx(A) {
     if (arm === "club") {
       A.foley("clay_thump", { gain: 0.4, rate: 0.6, when: A.now + at });
       A.drum("taiko", { gain: 0.34, rate: 0.75, when: A.now + at });
+      A.drum("hyoshigi", { gain: 0.4 * loud, rate: 0.55, when: A.now + at });
     }
   };
   /** A voice with no words in it: a soft reed of a throat, with breath on it. */
@@ -2113,11 +2114,11 @@ export function createSfx(A) {
         A.note("shakuhachi", 57, { dur: 0.5, gain: 0.1 });
         return;
       }
-      A.drum("taiko", { gain: grade === "perfect" ? 0.7 : 0.4, rate: 0.85 });
+      A.drum("taiko", { gain: grade === "perfect" ? 0.5 : 0.4, rate: 0.85 });
       A.drum("hyoshigi", { gain: grade === "perfect" ? 0.6 : 0.4, rate: 1 });
       if (grade !== "perfect") return;
       // without a fault: the red sun goes up behind it
-      A.drum("odaiko", { gain: 0.6, rate: 0.9 });
+      A.drum("odaiko", { gain: 0.35, rate: 0.9 });
       A.drum("gong", { gain: 0.2, rate: 1.2 });
       [0, 2, 4].forEach((n, j) => A.note("koto", ladder(A, 72, n), { when: A.now + 0.04 * j, dur: 1.2, gain: 0.18 }));
     },
