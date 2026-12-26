@@ -540,7 +540,8 @@ export function createPlay(
         duck: (db, sec) => app.audio.duck(db, sec),
         onFound: (id, on) => app.onCharm?.(G, id, on),
       });
-  const lastWord = backdrop ? null : createLastWord(stage);
+  const lastWord = backdrop ? null : createLastWord(stage, app.input, touchPlay);
+  G.newToSigns = !app.save.seen.sign;
   if (!backdrop) level.house.wire({ fx, sfx, panAt, eye: () => stage.camera.position });
   /** What Kit's feet are on, for the ear: the cell, or what the page has laid over it. */
   const underfoot = (x, y, cell) =>
@@ -1442,7 +1443,7 @@ export function createPlay(
         if (!app.save.seen.word && !toldWord) {
           toldWord = true;
           hud.toast(
-            `Your stroke of ink is full. ${touchPlay() ? "Tap the red seal" : "Press E"} near an enemy to have the last word.`,
+            `Your stroke of ink is full. ${touchPlay() ? "Tap the red seal" : "Press E"} near an enemy to have the last word, and paint its sign.`,
             6,
             { high: !!G.boss },
           );
@@ -1459,6 +1460,33 @@ export function createPlay(
         level.hushSigns(true, h.x);
         vibrate(20);
         break;
+      case "signStroke":
+        shake(0.12);
+        vibrate(12);
+        break;
+      case "signMiss":
+        shake(0.35);
+        vibrate(40);
+        break;
+      case "signDone":
+        // (somebody who has painted most of one knows how it is done)
+        if (e.grade !== "smudge") {
+          app.save.seen.sign = true;
+          G.newToSigns = false;
+        }
+        if (e.grade === "perfect") {
+          shake(0.6);
+          vibrate(35);
+        }
+        break;
+      case "wordParried":
+        shake(0.9);
+        vibrate(70);
+        kick(-e.dir * 0.4, 0.1);
+        break;
+      case "wordFailed":
+        level.hushSigns(false);
+        break;
       case "wordCut":
         shake(0.5);
         vibrate(60);
@@ -1467,8 +1495,13 @@ export function createPlay(
       case "wordDone":
         // all that was held back is let go at once
         level.hushSigns(false);
-        shake(0.9);
+        shake(e.grade === "perfect" ? 1.1 : 0.6);
         fx.stir(e.x, e.y, 6, e.dir * 9, 3, 1, 5);
+        if (e.grade === "perfect") {
+          // (the red of the sun behind the sign is the first colour there is again)
+          fx.ring(e.x, e.y, { color: "#d8412c", r0: 0.2, r1: 6.5, life: 0.6, blend: "normal", outline: true });
+          fx.burst(e.x, e.y, { color: "#d8412c", size: 5, life: 0.3, opacity: 0.7, blend: "normal" });
+        }
         level.nudge(e.x, h.y, 5, 1.4);
         fx.ring(e.x, e.y, { color: "#160f26", r0: 0.3, r1: 4.2, life: 0.5, blend: "normal", outline: true });
         fx.scraps(e.x, e.y, {

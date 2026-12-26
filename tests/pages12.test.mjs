@@ -72,7 +72,7 @@ test("glimmers and lost pages open Kit's papers one after another", () => {
   // everything found opens every one
   for (const l of LEVELS)
     save.best[l.id] = { glimmers: l.map.reduce((n, r) => n + r.split("g").length - 1, 0), page: true };
-  // (but for the one that takes reading: see hush214.test.mjs)
+  // (but for the one that takes reading: see hush218.test.mjs)
   assert.ok(PAPERS.every((p) => p.need === "read" || paperState(p, treasure(save, LEVELS)).open));
 });
 

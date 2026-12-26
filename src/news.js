@@ -10,16 +10,22 @@ const { pages } = KANJI;
  */
 export const HIGHLIGHTS = [
   {
-    v: "20.16",
+    v: "20.19",
     sign: KANJI.cut, // cut down
     head: "How they fall",
     text: "Every last blow fells them its own way. Send one flying to bowl over the next.",
   },
   {
-    v: "20.15",
+    v: "20.18",
     sign: KANJI.title[1], // a tale
     head: "The story has an end",
     text: "Free both Guardians and find every lost page. Then look at the back of the book.",
+  },
+  {
+    v: "20.17",
+    sign: KANJI.cut, // cut down
+    head: "Paint the last word",
+    text: "Press the red seal, then swipe the sign that appears, stroke by stroke. Don't smudge it.",
   },
   {
     v: "20.14",
@@ -51,12 +57,6 @@ export const HIGHLIGHTS = [
     head: "A smooth menu",
     text: "Title, book and levels run smoother on phones, above all on your last heart.",
   },
-  {
-    v: "20.9",
-    sign: KANJI.cut, // cut down
-    head: "The last word",
-    text: "Fight well to fill the stroke of ink, then press the red seal (E on a PC).",
-  },
 ];
 
 /** Is version `a` newer than `b`? ("19.10" is newer than "19.9"; a patch counts too.) */
@@ -70,10 +70,12 @@ export function newer(a, b) {
 export const newSince = (since) => (since ? HIGHLIGHTS.filter((h) => newer(h.v, since)) : []);
 
 export const NEWS = {
-  20.16:
-    "Papertale 20.16: beaten fighters fall the way you struck them: cut through, pressed flat, or thrown into whoever stands behind. Real ice underfoot, flowers where someone is freed, marbled ink in the pools, wind you can see, and bamboo gates",
-  20.15:
-    "Papertale 20.15: the story has an end. It lies at the very back of the book, and opens for whoever frees both Guardians and finds all twelve lost pages",
+  20.19:
+    "Papertale 20.19: beaten fighters fall the way you struck them: cut through, pressed flat, or thrown into whoever stands behind. Real ice underfoot, flowers where someone is freed, marbled ink in the pools, wind you can see, and bamboo gates",
+  20.18:
+    "Papertale 20.18: the story has an end. It lies at the very back of the book, and opens for whoever frees both Guardians and finds all twelve lost pages",
+  20.17:
+    "Papertale 20.17: the last word has to be painted. While the page is black and white, swipe a real sign stroke by stroke before each one dries (arrow keys on a PC). Without a fault it fells anybody but wardens and Guardians, a missed stroke halves it, and a smudge is parried",
   20.14:
     "Papertale 20.14: six paper charms hang in hidden hollows. Kit wears one at a time, each changes how a fight is won, and each asks something for it. Change them in the pause menu, and find a riddle for each in Kit's papers",
   20.13:

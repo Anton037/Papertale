@@ -1,4 +1,4 @@
-// 20.16: how a beaten fighter goes down follows from the blow that did it, and a body thrown back bowls over whoever stands
+// 20.19: how a beaten fighter goes down follows from the blow that did it, and a body thrown back bowls over whoever stands
 // behind it.
 import { test } from "node:test";
 import assert from "node:assert/strict";

@@ -6,7 +6,7 @@
 //   The backdrop  behind the title and the book a page is all grey, until its chapter's Guardian is beaten
 //   The last page nothing was ever painted on it: bare paper, but for a pool of colour round the Hush that widens with
 //                 every page read to it, and floods the rest once it has heard them all
-//   On the way    the pages have their colours. (Round every fighter lay a stain of grey until 20.16: from close by it
+//   On the way    the pages have their colours. (Round every fighter lay a stain of grey until 20.19: from close by it
 //                 looked like smoke in the sky, not like ink. What a beaten fighter gives back grows now: regrow.js)
 import { clamp, damp } from "./origami.js";
 
