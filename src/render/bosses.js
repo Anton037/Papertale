@@ -1518,12 +1518,20 @@ export function createBossView(stage, fx) {
     st.breath = spits && !!b.glint;
     R.body.rotation.z = sway(S.lean, lean + (st.breath ? 0.14 : 0), 11, 0.55, dt);
     // it sinks into its knees before a jab and in it, and its weight goes from one foot to the other while it waits
-    const calm = b.mode === "idle" || b.mode === "volley" ? 1 : 0;
+    const calm = b.mode === "idle" || b.mode === "volley" ? 1 : 0,
+      fend = fends(b, dt),
+      shin = calm && st.fendDir > 0 ? fend * 0.6 : 0; // (standing about, it meets the blow with a lifted shin, down where Kit is)
     st.calm = damp(st.calm || 0, calm, 5, dt);
     const winds = b.mode === "jab" && b.jabWind > 0 && b.mt < b.jabWind ? clamp(b.mt / b.jabWind, 0, 1) : 0;
     const down = sway(
       S.dip,
-      (folded ? 1.1 : 0) - lift * 0.6 + st.crouch * 0.8 + winds * 0.5 + st.lunge * 0.22 + (rushing ? 0.3 : 0),
+      (folded ? 1.1 : 0) -
+        lift * 0.6 +
+        st.crouch * 0.8 +
+        winds * 0.5 +
+        st.lunge * 0.22 +
+        (rushing ? 0.3 : 0) +
+        fend * 0.35,
       13,
       0.6,
       dt,
@@ -1562,7 +1570,7 @@ export function createBossView(stage, fx) {
       const hangU = L.bu + st.tuck * (i ? -0.8 : -0.55),
         hangL = L.bl + st.tuck * (i ? 1.3 : 1.05);
       // standing (the near foot is the one that stamps)
-      const lifted = i ? up : 0,
+      const lifted = i ? up : shin,
         [u, l] = reach((L.wx - bx) * f * (1 - lifted) + 0.95 * lifted - L.x - shift, L.y + lifted * 1.5 - hipY);
       L.upper.position.x = L.x + shift;
       L.upper.position.y = hipY;
@@ -1608,10 +1616,9 @@ export function createBossView(stage, fx) {
                               ? 0.7 + Math.sin(t * 6) * 0.3
                               : 0.05;
     // (one wing is thrown between itself and a blow, in turns: the far one, then the near one)
-    const fend = fends(b, dt),
-      near = fend * (st.fendN % 2 ? 0.35 : 1),
+    const near = fend * (st.fendN % 2 ? 0.35 : 1),
       far = fend * (st.fendN % 2 ? 1 : 0.35),
-      guard = st.fendDir > 0 ? 1.15 : -0.95;
+      guard = st.fendDir > 0 ? 1.95 : 0.4;
     R.wingN.rotation.z = sway(
       S.wn,
       -spread * 1.6 * (1 - near) + guard * near - S.lean.v * 0.03,

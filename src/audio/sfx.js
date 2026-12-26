@@ -1891,12 +1891,16 @@ export function createSfx(A) {
     },
     // --- the inkfolk ---
     // Kit's fan glances off a raised blade: a hard, dry knock with no ring to it
-    clash: ({ arm = "sword" }) => {
+    // (blow after blow it climbs a little: whoever goes on hammering hears that it leads nowhere)
+    clash: ({ arm = "sword", n = 0, at }) => {
+      const up = 1 + 0.05 * Math.min(n, 5);
       knock(arm);
-      A.foley("ceramic_knock_000", { gain: 0.26, rate: r(1.5, 0.12) });
+      A.foley("ceramic_knock_000", { gain: 0.26, rate: r(1.5, 0.12) * up * (at === "low" ? 0.9 : 1) });
       rec("sheet", 0.3, { rate: 1.3 });
       A.foley("clay_thump", { gain: 0.2, rate: r(1.2, 0.1) });
     },
+    // a blow that finds nobody there: only the air is cut
+    missed: ({ smoke }) => rec("sheet", 0.16, { rate: smoke ? 0.7 : 1.7, vary: 0.12 }),
     // Kit's own blow parried: the parry's knock turned round, low and falling
     foeParry: ({ arm }) => {
       rec("clash", arm === "wood" || arm === "staff" ? 0.12 : 0.34, { rate: 0.8 });
