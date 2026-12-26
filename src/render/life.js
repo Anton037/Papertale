@@ -64,6 +64,7 @@ export function createLife(root, def) {
       sp: 0.5 + Math.random() * 0.6,
       blink: Math.random() * 4,
       placed: false,
+      free: 1,
       near: i < 9,
     });
 
@@ -267,7 +268,10 @@ export function createLife(root, def) {
         ? 0.35 + Math.sin(t * 3 + f.ph * 7) * 0.35
         : Math.max(0, Math.sin(((f.blink % 4.5) / 4.5) * Math.PI * 2)) * 1;
       // and they dim while a Guardian fights, so the shots stand out
-      f.s.material.opacity = on * (G.boss && !G.boss.dead ? 0.6 : 1) * (snow ? 1 : 1 - gather * 0.4);
+      // (one that has strayed into the rock goes dark: its light alone would lie on the earth like a stain)
+      const buried = !snow && isSolid(G.L, Math.floor(x), Math.floor(y));
+      f.free += ((buried ? 0 : 1) - f.free) * Math.min(1, dt * 4);
+      f.s.material.opacity = on * f.free * (G.boss && !G.boss.dead ? 0.6 : 1) * (snow ? 1 : 1 - gather * 0.4);
       f.s.scale.setScalar(snow ? 0.2 + on * 0.12 : (banks ? 0.4 : 0.5) + on * 0.3);
     }
 

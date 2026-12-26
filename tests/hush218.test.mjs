@@ -68,6 +68,22 @@ test("the last page opens once both Guardians are free and all twelve pages are 
   assert.ok(!lastOpen(s, CHAPTERS), "every single page counts");
 });
 
+test("each act begins with nothing drawn back, also before its first step (or the picture has no size to draw)", () => {
+  const G = createGame(PAGE, {}),
+    s = G.hush;
+  assert.equal(s.wind, 0);
+  Object.assign(G.hero, { x: s.x - 3, y: PAGE.hush.floor });
+  let last = s.mode;
+  for (let i = 0; i < 30 / STEP; i++) {
+    G.hero.hp = G.hero.maxHp;
+    G.step(STEP, still);
+    G.events.length = 0;
+    assert.ok(Number.isFinite(s.wind), s.mode);
+    if (s.mode !== last && s.mt === 0) assert.equal(s.wind, 0, s.mode);
+    last = s.mode;
+  }
+});
+
 test("it holds its own colour, its own cards and its own paper, and changes no count that was there before", () => {
   const s = fresh();
   const cards = STORY.ending.map((c) => c.art);

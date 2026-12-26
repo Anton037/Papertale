@@ -161,9 +161,13 @@ page when a new version is ready (it opens next time). Caches from the game's ea
 are removed when it activates.
 
 For a release, update `version` and `papertale.build` in `package.json`, run `npm install` to sync
-`package-lock.json`, and run `npm run check`. Add the release's line to `NEWS` in `src/news.js` (shown once to a
-returning player), and if players will notice it, an entry at the top of `HIGHLIGHTS` there (What's new in the book), in
-place of the oldest.
+`package-lock.json`, and run `npm run check`. If players will notice the release, add an entry at the top
+of `HIGHLIGHTS` in `src/news.js`, in place of the oldest: it is What's new in the book, and its line is shown once to a
+returning player.
+
+What may stand on the screen in a fight: the signs over the enemies come first. A toast goes to the foot of the screen by itself
+while somebody is after Kit (`engaged()` in `src/play.js`), notice boards behind a fighter fold away (`clearBoards` in
+`levelView.js`), and a new thing over an enemy's head has to wait for the others there.
 
 ## Deployment
 

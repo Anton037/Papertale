@@ -21,7 +21,7 @@ export function again(el, cls) {
 export function createHud(app) {
   const root = $("hud"),
     edge = createEdge($("edge"));
-  const st = { hp: -1, glim: -1, chainT: 0, bossHp: -1, perfT: 0, frames: 0, toastT: 0 };
+  const st = { hp: -1, glim: -1, chainT: 0, bossHp: -1, fight: false, perfT: 0, frames: 0, toastT: 0 };
 
   function show(on) {
     root.classList.toggle("hidden", !on);
@@ -111,11 +111,14 @@ export function createHud(app) {
       st.chainT = 2.5;
     } else if (n === 0) el.classList.add("hidden");
   }
-  /** `low`: over the ground, where the Guardian's ribbon is (the ribbon makes way), for a tip about what stands above. `high`: along the top edge, clear of a fight. */
-  function toast(text, sec = 2.6, { low = false, high = false } = {}) {
+  /**
+   * A note. It lies along the top while there is nothing to fight, and over the ground, where the Guardian's ribbon is
+   * (the ribbon makes way), as soon as there is: what an enemy is about to do is written over its head. `low`: there
+   * from the start.
+   */
+  function toast(text, sec = 2.6, { low = false } = {}) {
     const el = $("toast");
-    el.classList.toggle("low", low);
-    el.classList.toggle("high", high);
+    el.classList.toggle("low", low || st.fight);
     el.textContent = text;
     el.classList.remove("hidden");
     el.style.animation = "none";
@@ -153,7 +156,12 @@ export function createHud(app) {
     glimmers(G);
     page(G);
   }
-  function tick(G, dt) {
+  /** `fight`: somebody near is after Kit. */
+  function tick(G, dt, fight = false) {
+    if (fight !== st.fight) {
+      st.fight = fight;
+      if (fight && st.toastT > 0) $("toast").classList.add("low");
+    }
     if (st.chainT > 0 && (st.chainT -= dt) <= 0) $("chain").classList.add("hidden");
     if (st.toastT > 0 && (st.toastT -= dt) <= 0) $("toast").classList.add("hidden");
     if (G.boss && G.boss.state === "fight") boss(G);

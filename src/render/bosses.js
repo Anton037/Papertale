@@ -1316,7 +1316,9 @@ export function createBossView(stage, fx) {
   }
 
   function update(G, dt, t) {
-    sign(G.boss, dt);
+    if (G.word)
+      tell.g.visible = false; // (only the sign Kit is painting is to be read then)
+    else sign(G.boss, dt);
     const b = G.boss;
     moments.update(G, dt, t);
     late.update(G, dt, t);

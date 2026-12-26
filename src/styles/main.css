@@ -297,8 +297,15 @@ body.touch-play #bossBar { top: 66%; bottom: auto; }
 body.touch-play #toast { top: calc(8px + var(--safe-t)); max-width: 52vw; padding: 6px 14px; font-size: 13.5px; line-height: 1.25; }
 /* (under the page's name while that is still up) */
 body.touch-play #hud:has(#pageTitle:not(.hidden)) #toast, body.touch-play:has(#pageTitle:not(.hidden)) #toast { top: calc(64px + var(--safe-t)); }
-#hud #toast.low, body.touch-play #hud #toast.low { top: 66%; }
-#hud #toast.high { top: calc(8px + var(--safe-t)); }
+/* (and while somebody is after Kit, or a Guardian is there, it lies over the ground too: their signs are up there) */
+#hud #toast.low { top: auto; bottom: calc(20px + var(--safe-b)); }
+body.touch-play #hud #toast.low { top: 66%; bottom: auto; max-width: 48vw; }
+@media (max-width: 900px) { body.touch-play:has(#tWord:not(.hidden)) #hud #toast.low { max-width: 44vw; margin-left: -34px; } }
+/* a Guardian's name comes up where its ribbon will lie, and leaves its head alone */
+#pageTitle.guardian { top: auto; bottom: calc(16px + var(--safe-b)); }
+body.touch-play #pageTitle.guardian { top: 63%; bottom: auto; }
+#hud:has(#pageTitle.guardian:not(.hidden)) #bossBar { visibility: hidden; }
+#hud:has(#toast.low:not(.hidden)) #pageTitle.guardian { visibility: hidden; }
 #hud:has(#toast.low:not(.hidden)) #bossBar { visibility: hidden; }
 
 /* ---------- screens: paper cards over the book ---------- */
@@ -322,6 +329,8 @@ body.touch-play #hud:has(#pageTitle:not(.hidden)) #toast, body.touch-play:has(#p
 /* a card taller than the screen scrolls under its buttons, which stay in view; a soft shadow says there is more
    (the save-code card has a row in its middle too, which scrolls with the rest) */
 .card:not(.savecode) > .btns, .card > .btns:last-child { position: sticky; bottom: -26px; margin: 18px -32px -26px; padding: 10px 32px 26px; background: var(--paper); background-image: radial-gradient(rgba(120,90,50,.06) 1px, transparent 1px); background-size: 6px 6px; transition: box-shadow .2s; z-index: 1; }
+/* (they lie over the brush line round the card: it runs on over them) */
+.card:not(.spread, .settings, .savecode) > .btns::after { content: ""; position: absolute; inset: 0 7px 7px; border: 1.5px solid rgba(47,36,46,.3); border-top: 0; pointer-events: none; }
 .card.more:not(.savecode) > .btns, .card.more > .btns:last-child { box-shadow: 0 -12px 12px -10px rgba(60,40,30,.45); }
 .btn { pointer-events: auto; cursor: pointer; border: 0; border-radius: 5px; min-height: 44px; padding: 11px 22px; font: 400 18px/1.2 "Zen Antique", serif; background: #fff8e8; box-shadow: 0 3px 0 var(--paper-d), 0 5px 10px rgba(0,0,0,.18); transition: transform .1s; }
 .btn:hover, .btn:focus-visible { transform: translateY(-2px) rotate(-1deg); outline: none; box-shadow: 0 0 0 3px var(--gold), 0 3px 0 var(--paper-d); }
@@ -539,7 +548,8 @@ body.touch-play #hud:has(#pageTitle:not(.hidden)) #toast, body.touch-play:has(#p
 .set input:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; border-radius: 6px; }
 .keys { font-size: 15px; line-height: 1.6; columns: 2; margin-top: 10px; }
 .keys kbd { font: inherit; }
-.keys b { display: inline-block; min-width: 92px; }
+.keys div { padding-left: 96px; text-indent: -96px; break-inside: avoid; }
+.keys b { display: inline-block; min-width: 92px; text-indent: 0; }
 
 /* from one scene to the next: four strokes of a broad brush ink the screen over, and run on out of it */
 #pageTurn { position: fixed; inset: 0; z-index: 45; pointer-events: none; overflow: hidden; visibility: hidden; }
@@ -672,12 +682,12 @@ body.touch-play #hud:has(#pageTitle:not(.hidden)) #toast, body.touch-play:has(#p
   .shelf > .btns { gap: 5px; }
   .shelf > .btns .btn { padding: 6px; font-size: 12.5px; }
 }
-/* the shortest phones (iPhone SE sideways): the pause card lays its buttons in a row, settings drop the legend */
+/* the shortest phones (iPhone SE sideways): the pause card lays its buttons in a row */
 @media (max-height: 420px) {
   .card h2 { font-size: 22px; margin-bottom: 4px; }
   .pause-card .btns.stack { flex-direction: row; }
   .set { margin: 6px 0; }
-  .card.settings .keys { display: none; }
+  .card.settings .keys { font-size: 13px; line-height: 1.45; margin-bottom: 6px; }
   .screen { padding-top: calc(8px + var(--safe-t)); padding-bottom: calc(8px + var(--safe-b)); }
   .card { max-height: calc(100dvh - 16px - var(--safe-t) - var(--safe-b)); }
 }

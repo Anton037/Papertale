@@ -60,6 +60,7 @@ export function makeHush(G, def) {
     near: false, // is Kit within its hearing
     mode: "hide",
     mt: 0,
+    wind: 0, // how far the coming blow is drawn back
     last: null,
     fear: 1, // 1 cowering .. 0 at peace
     glint: null,
@@ -74,7 +75,8 @@ export function makeHush(G, def) {
     box: null,
   };
   const set = (mode) => {
-    Object.assign(s, { mode, mt: 0, glint: null, tip: null, n: 0, str: null, done: false, sent: false, from: null });
+    // (wind from nothing: the picture may be drawn before the new act's first step)
+    Object.assign(s, { mode, mt: 0, wind: 0, glint: null, tip: null, n: 0, str: null, done: false, sent: false, from: null }); // prettier-ignore
   };
   const sitting = () => {
     const i = HUSH.sittings.findIndex((n) => s.read < n);

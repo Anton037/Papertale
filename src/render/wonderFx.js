@@ -217,7 +217,7 @@ export function createWonderFx({ G, fx, hud, level, shake, vibrate, kick, stage,
         break;
       // what the Guardians keep back until late (lateActs.js)
       case "heronLeap":
-        tell("leap", "Parry the beak as it passes over you, then jump the wave.", 4, { high: true });
+        tell("leap", "Parry the beak as it passes over you, then jump the wave.", 4);
         fx.scraps(e.x, e.y + 0.2, { n: 14, colors: SPILL, speed: 5, up: 5, size: 0.12, life: 0.7, grav: 11 });
         level.stir(e.x, 3, 0.9);
         break;
@@ -236,10 +236,7 @@ export function createWonderFx({ G, fx, hud, level, shake, vibrate, kick, stage,
           });
         break;
       case "inkWrite":
-        if (!e.n)
-          tell("write", "What it writes will cut, in the order it was written. Send the gold one back.", 5, {
-            high: true,
-          });
+        if (!e.n) tell("write", "What it writes will cut, in the order it was written. Send the gold one back.", 5);
         fx.scraps(e.x, e.y, { n: 4, colors: SPILL, speed: 2.5, up: 1, size: 0.09, life: 0.6, grav: 7 });
         break;
       case "inkCut": {
@@ -261,16 +258,15 @@ export function createWonderFx({ G, fx, hud, level, shake, vibrate, kick, stage,
         break;
       }
       case "featherRing":
-        tell("ring", "Each feather lights up before it flies. Send them back one by one.", 4.5, { high: true });
+        tell("ring", "Each feather lights up before it flies. Send them back one by one.", 4.5);
         fx.ring(e.x, e.y, { color: "#ffd25e", r0: 0.5, r1: 3.9, life: 0.45, opacity: 0.6 });
         break;
       case "featherLit":
-        if (e.kind === "violet")
-          tell("violetFeather", "A violet feather can't be sent back. Slip!", 2.5, { high: true });
+        if (e.kind === "violet") tell("violetFeather", "A violet feather can't be sent back. Slip!", 2.5);
         fx.ring(e.x, e.y, { color: e.kind === "violet" ? "#a35cff" : "#ffd25e", r0: 1.1, r1: 0.35, life: 0.28 });
         break;
       case "owlStands":
-        tell("foot", "It has come down to fight. Send back every cut, and jump the slam.", 4.5, { high: true });
+        tell("foot", "It has come down to fight. Send back every cut, and jump the slam.", 4.5);
         break;
       case "wingCut":
         fx.slash("cut", e.x - e.face * 0.9, e.y, e.face, { color: "#ffe2a0", scale: 1.9, life: 0.2, ink: true });
@@ -296,7 +292,7 @@ export function createWonderFx({ G, fx, hud, level, shake, vibrate, kick, stage,
         shake(0.3);
         break;
       case "lampsRise":
-        tell("dark", "It has swallowed the light. Parry its beak, and some of it falls out.", 5, { high: true });
+        tell("dark", "It has swallowed the light. Parry its beak, and some of it falls out.", 5);
         for (const l of e.at) {
           fx.scraps(l.x, l.y + 0.1, { n: 8, colors: SPILL, speed: 3, up: 4, size: 0.12, life: 0.7, grav: 10 });
           level.stir(l.x, 2, 0.6);
@@ -306,7 +302,7 @@ export function createWonderFx({ G, fx, hud, level, shake, vibrate, kick, stage,
         fx.ring(e.x, e.y, { color: e.kind === "gold" ? "#ffd25e" : "#a35cff", r0: 1.8, r1: 0.4, life: 0.32 });
         break;
       case "lightCaught":
-        tell("light", "You caught some light! Strike a lantern with it before you are hit.", 5, { high: true });
+        tell("light", "You caught some light! Strike a lantern with it before you are hit.", 5);
         fx.burst(e.x, e.y, { color: "#ffd98a", size: 3.4, life: 0.35 });
         fx.scraps(e.x, e.y, { n: 12, colors: LIGHTS, speed: 5, up: 2, size: 0.1, life: 0.8, grav: 4 });
         break;
@@ -315,11 +311,11 @@ export function createWonderFx({ G, fx, hud, level, shake, vibrate, kick, stage,
         fx.word(e.x, e.y + 1.2, "The light is gone", "");
         break;
       case "lampCold":
-        tell("cold", "The lantern needs light. Parry the Heron's beak first.", 4, { high: true });
+        tell("cold", "The lantern needs light. Parry the Heron's beak first.", 4);
         fx.scraps(e.x, e.y, { n: 4, colors: SPILL, speed: 2, up: 1, size: 0.08, life: 0.5 });
         break;
       case "lampLit":
-        if (e.n === 1) tell("lamps", "It burns down again. Light all three before it does!", 4.5, { high: true });
+        if (e.n === 1) tell("lamps", "It burns down again. Light all three before it does!", 4.5);
         fx.burst(e.x, e.y, { color: "#ffc56b", size: 4.6, life: 0.45 });
         fx.ring(e.x, e.y, { color: "#ffe0a0", r0: 0.4, r1: 3.4, life: 0.5, opacity: 0.6 });
         fx.scraps(e.x, e.y, { n: 14, colors: LIGHTS, speed: 4, up: 3, size: 0.1, life: 1, grav: 3, flutter: 1 });
@@ -344,9 +340,7 @@ export function createWonderFx({ G, fx, hud, level, shake, vibrate, kick, stage,
         fx.word(h.x, h.y + 2, e.type === "stormOver" ? "The storm blows over" : "The light comes back", "");
         break;
       case "stormCall":
-        tell("storm", `A storm! ${touch() ? "Hold Jump" : "Hold Jump (Space)"} and let it carry you up.`, 4.5, {
-          high: true,
-        });
+        tell("storm", `A storm! ${touch() ? "Hold Jump" : "Hold Jump (Space)"} and let it carry you up.`, 4.5);
         shake(0.5);
         break;
       case "stormRise":
@@ -358,13 +352,11 @@ export function createWonderFx({ G, fx, hud, level, shake, vibrate, kick, stage,
         fx.ring(e.x, e.y + 0.1, { color: "#a77bff", r0: 0.4, r1: 2.6, flat: true, life: 0.4, blend: "normal" });
         break;
       case "stormParry":
-        if (e.n === 1) tell("swoops", "Send every swoop back: one tap of Jump, or Parry.", 3.5, { high: true });
+        if (e.n === 1) tell("swoops", "Send every swoop back: one tap of Jump, or Parry.", 3.5);
         if (e.n < e.of) fx.word(e.x, e.y + 1.6, `${e.n} of ${e.of}`, "gold");
         break;
       case "owlDazed":
-        hud.toast(`It is dazed! Get above it, then Down and ${touch() ? "Strike" : "Strike (J)"}: the mallet.`, 2.8, {
-          high: true,
-        });
+        hud.toast(`It is dazed! Get above it, then Down and ${touch() ? "Strike" : "Strike (J)"}: the mallet.`, 2.8);
         fx.ring(e.x, e.y, { color: "#ffd76a", r0: 0.5, r1: 4, life: 0.5 });
         shake(0.5);
         vibrate(60);
