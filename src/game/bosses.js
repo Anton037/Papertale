@@ -1334,7 +1334,7 @@ export function owl(G) {
         break;
       }
       case "gale": {
-        // the owl beats its wings: wind shoves you toward the frost at the edge, and snow pellets ride it
+        // the owl beats its wings: a run against it is slow, wings turned into it climb, and snow pellets ride it
         const dir = b.face;
         const len = b.phase === 1 ? 2.2 : 2.8;
         if (b.mt < 0.6) {
@@ -1345,7 +1345,7 @@ export function owl(G) {
           b.wind = dir * (b.phase === 1 ? 26 : 32);
           b.pellet = (b.pellet || 0) - dt;
           if (b.pellet <= 0) {
-            b.pellet = b.phase === 1 ? 0.55 : 0.4;
+            b.pellet = b.phase === 1 ? 0.48 : 0.34;
             const low = Math.random() < 0.5;
             shoot(G, {
               x: dir > 0 ? A.x0 + 0.5 : A.x1 - 0.5,

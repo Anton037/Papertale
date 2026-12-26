@@ -28,7 +28,7 @@ The code is layered so the game can be played without a browser:
   page, `K` page mark (checkpoint), `o` lily pad, `|` a warden's curtain, and the enemies `b` footman, `f` shield bearer,
   `s` / `v` archer with gold / violet arrows, `j` shinobi, `n` snowball roller, `B` samurai, `T` spearman, `W` warden, the
   elites `M` storm master, `A` still master, `N` shade and `O` oni, `r` crow and `i` icicle. A level def also carries its `arts` (`wings`, `moon`: what Kit can paint there), `theme` (`pond` or `snow`), `dusk`,
-  signs, wind gusts and, for a boss page, the `arena`. A page is written as a `book(h, parts)`: stretches laid side by side, each drawn in columns of its own, with
+  signs, wind gusts (`game/wind.js` for what they do, `render/gusts.js` for how they look) and, for a boss page, the `arena`. A page is written as a `book(h, parts)`: stretches laid side by side, each drawn in columns of its own, with
   `tell` (an animal with a tip), `hint` (said only to somebody who is stuck there, see `coach.js`), `wind`, `ring` (a duel
   ground and its waves) and `tower` (a house climbed from inside) next to the drawing calls. The other
   letters are listed at the top of `src/game/wonders.js` (bells, painted bridges, straw, the ferry, shrines) and

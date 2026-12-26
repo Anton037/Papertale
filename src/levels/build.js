@@ -76,7 +76,10 @@ export function page(w, h) {
   return api;
 }
 
-/** A gust's rhythm over one stretch: calm, a short warning breath, then the blow (power > 0 blows the way the page reads). */
+/**
+ * A gust's rhythm over one stretch: calm, a short warning breath, then the blow (power > 0 blows the way the page reads).
+ * What it does to Kit is in game/wind.js, what it looks like in render/gusts.js.
+ */
 export const blows = (zones) => (t, x) => {
   for (const z of zones) {
     if (x < z.x0 || x > z.x1) continue;
