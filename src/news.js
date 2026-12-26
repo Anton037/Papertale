@@ -16,6 +16,12 @@ export const HIGHLIGHTS = [
     text: "Hidden deep in six levels. Wear one: each helps a good fighter, and asks a price.",
   },
   {
+    v: "20.13",
+    sign: pages["1-3"][0], // a crow, heard before it is seen
+    head: "Hear who you fight",
+    text: "Wood knocks, steel rings, a staff jingles. Kit, Guardians and menus have new sounds too.",
+  },
+  {
     v: "20.12",
     sign: KANJI.won[0], // a victory
     head: "New blows, no tricks",
@@ -45,18 +51,6 @@ export const HIGHLIGHTS = [
     head: "Learn from a fall",
     text: "See if a parry came too soon or too late, and hear how whoever beat you is beaten.",
   },
-  {
-    v: "20.3",
-    sign: pages["1-6"][3], // night
-    head: "Japanese instruments",
-    text: "Koto, shamisen and taiko, a tune for every page, and calm music for the nights.",
-  },
-  {
-    v: "20.2",
-    sign: KANJI.shut, // sealed
-    head: "Real secrets",
-    text: "Every lost page lies in a hidden hollow. Look for a turned-up corner of paper.",
-  },
 ];
 
 /** Is version `a` newer than `b`? ("19.10" is newer than "19.9"; a patch counts too.) */
@@ -72,6 +66,8 @@ export const newSince = (since) => (since ? HIGHLIGHTS.filter((h) => newer(h.v, 
 export const NEWS = {
   20.14:
     "Papertale 20.14: six paper charms hang in hidden hollows. Kit wears one at a time, each changes how a fight is won, and each asks something for it. Change them in the pause menu, and find a riddle for each in Kit's papers",
+  20.13:
+    "Papertale 20.13: you hear who you are fighting. Wooden swords knock, steel rings, a monk's staff jingles and an oni growls, each falls in its own way, and when the Heron takes the light, the music goes under with it",
   20.12:
     "Papertale 20.12: every warden and master is a real fight now, without special rules. The monk no longer has to be pushed off his floor: his staff sweeps low and comes down high. Masters spin, send their draw flying, step through smoke and throw stones",
   20.11:
