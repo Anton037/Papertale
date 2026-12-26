@@ -102,7 +102,7 @@ const LIGHT = { footman: 0.7, blade: 1, lancer: 1, master: 0.6, still: 0.4, shad
 const SKILL = {
   footman: { first: 0.75, sure: 0.75, over: 0, away: 0.45, most: 1, turns: 0, locks: true },
   shield: { first: 0.7, sure: 0.75, over: 0, away: 0, most: 1, turns: 0.06, locks: true },
-  lancer: { first: 0.8, sure: 0.65, over: 0.4, away: 0.4, most: 2, turns: 0.12 },
+  lancer: { first: 0.85, sure: 0.8, over: 0.4, away: 0.4, most: 2, turns: 0.12 },
   blade: { first: 0.85, sure: 0.75, over: 0.5, away: 0.25, most: 2, turns: 0.2 },
   shade: { first: 1, sure: 0.5, over: 0, away: 0, most: 0, turns: 0.18 },
   still: { first: 1, sure: 0.75, over: 0.4, away: 0.3, most: 2, turns: 0.18 },
@@ -272,6 +272,11 @@ function answer(G, e, how) {
   }
   if (how === "dash" || how === "draw") thrownBack(G);
   const more = Math.min(K.most, Math.floor(g)); // how many blows follow the first
+  // (now and then the first blow is caught blade to blade instead: whoever hammers on loses that too)
+  if (alone && K.locks && g < 1 && h.ground && how === "slash" && Math.random() > 0.85) {
+    lock(G, e);
+    return 0;
+  }
   if (mayCounter(G, e) && Math.random() < (g < 1 ? K.sure : 0.88)) {
     counter(G, e, how);
     return 0;
@@ -283,8 +288,7 @@ function answer(G, e, how) {
   const r = Math.random();
   if (alone && r < K.over && over(G, e, string(G, e, 1 + more, cut(0.02)))) return 0;
   if (r > 1 - K.away && dart(G, e, -e.face * 2.3, alone ? string(G, e, 1 + more, comeback(e)) : null)) return 0;
-  if (alone && K.locks && g < 1 && h.ground && how === "slash" && Math.random() < 0.5) lock(G, e);
-  else if (mayCounter(G, e)) counter(G, e, how);
+  if (mayCounter(G, e)) counter(G, e, how);
   else fend(G, e, how);
   return 0;
 }
@@ -426,7 +430,7 @@ export function duelTakes(G, e, n, how) {
     const calm = greed(G) < 1;
     spam(G);
     // (while the weapon is only on its way up, whoever knows how to use one brings it down on that instead)
-    if (e.mode === "hold" && !e.green && (guard === "parry" || !calm) && mayCounter(G, e)) {
+    if (e.mode === "hold" && !e.green && (e.fierce || guard === "parry" || !calm) && mayCounter(G, e)) {
       if (how === "dash") thrownBack(G);
       counter(G, e, how);
       return 0;

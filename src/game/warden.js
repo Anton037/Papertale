@@ -19,6 +19,7 @@ export const WARDEN = {
   guardFierce: 4,
   open: 1, // how long it stands open once the guard breaks...
   blows: 5, // ...or until this many blows have landed
+  grace: 0.25, // a blow this shortly after an opening has ended only rings: it was on its way already
   rest: 0.55, // the breath after a move: blades bite then too
   walk: 2.4,
   lunge: 16,
@@ -93,6 +94,7 @@ export function wardenReads(G, e, how) {
   // (a great stroke it has seen coming all along is parried at once)
   const great = how === "draw" && (h.x - e.x) * e.face > 0;
   if (offGround(e, h.x) || !mayCounter(G, e) || (!great && !e.fierce && g < 0.6)) return ring();
+  if (!great && G.t < (e.graceTill ?? -9)) return ring();
   if (K.over && !great && !up && how !== "stomp" && Math.random() < K.over * 0.6) {
     if (vault(G, e, h.x + Math.sign(h.x - e.x) * 2.6)) {
       e.strikes = 1 + Math.min(3, Math.floor(g));
@@ -337,6 +339,7 @@ export function updateWarden(G, e, dt, { hc, hb, resting, seen, hurtFoe }) {
       if (e.took > 1) shakeOff(G, e);
       else if (e.mt > W.rest * (e.fierce ? 0.8 : 1)) {
         set(e, "stalk");
+        e.graceTill = G.t + W.grace;
         e.cd = 0.15 + Math.random() * 0.4;
       }
       break;
@@ -345,6 +348,7 @@ export function updateWarden(G, e, dt, { hc, hb, resting, seen, hurtFoe }) {
       if (e.took >= W.blows) shakeOff(G, e);
       else if (e.mt > W.open) {
         set(e, "stalk");
+        e.graceTill = G.t + W.grace;
         e.cd = 0.3;
       }
       break;
