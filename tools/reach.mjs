@@ -173,7 +173,9 @@ export function check(def, { spots = false, marks = true, routes = null, foes = 
   G = createGame(flat, { unlocks: { dash } });
   G.steady = true; // (whoever waits a beat has either paint underfoot, and any vent blowing)
   // (asked for with `foes`: whose reach each move comes into, one bit for each fighter, to find the ways past them)
-  const zones = foes ? G.foes.filter((e) => e.ring === undefined && !["warden", "icicle"].includes(e.kind)).map((e) => zoneOf(G, e)) : [];
+  const zones = foes
+    ? G.foes.filter((e) => e.ring === undefined && !["warden", "icicle"].includes(e.kind)).map((e) => zoneOf(G, e))
+    : [];
   G.foes = [];
   // a bell can be struck again and again, a ferry comes back for whoever waits, and nothing chases anybody here
   G.ringFor = Infinity;
