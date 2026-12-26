@@ -21,8 +21,40 @@ const NEAR = { deep: rgb("#141f52"), body: rgb("#2b4796"), rim: rgb("#b9dcff") }
   RING = { deep: rgb("#c98a1c"), body: rgb("#f7c548"), rim: rgb("#fff6d0") },
   LOADED = { deep: rgb("#141f52"), body: rgb("#2b4796"), rim: rgb("#ffd76a") },
   GOLD = { deep: rgb("#141f52"), body: rgb("#4a5a9a"), rim: rgb("#ffd76a") };
-/** The colours the drops fall in (fx.js scraps). */
+/** The colours the drops fall in (fx.js scraps)... */
 export const INK = ["#1b2a63", "#3a5cb0", "#a9d4ff"];
+/** ...and of the light along a stroke in the air. */
+export const LIGHT = { plain: "#a9c8ff", heavy: "#e8f3ff" };
+/** `a` with `k` of `b` in it. */
+const mix = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k);
+const hex = (c) =>
+  "#" +
+  c
+    .map((v) =>
+      Math.round(Math.max(0, Math.min(1, v)) * 255)
+        .toString(16)
+        .padStart(2, "0"),
+    )
+    .join("");
+const plain = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255);
+/** Dip the tail in another ink ({ deep, body, rim }, see inks.js): everything it paints from now on is in that. */
+export function dipIn(ink) {
+  const deep = rgb(ink.deep),
+    body = rgb(ink.body),
+    rim = rgb(ink.rim),
+    white = [1, 1, 1];
+  Object.assign(NEAR, { deep, body, rim });
+  Object.assign(FAR, { deep: mix(deep, body, 0.6), body: mix(body, rim, 0.13), rim: mix(rim, body, 0.45) });
+  Object.assign(WOOD, { deep: mix(deep, body, 0.12), body: mix(body, rim, 0.04), rim: mix(rim, white, 0.15) });
+  Object.assign(LOADED, { deep, body });
+  Object.assign(GOLD, { deep, body: mix(body, rim, 0.2) });
+  const d = plain(ink.deep),
+    b = plain(ink.body),
+    r = plain(ink.rim);
+  INK.splice(0, 3, hex(mix(d, b, 0.25)), hex(mix(b, r, 0.12)), hex(mix(r, b, 0.1)));
+  LIGHT.plain = hex(mix(r, b, 0.12));
+  LIGHT.heavy = hex(mix(r, [1, 1, 1], 0.65));
+}
 
 const ease = (k) => 1 - (1 - k) * (1 - k);
 

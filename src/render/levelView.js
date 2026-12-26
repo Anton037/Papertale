@@ -2215,6 +2215,26 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
     emissiveIntensity: 0.42,
   });
   finishes.add(starMat);
+  // where one was found on an earlier visit, its print is still in the paper; it turns once as Kit goes by
+  const printMat = new GFX.UnlitMaterial({ color: "#fff0c4", transparent: true, opacity: 0.5 });
+  const print = (gm) => {
+    const g = new GFX.Group(),
+      m = new GFX.Mesh(starGeo, printMat);
+    g.add(hinge(m));
+    g.position.set(gm.hx, gm.hy, -0.1);
+    g.scale.setScalar(0.72);
+    root.add(hinge(vivid(g)));
+    let spin = 9;
+    anims.push((t, dt) => {
+      g.visible = gm.taken;
+      if (!g.visible) return;
+      const h = G.hero;
+      if (spin > 1.4 && Math.abs(h.x - gm.hx) < 0.9 && Math.abs(h.y + 0.5 - gm.hy) < 1.1) spin = 0;
+      spin += dt;
+      m.rotation.y = spin < 1 ? (1 - (1 - spin) ** 3) * Math.PI * 2 : 0;
+    });
+  };
+  if (!scenery) for (const gm of G.glimmers) if (gm.old) print(gm);
   const glimmers = G.glimmers.map((gm, i) => {
     const g = new GFX.Group();
     const m = new GFX.Mesh(starGeo, starMat);
@@ -2604,7 +2624,7 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
   if (G.door) {
     const g = new GFX.Group();
     for (let i = 0; i < 7; i++) {
-      const m = stake(5.2 + r() * 1.5, rng(r() * 99), snow);
+      const m = stake(10.4 + r() * 2.2, rng(r() * 99), snow);
       m.position.set((r() - 0.5) * 0.8, 0, -1.6 + i * 0.45);
       g.add(m);
     }

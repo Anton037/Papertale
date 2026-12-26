@@ -110,11 +110,12 @@ const FUR = [
 const CAST = {
   ...FIGURES,
   fox: (c = {}) => {
-    const p = { ...FOX, ...wears, ...c };
+    const p = { ...FOX, ...wears, ...c },
+      wet = p.wet || ["#1f3074", "#3a5cb0"]; // (what its tail is dipped in)
     return [
-      ...(c.wings ? feathers(-2, 9, 1.2, 2.2, 5, 15, "#3a5cb0") : []),
-      ...(c.ears ? [stroke(-1, 17, 2.1, 11, 3, 0.4, "#3a5cb0"), stroke(1.6, 17, 1.75, 12, 3, 0.4, "#1f3074")] : []),
-      ...(c.legs ? [stroke(-3, 6, -2.7, 8, 6, -0.4, "#1f3074"), stroke(-9, 1, 0, 11, 2.4, 0, "#1f3074")] : []),
+      ...(c.wings ? feathers(-2, 9, 1.2, 2.2, 5, 15, wet[1]) : []),
+      ...(c.ears ? [stroke(-1, 17, 2.1, 11, 3, 0.4, wet[1]), stroke(1.6, 17, 1.75, 12, 3, 0.4, wet[0])] : []),
+      ...(c.legs ? [stroke(-3, 6, -2.7, 8, 6, -0.4, wet[0]), stroke(-9, 1, 0, 11, 2.4, 0, wet[0])] : []),
       [
         [
           [-5, 0.5],
@@ -136,8 +137,8 @@ const CAST = {
         p.cream,
       ],
       // (the tip of the tail, wet with ink)
-      stroke(-12.3, 10.4, 1.45, 6.4, 3.3, 0.35, "#1f3074"),
-      stroke(-11.7, 11, 1.5, 4.4, 1.1, 0.35, "#3a5cb0"),
+      stroke(-12.3, 10.4, 1.45, 6.4, 3.3, 0.35, wet[0]),
+      stroke(-11.7, 11, 1.5, 4.4, 1.1, 0.35, wet[1]),
       [
         [
           [-5.5, 0],

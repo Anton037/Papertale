@@ -9,11 +9,14 @@ const DEFAULT = {
   dash: false,
   feats: {}, // page id -> feats earned there (src/feats.js)
   shrines: {}, // page id -> true: the fox shrine hidden there is found
+  stars: {}, // page id -> { n, at }: how many glimmers it has, and which of them are found (see starsOn)
+  pages: {}, // page id -> true: its lost page is found
   games: {}, // page id -> the best at the small game by the path there (game/games.js)
   charms: {}, // page id -> true: the paper charm hidden there is found
   charm: null, // the one Kit wears (src/game/charms.js)
   lows: {}, // Guardian page id -> the least of its ink left in a lost fight
   paper: "own", // the paper Kit is folded from (src/papers.js)
+  ink: "own", // what Kit's tail is dipped in (src/inks.js)
   resume: null, // the page left part way: { id, mark, taken, page, time, deaths, hits, parries, best }
   settings: { music: 0.7, sfx: 0.9, vibrate: true, perf: false, fullscreen: true },
 };
@@ -62,6 +65,9 @@ function sanitize(raw) {
     best: only(raw.best, isObj),
     dash: raw.dash === true,
     paper: typeof raw.paper === "string" ? raw.paper : base.paper,
+    ink: typeof raw.ink === "string" ? raw.ink : base.ink,
+    stars: only(raw.stars, (x) => isObj(x) && nat(x.n) && Array.isArray(x.at) && x.at.every(nat)),
+    pages: only(raw.pages, (x) => x === true),
     feats: Object.fromEntries(
       Object.entries(only(raw.feats, Array.isArray)).map(([k, l]) => [k, l.filter((x) => typeof x === "string")]),
     ),
@@ -87,6 +93,22 @@ function sanitize(raw) {
   if (raw.news !== undefined && typeof raw.news !== "string") delete s.news;
   return s;
 }
+
+// ---- what is found stays found, whether or not the page is finished on that visit ----
+/** How many of a page's glimmers have been found. */
+export const starsKept = (save, id) => Math.max(save.best[id]?.glimmers || 0, save.stars?.[id]?.at.length || 0);
+/** Has a page's lost page been found? */
+export const pageKept = (save, id) => !!(save.best[id]?.page || save.pages?.[id]);
+/**
+ * What earlier visits found on a page with `n` glimmers: which ones (`at`), and how many in all. (A record can know only
+ * how many: from before each was kept, or from before the page was redrawn.)
+ */
+export function starsOn(save, id, n) {
+  const kept = save.stars?.[id];
+  return { at: kept?.n === n ? kept.at.filter((i) => i < n) : [], count: Math.min(n, starsKept(save, id)) };
+}
+/** Write down which glimmers of a page are found (`at`), out of `n`. */
+export const keepStars = (save, id, n, at) => void (save.stars[id] = { n, at });
 
 /**
  * Every page before the furthest one open is open too (`ids`: the book's pages in order). A book that grew new

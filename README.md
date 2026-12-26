@@ -11,6 +11,18 @@ offline after the first load. Nothing is ever sent anywhere: progress stays on t
 
 [Play Papertale](https://anton037.github.io/Papertale/)
 
+## Version 20.24
+
+**What Kit finds stays found.** A second look at everything around the levels.
+
+- **Seven inks for the tail.** Feats open them one after another, from pine soot to a festival night that changes with every
+  stroke. They colour Kit's blows, its wings and the tip of its tail (Kit's papers, Inks), and change nothing about a fight.
+- **Stars and lost pages count at once.** Leave a level half way and what was found is still found. On the next visit those stars
+  are only pale prints, so it is easy to see which are missing.
+- **A paper crane.** Win a small game by the path, or draw a good fortune, and it flies ahead to a star that is still hidden.
+- **The page goes on when Kit falls.** Beaten in mid-air, Kit drops to the ground, and whoever struck it finishes the blow.
+- **No way out over the palisade.** The walls of a duel ground and of the Owl's arena are closed at every height.
+
 ## Version 20.23
 
 **Eyes in the dark.** The moment between the last stroke of the sign and Kit's own is now the best one of the finisher.
