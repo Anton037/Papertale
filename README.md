@@ -25,18 +25,17 @@ offline after the first load. Nothing is ever sent anywhere: progress stays on t
 - **Each has its own pictures, camera and sounds.**
 - **Turned aside in the air** Kit drops straight down, so it doesn't end up in a pool as well.
 
-## Version 20.39
+## Version 20.40
 
-**The last blow decides.** How Kit's last heart goes no longer depends on whose blow it was, but on the blow.
+**The hare in the ink.** What Kit's tail paints on it is drawn anew.
 
-- **What hit is what you see.** The wave the monk stamps out of the ground throws Kit up and over; it used to flatten it, as if he
-  had stood there with his staff. Only what really comes down on Kit's head flattens it.
-- **Every weapon has its weight.** A plain blow with wood knocks Kit over, one with a run behind it sends it off the page, one
-  round the ankles takes its feet away. A thrown Kit is a real body: it bounces, meets walls, or lands in the ink and drowns.
-- **Blades cut the way they came:** level, steep out of a leap, or from the ground up.
-- **Arrows are counted.** Only those that really come stick in Kit, at the angle they flew, and one with a wall behind Kit pins it there.
-- **Ink soaks from the side it struck,** in its own colour. A flying cut is through at once, without anybody putting a sword away.
-- **Nobody finishes what they can't reach.** Whoever shot, or stands on another ledge, only looks on.
+- **A real hare for the great leap.** Two long ears with a pale inside grow over Kit's own. They hang over while the leap is gathered
+  and prick up when it is ready. The hind legs have a thigh, a shank and a long foot now; they kick out straight as Kit leaves the page.
+- **The moon mallet** is turned from one log, bound twice, with the new moon on its cheek. It gives a little as it strikes and leaves
+  one broad sweep in the air.
+- **Wings that grow out of the shoulder.** Short feathers lie over the roots of the long ones, and the far wing no longer sticks out in
+  front of Kit's nose.
+- Everything plays exactly as before.
 
 What came before is in the [change log](docs/CHANGELOG.md).
 

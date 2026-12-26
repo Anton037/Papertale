@@ -2,6 +2,19 @@
 
 What each version of Papertale brought, the newest first. The newest two are in the [README](../README.md).
 
+## Version 20.39
+
+**The last blow decides.** How Kit's last heart goes no longer depends on whose blow it was, but on the blow.
+
+- **What hit is what you see.** The wave the monk stamps out of the ground throws Kit up and over; it used to flatten it, as if he
+  had stood there with his staff. Only what really comes down on Kit's head flattens it.
+- **Every weapon has its weight.** A plain blow with wood knocks Kit over, one with a run behind it sends it off the page, one
+  round the ankles takes its feet away. A thrown Kit is a real body: it bounces, meets walls, or lands in the ink and drowns.
+- **Blades cut the way they came:** level, steep out of a leap, or from the ground up.
+- **Arrows are counted.** Only those that really come stick in Kit, at the angle they flew, and one with a wall behind Kit pins it there.
+- **Ink soaks from the side it struck,** in its own colour. A flying cut is through at once, without anybody putting a sword away.
+- **Nobody finishes what they can't reach.** Whoever shot, or stands on another ledge, only looks on.
+
 ## Version 20.37
 
 **A wind to ride.** The wind of the snow levels never pushes Kit about any more, and it can be seen.
@@ -12,7 +25,6 @@ What each version of Papertale brought, the newest first. The newest two are in 
 - **It can be read.** A windsock of red ribbons stands on the banks: limp in a calm, fluttering just before a gust, straight out
   while it lasts. Long brush strokes curl across the page, and all the falling snow goes with them.
 - **The Frost Owl's gale** follows the same rules. It throws more snow for it.
-
 
 ## Version 20.35
 
