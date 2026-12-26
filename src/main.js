@@ -177,8 +177,12 @@ async function boot() {
     // a Guardian's page: its puppet is folded now, not on the frame it first appears
     if (def.boss && !backdrop) views.boss.prepare(def.boss);
     if (def.boss && !backdrop) music.ahead(BOSS_SONG[def.boss]);
-    // the page builds itself out of the book, from Kit outward, as the page-turn sheet slides away
-    if (!backdrop) unfoldFrom(play.G.hero.x, opened ? 0.22 : 0.05, play.G.L.w);
+    // Kit draws the first line and the page builds itself along it, as the page-turn sheet slides away
+    if (!backdrop) {
+      const wait = opened ? 0.3 : 0.15; // (time for Kit to lift its tail)
+      unfoldFrom(play.G.hero.x, wait, play.G.L.w);
+      views.hero.dip(wait);
+    }
     return play;
   }
   /**

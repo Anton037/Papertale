@@ -754,7 +754,6 @@ export function createHeroView(stage) {
       ry = h.ry ?? h.y;
     root.position.set(rx, ry, 0);
 
-    // squash and stretch
     // squash and stretch, eased over a few frames in both directions so the outline never pops
     let sx = 1,
       sy = 1;
@@ -792,7 +791,7 @@ export function createHeroView(stage) {
     }
     st.sq = damp(st.sq, sy, 30, dt);
     st.sx = damp(st.sx, sx, 30, dt);
-    lean.scale.set(st.sx, st.sq, 1);
+    lean.scale.set(st.sx * pose.long, st.sq * pose.high, 1);
 
     // tilt the whole puppet
     let tilt = 0,
@@ -1244,6 +1243,7 @@ export function createHeroView(stage) {
   const view = {
     root,
     flick,
+    dip: pose.dip,
     update,
     onEvent,
     ink,

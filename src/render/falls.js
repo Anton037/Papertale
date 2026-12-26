@@ -172,9 +172,17 @@ export function poseFall(e, v, R, { x, y, age, dt, L, root, fx, pose, spill, nea
     v.torso.position.y = 0.58 - go * 0.5 + Math.min(q, 0.3) * 0.1;
     v.torso.rotation.z = -a * go * 1.5;
     const knees = smooth(clamp((u - 0.4) / 0.35, 0, 1));
-    v.legN.rotation.z = a * 0.12 + knees * a * 1.15;
-    v.legF.rotation.z = -a * 0.12 + knees * a * 1.3;
-    v.legN.position.y = v.legF.position.y = 0.6 - knees * 0.42;
+    // (they sink down on their knees)
+    for (const [leg, side] of [
+      [v.legN, 1],
+      [v.legF, -1],
+    ]) {
+      leg.position.y = 0.6 - knees * 0.27;
+      leg.rotation.z = 0.12 * side + knees * (0.2 + 0.12 * side);
+      leg.shin.rotation.z = -knees * 1.75;
+      leg.foot.rotation.z = -knees * 0.9;
+    }
+    for (const g of v.skirt) g.rotation.z = 0;
     if (q >= 1) thud(x + dir * 0.7, 6);
     R.rotation.z = 0;
     R.position.set(x, y - sink * 0.12, 0);

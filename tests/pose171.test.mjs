@@ -77,3 +77,33 @@ test("every joint stays in range at 10 frames a second, whatever Kit is doing", 
       assert.ok(Math.abs(o.rotation.z) < 2.2, `${o.rotation.z}`);
   });
 });
+
+test("in a gallop Kit stretches out in the leap and gathers up under it, and its paws keep to the ground", () => {
+  const { R, pose, run } = setup({ vx: 8.4 });
+  const long = [],
+    paws = [];
+  run(1.5, 1 / 60, (h, t) => {
+    h.runPhase = t;
+    if (t < 0.5) return;
+    long.push(pose.long);
+    for (const l of R.legs)
+      paws.push(l.position.y - 0.145 * Math.cos(l.rotation.z) - 0.155 * Math.cos(l.rotation.z + l.knee.rotation.z));
+  });
+  assert.ok(Math.max(...long) > 1.03 && Math.min(...long) < 0.97, `${Math.min(...long)} ${Math.max(...long)}`);
+  assert.ok(Math.min(...paws) > -0.08, `a paw ${Math.min(...paws)} deep in the ground`);
+});
+
+test("out of a run Kit braces on its front paws, then stands as it stood before", () => {
+  const { R, run } = setup();
+  run(0.4);
+  const at = [R.body.position.y, R.body.rotation.z];
+  run(0.8, 1 / 60, (h, t) => Object.assign(h, { vx: 8.4, runPhase: t }));
+  let low = 1;
+  run(0.25, 1 / 60, (h) => {
+    h.vx = Math.max(0, h.vx - 1.2);
+    low = Math.min(low, R.body.position.y);
+  });
+  assert.ok(low < at[0] - 0.03, `${low}`);
+  run(1.2);
+  assert.ok(Math.abs(R.body.position.y - at[0]) < 0.02 && Math.abs(R.body.rotation.z - at[1]) < 0.08);
+});

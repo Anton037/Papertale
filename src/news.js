@@ -8,6 +8,12 @@ import { KANJI } from "./kanji.js";
  */
 export const HIGHLIGHTS = [
   {
+    v: "20.25",
+    sign: KANJI.pages["1-1"][2], // way
+    head: "Everything moves",
+    text: "A line of ink draws the way as a page builds. Kit, enemies and Guardians move anew.",
+  },
+  {
     v: "20.24",
     sign: KANJI.pages["1-4"][0], // ink
     head: "Inks for the tail",
@@ -48,12 +54,6 @@ export const HIGHLIGHTS = [
     sign: KANJI.title[1], // a tale
     head: "The story has an end",
     text: "Free both Guardians and find every lost page. Then look at the back of the book.",
-  },
-  {
-    v: "20.17",
-    sign: KANJI.cut, // cut down
-    head: "Paint the last word",
-    text: "Press the red seal, then swipe the sign that appears, stroke by stroke. Don't smudge it.",
   },
 ];
 
