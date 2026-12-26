@@ -20,6 +20,8 @@ offline after the first load. Nothing is ever sent anywhere: progress stays on t
 - **It tells how it will end.** After a smudged sign a second pair of eyes lights up, red, where the enemy or the Guardian stands:
   it has seen the stroke coming.
 - **Silence.** One deep beat as the light goes, then only the eyes can be heard.
+- **Nobody hangs in the air when a page ends (20.23.1).** Leap, dash or strike through the gate, or beat a Guardian from the air:
+  the move runs out, Kit comes down and lands, and only then does its little hop. Leaping over the gate ends the page too.
 
 ## Version 20.22
 
