@@ -10,6 +10,12 @@ const { pages } = KANJI;
  */
 export const HIGHLIGHTS = [
   {
+    v: "20.14",
+    sign: pages["1-2"][0], // firefly
+    head: "Six paper charms",
+    text: "Hidden deep in six levels. Wear one: each helps a good fighter, and asks a price.",
+  },
+  {
     v: "20.12",
     sign: KANJI.won[0], // a victory
     head: "New blows, no tricks",
@@ -51,12 +57,6 @@ export const HIGHLIGHTS = [
     head: "Real secrets",
     text: "Every lost page lies in a hidden hollow. Look for a turned-up corner of paper.",
   },
-  {
-    v: "20.1",
-    sign: KANJI.rest, // a rest
-    head: "A livelier world",
-    text: "Leave Kit alone and watch. Small animals give tips, and fighters talk back.",
-  },
 ];
 
 /** Is version `a` newer than `b`? ("19.10" is newer than "19.9"; a patch counts too.) */
@@ -70,6 +70,8 @@ export function newer(a, b) {
 export const newSince = (since) => (since ? HIGHLIGHTS.filter((h) => newer(h.v, since)) : []);
 
 export const NEWS = {
+  20.14:
+    "Papertale 20.14: six paper charms hang in hidden hollows. Kit wears one at a time, each changes how a fight is won, and each asks something for it. Change them in the pause menu, and find a riddle for each in Kit's papers",
   20.12:
     "Papertale 20.12: every warden and master is a real fight now, without special rules. The monk no longer has to be pushed off his floor: his staff sweeps low and comes down high. Masters spin, send their draw flying, step through smoke and throw stones",
   20.11:

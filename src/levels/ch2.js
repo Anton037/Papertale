@@ -85,6 +85,8 @@ function windySteps() {
       46,
       (p) => {
         p.ground(0, 8, 9).ground(8, 20, 12).ground(20, 32, 15).ground(32, 46, 22);
+        // (a charm: under the head of the stair, facing the water)
+        p.den([40, 18, 46, 20]).at(41, 18, "c");
         p.at(3, 9, "K")
           .at(17, 12, "n")
           .at(29, 15, "f")
@@ -97,7 +99,8 @@ function windySteps() {
     [
       46,
       (p) => {
-        p.wind(0, 34, { power: 30, calm: 1.1, len: 2.2 }).ink(0, 36, 16).draft(17, 20, 16, 26).ground(36, 46, 20);
+        // (in the lee of the stair it is still: that is the way to the charm)
+        p.wind(4, 34, { power: 30, calm: 1.1, len: 2.2 }).ink(0, 36, 16).draft(17, 20, 16, 26).ground(36, 46, 20);
         p.arc(3, 26, 15, 22, 4, 0.5).arc(22, 27, 34, 22, 4, 0.5);
       },
     ],
@@ -235,6 +238,9 @@ function icicleCliffs() {
         p.clear(2, 24, 14, 38)
           .block(2, 36, 14, 38, "C")
           .block(2, 30, 14, 32, "C")
+          // (a charm: between the cracked floors, behind whoever stands there)
+          .den([-4, 33, 2, 35])
+          .at(-3, 33, "c")
           .at(5, 32, "f")
           .at(10, 33, "g")
           .at(8, 25, "g");
@@ -366,6 +372,8 @@ function crumblingDrifts() {
         p.ground(0, 26, 6).crag(4, 14, 9, 20, 0).crag(9, 16, 14, 23, 0).crag(14, 18, 24, 26, 0);
         p.at(6, 13, "i").at(11, 15, "i").at(16, 17, "i").row(4, 8, 8, "S").row(9, 13, 10, "S").row(14, 18, 12, "S");
         p.arc(5, 11, 16, 15, 3, 0.5).ground(18, 36, 14).at(24, 14, "K");
+        // (a charm: in the cliff, under the last plank of snow)
+        p.den([18, 8, 24, 10]).at(23, 8, "c");
         p.sign(29, 14, ["When the snow comes,", "hares go to ground."]);
       },
     ],

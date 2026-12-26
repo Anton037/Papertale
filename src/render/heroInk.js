@@ -420,12 +420,12 @@ export function createHeroInk(parent) {
     }
 
     // a drop swells on the raised tip while the great stroke is gathered, and trembles once it is full
-    const q = h.hold > 0 ? clamp((h.hold - C.drawFrom * 0.6) / (C.drawReady - C.drawFrom * 0.6), 0, 1) : 0;
+    const q = h.hold > 0 ? clamp((h.hold - C.drawFrom * 0.6) / (h.drawAt - C.drawFrom * 0.6), 0, 1) : 0;
     st.load = q > 0 ? q : Math.max(0, st.load - dt * 9);
     st.wet = damp(st.wet, h.soak > 0 ? 1 : 0, 14, dt);
     const r = Math.max(0.05 + 0.17 * st.load, st.wet * (0.11 + Math.sin(t * 5) * 0.012));
     if ((st.load > 0.02 || st.wet > 0.1) && !a && !rush && !h.draw && !h.dodge) {
-      const ready = h.hold >= C.drawReady;
+      const ready = h.hold >= h.drawAt;
       const shake = ready ? Math.sin(t * 46) * 0.014 : 0;
       drop(p.tx + shake, p.ty + r * 0.4, 0.14, r, p.ta, wet ? VIOLET : ready ? LOADED : NEAR);
     }

@@ -9,7 +9,9 @@ import { pagePicture } from "./pictures.js";
 import { breathe, livePortrait } from "./portrait.js";
 import { HIGHLIGHTS, newSince } from "../news.js";
 import { PAPERS, paperOf, paperState, treasure } from "../papers.js";
-import { STORY, WHISPERS } from "../story.js";
+import { CHARMS, wornBy } from "../game/charms.js";
+import { charmSVG } from "../charmArt.js";
+import { CHARM_WHISPERS, STORY, WHISPERS } from "../story.js";
 import { KANJI, seal } from "../kanji.js";
 import { blotImage, ensoSVG, strokeImage } from "./brush.js";
 
@@ -402,7 +404,23 @@ export function createScreens(sfx) {
         return `<button class="btn paper${p === on ? " on" : ""}${st.open ? "" : " shut"}" data-v="${p.id}" ${st.open ? "" : "disabled"}>${foxArt(p.look || {})}<b>${st.open ? esc(p.name) : "?"}</b><span>${p === on ? "worn now" : st.open ? "fold Kit from this" : st.ask}</span></button>`;
       }).join("");
       const el = mount(
-        `<div class="card papers"><h2>Kit's papers <span class="ftally">✦ ${t.have} / ${t.total}</span></h2><p>Glimmers you keep open new papers. They only change how Kit looks.</p><div class="plist">${list}</div><div class="btns"><button class="btn primary" data-v="back" data-esc>Back to the book</button></div></div>`,
+        `<div class="card papers"><h2>Kit's papers <span class="ftally">✦ ${t.have} / ${t.total}</span></h2><p>Glimmers you keep open new papers. They only change how Kit looks.</p><div class="plist">${list}</div><div class="btns"><button class="btn primary" data-v="back" data-esc>Back to the book</button><button class="btn" data-v="charms">Charms ${CHARMS.filter((c) => save.charms?.[c.page]).length}/${CHARMS.length}</button></div></div>`,
+      );
+      return choose(el, sfx);
+    },
+
+    /** The paper charms: the ones found to wear, one at a time, the others with where to look for them. */
+    charms(levels, save) {
+      const worn = wornBy(save);
+      const list = CHARMS.map((c) => {
+        const l = levels.find((l) => l.id === c.page);
+        if (!save.charms?.[c.page])
+          return `<div class="charm-slot shut">${charmSVG(null)}<div><b>Still hidden</b><span>${save.unlocked.includes(c.page) ? `On ${esc(l.id)} ${esc(l.name)}` : "On a page you haven't opened yet"}</span>${save.best[c.page] ? `<em>${esc(CHARM_WHISPERS[c.page])}</em>` : ""}</div></div>`;
+        const on = c.id === worn;
+        return `<button class="btn charm-slot${on ? " on" : ""}" data-v="${c.id}" aria-pressed="${on}">${charmSVG(c.id)}<div><b>${esc(c.name)}</b>${on ? '<i class="ver">worn now</i>' : ""}<span>${esc(c.does)}</span><em>In return, ${esc(c.asks)}.</em></div></button>`;
+      }).join("");
+      const el = mount(
+        `<div class="card charmbook"><h2>Paper charms</h2><p>Kit wears one at a time. Each gives something, and asks something in return.</p><div class="clist">${list}</div><div class="btns"><button class="btn primary" data-v="back" data-esc>Back</button></div></div>`,
       );
       return choose(el, sfx);
     },
@@ -477,10 +495,10 @@ export function createScreens(sfx) {
     },
 
     /** `info`: lines about this page (glimmers so far, the lost page, the best time or the best try at a Guardian). */
-    pause(info = []) {
+    pause(info = [], charm = null, charms = false) {
       const lines = info.length ? `<div class="pinfo">${info.map((l) => `<div>${l}</div>`).join("")}</div>` : "";
       const el = mount(
-        `<div class="card pause-card" style="text-align:center"><h2>${seal(KANJI.rest)}Paused</h2>${lines}<div class="btns stack"><button class="btn primary" data-v="resume" data-esc>Resume</button><button class="btn" data-v="restart">Restart this page</button><button class="btn" data-v="settings">Settings</button><button class="btn" data-v="book">Back to the book</button></div></div>`,
+        `<div class="card pause-card" style="text-align:center"><h2>${seal(KANJI.rest)}Paused</h2>${lines}<div class="btns stack"><button class="btn primary" data-v="resume" data-esc>Resume</button><button class="btn" data-v="restart">Restart this page</button>${charms ? `<button class="btn" data-v="charms">${charm ? `Charm: ${esc(CHARMS.find((c) => c.id === charm).name)}` : "Charms"}</button>` : ""}<button class="btn" data-v="settings">Settings</button><button class="btn" data-v="book">Back to the book</button></div></div>`,
       );
       return choose(el, sfx);
     },
