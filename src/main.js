@@ -27,7 +27,7 @@ import { cellAt, isSolid } from "./game/world.js";
 import { asideSave, bringBack, grade, keepStars, loadSave, openUpTo, pageKept, record, redrawn, startOver, starsOn, writeSave } from "./save.js"; // prettier-ignore
 import { earnFeats, featTally, featsNow, featsOf } from "./feats.js";
 import { inkOf, newInks } from "./inks.js";
-import { LAST, backdropPage, isNight, isWon, lastOpen, newlyWon } from "./colour.js";
+import { LAST, backdropPage, isNight, isWon, lastOpen } from "./colour.js";
 import { keepPapers, newPapers, paperOf, starCounts, treasure } from "./papers.js";
 import { behind as runPast } from "./game/gate.js";
 import { wear, wornBy } from "./game/charms.js";
@@ -432,12 +432,7 @@ async function boot() {
     } else backdrop();
     if (updateReady) newVersionReady();
     for (;;) {
-      const won = newlyWon(save, ALL);
-      if (won.length) {
-        writeSave(save);
-        sfx.play("restore");
-      }
-      const picked = screens.book(CHAPTERS, save, device, { restored, won, last: CHAPTER3.levels[0] });
+      const picked = screens.book(CHAPTERS, save, device, { restored, last: CHAPTER3.levels[0] });
       const names = newPapers(shown, treasure(save, LEVELS)).map((p) => p.name);
       keepPapers(save, LEVELS);
       shown = treasure(save, LEVELS);
@@ -445,8 +440,14 @@ async function boot() {
       const v = await picked;
       restored = null;
       if (v === "settings") await settings();
-      else if (v === "install") await device.install();
-      else if (v === "story") {
+      else if (v === "install") {
+        const by = device.byHand();
+        if (by) {
+          device.showBrowser(true);
+          await screens.homeScreen(by);
+          device.showBrowser(false);
+        } else await device.install();
+      } else if (v === "story") {
         await tell(toldSoFar(), { again: true });
         music.play("title");
       } else if (v === "papers") {
@@ -595,8 +596,7 @@ async function boot() {
     };
     const before = shown,
       hadPage = !!save.best[def.id]?.page,
-      hadFeats = featsGot(),
-      first = !save.best[def.id];
+      hadFeats = featsGot();
     if (def.boss) r.grade = grade({ hits: s.hits, deaths: s.deaths, time: s.time, par: BOSS_PAR[def.boss] });
     const i = LEVELS.indexOf(def);
     const next = LEVELS[i + 1]?.hush ? null : LEVELS[i + 1]; // (nothing says that there is a page after the last one)
@@ -624,7 +624,7 @@ async function boot() {
       touch.show(false);
       sfx.play("restore");
       await wait(5.2);
-      await tell(STORY.ending, { freed: first });
+      await tell(STORY.ending);
       restored = def.id;
       busy = false;
       return menu();
@@ -648,8 +648,7 @@ async function boot() {
       audio.setLand(def.theme, { page: morning });
       music.play(PAGE_SONG[morning], true);
       await tween(3, (k) => stage.blendMood(from, to, k));
-      if (!practice)
-        await screens.story(def.boss === "heron" ? STORY.heronFreed : STORY.owlFreed, save, { freed: first });
+      if (!practice) await screens.story(def.boss === "heron" ? STORY.heronFreed : STORY.owlFreed, save);
     } else await wait(1.9); // (the lanterns go up from the finish)
     const opened = practice ? [] : newPapers(before, treasure(save, LEVELS)),
       inks = practice ? [] : newInks(hadFeats, featsGot());
@@ -668,7 +667,6 @@ async function boot() {
       const v = await screens.results(def, r, fresh, {
         last: !next,
         practice,
-        won: isWon(save, def.id),
         feats: row,
         papers: opened,
         // (also if it was found on a visit that never got this far)

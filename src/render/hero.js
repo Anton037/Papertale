@@ -9,7 +9,7 @@ import { CHARM } from "../game/charms.js";
 import { cellAt } from "../game/world.js";
 import { against } from "../game/wind.js";
 import { makeDizzy } from "./bosses.js";
-import { INK, createHeroInk, dipIn } from "./heroInk.js";
+import { INK, LIGHT, createHeroInk, dipIn } from "./heroInk.js";
 import { INKS, TURNS } from "../inks.js";
 import { createHeroPose } from "./heroPose.js";
 import { createIdle, REST } from "./idle.js";
@@ -555,27 +555,22 @@ export function createHeroView(stage, fx = null) {
   const flash = glow("#ffd76a", 2.2, 0);
   flash.visible = false;
   root.add(flash);
-  // Kit's eye alight after a sign without a fault: white, and drawing a line of light behind it as Kit moves
-  const lit = new GFX.Group(),
-    litGlow = glow("#dfe6ff", 0.75, 0.6),
-    streakM = new GFX.UnlitMaterial({ color: "#ffffff", transparent: true, opacity: 0.8, depthWrite: false }),
-    streak = new GFX.Mesh(
-      new GFX.ShapeGeometry(
-        (() => {
-          const line = new GFX.Shape();
-          line.moveTo(0, 0.04);
-          line.lineTo(-1, 0);
-          line.lineTo(0, -0.04);
-          return line;
-        })(),
-      ),
-      streakM,
+  // the ink alight after a sign without a fault: the wet tip shines in its own colour, and light lies round it
+  const lit = new GFX.Mesh(
+      new GFX.Geometry(),
+      new GFX.UnlitMaterial({ color: "#ffffff", transparent: true, side: GFX.DOUBLE, depthWrite: false }),
     ),
-    litEye = new GFX.Mesh(new GFX.CircleGeometry(0.05, 10), new GFX.UnlitMaterial({ color: "#ffffff" }));
-  lit.add(litGlow, streak, litEye);
-  lit.position.z = 0.3;
-  lit.visible = false;
-  root.add(lit);
+    litGlow = glow("#dfe6ff", 1.5, 0),
+    litCore = glow("#ffffff", 0.75, 0);
+  // (a little smaller than the tip, whose own colour stays as a line round it)
+  lit.scale.setScalar(0.86);
+  lit.position.set(-0.017, 0.01, 0.006);
+  lit.visible = litGlow.visible = false;
+  // (it covers instead of only adding light: it has to be seen over snow, too)
+  litGlow.material.additive = false;
+  litGlow.add(litCore);
+  litCore.position.z = 0.02;
+  lean.add(litGlow);
   // gold commas round the head while Kit reels from a parried blow
   const dizzy = makeDizzy(lean);
   dizzy.g.position.y = 1.15;
@@ -632,6 +627,7 @@ export function createHeroView(stage, fx = null) {
   function fold() {
     if (R) {
       lean.remove(R.root);
+      R.brush.remove(lit);
       R.root.traverse((n) => n.isMesh && n.geometry.dispose());
       for (const gh of ghosts) {
         gh.gl.remove(gh.copy);
@@ -659,6 +655,9 @@ export function createHeroView(stage, fx = null) {
       for (const c of o.children) walk(c, at);
     };
     walk(R.root, -1);
+    // (after the walk: the light stays out of the afterimages)
+    lit.geometry = R.brush.userData.mesh.geometry;
+    R.brush.add(lit);
     for (const gh of ghosts) {
       const geo = new GFX.Geometry();
       geo.setAttribute("position", new GFX.Attribute(new Float32Array(casts.corners * 3), 3));
@@ -789,8 +788,8 @@ export function createHeroView(stage, fx = null) {
     st.face = h.face;
     st.turn = damp(st.turn, h.face > 0 ? 0 : Math.PI, 26, dt);
     // turning round, the puppet flips like a card: mirrored, so its face, eyes and chest spark stay towards the player
-    const fx = Math.cos(st.turn);
-    flip.scale.x = Math.sign(fx || 1) * Math.max(0.04, Math.abs(fx));
+    const across = Math.cos(st.turn);
+    flip.scale.x = Math.sign(across || 1) * Math.max(0.04, Math.abs(across));
     flip.rotation.y = 0;
     // drawn between the last two game steps, so motion stays smooth whatever the screen's refresh rate
     const rx = h.rx ?? h.x,
@@ -967,8 +966,10 @@ export function createHeroView(stage, fx = null) {
     }
 
     // hurt: blink and flash
-    st.flash = Math.max(0, st.flash - dt * 4);
-    mat.emissive.setRGB(st.flash * 1.1, st.flash * 0.45, st.flash * 0.3);
+    // (white for a blink, then a deep red that is gone before Kit has its feet again)
+    st.flash = Math.max(0, st.flash - dt * 5.5);
+    const white = Math.max(0, st.flash - 0.72) * 3.2;
+    mat.emissive.setRGB(st.flash * 0.75 + white * 0.3, white, white * 0.85);
     st.hurtInv = Math.max(0, st.hurtInv - dt);
     root.visible =
       !(!G.word && st.hurtInv > 0 && h.inv > 0 && !h.dodge && Math.floor(t * 20) % 2 === 0 && h.hurtT <= 0) || dead;
@@ -1205,24 +1206,32 @@ export function createHeroView(stage, fx = null) {
         gleam.scale.setScalar((set ? 1.1 : 1.35) + Math.sin(t * 12) * 0.12);
       }
     }
+    // (it shines a little less with every blow it is spent on, and flares up when it is lit)
+    const left = dead || G.word ? 0 : G.brush.lit;
+    INK_AT.lit = left > 0;
+    st.lit = damp(st.lit || 0, left ? 0.55 + 0.09 * left : 0, left ? 9 : 5, dt);
+    lit.visible = litGlow.visible = st.lit > 0.02 && !dead;
+    if (lit.visible) {
+      const beat = 0.5 + 0.5 * Math.sin(t * 4.2);
+      lit.material.color.set(LIGHT.heavy);
+      lit.material.opacity = Math.min(1, st.lit * (0.85 + 0.15 * beat));
+      litGlow.material.color.set(LIGHT.halo);
+      litGlow.material.opacity = Math.min(1, st.lit * (0.85 + 0.15 * beat));
+      litCore.material.color.set(LIGHT.heavy);
+      litCore.material.opacity = st.lit * (0.75 + 0.25 * beat);
+      litGlow.position.set(INK_AT.tx, INK_AT.ty + 0.02, -0.12);
+      litGlow.scale.setScalar(1.25 + 0.12 * beat);
+      // now and then a drop of light falls from it
+      st.drip = (st.drip || 0) - dt;
+      if (left && st.drip <= 0) {
+        st.drip = 0.22 + Math.random() * 0.3;
+        fx.scraps(root.position.x + INK_AT.tx * st.face, root.position.y + INK_AT.ty, { n: 1, colors: [INK[2], "#ffffff"], speed: 0.5, up: 0.2, size: 0.05, life: 0.6, grav: 5 }); // prettier-ignore
+      }
+    }
     ink.update(h, dt, t, INK_AT, C, stage.mood?.light, dead);
     if (end) lastFalls.draw(G.fall, h, { root, flip, lean, puppet: R.root }, dt);
     if (G.take) [KIT_AT.x, KIT_AT.y] = at(R.tail);
     takes.update(G, dt, t, KIT_AT);
-    lit.visible = G.brush.lit > 0 && !dead && !G.word;
-    if (lit.visible) {
-      // (where the eye was in the last picture, seen from where Kit stood then)
-      const [ex, ey] = at(R.eye),
-        [ox, oy] = at(root),
-        fast = Math.hypot(h.vx, h.vy);
-      lit.position.set(ex - ox, ey - oy, 0.3);
-      litEye.scale.y = Math.max(0.2, R.eye.scale.y * 0.8);
-      litGlow.material.opacity = 0.5 + 0.12 * Math.sin(t * 7);
-      st.litLen = damp(st.litLen || 0, Math.min(1.5, fast * 0.09), 14, dt);
-      streak.scale.x = Math.max(0.001, st.litLen);
-      if (fast > 0.5) streak.rotation.z = Math.atan2(h.vy, h.vx);
-    }
-
     // contact shadow
     const fy = floorY(G, rx, ry + 0.2);
     if (fy !== null && !dead) {

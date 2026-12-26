@@ -8,7 +8,7 @@ import { clamp, damp } from "./origami.js";
 import { PATHS, along } from "./strokes.js";
 import { STROKES as BLOWS } from "../game/hero.js";
 
-const STROKES = 46, // the most at once
+const STROKES = 64, // the most at once
   N = 8; // places along a stroke
 const rgb = (h) => new GFX.Color(h).toArray([], 0);
 /** What the strokes are painted in: the wet body of the ink, and the light along its leading edge. */
@@ -16,6 +16,8 @@ const NEAR = { deep: rgb("#141f52"), body: rgb("#2b4796"), rim: rgb("#b9dcff") }
   FAR = { deep: rgb("#253a80"), body: rgb("#3f61b4"), rim: rgb("#7ba6e6") },
   WOOD = { deep: rgb("#18245c"), body: rgb("#30509f"), rim: rgb("#c4e2ff") },
   MOON = { deep: rgb("#d9ecff"), body: rgb("#eef7ff"), rim: rgb("#ffffff") },
+  // inside a hare's ear, and the bands of the mallet: the moon seen through thin ink
+  INNER = { deep: rgb("#6f94dc"), body: rgb("#a9c9fb"), rim: rgb("#dcecff") },
   // the edges catch gold while a beat of the wings can still turn a blow
   VIOLET = { deep: rgb("#2b1a52"), body: rgb("#6a35c9"), rim: rgb("#e6d4ff") },
   RING = { deep: rgb("#c98a1c"), body: rgb("#f7c548"), rim: rgb("#fff6d0") },
@@ -23,10 +25,14 @@ const NEAR = { deep: rgb("#141f52"), body: rgb("#2b4796"), rim: rgb("#b9dcff") }
   GOLD = { deep: rgb("#141f52"), body: rgb("#4a5a9a"), rim: rgb("#ffd76a") };
 /** The colours the drops fall in (fx.js scraps)... */
 export const INK = ["#1b2a63", "#3a5cb0", "#a9d4ff"];
-/** ...and of the light along a stroke in the air. */
-export const LIGHT = { plain: "#a9c8ff", heavy: "#e8f3ff" };
+/** ...and of the light along a stroke in the air, and round ink that is alight. */
+export const LIGHT = { plain: "#a9c8ff", heavy: "#e8f3ff", halo: "#6f97de" };
 /** What a stroke of the tail is painted in, near and far (whatever ink it has been dipped in). */
 export const PAINT = { near: NEAR, far: FAR };
+/** The same inks alight, after a sign without a fault: a white heart in a strong line of their colour (see dipIn). */
+const ALIGHT = new Map([NEAR, FAR, WOOD, INNER, LOADED, GOLD].map((ink) => [ink, {}]));
+/** `ink` as it is painted now: alight or not. */
+export const dyed = (ink, alight) => (alight && ALIGHT.get(ink)) || ink;
 /** `a` with `k` of `b` in it. */
 const mix = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k);
 const hex = (c) =>
@@ -48,6 +54,7 @@ export function dipIn(ink) {
   Object.assign(NEAR, { deep, body, rim });
   Object.assign(FAR, { deep: mix(deep, body, 0.6), body: mix(body, rim, 0.13), rim: mix(rim, body, 0.45) });
   Object.assign(WOOD, { deep: mix(deep, body, 0.12), body: mix(body, rim, 0.04), rim: mix(rim, white, 0.15) });
+  Object.assign(INNER, { deep: mix(body, rim, 0.45), body: mix(rim, body, 0.18), rim: mix(rim, white, 0.45) });
   Object.assign(LOADED, { deep, body });
   Object.assign(GOLD, { deep, body: mix(body, rim, 0.2) });
   const d = plain(ink.deep),
@@ -56,7 +63,26 @@ export function dipIn(ink) {
   INK.splice(0, 3, hex(mix(d, b, 0.25)), hex(mix(b, r, 0.12)), hex(mix(r, b, 0.1)));
   LIGHT.plain = hex(mix(r, b, 0.12));
   LIGHT.heavy = hex(mix(r, [1, 1, 1], 0.65));
+  LIGHT.halo = hex(mix(pale(b) ? d : b, r, 0.5));
+  kindle();
 }
+/** (Moonlight is so pale that its light needs the colour of its shadow to be seen.) */
+const pale = (c) => c[0] + c[1] + c[2] > 1.9;
+function kindle() {
+  const white = [1, 1, 1],
+    strong = pale(NEAR.body) ? NEAR.deep : NEAR.body;
+  for (const [ink, bright] of ALIGHT) {
+    // white at the heart, its own strong colour at both edges
+    bright.deep = mix(strong, NEAR.rim, 0.1);
+    bright.body = mix(NEAR.rim, white, ink === FAR ? 0.35 : 0.85);
+    // (gold stays gold: it says that a stroke is ready)
+    bright.rim = ink === LOADED || ink === GOLD ? ink.rim : mix(strong, NEAR.rim, 0.4);
+    // (the inside of an ear and the bands of the mallet are the dark on the bright: no light of their own)
+    if (ink === INNER) bright.body = bright.deep = bright.rim;
+    else bright.halo = mix(strong, NEAR.rim, 0.35);
+  }
+}
+kindle();
 
 const ease = (k) => 1 - (1 - k) * (1 - k);
 
@@ -84,13 +110,17 @@ export function createHeroInk(parent) {
   parent.add(mesh);
 
   let used = 0,
-    last = 0;
+    last = 0,
+    alight = false;
+  /** The ink a stroke is laid in: the bright kind while the tail is alight. */
+  const dye = (ink) => dyed(ink, alight);
   /**
    * One stroke of the brush from (x, y), `len` long towards `angle`, bending by `curl` on the way. `k`: how much of it is
    * painted yet. It swells soon after the brush goes down and runs dry towards its tip; `blunt` keeps its width.
    */
   function stroke(x, y, z, angle, len, width, curl, k, ink, { blunt = false, alpha = 1 } = {}) {
     if (k <= 0.02 || used >= STROKES) return;
+    ink = dye(ink);
     const at = used++ * N * 3,
       step = (len * k) / (N - 1);
     for (let i = 0; i < N; i++) {
@@ -134,11 +164,18 @@ export function createHeroInk(parent) {
   /** `at(u, out)`: the way it goes; `wide(u)`: how wide it is there; `alpha(u)`. */
   function ribbon(at, wide, z, ink, alpha = null) {
     if (used + 3 > STROKES) return;
+    ink = dye(ink);
     for (let i = 0; i < LONG; i++) {
       at(i / (LONG - 1), pt);
       lx[i] = pt[0];
       ly[i] = pt[1];
     }
+    // light round ink that is alight: the same line more than twice as wide, with nothing at its edges
+    if (ink.halo && used + 6 <= STROKES) lay((u) => wide(u) * 2.6 + 0.16, z - 0.02, ink, alpha, true);
+    lay(wide, z, ink, alpha, false);
+  }
+  /** Paint along the line of places in `lx`, `ly`. */
+  function lay(wide, z, ink, alpha, halo) {
     for (let s = 0; s < 3; s++) {
       const slot = used++ * N * 3;
       for (let i = 0; i < N; i++) {
@@ -155,20 +192,79 @@ export function createHeroInk(parent) {
           c = (slot + i * 3) * 4;
         pos[v] = lx[q] + nx;
         pos[v + 1] = ly[q] + ny;
-        pos[v + 3] = lx[q] + nx * 0.42;
-        pos[v + 4] = ly[q] + ny * 0.42;
+        pos[v + 3] = lx[q] + nx * (halo ? 0 : 0.42);
+        pos[v + 4] = ly[q] + ny * (halo ? 0 : 0.42);
         pos[v + 6] = lx[q] - nx;
         pos[v + 7] = ly[q] - ny;
         pos[v + 2] = pos[v + 5] = pos[v + 8] = z;
         for (let j = 0; j < 3; j++) {
-          col[c + j] = ink.rim[j];
-          col[c + 4 + j] = ink.body[j];
-          col[c + 8 + j] = ink.deep[j];
+          col[c + j] = halo ? ink.halo[j] : ink.rim[j];
+          col[c + 4 + j] = halo ? ink.halo[j] : ink.body[j];
+          col[c + 8 + j] = halo ? ink.halo[j] : ink.deep[j];
         }
-        col[c + 3] = col[c + 7] = col[c + 11] = alpha ? alpha(u) : 1;
+        const thick = alpha ? alpha(u) : 1;
+        col[c + 7] = halo ? thick * 0.62 * Math.min(1, u * 6, (1 - u) * 6) : thick;
+        col[c + 3] = col[c + 11] = halo ? 0 : thick;
       }
     }
   }
+  /**
+   * A shape in one sweep from (x, y): `len` long towards `angle`, turning by `bend` on the way (`late`: only near its end),
+   * as wide as `wide(u)` says. For what has to be drawn, not just dashed off: an ear, a thigh, the head of a mallet.
+   */
+  function shape(x, y, z, angle, len, bend, late, wide, ink, alpha = null) {
+    const step = len / (LONG - 1);
+    let px = x,
+      py = y;
+    ribbon(
+      (u, out) => {
+        out[0] = px;
+        out[1] = py;
+        const a = angle + bend * (late ? u ** 3 : u * u);
+        px += Math.cos(a) * step;
+        py += Math.sin(a) * step;
+      },
+      wide,
+      z,
+      ink,
+      alpha,
+    );
+  }
+  /** A hare's ear: slim where it grows, widest past the middle, round at the tip, and pale inside. */
+  function ear(x, y, z, angle, len, bend, k, ink) {
+    const w = 0.27 * k;
+    shape(x, y, z, angle, len, bend, true, (u) => w * (0.42 + 0.58 * Math.sin(Math.PI * Math.min(1, 0.12 + u * 0.8))) * (1 - u ** 5) ** 0.55, ink); // prettier-ignore
+    const c = Math.cos(angle),
+      n = Math.sin(angle);
+    if (len > 0.45)
+      shape(x + c * len * 0.2, y + n * len * 0.2, z + 0.004, angle, len * 0.6, bend * 0.2, true, (u) => w * 0.36 * Math.sin(Math.PI * u) ** 0.7, INNER); // prettier-ignore
+  }
+  /**
+   * A hare's hind leg, painted over the fox's own: a full thigh, a lean shank and the long foot. `fold`: 1 = crouched on
+   * its heel, 0 = kicked out straight behind.
+   */
+  function hind(x, y, z, fold, k, ink) {
+    // (on the page it grows bone by bone; in the air it is drawn back into the hip all of a piece)
+    const m = Math.min(1, k * 1.3),
+      grow = 1 - (1 - m) * fold,
+      s = 1 - (1 - m) * (1 - fold);
+    const at = (cx, cy, ex, ey) => [x + (ex + (cx - ex) * fold) * s, y + (ey + (cy - ey) * fold) * s];
+    const hip = at(-0.17, -0.01, 0.04, 0.05),
+      knee = at(0.17, 0.06, -0.24, -0.2),
+      hock = at(-0.33, 0.13 - y, -0.62, -0.31),
+      toe = at(0.2, 0.05 - y, -1, -0.56);
+    const bone = (a, b, over, wide, up) => {
+      const g = Math.atan2(b[1] - a[1], b[0] - a[0]),
+        l = Math.hypot(b[0] - a[0], b[1] - a[1]) + over;
+      shape(a[0] - Math.cos(g) * over * 0.5, a[1] - Math.sin(g) * over * 0.5, up, g, l * grow, 0, false, wide, ink); // prettier-ignore
+    };
+    // (from the heel up, so that each lies over the next)
+    bone(hock, toe, 0.12, (u) => k * (0.1 + 0.05 * Math.sin(Math.PI * u)) * end(u), z);
+    bone(knee, hock, 0.12, (u) => k * (0.22 - 0.13 * u) * end(u), z + 0.004);
+    bone(hip, knee, 0.26, (u) => k * (0.32 + 0.16 * fold) * Math.sin(Math.PI * (0.14 + u * 0.72)) * end(u), z + 0.008);
+  }
+  /** Round at both ends. */
+  const end = (u) => Math.min(1, 0.25 + Math.sin(Math.PI * u) * 3.2) * (u === 0 || u === 1 ? 0.3 : 1);
   /** A drop of ink about to fall from (x, y): round, and pointed where it hangs on. */
   function drop(x, y, z, r, a, ink) {
     const c = Math.cos(a),
@@ -258,6 +354,8 @@ export function createHeroInk(parent) {
     ears: 0,
     earA: 0,
     earV: 0,
+    kick: 1,
+    air: 0,
     mallet: 0,
     swing: 0,
     t: 0,
@@ -276,17 +374,26 @@ export function createHeroInk(parent) {
       // (two feathers stay to the last, ragged; a feather about to go thins out)
       if (i > 1) g *= clamp(wet * (n - 1) - (i - 2) + 0.15, 0, 1);
       const lag = Math.sin(t * 5.2 - f * 1.9) * 0.035;
-      stroke(x - f * 0.07, y - f * 0.05, z, a0 + (a1 - a0) * f + lag, len * (1 - f * 0.42), 0.3 - f * 0.05, bend * (0.5 + f * 0.5), g, ink); // prettier-ignore
+      // (the tips open a little further than the rest, as fingers do)
+      stroke(x - f * 0.07, y - f * 0.05, z, a0 + (a1 - a0) * f ** 0.9 + lag, len * (1 - f * 0.42), 0.3 - f * 0.05, bend * (0.5 + f * 0.5), g, ink); // prettier-ignore
+    }
+    // short ones over their roots, so that it grows out of the shoulder and not out of one point
+    for (let i = 0; i < 4; i++) {
+      const f = i / 3,
+        g = ease(clamp(k * 1.9 - f * 0.6, 0, 1)) * clamp(wet * 3 + 0.25, 0, 1);
+      stroke(x - f * 0.05, y - f * 0.04, z + 0.022, a0 + (a1 - a0) * (0.06 + f * 0.8) + Math.sin(t * 5.2 - f * 1.9 - 0.5) * 0.03, len * (0.52 - f * 0.12), 0.24, bend * 0.7, g, ink); // prettier-ignore
     }
   }
 
   /**
    * Lay the strokes for this frame. `h`: the hero; `p`: where on the puppet they start from ({ sx, sy } the shoulder,
    * { ex, ey } between the ears, { lx, ly } the hind leg, { tx, ty, ta } the tip
-   * of the tail and where it points; `side`: where the ring opens; `caught`: 1 to 0 after it has turned a blow); `C`: the hero's constants.
+   * of the tail and where it points; `side`: where the ring opens; `caught`: 1 to 0 after it has turned a blow; `lit`:
+   * the ink is alight); `C`: the hero's constants.
    */
   function update(h, dt, t, p, C, light, dead) {
     used = 0;
+    alight = p.lit;
     const beat = h.parry?.wings ? h.parry : null;
     const wings = !dead && (h.gliding || beat || h.dive || (h.dash && h.glided) || h.wingT > 0);
     st.open = clamp(st.open + (wings ? dt / 0.15 : -dt / 0.13), 0, 1);
@@ -307,8 +414,8 @@ export function createHeroInk(parent) {
           p.sx + 0.08,
           p.sy,
           -0.22,
-          1.22 + up * 0.8,
-          2.15 + up * 0.5,
+          1.52 + up * 1.05,
+          2.6 + up * 0.75,
           6,
           1.2,
           st.open,
@@ -334,38 +441,36 @@ export function createHeroInk(parent) {
       }
     } else st.flap = st.flapV = 0;
 
-    // the hare: legs and ears fill up as the leap is gathered, and trail behind it on the way up
+    // the hare: legs and ears fill up as the leap is gathered, kick out behind it and stream back on the way up
     const q = h.ground && !dead ? clamp(h.charge / C.leapFull, 0, 1) : 0;
     if (q > 0.1) st.fly = 0;
-    else if (h.big && !h.ground && st.legs > 0.1) st.fly = 0.4;
+    else if (h.big && !h.ground && st.legs > 0.1) st.fly = 0.5;
     st.fly = Math.max(0, st.fly - dt);
-    const grown = q > 0.04 ? 0.35 + 0.65 * q : st.fly > 0 ? Math.min(st.legs, 0.3 + st.fly * 2) : 0;
+    // (not while the mallet is still in its paws)
+    const grown = q > 0.04 && st.mallet < 0.3 ? 0.4 + 0.6 * q : st.fly > 0 ? Math.min(st.legs, 0.3 + st.fly * 2) : 0;
     st.legs = damp(st.legs, grown, grown > st.legs ? 26 : 13, dt);
     if (st.legs > 0.04) {
-      const k = clamp(st.legs * 1.15, 0, 1),
-        air = !h.ground;
-      const eager = q >= 1 ? Math.sin(t * 38) * 0.012 : 0; // trembling to go
-      for (const far of [1, 0]) {
-        const z = far ? -0.19 : 0.13,
-          ink = far ? FAR : NEAR,
-          ox = far ? 0.1 : 0;
-        if (air) {
-          stroke(p.lx + ox, p.ly + 0.06, z, -2.3, 0.6 * k, 0.4, -0.4, 1, ink);
-          stroke(p.lx + ox - 0.36, p.ly - 0.3, z, -2.9, 0.72 * k, 0.2, 0.7, 1, ink);
-        } else {
-          // haunch, shank, and the long foot flat on the page
-          stroke(p.lx + ox - 0.16, p.ly + 0.2 * k, z, -0.75 + eager, 0.52 * k, 0.46 * k, -0.3, 1, ink, { blunt: true });
-          stroke(p.lx + ox + 0.16, p.ly - 0.16, z, -2.86, 0.56 * k, 0.19, 0.1, 1, ink);
-          stroke(p.lx + ox - 0.36, 0.06, z, 0, 0.74 * k, 0.13, 0, 1, ink, { blunt: true });
-        }
-      }
-      // the ears stand up as it fills, and stream back in the leap
-      const want = air ? clamp(h.vy * 0.045, -0.5, 1.1) : 0.16 + (1 - q) * 0.8;
-      st.earV += (want - st.earA) * 210 * dt - st.earV * 13 * dt;
-      st.earA += st.earV * dt;
-      for (const far of [1, 0])
-        stroke(p.ex + (far ? -0.07 : 0.03), p.ey, far ? -0.08 : 0.08, 1.62 + st.earA + (far ? 0.2 : 0) + eager, 1.02 * k, 0.21, st.earA * 0.6 + 0.12, 1, far ? FAR : NEAR); // prettier-ignore
-    }
+      const k = clamp(st.legs * 1.1, 0, 1),
+        air = !h.ground,
+        full = q >= 1,
+        eager = full ? Math.sin(t * 38) * 0.012 : 0; // trembling to go
+      // (off the page both legs shoot out straight, then are drawn up under it one after the other)
+      st.air = air ? st.air + dt : 0;
+      st.kick = damp(st.kick, air ? (st.air < 0.17 ? 0 : 0.55) : 1, st.air < 0.17 ? 38 : 9, dt);
+      hind(p.lx + 0.13, p.ly, -0.19, Math.min(1, st.kick * 1.15), k * 0.94, FAR);
+      hind(p.lx, p.ly + eager * 0.6, 0.13, st.kick, k, full ? WOOD : NEAR);
+      // the ears hang over while it fills, prick up when it is ready, and stream back in the leap
+      const want = air ? clamp(h.vy * 0.05, -0.45, 1.15) : 0.55 * (1 - q);
+      st.earV += (want - st.earA) * 230 * dt - st.earV * 11 * dt;
+      st.earA = clamp(st.earA + st.earV * dt, -1, 1.6);
+      // (once the wings are out there is enough of it: the ears run back into the fur)
+      const len = (0.62 + 0.42 * k) * Math.min(1, k * 1.6) * (1 - ease(st.open)),
+        flop = air ? st.earV * 0.05 : 1.5 * (1 - ease(q)) + st.earV * 0.05;
+      if (len > 0.08)
+        ear(p.ex + 0.1, p.ey - 0.13, -0.09, 1.3 + st.earA * 0.85 + eager, len * 0.95, flop * 0.7 - 0.12, k, FAR);
+      if (len > 0.08)
+        ear(p.ex - 0.07, p.ey - 0.13, 0.1, 1.72 + st.earA - eager, len, flop + 0.12, k, full ? WOOD : NEAR);
+    } else st.kick = 1;
 
     // the moon hare's mallet: swung over the head as Kit drops, and left standing a moment where it struck
     if (h.stomp && !dead) {
@@ -389,15 +494,52 @@ export function createHeroInk(parent) {
         L = 0.84 * Math.min(1, k * 1.2),
         hx = px + Math.cos(a) * L,
         hy = py + Math.sin(a) * L;
-      const half = 0.5 * k * (down ? 1 - 0.18 * (1 - Math.min(1, st.t / 0.1)) : 1),
-        b = a - Math.PI / 2;
-      stroke(px - Math.cos(a) * 0.16, py - Math.sin(a) * 0.16, 0.16, a, L + 0.16, 0.085, 0, 1, WOOD, { blunt: true });
-      stroke(hx - Math.cos(b) * half, hy - Math.sin(b) * half, 0.17, b, half * 2, 0.54 * k, 0, 1, WOOD, { blunt: true }); // prettier-ignore
-      // a pale moon on its cheek
-      stroke(hx - Math.cos(b) * 0.1 * k, hy - Math.sin(b) * 0.1 * k, 0.18, b, 0.2 * k, 0.2 * k, 0, 1, MOON, { blunt: true, alpha: 0.9 }); // prettier-ignore
-      // the swing leaves its own arc of ink behind it
-      if (h.stomp && st.swing < 1)
-        for (let i = 0; i < 3; i++) stroke(px + Math.cos(a + 0.3) * (0.62 + i * 0.13), py + Math.sin(a + 0.3) * (0.62 + i * 0.13), 0.14, a + 1.7, 0.9 - i * 0.12, 0.09, 1.15, 1, NEAR, { alpha: 0.7 }); // prettier-ignore
+      const half = 0.47 * k * (down ? 1 - 0.2 * (1 - Math.min(1, st.t / 0.1)) : 1),
+        fat = 0.5 * k * (down ? 1 + 0.22 * (1 - Math.min(1, st.t / 0.1)) : 1), // (it gives as it strikes)
+        b = a - Math.PI / 2,
+        ca = Math.cos(a),
+        sa = Math.sin(a),
+        cb = Math.cos(b),
+        sb = Math.sin(b),
+        dry = ease(st.mallet);
+      // what the swing leaves in the air: one broad sweep behind the head, and a streak above it as it comes down
+      if (h.stomp) {
+        const sweep = Math.min(2.1, (2.7 - a) * 0.8) * (1 - 0.75 * Math.max(0, st.swing * 2 - 1));
+        ribbon(
+          (u, out) => {
+            const g = a + sweep * u;
+            out[0] = px + Math.cos(g) * (L + 0.06 * u);
+            out[1] = py + Math.sin(g) * (L + 0.06 * u);
+          },
+          (u) => half * 1.5 * (1 - u) ** 1.3,
+          0.14,
+          FAR,
+          (u) => 0.62 * (1 - u),
+        );
+        if (st.swing >= 1)
+          for (let i = -1; i <= 1; i++)
+            stroke(hx + ca * i * 0.17, hy + 0.2 + sa * i * 0.17, 0.13, 1.95, 0.95 - Math.abs(i) * 0.25, 0.12, 0, 1, FAR, { alpha: 0.6 }); // prettier-ignore
+      }
+      // the shaft, through the head and out on the other side
+      stroke(px + ca * 0.12, py + sa * 0.12, 0.13, a, (L + 0.2) * Math.min(1, k * 1.2), 0.1, 0, 1, WOOD, { blunt: true, alpha: dry }); // prettier-ignore
+      // the head: a pounder for rice cakes, turned from one log, bound twice, with the new moon on its cheek
+      const across = (d, w, z, ink, s = 1) =>
+        stroke(hx + cb * d - ca * fat * 0.5 * s, hy + sb * d - sa * fat * 0.5 * s, z, a, fat * s, w, 0, 1, ink, { blunt: true, alpha: dry }); // prettier-ignore
+      shape(hx - cb * half, hy - sb * half, 0.19, b, half * 2, 0, false, (u) => fat * (0.88 + 0.12 * Math.sin(Math.PI * u)), WOOD, () => dry); // prettier-ignore
+      across(half * 0.62, 0.06 * k, 0.192, INNER, 0.96);
+      across(-half * 0.62, 0.06 * k, 0.192, INNER, 0.96);
+      across(half, 0.1 * k, 0.193, INNER, 0.9);
+      ribbon(
+        (u, out) => {
+          const g = b + 0.9 + u * 4.3;
+          out[0] = hx + Math.cos(g) * 0.105 * k;
+          out[1] = hy + Math.sin(g) * 0.105 * k;
+        },
+        (u) => 0.085 * k * Math.sin(Math.PI * u) ** 0.8,
+        0.215,
+        MOON,
+        () => dry,
+      );
     }
 
     tail(h, dt, t, p, C, dead);
@@ -410,7 +552,7 @@ export function createHeroInk(parent) {
     corners.changed();
     dyes.changed();
     // half in the page's light, half its own: it has to be seen over a dark pond too
-    if (light) mat.color.set(light).lerp(WHITE, 0.55);
+    if (light) mat.color.set(light).lerp(WHITE, alight ? 0.95 : 0.55);
   }
   /** Everything the tail does by itself: the blows, the dash and the plunge, the great stroke, and the rings. */
   function tail(h, dt, t, p, C, dead) {

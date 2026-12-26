@@ -347,6 +347,9 @@ const MIX = {
   wordEyes: -1,
   wordTheirs: -6,
   wordSlash: -2.5,
+  wordRing: -3,
+  wordEcho: -3,
+  wordRush: -5,
   wordLit: -3,
   litBlow: -2,
   wordParried: -5,
@@ -2520,7 +2523,28 @@ export function createSfx(A) {
       A.drum("odaiko", { gain: 0.42, rate: 0.8 });
       rec("tear", 0.24, { rate: 1.1, at: 0.03 });
     },
-    // Kit's eyes stay alight: the bell of the dark again, and two strings under it
+    // a ring is brushed round them, a part of it with each stroke, and closes with a bowl bell: the moon is out
+    wordRing: ({ i = 0, n = 5, last }) => {
+      rec("slide", 0.5, { rate: 0.8 + (0.5 * i) / n });
+      A.note("koto", ladder(A, 60, i), { dur: 0.6, gain: 0.16 });
+      if (!last) return;
+      A.drum("taiko", { gain: 0.4, rate: 0.8 });
+      A.note("rin", 79, { when: A.now + 0.06, dur: 1.2, gain: 0.2 });
+    },
+    // one more pair of eyes: a small bell, each a step lower than the last
+    wordEcho: ({ i = 0 }) => {
+      A.note("rin", 93 - (i % 8) * 2, { dur: 0.4, gain: 0.16 });
+      A.drum("shime", { gain: 0.14, rate: 1.4 });
+    },
+    // ...and all of them at once
+    wordRush: () => {
+      rec("cut", 0.6, { rate: 0.9 });
+      rec("cut", 0.4, { rate: 1.3, at: 0.03 });
+      rec("tear", 0.3, { rate: 0.9, at: 0.02 });
+      A.drum("odaiko", { gain: 0.5, rate: 0.8 });
+      A.drum("taiko", { gain: 0.4, rate: 1.1 });
+    },
+    // the ink stays alight: the bell of the dark again, and two strings under it
     wordLit: () => {
       A.note("rin", 91, { dur: 1.6, gain: 0.2 });
       A.note("koto", ladder(A, 79, 0), { when: A.now + 0.05, dur: 0.9, gain: 0.16 });

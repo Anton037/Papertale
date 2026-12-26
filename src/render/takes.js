@@ -6,7 +6,7 @@ import * as GFX from "../engine/index.js";
 import { clamp, creatureMat, damp, part } from "./origami.js";
 import { ellipsePts, glow, keep, shapeOf } from "./paper.js";
 import { ensoGeo, strokeMat, thrustGeo } from "./brushwork.js";
-import { INK, PAINT } from "./heroInk.js";
+import { INK, PAINT, dyed } from "./heroInk.js";
 import { SUMI } from "./motifs.js";
 import { KANJI } from "../kanji.js";
 import { TAKE, TAKES } from "../game/takes.js";
@@ -592,7 +592,7 @@ export function createTakes(stage) {
           tx = ex + cos(i * 2.4) * (0.25 + e.w * 0.25) + dir * 0.35,
           ty = ey + e.h * (0.5 + 0.38 * sin(i * 1.7)),
           arch = 0.9 + 0.35 * abs(f) + 0.5 * (i % 3),
-          ink = i % 2 ? PAINT.far : PAINT.near;
+          ink = dyed(i % 2 ? PAINT.far : PAINT.near, G.brush.lit > 0);
         lick(
           (q, o) => {
             const b = a + curl * q * q * 1.6,
@@ -625,7 +625,7 @@ export function createTakes(stage) {
         (q) => 0.24 * min(1, 0.5 + q * 2) * (1 - q * 0.55),
         0.42,
         k,
-        PAINT.near,
+        dyed(PAINT.near, G.brush.lit > 0),
       );
     } else if (T.way === "sink") {
       // the page gets hold of them

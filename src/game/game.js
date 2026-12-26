@@ -7,7 +7,7 @@ import { inDen, makeDens, updateDens } from "./secrets.js";
 import { parseLevel, cellAt, isSolid } from "./world.js";
 import { makeHero, updateHero, hurtHero, heroHits, C } from "./hero.js";
 import { makeFoe, foeChars, patrol, updateFoes, updateShots, hurtFoe, fell } from "./foes.js";
-import { freshWord, wordFull, wordCalled, wordTick, WORD } from "./lastWord.js";
+import { freshWord, wordFull, wordCalled, wordFalls, wordTick, WORD } from "./lastWord.js";
 import { CROW, dropLoot } from "./crow.js";
 import { downStep, goDown } from "./downed.js";
 import { stepFall } from "./lastFall.js";
@@ -679,6 +679,7 @@ export function createGame(
     beforeHero(G);
     inp = executes(G, inp);
     if (G.take || wordCalled(G, dt, inp)) return;
+    wordFalls(G, dt, hurtFoe);
     // (what isn't full dries up when nothing comes of it)
     if (G.brush.ink && !wordFull(G) && G.t - G.brush.at > WORD.dries)
       G.brush.ink = Math.max(0, G.brush.ink - WORD.run * dt);
