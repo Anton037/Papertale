@@ -1,4 +1,4 @@
-// 20.24: the gate at the end of a page opens once everybody on it has been beaten. Whoever Kit ran past waits before it,
+// 20.26: the gate at the end of a page opens once everybody on it has been beaten. Whoever Kit ran past waits before it,
 // and the stars are something to look for, not a trail.
 import test from "node:test";
 import assert from "node:assert/strict";
