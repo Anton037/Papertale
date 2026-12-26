@@ -1540,6 +1540,28 @@ export function createPlay(
         vibrate(70);
         kick(-e.dir * 0.4, 0.1);
         break;
+      case "wordSlash":
+        shake(e.last ? 0.5 : 0.22);
+        kick(Math.cos(e.way) * 0.12, -Math.sin(e.way) * 0.12);
+        vibrate(e.last ? 30 : 10);
+        break;
+      case "wordLit":
+        // painted without a fault: Kit's eyes stay alight, and a torn heart is whole again
+        if (e.mends) hud.hearts(G);
+        fx.ring(e.x, e.y, { color: "#ffffff", r0: 0.2, r1: 2.2, life: 0.5 });
+        fx.word(h.x, h.y + 1.9, "Eyes alight", "big");
+        if (!app.save.seen.lit) {
+          app.save.seen.lit = true;
+          hud.toast(`A flawless sign mends a heart, and your next ${e.n} blows cut twice as deep.`, 5, {
+            high: !!G.boss,
+          });
+        }
+        break;
+      case "litBlow":
+        fx.burst(e.x, e.y, { color: "#ffffff", size: 2.4, life: 0.16, opacity: 0.8 });
+        fx.scraps(e.x, e.y, { n: 7, colors: ["#ffffff", "#e8ecff"], speed: 7, up: 1, size: 0.07, life: 0.4, grav: 4 });
+        shake(0.2);
+        break;
       case "wordCut":
         shake(0.5);
         vibrate(60);

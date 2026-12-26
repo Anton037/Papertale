@@ -90,6 +90,10 @@ button { font: inherit; color: inherit; }
 #brush i, #brush b { position: absolute; inset: 0; background: var(--stroke-paper) center / 100% 100% no-repeat; opacity: .8; filter: drop-shadow(0 1px 1px rgba(20,12,24,.5)); }
 #brush b { inset: 3px 4px; background-image: var(--stroke-ink); opacity: 1; filter: none; clip-path: inset(-4px calc(100% - 100% * var(--k, 0)) -4px 0); transition: clip-path .22s cubic-bezier(.2,.8,.3,1); }
 #brush span { position: absolute; left: 0; right: 0; top: 1px; text-align: center; font-size: 14px; line-height: 18px; color: #fff8e8; opacity: 0; }
+/* Kit's eyes are alight: a white eye for every blow that will cut deep */
+#lit { position: absolute; left: calc(22px + var(--safe-l)); top: calc(73px + var(--safe-t)); display: flex; gap: 6px; filter: drop-shadow(0 0 2px rgba(20,12,24,.9)); }
+#lit i { width: 19px; height: 9px; background: #fff; clip-path: polygon(0 0, 55% 22%, 100% 78%, 48% 100%); transition: opacity .3s, transform .3s; }
+#lit i.gone { opacity: 0; transform: translateX(16px) scale(1.7, .2); }
 #brush.wet b { animation: brushWet .25s ease-out; }
 #brush.wet2 b { animation: brushWet2 .25s ease-out; }
 #brush::after { content: ""; position: absolute; left: calc(4px + 142px * var(--k, 0)); top: 11px; width: 7px; height: 11px; margin-left: -3px; border-radius: 50% 50% 55% 55% / 75% 75% 40% 40%; background: #17101d; opacity: 0; }

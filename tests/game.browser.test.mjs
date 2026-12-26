@@ -1000,7 +1000,7 @@ test("small animals speak up, take offence and cheer; fighters talk back; heaps 
     return out;
   });
   assert.ok(r.silent, "it keeps quiet while Kit is far away");
-  assert.match(r.says, /reed/);
+  assert.match(r.says, /Parry just then/);
   assert.ok(r.open && r.gaze, "its bubble is open and Kit looks at it");
   assert.notEqual(r.struck, r.says, "struck, it complains");
   assert.ok(r.low < -0.03, `and ducks (${r.low})`);
@@ -1616,12 +1616,12 @@ test("the sign of the last word is painted with swipes anywhere on the screen, a
       [640, 230],
       [390, 200],
     ];
-    for (let i = 0; i < 3; i++) {
+    for (let i = 0; i < 5; i++) {
       const { q, phase } = await word();
       assert.equal(phase, "paint");
       const way = Math.atan2(q[3] - q[1], q[2] - q[0]);
       if (phone) {
-        const [x, y] = from[i],
+        const [x, y] = from[i % 3],
           id = 10 + i;
         await touch("touchStart", [{ x, y, id }]);
         for (const d of [25, 60, 90])
@@ -1636,13 +1636,14 @@ test("the sign of the last word is painted with swipes anywhere on the screen, a
       assert.equal((await word()).marks.length, i + 1);
     }
     assert.equal((await word()).grade, "perfect");
-    await go(3);
+    await go(4);
     const after = await game(page, () => {
       const { G } = window.__papertale.play;
-      return { word: G.word, held: window.__papertale.app.input.isHeld("act"), dead: G.stats.foes };
+      return { word: G.word, lit: G.brush.lit, held: window.__papertale.app.input.isHeld("act"), dead: G.stats.foes };
     });
     assert.equal(after.word, null);
     assert.equal(after.dead, 1);
+    assert.equal(after.lit, 5, "Kit's eyes stay alight");
     assert.equal(after.held, false);
     // whoever went up in ink stands there again after a fall, and is drawn (its puppet kept a number where a shade has
     // its smoke, and from then on nobody on the page was drawn any more)

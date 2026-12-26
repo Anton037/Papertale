@@ -2,9 +2,10 @@
 // over and over counts half, and a hit taken washes a little of it off again. A full one is Kit's to keep until it is
 // used. Then a red seal
 // lies beside the buttons, and pressing it with somebody near stops the page: Kit says what there is to say, and then has
-// to paint a sign, one swipe for each of its strokes and less than a second for each (signs.js). How that went decides
-// the rest: painted without a fault, whoever it was goes up in ink (Guardians and wardens are left standing, badly hurt);
-// with a stroke missing it does about half of that; and a smudge is turned aside, and it is Kit that gets hurt.
+// to paint a sign, one swipe for each of its strokes, quicker and quicker (signs.js). A sign that can be read lands: a storm
+// of strokes out of the dark, one for each that was painted, then Kit's own, and whoever it was is gone (a Guardian is
+// left standing, badly hurt, and so is a warden that was still whole). Painted without a fault it also mends a heart and
+// keeps Kit's eyes alight: its next few blows cut twice as deep. A smudge is turned aside, and it is Kit that gets hurt.
 import { CHARM, inkGain, inkLost } from "./charms.js";
 import { cellAt, isSolid } from "./world.js";
 import { hurtHero } from "./hero.js";
@@ -14,6 +15,7 @@ export const WORD = {
   full: 12,
   parry: 2,
   blow: 1,
+  big: 0.6, // against a Guardian everything counts only so much: fewer words, but each of them is felt
   same: 0.5, // the same stroke as the one before
   lost: 2, // what a hit washes off: one parry's worth
   scratch: 0.5, // a blow that only glances off a Guardian
@@ -25,37 +27,44 @@ export const WORD = {
   past: 1.9, // how far behind them Kit comes to stand
   say: 1.05, // how long the page holds its breath
   least: 0.4, // ...at least, for a player who presses on
-  strokes: { foe: 3, elite: 4, warden: 4, boss: 5 }, // of the sign for each of them
-  // seconds for each stroke. Seeing where one goes and swiping takes a practised thumb about 0.6, less once the sign is known
-  time: { foe: 0.85, elite: 0.76, warden: 0.76, boss: 0.7 },
+  strokes: { foe: 5, elite: 6, warden: 7, boss: 9 }, // of the sign for each of them
+  // seconds for each stroke. Seeing where one goes and swiping takes a practised thumb about half a second, less once the
+  // sign is known by heart
+  time: { foe: 0.62, elite: 0.59, warden: 0.57, boss: 0.56 },
+  hurry: 0.8, // ...and the last one has only this share of that: the brush gets quicker all the way
   first: 0.35, // ...and this much more for the first, to see what it is
   slow: 2.5, // the very first sign of all may take this many times as long
   lift: 0.07, // the brush is lifted between two strokes
   dry: 0.42, // the finished sign is looked at
-  dark: { perfect: 0.85, half: 0.7, smudge: 1.05 }, // ...then everything goes dark, and only two eyes are left
+  dark: { perfect: 0.75, good: 0.65, smudge: 1.05 }, // ...then everything goes dark, and only two eyes are left
   eyes: 0.27, // when Kit's light up in it
   theirs: 0.62, // and, if the sign is a smudge, those of whoever it was meant for
-  passes: 0.6, // with less than this share of its strokes a sign is a smudge
+  passes: 0.7, // with less than this share of its strokes a sign is a smudge
+  // the storm: the strokes come out of the dark this far apart, first and last, and then for a moment there is nothing
+  gaps: [0.13, 0.05],
+  still: 0.2,
   cut: 0.11,
   hush: 0.8, // ...and how long it stays quiet after the stroke
   reply: 1.5, // ...when whoever was struck has something to say to that
-  // the share of their ink it costs them: without a fault, and with one
-  perfect: { foe: 1, elite: 1, warden: 0.4, boss: 0.1 },
-  half: { foe: 0.5, elite: 0.3, warden: 0.15, boss: 0.04 },
+  // the share of their ink it costs them: without a fault, and with one or two
+  perfect: { foe: 1, elite: 1, warden: 1, boss: 0.25 },
+  good: { foe: 1, elite: 1, warden: 0.75, boss: 0.16 },
   smudge: 1, // hearts it costs Kit
+  lit: 5, // after a sign without a fault, so many of Kit's blows...
+  deep: 2, // ...cut this many times as deep
 };
 const NOT_KITS = new Set(["parry", "fall", "ink", "ice", "slip", "word"]);
 const ELITE = new Set(["master", "still", "shade", "oni"]);
 const { max, min, abs, sign, floor } = Math;
 
-export const freshWord = () => ({ ink: 0, move: null, at: 0, want: 0 });
+export const freshWord = () => ({ ink: 0, move: null, at: 0, want: 0, lit: 0, deep: false });
 export const wordFull = (G) => G.brush.ink >= WORD.full;
 
 function gain(G, n, parry = false) {
   const w = G.brush;
   if (G.word || wordFull(G) || G.hush) return;
   w.at = G.t;
-  w.ink = min(WORD.full, w.ink + inkGain(G, n, parry));
+  w.ink = min(WORD.full, w.ink + inkGain(G, n, parry) * (G.boss ? WORD.big : 1));
   if (wordFull(G)) G.emit("wordFull", { x: G.hero.x, y: G.hero.y + 0.6 });
 }
 export const wordParry = (G) => gain(G, WORD.parry, true);
@@ -65,8 +74,20 @@ export function wordBlow(G, how, scratch = false) {
   if (NOT_KITS.has(how)) return;
   const move = how === "slash" ? G.hero.atk?.move || how : how,
     w = G.brush;
+  if (w.deep && !scratch) {
+    w.deep = false;
+    w.lit--;
+    G.emit("litBlow", { x: G.hero.x + G.hero.face * 1.2, y: G.hero.y + 0.7, left: w.lit });
+  }
   gain(G, scratch ? WORD.scratch : move === w.move ? WORD.same : WORD.blow);
   w.move = move;
+}
+/** A blow of Kit's is about to land: what it does while its eyes are alight. (Only one that bites uses that up.) */
+export function litBlow(G, n, kind, land) {
+  const w = G.brush;
+  w.deep = w.lit > 0 && !NOT_KITS.has(kind);
+  land(w.deep ? n * WORD.deep : n);
+  w.deep = false;
 }
 /** Kit was hit: a little of what has not yet filled up is gone. */
 export function wordLost(G) {
@@ -184,7 +205,7 @@ export function wordCalled(G, dt, inp) {
     sign: pickSign(G, WORD.strokes[rank]),
     marks: [], // how each stroke went: true or false
     ask: null, // the stroke that is waited for: { i, left, of }
-    grade: null, // "perfect", "half" or "smudge"
+    grade: null, // "perfect", "good" or "smudge"
     reply: false,
     shown: 0,
   };
@@ -199,7 +220,8 @@ function pickSign(G, n) {
 }
 function askStroke(G, i) {
   const w = G.word,
-    of = (WORD.time[w.rank] + (i ? 0 : WORD.first)) * (G.newToSigns ? WORD.slow : 1);
+    late = i / (w.sign.s.length - 1),
+    of = (WORD.time[w.rank] * (1 - late * (1 - WORD.hurry)) + (i ? 0 : WORD.first)) * (G.newToSigns ? WORD.slow : 1);
   w.ask = { i, left: of, of, lift: i ? WORD.lift : 0 };
   G.emit("signAsk", { x: w.at.x, y: w.at.y, i });
 }
@@ -214,7 +236,7 @@ function painted(G, right) {
   if (i + 1 < n) return askStroke(G, i + 1);
   const share = w.marks.filter(Boolean).length / n;
   w.ask = null;
-  w.grade = share === 1 ? "perfect" : share >= WORD.passes ? "half" : "smudge";
+  w.grade = share === 1 ? "perfect" : share >= WORD.passes ? "good" : "smudge";
   w.phase = "dry";
   w.t = 0;
   G.emit("signDone", { ...at, grade: w.grade });
@@ -255,8 +277,43 @@ export function wordTick(G, dt, inp, hurtFoe) {
     if (comes(WORD.eyes)) G.emit("wordEyes", { x: from.x, y: from.y + 1, grade: w.grade });
     if (w.grade === "smudge" && comes(WORD.theirs)) G.emit("wordTheirs", { x: at.x, y: at.y });
     if (w.t < WORD.dark[w.grade]) return;
-    next("cut");
     h.hold = 0;
+    if (w.grade !== "smudge") {
+      next("storm");
+      w.storm = stormOf(w);
+      // (the middle of a Guardian's body: its neck and wings reach far out to one side)
+      w.mid = at.boss ? { x: at.boss.x, y: at.boss.y + at.boss.aimH } : { x: at.x, y: at.y };
+      return;
+    }
+    next("cut");
+    h.draw = { t: 0, x0: h.x, hit: new Set(), word: true };
+    G.emit("wordCut", { x: at.x, y: at.y, from: from.x, to: to.x, dir: to.dir, grade: w.grade });
+  } else if (w.phase === "storm") {
+    // from one side of them to the other and back, a stroke each time
+    const all = w.storm,
+      s = all[w.i ?? 0];
+    if (s && w.t >= s.at) {
+      w.i = (w.i ?? 0) + 1;
+      const side = w.i % 2 ? to.dir : -to.dir;
+      h.x = w.mid.x + side * (at.boss ? 2.6 : 1.5);
+      h.y = max(from.y, w.mid.y - 0.6 + s.off);
+      h.face = side;
+      h.draw = { t: 0.05, x0: h.x - side * 2, hit: new Set(), word: true };
+      G.emit("wordSlash", {
+        x: w.mid.x,
+        y: w.mid.y + s.off,
+        way: s.way,
+        side,
+        i: w.i - 1,
+        n: all.length,
+        last: w.i === all.length,
+      });
+    }
+    if (w.t < all.at(-1).at + WORD.still) return;
+    next("cut");
+    h.x = from.x;
+    h.y = from.y;
+    h.face = to.dir;
     h.draw = { t: 0, x0: h.x, hit: new Set(), word: true };
     G.emit("wordCut", { x: at.x, y: at.y, from: from.x, to: to.x, dir: to.dir, grade: w.grade });
   } else if (w.phase === "cut" && w.grade === "smudge") {
@@ -312,9 +369,28 @@ export function wordTick(G, dt, inp, hurtFoe) {
   }
 }
 
+/** The strokes of the storm: those of the sign that were painted, each when it comes, how it lies and how high. */
+function stormOf({ sign: { s }, marks, at }) {
+  const did = s.filter((_, i) => marks[i]),
+    [slow, fast] = WORD.gaps;
+  let t = 0;
+  return did.map((q, i) => {
+    if (i) t += slow + (fast - slow) * (i / (did.length - 1));
+    const high = (i % 3) - 1;
+    return { at: t, way: Math.atan2(q[3] - q[1], q[2] - q[0]), off: high * (at.boss ? 0.8 : 0.25) };
+  });
+}
+
 function struck(G, { at: { e, boss, x, y }, to, grade, rank }, hurtFoe) {
   G.emit("wordDone", { x, y, dir: to.dir, kind: boss ? boss.id : e.kind, grade });
-  const share = WORD[grade][rank];
+  const share = WORD[grade][rank],
+    h = G.hero;
+  if (grade === "perfect") {
+    G.brush.lit = WORD.lit;
+    const mends = h.hp < h.maxHp;
+    if (mends) h.hp++;
+    G.emit("wordLit", { x: h.x, y: h.y + 1, n: WORD.lit, mends });
+  }
   // (a word is no crease, but it is felt twice as much by a Guardian that is folded over)
   if (boss) boss.hurt(Math.round(boss.maxHp * share), "word");
   else hurtFoe(G, e, share < 1 ? Math.ceil((e.maxHp ?? e.whole ?? e.hp) * share) : e.hp, "word", to.dir);
