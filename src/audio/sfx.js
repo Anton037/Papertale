@@ -1103,7 +1103,7 @@ export function createSfx(A) {
     },
     // the leap is gathered in full: a bright little ping
     chargeFull: () => A.note("koto", 84, { dur: 0.3, gain: 0.08 }),
-    spit: ({ kind, big, shard, arrow, crescent, stone }) => {
+    spit: ({ kind, big, shard, arrow, crescent, stone, star }) => {
       if (arrow) {
         // the string lets go, and the arrow is off
         A.foley("reed_release", { gain: 0.3, rate: r(1.3, 0.1) });
@@ -1121,6 +1121,13 @@ export function createSfx(A) {
         A.drum("taiko", { gain: 0.26, rate: 1.1 });
         rec("crumple", 0.3, { rate: 0.7 });
         A.note("rin", 86, { dur: 0.2, gain: 0.05 });
+        return;
+      }
+      if (star) {
+        // thin steel, flicked out of the hand and spinning
+        rec("cut", 0.26, { rate: 1.9 });
+        A.foley("brass_plate", { gain: 0.08, rate: r(2.3, 0.08) });
+        A.note("rin", 91, { dur: 0.2, gain: 0.05 });
         return;
       }
       if (shard) rec("ice", 0.3, { rate: 1.3 });

@@ -87,11 +87,11 @@ const BY_MOVE = {
   },
   owl: { foot: "batted", gale: "blown", volley: "melt" },
 };
-const BY_NAME = { word: "blotted", storm: "blown", surge: "swept", tide: "drown" };
+const BY_NAME = { word: "blotted", storm: "blown", surge: "swept" };
 
 /** What flew at Kit, by what it was made of. */
 function shotEnd(s) {
-  if (s.arrow || s.feather || s.bird) return "arrows";
+  if (s.arrow || s.feather || s.bird || s.star) return "arrows";
   if (s.roll || s.ball || s.pellet) return "snowball";
   if (s.shard) return "ice";
   if (s.stone || s.slam) return "flat";
@@ -112,7 +112,7 @@ export function endOf(G, from, { pit = false } = {}) {
   if (flew) {
     const way = from.letter ? "struck" : shotEnd(from);
     // (a fighter that has thrown something is wherever it stands: it only looks on)
-    return { way, by: foe, kind, bird: !!(from.feather || from.bird), far: true };
+    return { way, by: foe, kind, bird: !!(from.feather || from.bird), star: !!from.star, far: true };
   }
   if (foe) return { way: foe.kind === "warden" ? BY_STYLE[foe.style] || "cut" : BY_KIND[foe.kind] || "batted", by: foe, kind }; // prettier-ignore
   const b = G.boss;
@@ -156,7 +156,7 @@ export function beginFall(G, from, opt) {
     surface: null,
   });
   G.fall = f;
-  if (f.way === "drown") goUnder(G, f, from?.by === "tide" ? G.tide?.y : null);
+  if (f.way === "drown") goUnder(G, f);
   if (f.way === "drown" || f.way === "lost") h.sunk = true;
   if (f.on) begins(G, f);
   else {
@@ -196,11 +196,10 @@ function stopFor(e) {
 }
 
 /** Where the ink's surface is over Kit; without any ink it has only fallen off the page. */
-function goUnder(G, f, tide) {
+function goUnder(G, f) {
   const h = G.hero,
     cx = Math.floor(h.x);
   let cy = Math.floor(h.y + 0.35);
-  if (tide !== null && tide !== undefined) return void (f.surface = tide);
   if (cellAt(G.L, cx, cy) !== "w") {
     // (its middle may be over the bank: the ink it dipped into is beside it)
     const side = [0, -1, 1].find((d) => [0, -1, 1].some((q) => cellAt(G.L, cx + d, cy + q) === "w"));
@@ -225,7 +224,7 @@ export function sinks(G) {
   if (!f || f.way === "drown") return;
   if (f.on && f.t > 0.8) return void (f.len = Math.min(f.len, f.t + 0.75)); // (it has had its end: this is only where it lies)
   Object.assign(f, { way: "drown", t: 0, len: ENDS.drown.len, on: false, by: null, done: new Set() });
-  goUnder(G, f, null);
+  goUnder(G, f);
   begins(G, f);
 }
 

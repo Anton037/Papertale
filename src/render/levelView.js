@@ -2531,17 +2531,28 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
     .map((p, i) => {
       const g = new GFX.Group();
       const pts = [];
-      for (let k = 0; k <= 26; k++) {
-        const a = 0.25 + (k / 26) * (Math.PI * 2 - 0.5);
-        pts.push([Math.cos(a) * 0.75, Math.sin(a) * 0.75]);
+      if (snow)
+        // (broken, not grown: a few straight edges)
+        for (let k = 0; k < 9; k++) {
+          const a = (k / 9) * Math.PI * 2 + (k % 3) * 0.12,
+            d = 0.72 + ((k * 5) % 4) * 0.035;
+          pts.push([Math.cos(a) * d, Math.sin(a) * d]);
+        }
+      else {
+        for (let k = 0; k <= 26; k++) {
+          const a = 0.25 + (k / 26) * (Math.PI * 2 - 0.5);
+          pts.push([Math.cos(a) * 0.75, Math.sin(a) * 0.75]);
+        }
+        pts.push([0, 0]);
       }
-      pts.push([0, 0]);
       const geo = new GFX.ExtrudeGeometry(shapeOf(pts), { depth: 0.08 });
       planarUV(geo);
       // a lily pad on the pond; up on the ridge the same sinking platform is a little pan of ice
       const m = new GFX.Mesh(
         geo,
-        snow ? [paperMat("#dcebf5"), paperMat("#a8c3da")] : [paperMat("#6fa354"), paperMat("#4f8040")],
+        snow
+          ? [paperMat("#ffffff", { emissive: "#9fc3da", emissiveIntensity: 0.35 }), paperMat("#c4e2f2")]
+          : [paperMat("#6fa354"), paperMat("#4f8040")],
       );
       m.rotation.x = -Math.PI / 2;
       m.castShadow = m.receiveShadow = true;
@@ -2549,20 +2560,20 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
       // its stalk goes down into the ink, so it never seems to hang in the air
       {
         const f = new Snip();
-        if (snow)
-          f.flat(
-            [
-              [-0.5, 0],
-              [0.5, 0],
-              [0.16, -1.1],
-              [0.1, -2.4],
-              [-0.12, -2.4],
-              [-0.2, -1.1],
-            ],
-            "#a8c3da",
-            0,
-          );
-        else {
+        if (snow) {
+          // (ice hangs from it in long points, each with a light side and a dark one, and snow lies over its edge)
+          for (const [x, w, d, z] of [
+            [-0.34, 0.2, -1.05, -0.06],
+            [0.36, 0.19, -1.35, -0.06],
+            [0, 0.34, -2.4, 0],
+          ]) {
+            f.flat([[x - w, 0], [x + w * 0.15, 0], [x + w * 0.05, d]], "#e9f7ff", z, -0.2, 0.9); // prettier-ignore
+            f.flat([[x + w * 0.15, 0], [x + w, 0], [x + w * 0.05, d]], "#9fcbe4", z); // prettier-ignore
+          }
+          f.flat([[-0.76, 0.1], [-0.7, -0.05], [0.72, -0.05], [0.76, 0.1]], "#ffffff", 0.7, -0.2, 0.9); // prettier-ignore
+          for (const [x, w, d] of [[-0.45, 0.22, 0.13], [0.04, 0.25, 0.2], [0.48, 0.2, 0.11]])
+            f.flat([[x - w, -0.05], [x, -0.05 - d], [x + w, -0.05]], "#ffffff", 0.7, -0.2, 0.9); // prettier-ignore
+        } else {
           f.strip(0, 0, 0.1, -0.7, 0.09, "#5b8a45", 0);
           f.strip(0.1, -0.7, 0.02, -2.4, 0.09, "#4f7a3c", 0);
         }

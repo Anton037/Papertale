@@ -959,7 +959,7 @@ export function updateDuelist(G, e, dt, { hc, hb, resting, seen, hurtFoe, taken 
         const sx = e.x + e.face * 0.6,
           sy = e.y + 1.1,
           d = Math.hypot(hc.x - sx, hc.y - sy) || 1,
-          look = m.crescent ? { crescent: true, r: 0.36 } : m.stone ? { stone: true, r: 0.34 } : { shard: true };
+          look = m.crescent ? { crescent: true, r: 0.36 } : m.stone ? { stone: true, r: 0.34 } : { star: true };
         shoot(G, {
           x: sx,
           y: sy,

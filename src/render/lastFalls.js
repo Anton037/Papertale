@@ -2,7 +2,7 @@
 // ways it never is otherwise; for the rest a paper copy of it takes its place, cut from the pose it was in, which can be
 // cut again, run like ink, or sink under a surface. Everything is made with the page, hidden, and only moved here.
 import * as GFX from "../engine/index.js";
-import { clamp, creatureMat, foldGeometry } from "./origami.js";
+import { clamp, creatureMat, foldGeometry, throwingStar } from "./origami.js";
 import { ellipsePts, glow, rng } from "./paper.js";
 import { strokesGeo, strokeMat } from "./brushwork.js";
 import { SUMI } from "./motifs.js";
@@ -89,7 +89,7 @@ export function createLastFalls(stage, fx) {
       0.16 + i * 0.02,
       0.03,
     ); // prettier-ignore
-    return { wood, quill };
+    return { wood, quill, star: cutOut(throwingStar(0.2), 0.18 + i * 0.02, 0.04) };
   });
   const block = add(
     new GFX.Mesh(
@@ -837,7 +837,7 @@ export function createLastFalls(stage, fx) {
       case "arrows":
         arrows.forEach((q, i) => {
           const when = [at.hit, at.hit2, at.hit3][i],
-            m = f.bird ? q.quill : q.wood,
+            m = f.star ? q.star : f.bird ? q.quill : q.wood,
             fly = 0.11;
           if (i && u < when - fly) return;
           // where on the puppet it sticks, and how it leans; it turns with the puppet
@@ -856,7 +856,8 @@ export function createLastFalls(stage, fx) {
           m.scale.set(f.dir, 1, 1);
           m.position.x = ax + X * h.face - f.dir * (1 - k) * 4;
           m.position.y = ay + Y + (1 - k) * 0.3;
-          m.rotation.z = -f.dir * lean + (k < 1 ? 0 : quiver) + q0.rotation.z * h.face;
+          if (k < 1 && f.star) m.rotation.z = -f.dir * u * 24;
+          else m.rotation.z = -f.dir * lean + (k < 1 ? 0 : quiver) + q0.rotation.z * h.face;
         });
         break;
       case "snowball": {

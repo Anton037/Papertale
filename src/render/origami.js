@@ -68,3 +68,18 @@ export function part(facets, mat, { px = 0, py = 0, pz = 0, depth, cast = true }
 /** Easing helpers used by every animator. */
 export const damp = (a, b, rate, dt) => a + (b - a) * (1 - Math.exp(-rate * dt));
 export const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
+/** A throwing star folded from two strips: four points, each with a light and a dark side, and a gold edge to be seen by. */
+export function throwingStar(r) {
+  const at = (a, d) => [Math.cos(a) * d * r, Math.sin(a) * d * r],
+    facets = [];
+  for (let i = 0; i < 4; i++) {
+    const a = (i * Math.PI) / 2,
+      tip = at(a, 1.12),
+      from = at(a - Math.PI / 4, 0.42),
+      to = at(a + Math.PI / 4, 0.42);
+    facets.push({ p: [[0, 0], from, tip], c: "#4b5468" }, { p: [[0, 0], tip, to], c: "#c3ccd9" });
+    facets.push({ p: [at(a - 0.2, 0.72), at(a, 1.3), at(a + 0.2, 0.72), at(a, 0.86)], c: "#ffd25e", z: 0.03 });
+  }
+  return facets;
+}

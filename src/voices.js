@@ -91,7 +91,7 @@ export const CHATTER = {
     struck: ["Eep!", "I bruise! I'm all paper!"],
     cheer: ["Is it over? Is it down?", "Moon and mochi! What a stroke!"],
     again: ["You came back! I thumped|for you the whole time."],
-    woken: ["Avalanche? No? Good. Good."],
+    woken: ["Is it spring? No? Good. Good."],
     pet: ["Behind the ears!|There's a lot of behind.", "Softer. Softer. Perfect."],
   },
   ermine: {

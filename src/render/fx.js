@@ -418,6 +418,12 @@ export function createFx(stage, layer) {
   const words = [],
     freeWords = [];
   function word(x, y, text, cls = "") {
+    // (two said at once at the same place stand one over the other)
+    if (
+      cls !== "stamp" &&
+      words.some((o) => !o.stamp && o.t < 0.9 && Math.abs(o.x - x) < 2.5 && Math.abs(o.y - y) < 0.6)
+    )
+      y += 0.95;
     let w = freeWords.pop();
     if (!w && words.length >= MAX_WORDS) w = words.shift();
     if (!w) {

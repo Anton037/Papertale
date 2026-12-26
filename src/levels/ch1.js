@@ -96,7 +96,7 @@ function reedPath() {
       },
     ],
   ]);
-  return { id: "1-1", chapter: 1, name: "The Reed Path", first: true, arts: [], theme: "pond", ...b };
+  return { id: "1-1", chapter: 1, name: "The Reed Path", first: true, violet: false, arts: [], theme: "pond", ...b };
 }
 
 /** 1-2, three errands: a square before a great gate with three rows of stakes, and a lantern for each, in any order. */
@@ -150,10 +150,13 @@ function fireflyBanks() {
       (p) => {
         p.ground(0, 46, 8);
         for (const x of [2, 4, 6]) p.block(x, 8, x + 1, 28, "H");
-        p.at(11, 8, "K").tell("frog", 15, 8, [
-          "Behind there stands a warden. Parry gold.",
-          "Violet can't be parried: jump it.",
-        ]);
+        p.at(11, 8, "K").tell(
+          "frog",
+          15,
+          8,
+          ["Behind there stands a warden. Parry gold.", "Violet you must jump, or Slip: L or Shift."],
+          ["Behind there stands a warden. Parry gold.", "Violet you must jump, or tap Slip."],
+        );
         p.at(23, 8, "W").at(31, 8, "|");
         p.clear(43, 5, 46, 7).stars([43, 5]);
       },
@@ -190,7 +193,7 @@ function fireflyBanks() {
     theme: "pond",
     dusk: true,
     fierce: false,
-    violet: false, // (not said yet: the warden's sign is the first word about it)
+    violet: false, // (not said yet: the frog before the warden is the first to speak of it)
     locks: true,
     ...b,
   };

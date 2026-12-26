@@ -2,6 +2,16 @@
 
 What each version of Papertale brought, the newest first. The newest two are in the [README](../README.md).
 
+## Version 20.30
+
+**How Kit falls.** The last heart no longer ends in the same crumple every time. What took it finishes what it began.
+
+- **21 endings.** In the ink Kit paddles, is soaked and goes under. A sword master passes, puts the blade away, and only then
+  does Kit come apart. A lancer lifts it off its feet, an oni presses it flat, a drummer beats it back into an open sheet, a
+  crow carries it off. The Heron eats it, the Owl takes it home. Ice, arrows, snowballs, chains and the Hush have theirs too.
+- **You see who did it.** The view draws in on both of them, and the book has a line for each ending.
+- **No waiting.** It takes about two seconds, and any button leaves out the rest.
+
 ## Version 20.29
 
 **Every level one painting.** One long look at everything behind the path, on all pages, still, in motion and while a page builds.
