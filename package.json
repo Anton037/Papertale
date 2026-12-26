@@ -10,7 +10,7 @@
     "url": "git+https://github.com/Anton037/Papertale.git"
   },
   "scripts": {
-    "build": "r202100a1226a-r1",
+    "build": "node build.js",
     "dev": "node build.js --watch",
     "serve": "node tools/serve.js",
     "test": "node tools/test.js",
