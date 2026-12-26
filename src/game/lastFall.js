@@ -346,9 +346,12 @@ export function sinks(G) {
   h.sunk = true;
   if (!f || f.way === "drown") return;
   if (f.on && f.t > 0.8) return void (f.len = Math.min(f.len, f.t + 0.75)); // (it has had its end: this is only where it lies)
-  Object.assign(f, { t: 0, on: false, by: null, now: false, done: new Set() });
+  // (the time Kit has been down already counts for a press, and a press already made still stands)
+  const left = f.hurried ? f.len - f.t : 0;
+  Object.assign(f, { wait: f.wait + f.t, t: 0, on: false, by: null, now: false, done: new Set() });
   becomes(f, "drown");
   goUnder(G, f);
+  if (left > 0) f.len = left;
   begins(G, f);
 }
 
@@ -390,7 +393,7 @@ export function carries(G, dt) {
     case "drown": {
       // up once, up again lower, and down
       const up = t < at.under ? 0.36 * Math.abs(Math.sin(t * 5.1)) * (1 - 0.5 * span(t, 0, at.under)) : 0;
-      h.y = f.surface - 0.82 + up - 1.5 * ease(span(t, at.under - 0.12, f.len));
+      h.y = f.surface - 0.82 + up - 1.5 * ease(span(t, Math.min(at.under - 0.12, f.len - FALLS.hurry), f.len));
       h.x += Math.sin(t * 2.3) * 0.12 * dt;
       return true;
     }

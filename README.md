@@ -11,6 +11,16 @@ offline after the first load. Nothing is ever sent anywhere: progress stays on t
 
 [Play Papertale](https://anton037.github.io/Papertale/)
 
+## Version 20.45
+
+**Room to land.** Whether a place can be reached was always checked. Now it is also checked how often a thumb gets there.
+
+- **Hollows with a star have a doorstep.** They opened straight onto the ink, and could only be entered in a curl through the air.
+  Now there is ground to land on, and to leave from.
+- **Shorter leaps.** Planks and posts stand in the widest gaps of 1-6, 2-5 and 2-6, and there is a ledge to rest on in every bamboo climb.
+- **Wider perches** over the marsh (1-3), and a star that sat on the tip of a lone pole has a platform.
+- **Lost pages and charms** in 1-4, 1-6, 2-1 and 2-2 are as hidden as before, but not fiddly any more once found.
+
 ## Version 20.44
 
 **True colours.** Every fighter, Guardian and level watched up close once more, this time in motion.
@@ -22,15 +32,6 @@ offline after the first load. Nothing is ever sent anywhere: progress stays on t
   everything near them pale. Gold stays gold, and orange stays orange.
 - **The Guardians' ink splashes on the ground.** It used to fall on inside the earth and lit it up from within.
 - **An enemy in the air** no longer hides behind its own words.
-
-## Version 20.43
-
-**On your home screen.** Papertale opens from its own icon, without the browser around it.
-
-- **Home screen app** in the book. Chrome and its relatives open their own install window. Firefox on Android and the iPhone only
-  allow it from their menu, so the book shows the steps there, and leaves full screen so the menu can be reached.
-- **Opened from the icon**, the game has the whole screen, sideways. If the phone's own bars are still up (Firefox may leave them),
-  the first tap clears them away.
 
 What came before is in the [change log](docs/CHANGELOG.md).
 

@@ -48,7 +48,7 @@ function windySteps() {
         p.wind(4, 46, { power: -30 }).ink(6, 48, 6);
         p.ground(11, 18, 9).ground(23, 28, 10).ground(33, 41, 9);
         p.at(37, 9, "f");
-        p.clear(26, 6, 28, 8).stars([26, 6]);
+        p.ground(28, 30, 6).clear(26, 6, 28, 8).stars([26, 6]);
       },
     ],
     // ...and at Kit's back
@@ -61,7 +61,7 @@ function windySteps() {
         p.wind(10, 56, { power: 30, calm: 1.1, len: 2.2, ph: 0.4 }).ink(14, 50, 6);
         p.ground(31, 34, 9);
         p.ground(50, 58, 9);
-        p.clear(50, 6, 53, 8).stars([32, 13], [52, 6]);
+        p.ground(48, 50, 6).clear(50, 6, 53, 8).stars([32, 13], [52, 6]);
       },
     ],
     [
@@ -95,7 +95,12 @@ function windySteps() {
       46,
       (p) => {
         // (in the lee of the stair it is still: that is the way to the charm)
-        p.wind(4, 34, { power: 30, calm: 1.1, len: 2.2 }).ink(0, 36, 16).draft(17, 20, 16, 26).ground(36, 46, 20);
+        p.wind(4, 34, { power: 30, calm: 1.1, len: 2.2 })
+          .ground(0, 3, 18)
+          .ink(3, 34, 16)
+          .draft(17, 20, 16, 26)
+          .ground(34, 36, 17)
+          .ground(36, 46, 20);
         p.clear(36, 17, 39, 19).stars([18, 28], [38, 17]);
       },
     ],
@@ -181,9 +186,9 @@ function frozenBrook() {
       (p) => {
         p.ground(0, 8, 10).at(4, 10, "K");
         tunnel(p, 8, 51, 10, [13, 20, 27, 38, 45]);
-        p.ground(31, 34, 10).ground(51, 62, 10);
+        p.ground(30, 34, 10).ground(51, 62, 10);
         // (the lost page: up a chimney in the roof, for a great leap from the one dry spot)
-        p.den([31, 15, 34, 21], [34, 18, 39, 21]).at(37, 18, "L");
+        p.den([30, 15, 34, 20], [34, 16, 39, 19]).at(37, 16, "L");
         p.clear(46, 15, 50, 18).clear(59, 7, 62, 9).stars([48, 16], [59, 7]);
       },
     ],
@@ -191,7 +196,7 @@ function frozenBrook() {
     [
       46,
       (p) => {
-        p.ink(0, 46, 5).at(4, 6, "o").at(9, 6, "o").block(13, 5, 16, 9, "k").block(20, 5, 23, 11, "k");
+        p.ground(0, 2, 7).ink(2, 46, 5).at(4, 6, "o").at(9, 6, "o").block(13, 5, 16, 9, "k").block(20, 5, 23, 11, "k");
         p.block(29, 5, 32, 9, "k").at(37, 6, "o").at(42, 6, "o").at(34, 13, "r");
         p.stars([21, 12]);
       },
@@ -320,7 +325,7 @@ function crumblingDrifts() {
           .at(3, 6, "K")
           .tell("hare", 7, 6, ["The snow here won't carry two.", "Fight on firm ground, or make them fall."])
           .at(17, 6, "b");
-        p.ink(27, 30).ground(38, 48, 8).at(42, 8, "s").ink(48, 52);
+        p.ink(27, 30).ground(38, 48, 8).at(42, 8, "s").clear(48, 5, 49, 6).ink(49, 52);
         p.ring(53, 75, 6, [
           [["f", 15]],
           [
@@ -392,7 +397,7 @@ function crumblingDrifts() {
         // (the lost page: under the step, facing away from the wind)
         p.den([37, 8, 44, 10]).at(38, 8, "L");
         p.block(34, 11, 35, 13, "X").ground(44, 60, 8).ink(52, 62).row(52, 62, 7, "S");
-        p.ground(62, 78, 6).ground(74, 78, 8).ink(78, 82).ground(82, 134, 6).ground(88, 92, 8);
+        p.ground(62, 78, 6).ground(74, 78, 8).ground(78, 79, 5).ink(79, 82).ground(82, 134, 6).ground(88, 92, 8);
         p.at(29, 11, "f").at(70, 6, "j").at(101, 6, "T").at(126, 6, "F").game("chimes", 118);
         p.clear(22, 11, 24, 13).row(66, 69, 9, "S").clear(75, 5, 78, 7).stars([22, 11], [67, 10], [75, 5]);
       },
@@ -430,9 +435,13 @@ function steamCaves() {
         p.ground(0, 8, 17).hint(3, 17, ["These vents breathe by turns.", "Wait for the hiss, then go."]);
         p.ink(8, 56, 14);
         p.block(0, 29, 64, 44, "R");
-        p.block(15, 14, 19, 25, "z").block(26, 14, 29, 25, "Z").ground(34, 38, 19).block(44, 14, 48, 26, "Z");
+        p.block(15, 14, 19, 25, "z")
+          .block(26, 14, 29, 25, "Z")
+          .ledge(21, 24, 18)
+          .ground(33, 39, 19)
+          .block(44, 14, 48, 26, "Z");
         p.at(35, 22, "r").ground(56, 64, 17);
-        p.clear(56, 14, 59, 16).stars([17, 27], [58, 14]);
+        p.ground(54, 56, 14).clear(56, 14, 59, 16).stars([17, 27], [58, 14]);
       },
     ],
     [
@@ -460,7 +469,7 @@ function steamCaves() {
           .ledge(11, 16, 27)
           .at(13, 28, "h");
         p.ground(38, 48, 17);
-        p.clear(38, 14, 41, 16).ledge(30, 34, 24).stars([40, 14], [32, 25]);
+        p.ground(36, 38, 14).clear(38, 14, 41, 16).ledge(30, 34, 24).stars([40, 14], [32, 25]);
       },
     ],
     // the great shaft: up on one breath, across to the other
@@ -532,7 +541,7 @@ function summitNight() {
           .wind(0, 24, { power: -24 })
           .ground(22, 34, 12);
         p.at(29, 12, "K");
-        p.clear(22, 9, 25, 11).stars([24, 9]);
+        p.ground(20, 22, 9).clear(22, 9, 25, 11).stars([24, 9]);
       },
     ],
     [
@@ -553,12 +562,13 @@ function summitNight() {
       42,
       (p) => {
         p.ground(0, 4, 12)
-          .ink(4, 30, 9)
+          .ink(4, 27, 9)
+          .ledge(11, 15, 11)
           .block(9, 9, 10, 17, "k")
           .block(16, 9, 17, 17, "k")
           .block(23, 9, 24, 17, "k")
           .crag(2, 17, 32, 38);
-        p.ground(30, 42, 12).ground(34, 42, 19).at(38, 19, "K");
+        p.ground(27, 42, 12).ground(34, 42, 19).at(38, 19, "K");
         p.clear(27, 17, 30, 20).clear(34, 12, 37, 14).stars([28, 18], [36, 12]);
         p.way(32, 12, "up");
       },
@@ -580,8 +590,13 @@ function summitNight() {
     [
       36,
       (p) => {
-        p.ink(0, 24, 14).block(3, 14, 7, 29, "z").block(14, 14, 18, 31, "Z").ground(24, 36, 27).at(31, 27, "K");
-        p.clear(24, 24, 27, 26).stars([26, 24], [16, 33]);
+        p.ground(0, 2, 15)
+          .ink(2, 24, 14)
+          .block(3, 14, 7, 29, "z")
+          .block(14, 14, 18, 31, "Z")
+          .ground(24, 36, 27)
+          .at(31, 27, "K");
+        p.ground(22, 24, 24).clear(24, 24, 27, 26).stars([26, 24], [16, 33]);
       },
     ],
     [
@@ -609,7 +624,7 @@ function summitNight() {
           .row(15, 21, 27, "S")
           .wind(4, 22, { power: -26, ph: 1 })
           .ground(22, 26, 28);
-        p.clear(22, 25, 25, 27).stars([24, 25]);
+        p.ground(20, 22, 25).clear(22, 25, 25, 27).stars([24, 25]);
       },
     ],
     [

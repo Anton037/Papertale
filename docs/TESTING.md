@@ -46,6 +46,9 @@ ends up with several of them and everybody waits for it. Look at the times in a 
   found by `tools/reach.mjs` (a search over standing spots that tries walks, jumps, glides, charged leaps,
   plunges, pounds and dashes through the real physics); every page has one start, one finish lantern or
   an arena with its gate, and an even grid.
+- **Comfort** (`tests/ease.test.mjs`, `node tools/ease.mjs [level-id ...]`): after changing a page, run the tool on it (half a
+  minute). It plays every move the way a thumb does, a little off each time, and lists the steps on the best way to each
+  star, lost page and charm that work less than 85 times in 100. Under about 70 %, or often into the ink: widen it.
 - **Secrets** (`tests/secrets1911.test.mjs`): every lost page lies in a hollow of its own, the paper over it opens once and
   stays open, each has its riddle, snow passes over a hollow, and no wall of bamboo or stone hangs in the air.
 - **11.1 fixes** (`tests/fixes111.test.mjs`): every icicle hangs low enough over the way to be seen on a phone (and so

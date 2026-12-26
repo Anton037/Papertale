@@ -56,7 +56,7 @@ function plans(arts, dash, { straw, frost }) {
           P.push((t, G, st) => {
             const h = G.hero;
             if (st.at === undefined) {
-              if (h.ground && floorBelow(G.L, h.x + dir * 0.45, h.y + 0.01, 1)) return { x: dir };
+              if (h.ground && floorBelow(G.L, h.x + dir * (0.45 + (st.early ?? 0)), h.y + 0.01, 1)) return { x: dir };
               st.at = t;
             }
             const k = t - st.at,
@@ -121,7 +121,7 @@ function plans(arts, dash, { straw, frost }) {
       P.push((t, G, st) => {
         const h = G.hero;
         if (st.at === undefined) {
-          if (h.ground && floorBelow(G.L, h.x + dir * 0.45, h.y + 0.01, 1)) return { x: dir };
+          if (h.ground && floorBelow(G.L, h.x + dir * (0.45 + (st.early ?? 0)), h.y + 0.01, 1)) return { x: dir };
           st.at = t;
         }
         const k = t - st.at;
@@ -163,7 +163,7 @@ function plans(arts, dash, { straw, frost }) {
  * walking past a lantern without striking it is a different state from having struck it. Every state that can be
  * reached must still be able to reach the finish: one that can't is a soft lock (`stuck`).
  */
-export function check(def, { spots = false, marks = true, routes = null, foes = false } = {}) {
+export function check(def, { spots = false, marks = true, routes = null, foes = false, ease = null } = {}) {
   // (a wind at Kit's back is a way over, so in the air it blows whenever it is wanted; one against Kit can be waited out)
   let G = null;
   const back = (def.winds || []).filter((z) => z.power > 0);
@@ -215,15 +215,16 @@ export function check(def, { spots = false, marks = true, routes = null, foes = 
   };
 
   /** One move from a spot with `open` opened: where it lands, what it newly opened, and how far it ranged. */
-  function tryMove(n, open, plan) {
+  function tryMove(n, open, plan, hand = null) {
     // reset the world to this spot
     G.L.broken = new Set(open);
     for (const l of G.lanterns) l.lit = l.cells.length > 0 && l.cells.every((k) => G.L.broken.has(k));
     for (const b of G.bells) b.t = 0;
     G.frost.length = 0;
     G.crumbles.length = 0; // snow bridges stand whole again
-    G.hero = makeHero(n.x, n.y);
+    G.hero = makeHero(n.x + (hand?.dx ?? 0), n.y);
     G.hero.ground = "#";
+    if (ease) G.glimmers = glimmers;
     G.state = "play";
     G.t = 0;
     G.hitstop = 0;
@@ -245,11 +246,14 @@ export function check(def, { spots = false, marks = true, routes = null, foes = 
       t = 0;
     const added = () => openNow().filter((k) => !open.includes(k));
     // (thorns are no place to stand: they throw the hero off again)
-    const land = () => touching(G.L, G.hero, ["x"]).size || to.push({ x: G.hero.x, y: G.hero.y, added: added(), t });
-    const st = {};
-    for (let i = 0; i < 5.5 / STEP; i++) {
+    const land = () =>
+      touching(G.L, G.hero, ["x"]).size ||
+      to.push({ x: G.hero.x, y: G.hero.y, added: added(), t, on: G.hero.platform });
+    const st = hand ? { early: hand.early } : {},
+      pace = hand?.pace ?? 1;
+    for (let i = 0; i < (hand ? 8 : 5.5) / STEP; i++) {
       t += STEP;
-      G.step(STEP, { ...base, ...plan(t, G, st) });
+      G.step(STEP, { ...base, ...plan(t * pace, G, st) });
       const h = G.hero;
       x0 = Math.min(x0, h.x);
       x1 = Math.max(x1, h.x);
@@ -264,7 +268,7 @@ export function check(def, { spots = false, marks = true, routes = null, foes = 
         G.events.length = 0;
       }
       if (!h.ground) left = true;
-      if (G.glimmers.some((g) => g.taken)) {
+      if (!ease && G.glimmers.some((g) => g.taken)) {
         for (const g of G.glimmers) if (g.taken) glimSeen.add(g);
         G.glimmers = glimmers.filter((g) => !glimSeen.has(g));
       }
@@ -282,8 +286,21 @@ export function check(def, { spots = false, marks = true, routes = null, foes = 
     }
     if (!left && G.hero.ground && G.state === "play") land();
     // the move only depends on what is open near its path (a strike or a lantern is never more than 2 cells off)
-    return { x0: Math.floor(x0) - 3, x1: Math.floor(x1) + 3, done: G.state === "done", met, to };
+    return {
+      x0: Math.floor(x0) - 3,
+      x1: Math.floor(x1) + 3,
+      done: G.state === "done",
+      met,
+      to,
+      ...(ease ? { got: found() } : {}),
+    };
   }
+  /** What this move has picked up. */
+  const found = () => [
+    ...glimmers.flatMap((g, i) => (g.taken ? [`star ${i} (${Math.floor(g.hx)},${Math.floor(g.hy)})`] : [])),
+    ...(G.page?.taken ? ["page"] : []),
+    ...(G.keepsake?.taken ? ["charm"] : []),
+  ];
 
   // a move from a spot is tried again only when something near its path has been opened since
   const all = plans(G.arts, dash, { straw: G.L.cells.includes("u"), frost: G.L.cells.includes("k") });
@@ -335,12 +352,15 @@ export function check(def, { spots = false, marks = true, routes = null, foes = 
         const next = push(to.x, to.y, open, s);
         if (routes) s.out.push({ to: next, plan: m.plan, t: to.t });
         if (foes) s.out.push({ to: next, met: m.met });
+        if (ease) s.out.push({ to: next, plan: all[m.plan], land: to, got: m.got });
       }
+      if (ease && m.done) s.out.push({ to: null, plan: all[m.plan], got: m.got });
       if (foes && m.done) s.out.push({ to: null, met: m.met });
     }
     if (states.size > 60000) throw new Error(`${def.id}: too many states to search`);
   }
   if (routes) return routes.map((r) => quickest(queue, r, all));
+  if (ease) return ease({ G, states: queue, tryMove });
   if (foes) return zones.map((z, i) => ({ ...z, past: wayPast(queue[0], 1 << i) }));
   // back from the finish: whatever isn't found this way can never get there
   for (const s of ends) s.ok = true;
