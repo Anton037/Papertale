@@ -32,6 +32,9 @@ export const WORD = {
   slow: 2.5, // the very first sign of all may take this many times as long
   lift: 0.07, // the brush is lifted between two strokes
   dry: 0.42, // the finished sign is looked at
+  dark: { perfect: 0.85, half: 0.7, smudge: 1.05 }, // ...then everything goes dark, and only two eyes are left
+  eyes: 0.27, // when Kit's light up in it
+  theirs: 0.62, // and, if the sign is a smudge, those of whoever it was meant for
   passes: 0.6, // with less than this share of its strokes a sign is a smudge
   cut: 0.11,
   hush: 0.8, // ...and how long it stays quiet after the stroke
@@ -244,6 +247,14 @@ export function wordTick(G, dt, inp, hurtFoe) {
   } else if (w.phase === "dry") {
     h.hold = w.t < 0.09 ? 0 : 9;
     if (w.t < WORD.dry) return;
+    next("dark");
+    G.emit("wordDark", { x: from.x, y: from.y, grade: w.grade });
+  } else if (w.phase === "dark") {
+    const was = w.t - dt,
+      comes = (at) => was < at && w.t >= at;
+    if (comes(WORD.eyes)) G.emit("wordEyes", { x: from.x, y: from.y + 1, grade: w.grade });
+    if (w.grade === "smudge" && comes(WORD.theirs)) G.emit("wordTheirs", { x: at.x, y: at.y });
+    if (w.t < WORD.dark[w.grade]) return;
     next("cut");
     h.hold = 0;
     h.draw = { t: 0, x0: h.x, hit: new Set(), word: true };

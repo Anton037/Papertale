@@ -343,6 +343,9 @@ const MIX = {
   signStroke: -4,
   signMiss: -5,
   signDone: -2,
+  wordDark: -6,
+  wordEyes: -1,
+  wordTheirs: -6,
   wordParried: -5,
   wordFailed: -4,
   wordCut: -4,
@@ -2190,6 +2193,24 @@ export function createSfx(A) {
       A.drum("odaiko", { gain: 0.35, rate: 0.9 });
       A.drum("gong", { gain: 0.2, rate: 1.2 });
       [0, 2, 4].forEach((n, j) => A.note("koto", ladder(A, 72, n), { when: A.now + 0.04 * j, dur: 1.2, gain: 0.18 }));
+    },
+    // everything goes dark: one deep beat, the page holds its breath, and nothing else is heard
+    wordDark: () => {
+      A.duck(40, 2);
+      A.drum("odaiko", { gain: 0.6, rate: 0.62 });
+      rec("slide", 0.14, { rate: 0.5 });
+    },
+    // Kit's eyes light up: a thin edge of steel, and a bell
+    wordEyes: () => {
+      A.foley("brass_plate", { gain: 0.22, rate: 2.6 });
+      A.note("rin", 91, { dur: 1.1, gain: 0.2 });
+      A.note("koto", 91, { when: A.now + 0.02, dur: 0.6, gain: 0.12 });
+    },
+    // ...and so do somebody else's
+    wordTheirs: () => {
+      A.drum("odaiko", { gain: 0.7, rate: 0.5 });
+      A.note("shamisen", 45, { dur: 0.7, gain: 0.26 });
+      A.note("rin", 78, { dur: 0.8, gain: 0.14 });
     },
     // turned aside: steel, a heavy drum, and a tumble
     wordParried: () => {
