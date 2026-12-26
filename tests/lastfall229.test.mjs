@@ -6,7 +6,7 @@ import fs from "node:fs";
 import { createGame, STEP } from "../src/game/game.js";
 import { hurtHero } from "../src/game/hero.js";
 import { shoot } from "../src/game/foes.js";
-import { ENDS, FALLS, closing } from "../src/game/lastFall.js";
+import { ENDS, FALLS, closing, sinks } from "../src/game/lastFall.js";
 import { LAST_LINES } from "../src/lastLines.js";
 import { page } from "../src/levels/build.js";
 import { CHAPTER1 } from "../src/levels/ch1.js";
@@ -258,4 +258,29 @@ test("each end has its line in the book, and every moment that is heard is one t
   for (const [, way, at] of told) assert.ok(at in ENDS[way].at || ["pin", "hit2", "hit3"].includes(at), `${way} ${at}`);
   for (const way of Object.keys(ENDS))
     if (way !== "lost") assert.ok(told.some((m) => m[1] === way), `${way} is heard`); // prettier-ignore
+});
+
+test("a press made before Kit sinks into the ink still gets on with it, and Kit doesn't snap under", () => {
+  const drowning = () => {
+    const G = createGame(LEVELS[0]);
+    Object.assign(G.hero, { x: 36, y: 2.2, vx: 0, vy: 0, hp: 1 });
+    while (G.state === "play") G.step(STEP, idle);
+    return G;
+  };
+  const G = drowning();
+  Object.assign(G.fall, { way: "knocked", on: true, wait: 0.5, t: 0.4, len: 0.6, hurried: true });
+  sinks(G);
+  assert.equal(G.fall.way, "drown");
+  assert.ok(Math.abs(G.fall.len - 0.2) < 1e-9, `what was left of it: ${G.fall.len}`);
+
+  // pressed while drowning: under it goes, but not in one step
+  const D = drowning();
+  let most = 0;
+  for (let t = 0, was = null; D.state === "dead"; t += STEP) {
+    assert.ok(t < 1.6, "the press ends it");
+    if (was !== null) most = Math.max(most, Math.abs(D.hero.y - was));
+    was = D.hero.y;
+    D.step(STEP, { ...idle, act: t > 1 });
+  }
+  assert.ok(most < 0.2, `it moves ${most.toFixed(2)} cells in one step`);
 });

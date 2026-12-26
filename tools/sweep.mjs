@@ -207,6 +207,7 @@ function play(def, r, { seed, style, sec, at, restarts, practice, trace }) {
     bossMode = null;
   let hangT = 0,
     deadT = 0,
+    askedT = 0,
     steps = Math.round(sec / STEP);
   for (let i = 0; i < steps && problems.length < 5; i++) {
     const inp = { ...BASE, ...bot(G, r) };
@@ -252,7 +253,12 @@ function play(def, r, { seed, style, sec, at, restarts, practice, trace }) {
       }
     }
     deadT = G.state === "dead" ? deadT + STEP : 0;
-    if (deadT > 2) report(`the fall never ends (${deadT.toFixed(2)} s)`);
+    // (struck, down on its feet or into the ink, and under: the longest there is takes about 4 s if nothing is pressed)
+    if (deadT > 4.5) report(`the fall never ends (${deadT.toFixed(2)} s)`);
+    // a press gets on with it, once Kit has been down for a moment
+    const asks = deadT > 1 && (inp.jump || inp.act || inp.dodge || inp.parry);
+    askedT = deadT && (askedT || asks) ? askedT + STEP : 0;
+    if (askedT > 0.6) report(`a press doesn't end the fall (${askedT.toFixed(2)} s)`);
     if (G.shots.length > 120) report(`${G.shots.length} shots in flight`);
     if (G.foes.length > startFoes) report(`creatures multiplied: ${G.foes.length} from ${startFoes}`);
     for (const e of G.foes)
