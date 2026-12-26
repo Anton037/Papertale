@@ -2,7 +2,7 @@
 // down, and whoever struck it finishes what it began (lastFall.js), until the ink has closed over them.
 import { C } from "./hero.js";
 import { updateFoes, updateShots } from "./foes.js";
-import { beginFall, carries, feasts, held, sinks, takesOver } from "./lastFall.js";
+import { beginFall, carries, feasts, held, lands, meets, sinks, takesOver } from "./lastFall.js";
 import { moveFerries } from "./wonders.js";
 import { cellAt, move } from "./world.js";
 
@@ -43,16 +43,23 @@ function body(G, dt) {
   const lay = h.ground,
     slides = G.fall.way === "snowball" || G.fall.way === "swept"; // (something else keeps it going)
   if (held(G.fall)) h.vx = 0;
-  else if (!slides) h.vx *= Math.pow(lay ? 0.0005 : 0.4, dt);
+  else if (!slides) h.vx *= Math.pow(lay ? 0.0005 : 0.6, dt);
   h.vy = Math.max(-C.fallMax, h.vy - C.G * C.fallMul * dt);
-  const was = h.vx;
+  const was = h.vx,
+    fell = -h.vy;
   const hit = move(G.L, h, dt, { extraSolid: G.extraSolid, platforms: G.platforms });
-  if (hit.wallL || hit.wallR) h.vx = was * -0.25;
+  if (hit.wallL || hit.wallR) {
+    h.vx = was * -0.25;
+    meets(G, Math.abs(was));
+  }
   if (hit.platform) h.x += hit.platform.dx || 0;
   h.x = Math.max(0.4, Math.min(G.L.w - 0.4, h.x));
   h.ground = hit.ground;
   h.platform = hit.platform || null;
-  if (h.ground && !lay) G.emit("bodyLand", { x: h.x, y: h.y, kind: "kit" });
+  if (h.ground && !lay) {
+    G.emit("bodyLand", { x: h.x, y: h.y, kind: "kit" });
+    lands(G, fell);
+  }
   if (cellAt(G.L, Math.floor(h.x), Math.floor(h.y + 0.32)) !== "w") return;
   G.emit("bodySplash", { x: h.x, y: h.y + 0.4 });
   sinks(G);
