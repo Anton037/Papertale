@@ -11,6 +11,17 @@ offline after the first load. Nothing is ever sent anywhere: progress stays on t
 
 [Play Papertale](https://anton037.github.io/Papertale/)
 
+## Version 20.37
+
+**A wind to ride.** The wind of the snow levels never pushes Kit about any more, and it can be seen.
+
+- **Nobody is blown back.** Kit leans into it and stands. Running against it is a little slower, running with it a little faster.
+- **Open wings are what it is for.** From behind it carries them far, as before. Turned into it, they climb like a kite.
+- **It holds its breath for a fight.** With an enemy close the air falls still, and the wind comes back once they are beaten.
+- **It can be read.** A windsock of red ribbons stands on the banks: limp in a calm, fluttering just before a gust, straight out
+  while it lasts. Long brush strokes curl across the page, and all the falling snow goes with them.
+- **The Frost Owl's gale** follows the same rules. It throws more snow for it.
+
 ## Version 20.35
 
 **Every blow at a raised guard has its price.** Whoever just keeps attacking loses now, fast, against everybody.
@@ -24,17 +35,6 @@ offline after the first load. Nothing is ever sent anywhere: progress stays on t
 - **Shorter openings,** quicker arrows, and shinobi and archers that last longer. Eight perfect parries in a row mend a heart
   (five against a Guardian).
 - **Fair where it should be.** A blow just after an opening has closed only rings, and nobody is struck twice for one mistake.
-
-## Version 20.34
-
-**Nothing gets through.** Whoever takes no harm from a blow now shows why.
-
-- **Every blow is blocked for all to see.** The blade, spear, club, bow or board goes to exactly where Kit strikes: high, low, from
-  behind or from above. There is a spark and a ring each time, by what is in the enemy's hands.
-- **Hammering is met by a flurry.** Each blow after the first is caught somewhere else, and the ring climbs. Kit feels it in its tail.
-- **Also in the middle of their own attack.** They knock Kit's tail aside and go on with what they were doing.
-- **The Guardians too.** The Heron meets a blow it has seen coming with a shin and a wing, the Owl throws up the wing on Kit's side.
-- **A blow at somebody who has just gone** cuts the air, or the smoke. No blow is swallowed without a sign any more.
 
 What came before is in the [change log](docs/CHANGELOG.md).
 
