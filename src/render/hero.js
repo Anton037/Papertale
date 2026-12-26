@@ -1234,6 +1234,8 @@ export function createHeroView(stage) {
     setLook,
     setCharm,
     crown,
+    /** Where its eye is on the page, as [x, y]. */
+    eyeAt: () => at(R.eye),
     idle,
     company: false,
     place: {},

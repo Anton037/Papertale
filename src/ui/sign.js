@@ -6,7 +6,8 @@ import { out, inOut } from "./sway.js";
 
 const INK = "18,13,24",
   PAPER = "246,238,220",
-  RED = "198,52,36";
+  RED = "198,52,36",
+  NIGHT = "6,4,9";
 const STEPS = 22, // points along a stroke
   HAIRS = 11;
 const { abs, max, min, sin, cos, atan2, PI } = Math;
@@ -228,6 +229,73 @@ export function createSign(canvas) {
       c.restore();
     }
   }
+  /** The dark, all of it, or (cut open by `k`) its two halves on their way apart. */
+  function night(alpha, k = 0) {
+    c.fillStyle = `rgba(${NIGHT},${alpha})`;
+    if (!k) return c.fillRect(0, 0, W, H);
+    const tilt = -0.052 * s.dir * W * 0.5, // (as the stroke itself lies: see .cut in main.css)
+      open = H * 0.75 * k;
+    for (const up of [1, -1]) {
+      const y = s.line - up * open;
+      c.beginPath();
+      c.moveTo(0, y - tilt);
+      c.lineTo(W, y + tilt);
+      c.lineTo(W, up > 0 ? -H : H * 2);
+      c.lineTo(0, up > 0 ? -H : H * 2);
+      c.fill();
+    }
+  }
+  /**
+   * Two eyes in the dark at { x, y, dir, u } (u: pixels to a unit of the page), `t` seconds after they have opened: they
+   * flash, and go on glowing. `ends` (0 to 1) narrows them for the leap.
+   */
+  function eyes(at, t, color, glare, ends = 0) {
+    const { x, y, dir, u } = at,
+      open = out(clamp(t / 0.07, 0, 1)),
+      flash = t < 0.05 ? t / 0.05 : Math.exp(-(t - 0.05) * 7),
+      low = u * 0.052 * open * (1 + 0.5 * flash) * (1 - 0.72 * ends);
+    c.save();
+    c.globalCompositeOperation = "lighter";
+    for (const [off, len] of [
+      [0, 0.2],
+      [0.235, 0.14],
+    ]) {
+      const ex = x + dir * off * u,
+        l = (len * u) / 2,
+        r = u * (0.24 + 0.75 * flash),
+        g = c.createRadialGradient(ex, y, 0, ex, y, r);
+      g.addColorStop(0, `rgba(${glare},${0.4 + 0.5 * flash})`);
+      g.addColorStop(0.3, `rgba(${glare},${0.12 + 0.2 * flash})`);
+      g.addColorStop(1, `rgba(${glare},0)`);
+      c.fillStyle = g;
+      c.fillRect(ex - r, y - r, r * 2, r * 2);
+      // the eye itself: a slit, slanting down to the nose
+      const s1 = off ? -dir : dir;
+      c.fillStyle = `rgb(${color})`;
+      c.beginPath();
+      c.moveTo(ex - s1 * l, y - u * 0.05);
+      c.quadraticCurveTo(ex + s1 * l * 0.2, y - u * 0.03 - low, ex + s1 * l, y + u * 0.035);
+      c.quadraticCurveTo(ex - s1 * l * 0.1, y + low * 1.5, ex - s1 * l, y - u * 0.05);
+      c.fill();
+    }
+    // the gleam that runs out of them to both sides, and a short one across it
+    const mx = x + dir * 0.1 * u;
+    c.fillStyle = `rgba(${glare},${(0.95 * flash).toFixed(3)})`;
+    for (const [lx, ly] of [
+      [W * 0.42 * (0.35 + 0.65 * open), u * 0.028],
+      [u * 0.022, u * 0.62],
+    ]) {
+      c.beginPath();
+      c.moveTo(mx - lx, y);
+      c.quadraticCurveTo(mx, y, mx, y - ly);
+      c.quadraticCurveTo(mx, y, mx + lx, y);
+      c.quadraticCurveTo(mx, y, mx, y + ly);
+      c.quadraticCurveTo(mx, y, mx - lx, y);
+      c.fill();
+    }
+    c.restore();
+  }
+
   /** Weapon on weapon: a star of torn paper where the smudge was turned aside. */
   function star(x, y, k) {
     const R = H * 0.34 * out(k);
@@ -247,7 +315,20 @@ export function createSign(canvas) {
   return {
     /** The page is still: this sign ({ means, s }) will be painted. */
     begin(sign) {
-      s = { ...sign, strokes: sign.s, marks: [], phase: "wait", grade: null, t: 0, askT: 0, dir: 1, hit: null };
+      s = {
+        ...sign,
+        strokes: sign.s,
+        marks: [],
+        phase: "wait",
+        grade: null,
+        t: 0,
+        askT: 0,
+        dir: 1,
+        hit: null,
+        line: 0,
+        open: -1,
+        their: -1,
+      };
       canvas.classList.remove("gone");
       trails.clear();
     },
@@ -262,12 +343,23 @@ export function createSign(canvas) {
     done(grade) {
       if (s) Object.assign(s, { phase: "dry", grade, t: 0 });
     },
+    dark() {
+      if (s) Object.assign(s, { phase: "dark", t: 0 });
+    },
+    /** Eyes open in it: Kit's, or (`their`) those of the other one. */
+    look(their) {
+      if (s) s[their ? "their" : "open"] = 0;
+    },
+    /** How high on the screen Kit's own stroke goes through. */
+    set line(y) {
+      if (s) s.line = y;
+    },
     cut(dir) {
       if (s) Object.assign(s, { phase: "cut", dir, t: 0 });
     },
     /** Turned aside at (x, y) on the screen. */
     parried(x, y) {
-      if (s) Object.assign(s, { phase: "smudge", hit: { x, y }, t: 0 });
+      if (s) Object.assign(s, { phase: "smudge", hit: { x, y }, t: 0, dimT: 1 });
     },
     end() {
       s = null;
@@ -279,8 +371,11 @@ export function createSign(canvas) {
       if (!trails.has(id)) trails.set(id, []);
       trails.get(id).push({ x, y, t: 0 });
     },
-    /** `ask`: the stroke waited for ({ i, left, of }), or null. */
-    update(dt, w, h, ask) {
+    /**
+     * `ask`: the stroke waited for ({ i, left, of }), or null. `kit` and `them`: where their eyes are on the screen
+     * ({ x, y, dir, u }), while it is dark; `left`: how many seconds of that there still are.
+     */
+    update(dt, w, h, ask, { kit, them, left = 1 } = {}) {
       if (!s) return;
       fit(w, h);
       const size = min(h * 0.5, w * 0.42);
@@ -313,10 +408,40 @@ export function createSign(canvas) {
           c.textAlign = "center";
           c.fillText(s.means, w / 2, box.y + size * 1.24);
         }
+      } else if (s.phase === "dark") {
+        for (const q of ["open", "their"]) if (s[q] >= 0) s[q] += dt;
+        const k = clamp(s.t / 0.13, 0, 1),
+          glint = s.open >= 0 ? Math.exp(-s.open * 9) : 0;
+        // (for the length of the flash whoever stands there can be made out)
+        night(k * (0.985 - 0.2 * glint));
+        // the sign is the last thing to go: it is drawn into Kit's eyes
+        const q = clamp((s.t - 0.06) / 0.2, 0, 1);
+        if (q < 1 && kit) {
+          const n = 1 - q * q * q,
+            cx = box.x + size / 2,
+            cy = box.y + size / 2;
+          c.save();
+          c.translate(cx + (kit.x - cx) * (1 - n), cy + (kit.y - cy) * (1 - n));
+          c.scale(n, n);
+          c.translate(-cx, -cy);
+          if (s.grade === "perfect") sun(1);
+          strokes(
+            s.grade === "perfect" ? INK : PAPER,
+            s.grade === "smudge" ? 1 - q : 1,
+            s.grade === "smudge" ? 0.12 + q * 0.5 : 0,
+          );
+          c.restore();
+        }
+        if (s.open >= 0 && kit) eyes(kit, s.open, "255,255,255", "236,240,255", clamp(1 - left / 0.12, 0, 1));
+        if (s.their >= 0 && them) eyes(them, s.their, "255,226,214", "255,58,36");
       } else if (s.phase === "cut") {
-        if (s.t > 0.75) return void (s.phase = "wait");
-        halves(out(clamp(s.t / 0.7, 0, 1)), s.dir, 1 - clamp((s.t - 0.25) / 0.45, 0, 1));
+        if (s.t > 0.85) return void (s.phase = "wait");
+        const t = s.t - 0.08; // (the stroke is through before anything can be seen of it)
+        if (t > 0) halves(out(clamp(t / 0.7, 0, 1)), s.dir, 1 - clamp((t - 0.25) / 0.45, 0, 1));
+        if (t < 0.3) night(1, out(clamp(t / 0.3, 0, 1)));
       } else if (s.phase === "smudge") {
+        if (s.dimT > 0) night(s.dimT);
+        s.dimT = max(0, s.dimT - dt / 0.12);
         if (s.t > 0.9) return void (s.phase = "wait");
         strokes(INK, 1 - clamp((s.t - 0.3) / 0.6, 0, 1), 0.12 + out(clamp(s.t / 0.9, 0, 1)) * 0.9);
         if (s.t < 0.3) star(s.hit.x, s.hit.y, s.t / 0.3);
