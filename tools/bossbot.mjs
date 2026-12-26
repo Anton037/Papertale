@@ -6,6 +6,7 @@ import { createGame, STEP } from "../src/game/game.js";
 import { heroCentre } from "../src/game/hero.js";
 import { CHAPTER1 } from "../src/levels/ch1.js";
 import { CHAPTER2 } from "../src/levels/ch2.js";
+import { greed } from "../src/game/greed.js";
 import { LATE } from "../src/game/lateActs.js";
 
 import { pathToFileURL } from "node:url";
@@ -246,6 +247,9 @@ export function brain(G, mem) {
   if (b.mode === "stamp" && Math.abs(h.x - b.x) < 2.3) {
     inp.x = h.x < b.x ? -1 : 1;
   }
+  // (a skilled player knows what comes of a third blow at a Guardian that isn't open)
+  const open = b.fold > 0 || b.landed || b.mode === "folded" || b.mode === "downed";
+  if (!mem.passive && !open && greed(G) > 0.7) inp.act = false;
   // the owl's dive: get clear of where it will land once it commits
   if (b.id === "owl" && b.mode === "dive" && b.diveP && !b.landed) {
     const wind = 0.75 * (b.phase === 2 ? 0.82 : 1);
