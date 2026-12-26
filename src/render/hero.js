@@ -13,6 +13,7 @@ import { INKS, TURNS } from "../inks.js";
 import { createHeroPose } from "./heroPose.js";
 import { createIdle, REST } from "./idle.js";
 import { createLastFalls } from "./lastFalls.js";
+import { createTakes, takeLean } from "./takes.js";
 import { CHARM_LOOK, charmPieces } from "../charmArt.js";
 import { SHU, SHU_D, SUMI, KIN } from "./motifs.js";
 
@@ -535,6 +536,7 @@ export function createHeroView(stage, fx = null) {
   const pose = createHeroPose();
   const idle = createIdle();
   const lastFalls = createLastFalls(stage, fx);
+  const takes = createTakes(stage);
   // a sleeper's bubble at the nose: it swells and shrinks with each breath, and bursts when Kit gets up
   const bubble = new GFX.Mesh(
     new GFX.CircleGeometry(0.5, 24),
@@ -747,6 +749,7 @@ export function createHeroView(stage, fx = null) {
 
   // a card seen edge-on still has its thickness
   const roundTo = (k) => Math.sign(k || 1) * Math.max(0.06, Math.abs(k));
+  const KIT_AT = { x: 0, y: 0 }; // (where its tail grows out of it, for what the tail does then)
   const spot = new GFX.Vector3();
   /** Where a piece of the puppet is on the page. */
   const at = (o) => (o.getWorldPosition(spot), [spot.x, spot.y]);
@@ -778,6 +781,7 @@ export function createHeroView(stage, fx = null) {
   function update(G, dt, t) {
     const h = G.hero;
     lastHero = h;
+    lastG = G;
     st.snow = !!view.place.cold;
     const dead = G.state === "dead";
     // facing: turn like a card on its hinge
@@ -903,6 +907,12 @@ export function createHeroView(stage, fx = null) {
         st.flipDir = 0;
       } else spin += a;
     }
+    // (finishing somebody it turns over the way that goes)
+    const styled = G.take?.begun ? takeLean(G.take) : null;
+    if (styled) {
+      lean.rotation.z += styled.a;
+      spin += styled.spin;
+    }
     if (Math.abs(spin) > 1e-4) {
       const c = (h.h || 0.9) * 0.5 * lean.scale.y;
       lean.rotation.z += spin;
@@ -963,7 +973,7 @@ export function createHeroView(stage, fx = null) {
     const doze = clamp((rest - REST.doze) / 1.4, 0, 1) * (1 - (st.wary || 0));
     idle.step(dt, t, {
       rest,
-      busy: G.state !== "play" || dead || st.wary > 0.3 || st.teeter > 0.3 || st.shake > 0 || !!G.word || !!G.gaze || (st.read > 0.5 && rest < 5), // prettier-ignore
+      busy: G.state !== "play" || dead || st.wary > 0.3 || st.teeter > 0.3 || st.shake > 0 || !!G.word || !!G.take || !!G.gaze || (st.read > 0.5 && rest < 5), // prettier-ignore
       low: h.hp <= 1 && h.maxHp > 1,
       place: view.place,
       guest: view.company,
@@ -1189,6 +1199,8 @@ export function createHeroView(stage, fx = null) {
     }
     ink.update(h, dt, t, INK_AT, C, stage.mood?.light, dead);
     if (end) lastFalls.draw(G.fall, h, { root, flip, lean, puppet: R.root }, dt);
+    if (G.take) [KIT_AT.x, KIT_AT.y] = at(R.tail);
+    takes.update(G, dt, t, KIT_AT);
     lit.visible = G.brush.lit > 0 && !dead && !G.word;
     if (lit.visible) {
       // (where the eye was in the last picture, seen from where Kit stood then)
@@ -1232,9 +1244,11 @@ export function createHeroView(stage, fx = null) {
     return side;
   }
 
-  let lastHero = null;
+  let lastHero = null,
+    lastG = null;
   function onEvent(e) {
     lastFalls.onEvent(e);
+    if (lastG) takes.onEvent(e, lastG);
     if (e.type === "foeDown") idle.won();
     if (turning >= 0 && STROKES_OF.has(e.type)) dipIn(TURNS[turning++ % TURNS.length]);
     if ((e.type === "bigJump" && e.k > 0.45) || e.type === "wallJump") {
@@ -1309,6 +1323,8 @@ export function createHeroView(stage, fx = null) {
     crown,
     /** Where its eye is on the page, as [x, y]. */
     eyeAt: () => at(R.eye),
+    /** How far the lights are down and the frame drawn in, while somebody is being finished. */
+    takes: takes.state,
     idle,
     company: false,
     place: {},

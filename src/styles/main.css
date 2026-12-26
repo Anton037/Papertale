@@ -286,6 +286,8 @@ button { font: inherit; color: inherit; }
 .tb.big { width: 92px; height: 92px; right: 8px; bottom: 8px; font-size: 16px; }
 #tAct { --turn: 80deg; right: 118px; bottom: 6px; width: 74px; height: 74px; }
 #tAct.charged, #tParry.charged { background: rgba(255,214,110,.8); }
+/* somebody close by has dropped its guard for good: strike now */
+#tAct.ripe { background: var(--red); color: #fff3df; }
 .tb .glow { position: absolute; pointer-events: none; }
 /* the last word: a red seal, stamped beside the buttons once the stroke of ink is full (its reach is smaller, see touch.js) */
 #tWord { right: 194px; bottom: 70px; width: 56px; height: 58px; border-radius: 7px; background: var(--red); color: #fff3df; text-shadow: none; rotate: -5deg; box-shadow: inset 0 0 0 2px rgba(255,243,223,.7), 0 3px 9px rgba(40,10,20,.4); }

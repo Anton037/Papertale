@@ -25,6 +25,8 @@ const NEAR = { deep: rgb("#141f52"), body: rgb("#2b4796"), rim: rgb("#b9dcff") }
 export const INK = ["#1b2a63", "#3a5cb0", "#a9d4ff"];
 /** ...and of the light along a stroke in the air. */
 export const LIGHT = { plain: "#a9c8ff", heavy: "#e8f3ff" };
+/** What a stroke of the tail is painted in, near and far (whatever ink it has been dipped in). */
+export const PAINT = { near: NEAR, far: FAR };
 /** `a` with `k` of `b` in it. */
 const mix = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k);
 const hex = (c) =>

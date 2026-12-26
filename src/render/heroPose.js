@@ -3,6 +3,7 @@
 // own, the tail, its tip and the ears, hangs on springs and follows late.
 import { clamp } from "./origami.js";
 import { C, KIT } from "../game/hero.js";
+import { takePose } from "./takes.js";
 
 const TAU = Math.PI * 2;
 const mix = (a, b, k) => a + (b - a) * k;
@@ -82,6 +83,18 @@ export function createHeroPose() {
       P.knee[i] = mix(P.knee[i], hind ? kh : kf, w);
     }
   };
+
+  /** A whole pose at once: body, height, head and tail; front hip and knee, hind hip and knee. */
+  function poised(b, y, hd, tl, hf, kf, hh, kh, spread) {
+    P.b = b;
+    P.y = y;
+    P.hd = hd;
+    P.tl = tl;
+    P.x = 0;
+    P.sx = P.sy = 1;
+    P.up.fill(0);
+    legs(hf, kf, hh, kh, 1, spread);
+  }
 
   /**
    * The run: a trot that opens into a gallop. The hind legs drive it off long and flat, it flies, the front paws catch it
@@ -547,6 +560,8 @@ export function createHeroPose() {
     }
 
     if (dead && st.end) rate = last(st.end.limbs, h, t);
+    // finishing somebody (takes.js): between its own strokes it holds itself as the moment asks
+    if (G.take?.begun && !atk && !h.draw && !h.stomp) rate = takePose(G.take, P, poised, t) || rate;
 
     // the weight of the body, from how sharply the speed changes
     if (dt > 0) {

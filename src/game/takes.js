@@ -45,7 +45,7 @@ export const TAKES = {
   // the tail round their middle, and over Kit's back
   toss: { len: 0.95, kill: 0.64, fall: "thrown", behind: 2, at: { grab: 0.14, heave: 0.26, land: 0.64 } },
   // on its last legs: one paw is enough
-  push: { len: 1.2, kill: 0.88, fall: "drops", at: { sway: 0.05, touch: 0.84 } },
+  push: { len: 1.2, kill: 0.88, fall: "drops", at: { touch: 0.84 } },
   // set going like a top, until it has no spin left
   top: { len: 1.35, kill: 1.22, fall: "drops", at: { whip: 0.08, hum: 0.2, wobble: 0.95 } },
   // it is only paper: folded once, twice, three times, and let fly
@@ -56,7 +56,20 @@ export const TAKES = {
   // for once all nine of them
   tails: { len: 2.2, kill: 1.62, fall: "ink", exec: true, at: { dark: 0.02, tails: 0.2, lash: 0.98, burst: 1.62 } },
   // a ring of ink is painted round their feet, and the page takes them
-  sink: { len: 2.35, kill: 1.78, fall: "sunk", exec: true, at: { dark: 0.02, ring: 0.22, open: 0.5, gulp: 1.05, close: 1.78 } }, // prettier-ignore
+  sink: { len: 2.35, kill: 1.78, fall: "sunk", deep: true, exec: true, at: { dark: 0.02, ring: 0.22, open: 0.5, gulp: 1.05, close: 1.78 } }, // prettier-ignore
+};
+// what follows from the blow that did it: up out of a rising stroke, round out of a ring (the rest of the time, anything)
+const AFTER = {
+  rise: ["sky"],
+  wheel: ["sky"],
+  ring: ["top"],
+  blot: ["mallet"],
+  over: ["mallet", "crane"],
+  under: ["toss", "sky"],
+  low: ["toss", "top"],
+  line: ["iai"],
+  answer: ["iai"],
+  parry: ["toss", "push"],
 };
 const DOWNS = Object.keys(TAKES).filter((k) => !TAKES[k].exec);
 const EXECS = Object.keys(TAKES).filter((k) => TAKES[k].exec);
@@ -151,7 +164,7 @@ export function takesDown(G, e, how) {
   if (e.vy > 1 || e.dig || !stands(G, e.x, e.y)) return false;
   if ((rank === "foe" || rank === "trained") && G.t - f.took < TAKE.rests) return false;
   if (Math.random() >= TAKE.chance[rank]) return false;
-  const way = pick(G, e, DOWNS, f.way);
+  const way = pick(G, e, DOWNS, f.way, AFTER[how === "parry" ? how : h.atk?.move]);
   f.way = way;
   start(G, e, way);
   return true;
@@ -169,6 +182,12 @@ function level(G, x0, x1, y) {
   for (let x = min(x0, x1); x < max(x0, x1); x += 0.4) if (!stands(G, x, y)) return false;
   return stands(G, max(x0, x1), y);
 }
+/** Is the ground at (x, y) thick enough for somebody to go down in? */
+function deep(G, x, y) {
+  for (let cy = floor(y + 0.01) - 1, n = 0; n < 3; n++, cy--)
+    for (const d of [-1, 0, 1]) if (!"#R".includes(cellAt(G.L, floor(x) + d, cy))) return false;
+  return true;
+}
 /** How much air there is over somebody's head at `x`, up to `most`. */
 function air(G, x, y, most) {
   let a = 1;
@@ -176,18 +195,21 @@ function air(G, x, y, most) {
   return a;
 }
 
-/** One of `ways` there is room for, and not the same as `last` time. */
-function pick(G, e, ways, last) {
+/** One of `ways` there is room for, and not the same as `last` time; more often than not one of `after`. */
+function pick(G, e, ways, last, after = []) {
   const h = G.hero,
     dir = sign(e.x - h.x) || h.face,
     fits = ways.filter((k) => {
       const T = TAKES[k];
       if (T.beyond && !level(G, e.x, e.x + dir * (T.beyond + 0.4), e.y)) return false;
       if (T.behind && !level(G, e.x, e.x - dir * (side(e) + T.behind + 0.6), e.y)) return false;
+      if (T.deep && !deep(G, e.x, e.y)) return false;
       return !T.above || air(G, e.x, e.y, 6) >= T.above + e.h + 0.6;
     });
-  const other = fits.length > 1 ? fits.filter((k) => k !== last) : fits;
-  return other[floor(Math.random() * other.length)];
+  const other = fits.length > 1 ? fits.filter((k) => k !== last) : fits,
+    best = Math.random() < 0.6 ? other.filter((k) => after.includes(k)) : [],
+    from = best.length ? best : other;
+  return from[floor(Math.random() * from.length)];
 }
 /** How far from their middle Kit stands for it. */
 const side = (e) => 0.75 + e.w / 2;
@@ -223,7 +245,21 @@ function begins(G) {
   if (T.e.mode) T.e.mode = "kata";
   T.e.vy = 0;
   T.e.stuck = false;
-  Object.assign(h, { atk: null, parry: null, dash: null, dive: null, draw: null, stomp: null, vx: 0, vy: 0, face: T.dir });
+  T.e.face = -T.dir;
+  T.e.flash = -9;
+  for (const k of ["wind", "butt", "crouch", "stun", "stagger", "hopFor", "fend"]) if (T.e[k]) T.e[k] = 0;
+  T.e.leaping = T.e.skids = false;
+  Object.assign(h, {
+    atk: null,
+    parry: null,
+    dash: null,
+    dive: null,
+    draw: null,
+    stomp: null,
+    vx: 0,
+    vy: 0,
+    face: T.dir,
+  });
   Object.assign(h, { chain: 0, charge: 0, hold: 0, buffer: 0, hurtT: 0, landT: 0, inv: max(h.inv, 0.1) });
   h.gliding = h.glided = false;
   h.want.act = h.want.parry = h.want.dodge = 0;
@@ -250,6 +286,8 @@ export function takeStep(G, dt, press, fell) {
   if (!T.begun) begins(G);
   const was = T.t;
   T.t += dt;
+  // (the page's own clock stands still: a body has to fall by this one)
+  if (T.killed) e.deadT -= dt;
   e.mt += dt;
   if (h.atk && (h.atk.t += dt) > h.atk.dur) h.atk = null;
   for (const k in at)
@@ -261,10 +299,10 @@ export function takeStep(G, dt, press, fell) {
       G.emit("take", { way, at: k, x: e.x, y: e.y, dir: T.dir, exec: T.exec });
     }
   const x = h.x;
-  T.speed = 0;
   MOVES[way](T, T.t, h, e);
-  if (dt > 0 && h.ground) T.speed = abs(h.x - x) / dt;
-  if (T.speed < 9) h.runPhase += abs(h.x - x) * 0.13;
+  // (nothing moves by it, but its legs go by its speed)
+  h.vx = dt > 0 && h.ground && !h.draw ? (h.x - x) / dt : 0;
+  if (abs(h.vx) < 9) h.runPhase += abs(h.x - x) * 0.13;
   if (!T.killed && T.t >= TAKES[way].kill) kill(G, fell);
   // (once it is over with them a press is enough to be on the way)
   if (T.t < T.len && !(press && T.killed && was > TAKES[way].kill + 0.12)) return false;
@@ -279,13 +317,15 @@ function kill(G, fell) {
     fall = TAKES[T.way].fall;
   T.killed = true;
   e.y = T.y;
+  e.taken = T.way;
+  e.executed = T.exec;
   fell(e, "take");
   if (T.exec) Object.assign(G.flow, { rounds: 0, parried: false, last: G.t });
   G.flow.took = G.t;
   if (fall === "ink") return void ((e.worded = true), (e.fall = null));
   if (fall === "gone" || fall === "sunk") {
     e.fall = { way: "drops", dir, t: 9, gone: true };
-    e.sunk = fall === "sunk";
+    e.sunk = true;
     return;
   }
   e.fall = { way: fall, dir: T.way === "toss" ? -dir : dir, t: 0, down: true, hit: null };

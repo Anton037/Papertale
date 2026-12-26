@@ -2044,6 +2044,9 @@ function modePose(e, v, look, t) {
       return e.last === "stamp" && S.stamped && e.mt < 0.17 ? S.stamped : S.rest || SPENT;
     case "open":
       return e.stuck ? S.slammed : REEL;
+    // its guard is down for good: it reels, and then it can hardly stand (game/takes.js)
+    case "bare":
+      return e.mt < 0.16 ? REEL : beaten(e.mt);
     // Kit's last heart: what is done about it, and afterwards (game/lastFall.js)
     case "kata":
       return kataPose(e, S);
@@ -2054,6 +2057,12 @@ function modePose(e, v, look, t) {
 const AT_REST = at(-1.05, -2.55, 0.05, 0.02, 0.03, 0.14, -0.18, -0.08); // the hand on the hilt, the blade put away
 const LOOKS_OFF = at(-1.0, -0.9, 1.75, 0.16, 0.02, 0.12, -0.22, 0.34); // a hand over its eyes
 const BACK_CUT = at(-2.2, -2.5, 0.6, -0.3, 0.2, 0.8, -0.8);
+/** Only just on its feet: the weapon hangs, the knees give and are caught again, and it sways. */
+const beaten = (t) => {
+  const s = Math.sin(t * 5.2),
+    q = Math.max(0, Math.sin(t * 5.2 + 0.9));
+  return at(-1.35 + s * 0.08, -1.75 + s * 0.1, -1.45 - s * 0.1, -0.3 + s * 0.07, 0.2 + q * 0.09, 0.5, -0.45, -0.42 + s * 0.08); // prettier-ignore
+};
 function kataPose(e, S) {
   switch (e.kata) {
     case "draw":
@@ -2083,6 +2092,29 @@ function kataPose(e, S) {
       return at(e.lift, e.lift, e.lift + 0.15, 0.06 + e.lift * 0.14, 0.1, 0.5, -0.6);
     case "look":
       return LOOKS_OFF;
+    // ...and Kit's answer to it (game/takes.js): what somebody does who is being finished
+    case "flung": {
+      const s = Math.sin(e.mt * 23);
+      return at(2.3 + s * 0.5, 2.7 + s * 0.4, -2.1 - s * 0.6, 0.32, -0.06, 0.95 + s * 0.3, -0.75 + s * 0.3, 0.3);
+    }
+    case "reel":
+      return REEL;
+    case "cower": {
+      const s = Math.sin(e.mt * 40) * 0.05;
+      return at(2.0 + s, 2.9, 1.7 - s, 0.22, 0.36, 0.55, -0.5, -0.3);
+    }
+    case "limp":
+      return beaten(e.mt);
+    case "spun":
+      return at(0.05, 0.05, 3.0, 0, 0, 0.22, -0.22, 0.1);
+    case "stiff":
+      return at(-1.3, -1.5, -1.4, 0, 0, 0.04, -0.04, 0.12);
+    case "looks":
+      return at(-0.75, -0.5, -1.25, 0.2, 0.03, 0.28, -0.3, 0.5);
+    case "sinks": {
+      const s = Math.sin(e.mt * 17);
+      return at(1.7 + s * 0.45, 2.1 + s * 0.3, 1.9 - s * 0.45, 0.12 * s, -0.04, 0.3, -0.3, 0.35);
+    }
   }
   return S.guard;
 }
@@ -2227,7 +2259,7 @@ export function poseFighter(e, v, R, dt, t, look, fx = null) {
     stride = clamp(0.17 + pace * 0.05, 0, 0.34);
   const ahead = Math.sign(e.vx) * (e.face || 1); // (backing off, it leans back and the legs go round the other way)
   v.ph += Math.min((pace * TREAD * Math.PI) / stride, 24) * dt * (ahead || 1);
-  const tired = e.mode === "rest" || e.stun > 0 ? 1 : 0,
+  const tired = e.mode === "rest" || e.mode === "bare" || e.stun > 0 ? 1 : 0,
     breath = Math.sin(t * (tired ? 8 : 2.4) + e.id) * (tired ? 0.035 : 0.02);
   // a foot comes down twice a stride; the heavy ones raise dust with it
   const foot = Math.floor(v.ph / Math.PI);
