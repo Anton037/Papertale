@@ -1313,7 +1313,10 @@ test("the last page opens for whoever found everything, is read to its end, and 
     out.made = [...R.known].filter((o) => !before.has(o)).map((o) => o.name || o.type || o.constructor.name);
     G.hero.x = G.hush.x - 2;
     Object.assign(G.hush, { mode: "hand", mt: 0, read: 12, out: 1, hold: 1.7, k: 0 });
-    for (let k = 0; k < 40 && G.state !== "won"; k++) P.advance(0.25);
+    for (let k = 0; k < 40 && G.state !== "won"; k++) {
+      G.hero.hp = G.hero.maxHp; // (what the acts above left in the air may still come down)
+      P.advance(0.25);
+    }
     out.state = G.state;
     window.__hold = false;
     return out;
