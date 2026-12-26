@@ -700,7 +700,7 @@ export function createFoesView(stage, fx = null) {
   stage.scene.add(root);
   let views = [],
     bound = null;
-  const heard = { weapon: null }; // what play.js wants to be told of, for its sound: (x, whether it was a blade)
+  const heard = { weapon: null }; // what play.js wants to be told of, for its sound: (x, whether it was a blade, whose)
   const shotPool = {}; // kind -> []
   const live = new Map(); // shot -> view
   // a few shots of every kind are built up front (hidden), so none has to be folded in the middle of a fight
@@ -875,7 +875,7 @@ export function createFoesView(stage, fx = null) {
             fx,
             pose: () => poseFighter(e, v, R, dt, t, { x: 1, y: 0 }, fx),
             spill: (x) => spill(e, v, x),
-            landed: heard.weapon,
+            landed: (x, blade) => heard.weapon?.(x, blade, e),
             near: Math.abs(ex - stage.view.x) < stage.halfW() + 2,
           });
           return;

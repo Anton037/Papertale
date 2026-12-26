@@ -11,7 +11,7 @@ offline after the first load. Nothing is ever sent anywhere: progress stays on t
 
 [Play Papertale](https://anton037.github.io/Papertale/)
 
-## Version 20.13
+## Version 20.14
 
 **How they fall.** A beaten fighter goes down the way it was struck, and the stuff the pages are made of has been painted anew.
 

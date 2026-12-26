@@ -4,7 +4,7 @@
 // ink that flies and everything that shines keep theirs, so they stand out all the more.)
 //   A Guardian    the whole page: paler with every wound, and flooded with colour when it is freed
 //   The backdrop  behind the title and the book a page is all grey, until its chapter's Guardian is beaten
-//   On the way    the pages have their colours. (Round every fighter lay a stain of grey until 20.13: from close by it
+//   On the way    the pages have their colours. (Round every fighter lay a stain of grey until 20.14: from close by it
 //                 looked like smoke in the sky, not like ink. What a beaten fighter gives back grows now: regrow.js)
 import { clamp, damp } from "./origami.js";
 
