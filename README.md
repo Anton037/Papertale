@@ -11,6 +11,17 @@ offline after the first load. Nothing is ever sent anywhere: progress stays on t
 
 [Play Papertale](https://anton037.github.io/Papertale/)
 
+## Version 20.34
+
+**Nothing gets through.** Whoever takes no harm from a blow now shows why.
+
+- **Every blow is blocked for all to see.** The blade, spear, club, bow or board goes to exactly where Kit strikes: high, low, from
+  behind or from above. There is a spark and a ring each time, by what is in the enemy's hands.
+- **Hammering is met by a flurry.** Each blow after the first is caught somewhere else, and the ring climbs. Kit feels it in its tail.
+- **Also in the middle of their own attack.** They knock Kit's tail aside and go on with what they were doing.
+- **The Guardians too.** The Heron meets a blow it has seen coming with a shin and a wing, the Owl throws up the wing on Kit's side.
+- **A blow at somebody who has just gone** cuts the air, or the smoke. No blow is swallowed without a sign any more.
+
 ## Version 20.33
 
 **Music that breathes.** Every change from one piece of music to another, played through and measured.
@@ -22,16 +33,6 @@ offline after the first load. Nothing is ever sent anywhere: progress stays on t
 - **Through the gate.** A fight won at the gate no longer plays on over the end of the level.
 - **No holes, no seams.** A piece plays on until the next one is ready, and battle music runs round on the beat without a gap.
 - **Fixed:** a small blow could tear the music out of the finisher's silence, and a tune left in its pause came back in the wrong place.
-
-## Version 20.32
-
-**Mountains that stay put.** What lies in the background has a place in the world, and Kit runs past it.
-
-- **Nothing goes along with Kit any more.** The great mountain, birds, sky lanterns, falling stars and shafts of light used to
-  travel with the picture. Now they stay behind like everything else. Only the sun, the moon and the stars keep still.
-- **A jump leaves the hills where they are.** They rise with the land along a page, no longer with every hop.
-- **More than one mountain.** The great one stands at one place on each page, with lower, broken ones farther along.
-- **Birds come toward Kit** when it runs, on a way of their own.
 
 What came before is in the [change log](docs/CHANGELOG.md).
 

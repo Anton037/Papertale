@@ -19,6 +19,7 @@
 // and come back into the gap it leaves, the sly pretend, and dash past to strike from behind.
 // Every strike flashes its colour (gold: parry, violet: jump or slip) the same moment before it lands. What varies is
 // how long the weapon is held before that: the flash is to be trusted, the pose is not.
+import { fend } from "./fend.js";
 import { move, overlap, isSolid } from "./world.js";
 import { hurtHero, stunHero, C } from "./hero.js";
 import { tryParry, shoot } from "./foes.js";
@@ -261,7 +262,7 @@ function answer(G, e, how) {
   spam(G);
   e.read.blow = G.t;
   if (h.inv > 0 && how !== "draw") {
-    G.emit("clash", { x: e.x + e.face * 0.6, y: e.y + 0.9 });
+    fend(G, e, how);
     return 0;
   }
   if (how === "dash" || how === "draw") thrownBack(G);
@@ -275,18 +276,19 @@ function answer(G, e, how) {
   if (r > 1 - K.away && dart(G, e, -e.face * 2.3, alone ? string(G, e, 1 + more, comeback(e)) : null)) return 0;
   if (!alone) {
     e.vx = -e.face * 3;
-    G.emit("clash", { x: e.x + e.face * 0.6, y: e.y + 0.9 });
+    fend(G, e, how);
     return 0;
   }
   if (e.kind === "shield" && (g >= 1 || how === "draw")) {
     // the board comes round and Kit goes with it
     stunHero(G, e);
+    fend(G, e, how, true);
     G.emit("foeParry", { x: e.x + e.face * 0.7, y: e.y + 1 });
     begin(e, string(G, e, 1 + more, { ...BASH, hold: DUEL.riposte }));
     return 0;
   }
   if (K.locks && h.ground && how === "slash" && Math.random() < 0.6) lock(G, e);
-  else riposte(G, e, more);
+  else riposte(G, e, how, more);
   return 0;
 }
 
@@ -330,12 +332,13 @@ export function duelWorded(G, e) {
 }
 
 /** Turned aside, and the answer comes at once: Kit reels. */
-function riposte(G, e, more = 0) {
+function riposte(G, e, how, more = 0) {
   stunHero(G, e);
   e.read.blow = -9;
   const first = e.kind === "still" ? drawCut(DUEL.riposte + 0.05) : cut(DUEL.riposte);
   begin(e, string(G, e, 1 + Math.max(more, e.kind === "master" ? 1 : 0), first));
   e.vx = 0;
+  fend(G, e, how, true);
   G.emit("foeParry", { x: e.x + e.face * 0.7, y: e.y + 1 });
 }
 
@@ -410,7 +413,7 @@ export function duelTakes(G, e, n, how) {
       if (committed) {
         // (too late to turn for it: the blow only rings on the armour)
         spam(G);
-        G.emit("clash", { x: e.x - e.face * 0.4, y: e.y + 0.9 });
+        fend(G, e, how);
         return 0;
       }
       e.face = h.x < e.x ? -1 : 1;
@@ -443,7 +446,7 @@ export function duelTakes(G, e, n, how) {
       return n;
     }
     if (how === "dash") thrownBack(G);
-    G.emit("clash", { x: e.x + e.face * 0.6, y: e.y + 0.9 });
+    fend(G, e, how);
     return 0;
   }
   if (how === "bounce" && guard === "none" && !e.trodden) {
@@ -484,7 +487,7 @@ export function duelTakes(G, e, n, how) {
   }
   e.vx = -e.face * 3;
   e.cd = Math.min(Math.max(e.cd, 0.2), 0.35);
-  G.emit("clash", { x: e.x + e.face * 0.6, y: e.y + 0.9 });
+  fend(G, e, how);
   return 0;
 }
 
@@ -535,7 +538,7 @@ function opener(G, e, n, how) {
     }
     if (guard === "block") {
       thrownBack(G);
-      G.emit("clash", { x: e.x + e.face * 0.6, y: e.y + 0.9 });
+      fend(G, e, how);
       begin(e, [BASH]);
       return 0;
     }
@@ -543,13 +546,13 @@ function opener(G, e, n, how) {
   if (how === "draw" && ready && (guard === "parry" || guard === "hop")) {
     const back = e.x - e.face * 2.4;
     if (guard === "hop" && e.ground && e.hopCd <= 0 && back > e.range.lo && back < e.range.hi) hop(G, e);
-    else riposte(G, e, Math.min(SKILL[e.kind].most, 1));
+    else riposte(G, e, how, Math.min(SKILL[e.kind].most, 1));
     spam(G);
     return 0;
   }
   if (braced && (how === "stomp" || ready || known)) {
     spam(G);
-    G.emit("clash", { x: e.x + e.face * 0.6, y: e.y + (how === "stomp" ? 1.6 : 0.9) });
+    fend(G, e, how);
     if (!attacking(e) && e.mode !== "hop")
       begin(e, string(G, e, 1 + Math.min(SKILL[e.kind].most, Math.floor(greed(G))), cut(0.05)));
     return 0;

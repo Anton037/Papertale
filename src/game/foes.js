@@ -1,5 +1,6 @@
 // The Hush's fighters on the ground (archers, shinobi and rollers here; those who duel are in duelist.js), its crows and
 // the ice that falls across the pages, and every shot of ink in flight.
+import { fend, missed } from "./fend.js";
 import { move, overlap, boxOf, floorBelow, isSolid, cellAt } from "./world.js";
 import { hurtHero, heroHits, heroCentre, C } from "./hero.js";
 import { wardenStats, wardenTakes, wardenReads, updateWarden, wardenWorded } from "./warden.js";
@@ -206,7 +207,7 @@ function evades(G, e, how) {
   if (how !== "slash" && how !== "draw" && how !== "dash" && how !== "stomp") return false;
   if (e.kind === "shinobi" && e.leaping) {
     // (a leap goes through a tail that is only swung at it: it has to be parried)
-    G.emit("clash", { x: e.x, y: e.y + 0.7 });
+    fend(G, e, how);
     spam(G);
     return true;
   }
@@ -221,7 +222,7 @@ function evades(G, e, how) {
       // (no other log just yet: a careful blow lands, one of many is caught on its blade)
       if (greed(G) < 1) return false;
       spam(G);
-      G.emit("clash", { x: e.x + Math.sign(h.x - e.x) * 0.5, y: e.y + 0.7 });
+      fend(G, e, how);
       return true;
     }
     e.wary = G.t + waryFor(G, PACE.shinobi.wary);
@@ -288,10 +289,9 @@ function meets(G, e, how) {
   spam(G);
   if (how === "dash" || how === "draw") thrownBack(G);
   else if (above) h.vx = (h.x < e.x ? -1 : 1) * 7;
-  G.emit(e.kind === "roller" ? "ballBurst" : "clash", {
-    x: e.x + Math.sign(h.x - e.x) * 0.5,
-    y: e.y + (above ? 1.6 : 0.9),
-  });
+  const ball = e.kind === "roller";
+  fend(G, e, how, ball);
+  if (ball) G.emit("ballBurst", { x: e.x + Math.sign(h.x - e.x) * 0.5, y: e.y + (above ? 1.6 : 0.9) });
   if (!e.butt) raise(G, e, PACE.butt.met);
   return true;
 }
@@ -384,9 +384,17 @@ function worded(G, e, n, dir) {
   }
 }
 
+// (out of the way already: there is nothing for a blow to ring on)
+const GONE = new Set(["over", "dart", "skip", "vanish", "gather"]);
+
 export function hurtFoe(G, e, n, how, dir) {
   if (how === "word") return void (e.dead || worded(G, e, n, dir));
-  if (e.dead || G.take?.e === e || evades(G, e, how)) return;
+  if (e.dead || G.take?.e === e) return;
+  const told = G.events.length;
+  if (evades(G, e, how)) {
+    if (G.events.length === told && how !== "slip") missed(G, e);
+    return;
+  }
   if (how === "parry") flowParry(G, e);
   // (that was one round too many: its guard doesn't come up again)
   const spent = flowBlow(G, e, how) && e.hp > n;
@@ -394,17 +402,12 @@ export function hurtFoe(G, e, n, how, dir) {
   else if (e.kind === "warden") {
     if (wardenReads(G, e, how)) return;
     n = wardenTakes(e, n, how, G.hero.x);
-    if (!n) {
-      e.jar = G.t;
-      return;
-    }
-  }
-  if (isDuelist(e) && !spent) {
-    n = duelTakes(G, e, n, how);
-    if (!n) {
-      e.jar = G.t; // (turned aside, but felt)
-      return;
-    }
+  } else if (isDuelist(e)) n = duelTakes(G, e, n, how);
+  if (!n) {
+    // (a slip goes past the guard without a sound; anything else that comes to nothing is seen and heard to)
+    if (how === "slip") return;
+    if (G.events.length === told) (GONE.has(e.mode) ? missed : fend)(G, e, how);
+    return;
   }
   // (a slip only brushes past a thrower or a shinobi, unless it is open)
   if (how === "slip" && (thrower(e) || e.kind === "shinobi") && !(e.stun > 0) && G.t >= (e.openTill || 0)) n = 1;
