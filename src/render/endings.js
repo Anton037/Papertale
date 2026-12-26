@@ -68,13 +68,25 @@ export function createEndings(root, G, { won = false } = {}) {
     mid = (n + 0.5) * ROW;
   if (!won) {
     g.fillStyle = INK;
-    for (const [dx, dy, s] of [[4, 20, 5], [22, 12, 9], [47, 2, 25], [58, -10, 16], [38, 16, 15], [84, 20, 7], [70, 24, 4]]) {
+    for (const [dx, dy, s] of [
+      [4, 20, 5],
+      [22, 12, 9],
+      [47, 2, 25],
+      [58, -10, 16],
+      [38, 16, 15],
+      [84, 20, 7],
+      [70, 24, 4],
+    ]) {
       g.beginPath();
       g.arc(end + dx, mid + dy, s, 0, 7);
       g.fill();
     }
     // (and two drops ran down from it)
-    for (const [dx, w, l] of [[42, 7, 50], [56, 5, 36]]) g.fillRect(end + dx, mid, w, l);
+    for (const [dx, w, l] of [
+      [42, 7, 50],
+      [56, 5, 36],
+    ])
+      g.fillRect(end + dx, mid, w, l);
     wide[n] += 100;
   }
   write(LAST_LINE, n + 1, false);
@@ -86,7 +98,12 @@ export function createEndings(root, G, { won = false } = {}) {
   const lay = (i, x, y, lean) => {
     const w = (wide[i] / ROW) * TALL,
       a = pos.length / 3;
-    for (const [u, v] of [[-0.5, -0.5], [0.5, -0.5], [0.5, 0.5], [-0.5, 0.5]]) {
+    for (const [u, v] of [
+      [-0.5, -0.5],
+      [0.5, -0.5],
+      [0.5, 0.5],
+      [-0.5, 0.5],
+    ]) {
       pos.push(x + u * w - v * TALL * lean, y + v * TALL + u * w * lean, -0.95 - i * 0.004);
       uv.push(((u + 0.5) * wide[i]) / W, 1 - (i + 0.5 - v) / rows);
     }
@@ -94,7 +111,12 @@ export function createEndings(root, G, { won = false } = {}) {
   };
   lines.forEach((l, i) => {
     if (won && i === n) return lay(n + 1, l.x + 3, floorAt(l.x) + 3, 0);
-    lay(i, l.x, floorAt(l.x) + (i === n ? 2.2 : 2.5 + (i % 2) * 0.75), i === n ? 0 : (i % 2 ? 1 : -1) * (0.03 + (i % 3) * 0.018));
+    lay(
+      i,
+      l.x,
+      floorAt(l.x) + (i === n ? 2.2 : 2.5 + (i % 2) * 0.75),
+      i === n ? 0 : (i % 2 ? 1 : -1) * (0.03 + (i % 3) * 0.018),
+    );
   });
   const make = (p, t, k) => {
     const geo = new GFX.Geometry();

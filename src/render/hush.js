@@ -9,9 +9,9 @@ import { clamp, damp } from "./origami.js";
 import { glow } from "./paper.js";
 import { GOLD, VIOLET } from "./foes.js";
 import { buildWave } from "./lateStrokes.js";
+import { LONG, createWet } from "./wet.js";
 import { HUSH } from "../game/hush.js";
 
-const TRIS = 2600;
 const { sin, cos, PI, min, max, abs, hypot } = Math;
 const rgb = (h) => new GFX.Color(h).toArray([], 0);
 const INK = rgb("#2b2140"),
@@ -33,19 +33,9 @@ const ease = (k) => k * k * (3 - 2 * k);
 
 export function createHushView(root, G) {
   const s = G.hush;
-  const pos = new Float32Array(TRIS * 9),
-    col = new Float32Array(TRIS * 12);
-  const geo = new GFX.Geometry(),
-    corners = new GFX.Attribute(pos, 3),
-    dyes = new GFX.Attribute(col, 4);
-  geo.setAttribute("position", corners);
-  geo.setAttribute("color", dyes);
-  geo.setIndex(Uint32Array.from({ length: TRIS * 3 }, (_, i) => i));
-  // the room it needs is the whole of its place (measured once)
-  pos.set([s.A.x0 - 12, s.A.floor - 1, -0.6, s.A.x1 + 12, s.A.floor + 14, 0.6]);
-  geo.bounds();
-  const mesh = new GFX.Mesh(geo, new GFX.UnlitMaterial({ vertexColors: true, side: GFX.DOUBLE, transparent: true }));
-  root.add(mesh);
+  // (its room is the whole of its place)
+  const wet = createWet(root, 2600, [s.A.x0 - 12, s.A.floor - 1, s.A.x1 + 12, s.A.floor + 14]),
+    { tri, oval, ribbon, line, over } = wet;
   const spark = glow(GOLD, 2.4, 0),
     lamp = glow("#ffe0a0", 5, 0);
   root.add(spark, lamp);
@@ -56,94 +46,6 @@ export function createHushView(root, G) {
   }
   const gold = new GFX.Color(GOLD),
     violet = new GFX.Color(VIOLET);
-
-  // ---------- laying triangles ----------
-  let used = 0,
-    last = 0,
-    Zed = 0;
-  function tri(ax, ay, bx, by, cx, cy, c, a) {
-    if (used >= TRIS) return;
-    let v = used * 9,
-      k = used * 12;
-    used++;
-    pos[v++] = ax;
-    pos[v++] = ay;
-    pos[v++] = Zed;
-    pos[v++] = bx;
-    pos[v++] = by;
-    pos[v++] = Zed;
-    pos[v++] = cx;
-    pos[v++] = cy;
-    pos[v] = Zed;
-    for (let i = 0; i < 3; i++) {
-      col[k++] = c[0];
-      col[k++] = c[1];
-      col[k++] = c[2];
-      col[k++] = a;
-    }
-  }
-  /** Whatever is laid later lies a hair in front of what is there already. */
-  const over = () => (Zed += 0.0005);
-  function oval(x, y, rx, ry, c, a = 1, n = 16, turn = 0) {
-    over();
-    const ct = cos(turn),
-      st = sin(turn);
-    let px = x + rx * ct,
-      py = y + rx * st;
-    for (let i = 1; i <= n; i++) {
-      const u = cos((i / n) * PI * 2) * rx,
-        w = sin((i / n) * PI * 2) * ry,
-        qx = x + u * ct - w * st,
-        qy = y + u * st + w * ct;
-      tri(x, y, px, py, qx, qy, c, a);
-      px = qx;
-      py = qy;
-    }
-  }
-  const pt = [0, 0],
-    LONG = 60,
-    lx = new Float32Array(LONG),
-    ly = new Float32Array(LONG);
-  /** A stroke through `at(u, out)`, `wide(u)` across. */
-  function ribbon(at, wide, c, a = 1, n = 14) {
-    over();
-    for (let i = 0; i < n; i++) {
-      at(i / (n - 1), pt);
-      lx[i] = pt[0];
-      ly[i] = pt[1];
-    }
-    let ox = 0,
-      oy = 0,
-      ux = 0,
-      uy = 0;
-    for (let i = 0; i < n; i++) {
-      const p = max(0, i - 1),
-        q = min(n - 1, i + 1),
-        dx = lx[q] - lx[p],
-        dy = ly[q] - ly[p],
-        w = wide(i / (n - 1)) / 2 / (hypot(dx, dy) || 1);
-      const ax = lx[i] - dy * w,
-        ay = ly[i] + dx * w,
-        bx = lx[i] + dy * w,
-        by = ly[i] - dx * w;
-      if (i) {
-        tri(ox, oy, ux, uy, ax, ay, c, a);
-        tri(ux, uy, bx, by, ax, ay, c, a);
-      }
-      ox = ax;
-      oy = ay;
-      ux = bx;
-      uy = by;
-    }
-  }
-  const line = (x0, y0, x1, y1, w, c, a = 1) => {
-    over();
-    const d = hypot(x1 - x0, y1 - y0) || 1,
-      nx = (-(y1 - y0) / d) * w * 0.5,
-      ny = ((x1 - x0) / d) * w * 0.5;
-    tri(x0 + nx, y0 + ny, x0 - nx, y0 - ny, x1 + nx, y1 + ny, c, a);
-    tri(x0 - nx, y0 - ny, x1 - nx, y1 - ny, x1 + nx, y1 + ny, c, a);
-  };
 
   // ---------- how it feels, eased ----------
   const at = { fear: 1, sunk: 0, lift: 0, near: 0, x: s.x, face: -1, page: 0, px: 0, py: 0, wide: 0, melt: 0, hop: 0 };
@@ -169,7 +71,7 @@ export function createHushView(root, G) {
     const lean = f * (0.32 * (1 - F) * at.near - 0.3 * F * at.near) - f * recoil * 0.5 - f * at.lift * 0.35;
     const bend = (u) => lean * u * u;
 
-    Zed = -0.36;
+    wet.at(-0.36);
     // the puddle it stands in
     oval(x, y + 0.02, (1.75 + at.sunk * 0.9) * (1 + breath), 0.2 + at.sunk * 0.05, DEEP, 1, 22);
     for (let i = 0; i < 5; i++) {
@@ -333,7 +235,7 @@ export function createHushView(root, G) {
   function arms(x, y, tall, t) {
     const f = at.face,
       sy = y + tall * 0.5;
-    Zed = 0.12;
+    wet.at(0.12);
     if (s.mode === "swat") {
       const back = f * -1.7,
         hy = y + tall * (s.arm ? 0.95 : 0.8);
@@ -346,7 +248,17 @@ export function createHushView(root, G) {
       } else {
         const w = ease(clamp(s.wind * 1.6, 0, 1)),
           q = s.glint ? sin(t * 60) * 0.03 : 0;
-        arm(x + f * 0.85, sy - 0.25, x + f * 0.9 + back * w + q, sy + (hy - sy + 0.7) * w, 0.5 * w, 0.52, INK, rim, 0.7);
+        arm(
+          x + f * 0.85,
+          sy - 0.25,
+          x + f * 0.9 + back * w + q,
+          sy + (hy - sy + 0.7) * w,
+          0.5 * w,
+          0.52,
+          INK,
+          rim,
+          0.7,
+        );
         spot(x + f * 0.9 + back * w, sy + (hy - sy + 0.7) * w, gold);
       }
     } else if (s.mode === "slam") {
@@ -386,7 +298,7 @@ export function createHushView(root, G) {
   // ---------- what it sends out ----------
   function thrown(t) {
     const y = s.A.floor + 0.1;
-    Zed = 0.16;
+    wet.at(0.16);
     // (the same breakers that every heavy landing sends out)
     breakers.forEach((b, i) => {
       const w = s.waves[i];
@@ -407,7 +319,13 @@ export function createHushView(root, G) {
         const dy = y + (1 - fall) * 8;
         oval(m.x, dy + 0.35, 0.34, 0.42, INK, 1, 14);
         tri(m.x - 0.3, dy + 0.52, m.x + 0.3, dy + 0.52, m.x, dy + 2.2, INK, 1);
-        ribbon((u, o) => ((o[0] = m.x - 0.18), (o[1] = dy + 0.2 + u * 0.6)), (u) => 0.1 * sin(PI * u), VIOLETS, 1, 5);
+        ribbon(
+          (u, o) => ((o[0] = m.x - 0.18), (o[1] = dy + 0.2 + u * 0.6)),
+          (u) => 0.1 * sin(PI * u),
+          VIOLETS,
+          1,
+          5,
+        );
       } else if (m.t >= m.at) {
         const q = (m.t - m.at) / 0.25;
         for (const e of [-1, -0.45, 0.45, 1])
@@ -438,7 +356,7 @@ export function createHushView(root, G) {
       if (q.r > 1.2) arc(q.r - 0.7, 0.14, VIOLETS, 0.4);
     }
     // a torn scrap with a letter on it, behind every gold spark
-    Zed = 0.14;
+    wet.at(0.14);
     for (const o of G.shots) {
       if (!o.letter) continue;
       const x = o.rx ?? o.x,
@@ -460,7 +378,7 @@ export function createHushView(root, G) {
       quiet = s.mode === "listen" || s.mode === "hand",
       R = quiet ? HUSH.last.near : HUSH.near;
     if (show > 0.02) {
-      Zed = -0.42;
+      wet.at(-0.42);
       const c = at.near > 0.5 ? GOLDS : LIGHT,
         a = (0.28 + at.near * 0.4) * show,
         n = 44;
@@ -481,7 +399,7 @@ export function createHushView(root, G) {
       w = 0.46 * k,
       h = 0.6 * k,
       lean = 0.06 * sin(t * 1.3);
-    Zed = 0.3;
+    wet.at(0.3);
     const put = (a, b, c, d, ww, colr, al) => line(x + a - b * lean, py + b + a * lean, x + c - d * lean, py + d + c * lean, ww, colr, al); // prettier-ignore
     put(0, -h - 0.04, 0, h + 0.04, w * 2 + 0.08, EDGE, 0.9 * k);
     put(0, -h, 0, h, w * 2, PAPER, k);
@@ -497,7 +415,7 @@ export function createHushView(root, G) {
   }
 
   function update(dt, t) {
-    used = 0;
+    wet.begin();
     lit = 0;
     const H = G.hero,
       hx = H.rx ?? H.x,
@@ -529,11 +447,7 @@ export function createHushView(root, G) {
     const warm = s.mode === "held" ? 0.75 : s.mode === "hand" ? 0.25 + 0.4 * clamp(s.hold / HUSH.hand.hold, 0, 1) : 0;
     lamp.material.opacity = damp(lamp.material.opacity, warm, 4, dt);
     if (s.tip) lamp.position.set(s.tip.x, s.tip.y + 0.2, 0.35);
-    // (what is left over from the last frame is folded away)
-    if (last > used) pos.fill(0, used * 9, last * 9);
-    last = used;
-    corners.changed();
-    dyes.changed();
+    wet.end();
   }
   function onEvent(e) {
     if (e.type === "hushPage") flash = 1;

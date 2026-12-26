@@ -367,7 +367,7 @@ export function makeHush(G, def) {
         G.hitstop = max(G.hitstop, 0.05);
         G.emit("hushStruck", { x: s.x, y: s.y + 1.4, n: s.struck });
         if (!quiet) flee();
-        else if (s.mode === "hand") (s.back = HUSH.hand.back), (s.hold = 0);
+        else if (s.mode === "hand") ((s.back = HUSH.hand.back), (s.hold = 0));
       },
       { slip: false },
     );

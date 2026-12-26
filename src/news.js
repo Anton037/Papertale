@@ -10,6 +10,12 @@ const { pages } = KANJI;
  */
 export const HIGHLIGHTS = [
   {
+    v: "20.14",
+    sign: KANJI.title[1], // a tale
+    head: "The story has an end",
+    text: "Free both Guardians and find every lost page. Then look at the back of the book.",
+  },
+  {
     v: "20.13",
     sign: pages["1-3"][0], // a crow, heard before it is seen
     head: "Hear who you fight",
@@ -51,12 +57,6 @@ export const HIGHLIGHTS = [
     head: "Real secrets",
     text: "Every lost page lies in a hidden hollow. Look for a turned-up corner of paper.",
   },
-  {
-    v: "20.1",
-    sign: KANJI.rest, // a rest
-    head: "A livelier world",
-    text: "Leave Kit alone and watch. Small animals give tips, and fighters talk back.",
-  },
 ];
 
 /** Is version `a` newer than `b`? ("19.10" is newer than "19.9"; a patch counts too.) */
@@ -70,6 +70,8 @@ export function newer(a, b) {
 export const newSince = (since) => (since ? HIGHLIGHTS.filter((h) => newer(h.v, since)) : []);
 
 export const NEWS = {
+  20.14:
+    "Papertale 20.14: the story has an end. It lies at the very back of the book, and opens for whoever frees both Guardians and finds all twelve lost pages",
   20.13:
     "Papertale 20.13: you hear who you are fighting. Wooden swords knock, steel rings, a monk's staff jingles and an oni growls, each falls in its own way, and when the Heron takes the light, the music goes under with it",
   20.12:

@@ -8,6 +8,24 @@ export const VERSES = {
   "2-5": "So dark, and yet the stair knew where it was going. So did you.",
 };
 
+/** What is read aloud to the Hush, a line or two out of every lost page (ui/reading.js). */
+export const READ = [
+  "My name is Wick. I hold the ladder while the others light the lamps.",
+  "A page that is read to stays awake: its ponds ripple, its mill wheels turn.",
+  "The crows told me the book has a last page, and that it is blank.",
+  "It was so white. It felt like it was waiting.",
+  "A story without an ending is only holding its breath.",
+  "I wrote seven endings, and none of them was right.",
+  "When I woke, the ink was on the page. It was only dark. I said sorry to it.",
+  "It wasn't angry. It was lost, the way I was lost.",
+  "They counted heads at the top. They counted wrong. I had gone back.",
+  "If you meet them, please be gentle. They are holding a door shut.",
+  "So I folded it: two ears, a nose, a tail like a flame.",
+  "If you are reading this, you are the ending I couldn't write.",
+];
+/** What the Hush says after each sitting: it only ever had the one word. */
+export const ASKS = ["more?", "that is me.", "and then?"];
+
 export const STORY = {
   /**
    * The lost pages: a diary torn out of the book, a page of it hidden on every page but the Guardians'. Together they
@@ -63,23 +81,6 @@ export const STORY = {
       "It needed a light, so I gave it mine. It doesn't hurt. If you are reading this, little fox, you found all my pages, and you are the ending I couldn't write. Go and find the Hush. Your ink is for the road. Don't strike the Hush with it. Read to it.",
     ],
   },
-  /** What is read aloud to the Hush, a line or two out of every lost page (ui/reading.js). */
-  read: [
-    "My name is Wick. I hold the ladder while the others light the lamps.",
-    "A page that is read to stays awake: its ponds ripple, its mill wheels turn.",
-    "The crows told me the book has a last page, and that it is blank.",
-    "It was so white. It felt like it was waiting.",
-    "A story without an ending is only holding its breath.",
-    "I wrote seven endings, and none of them was right.",
-    "When I woke, the ink was on the page. It was only dark. I said sorry to it.",
-    "It wasn't angry. It was lost, the way I was lost.",
-    "They counted heads at the top. They counted wrong. I had gone back.",
-    "If you meet them, please be gentle. They are holding a door shut.",
-    "So I folded it: two ears, a nose, a tail like a flame.",
-    "If you are reading this, you are the ending I couldn't write.",
-  ],
-  /** What the Hush says after each sitting: it only ever had the one word. */
-  asks: ["more?", "that is me.", "and then?"],
   lastPage: [
     {
       art: "allPages",

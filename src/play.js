@@ -28,10 +28,12 @@ import { damp, clamp } from "./render/origami.js";
 import { createCoach } from "./coach.js";
 import { createWash } from "./render/wash.js";
 import { createHushView } from "./render/hush.js";
+import { createHushling } from "./render/hushling.js";
 import { createEndings } from "./render/endings.js";
 import { createReading } from "./ui/reading.js";
 import { HUSH } from "./game/hush.js";
-import { STORY, VERSES } from "./story.js";
+import { LAST } from "./colour.js";
+import { ASKS, VERSES } from "./story.js";
 import { unfoldAt, unfolding } from "./render/unfold.js";
 import { KANJI } from "./kanji.js";
 import { createLastWord } from "./ui/lastWord.js";
@@ -169,7 +171,9 @@ export function createPlay(
       });
   const hush = G.hush && createHushView(level.root, G),
     endings = G.hush && createEndings(level.root, G, { won }),
-    reading = G.hush && !backdrop ? createReading(G) : null;
+    reading = G.hush && !backdrop ? createReading(G) : null,
+    // (whoever has read to it is never quite alone again)
+    drop = !G.hush && !backdrop && app.save.best[LAST] ? createHushling(level.root, G) : null;
   const wash = createWash(stage, G, { backdrop, won, dusk: !!def.dusk });
   const T = level.theme;
   const snow = def.theme === "snow",
@@ -523,6 +527,7 @@ export function createPlay(
     views.boss.onEvent(e);
     wash.onEvent(e);
     hush?.onEvent(e);
+    drop?.onEvent(e);
     endings?.onEvent(e);
     reading?.onEvent(e);
     wonders?.onEvent(e);
@@ -1028,7 +1033,8 @@ export function createPlay(
         shake(0.35);
         fx.ring(e.x, e.y - 0.6, { color: "#2b2140", r0: 0.6, r1: 5, life: 0.7, blend: "normal", opacity: 0.6 });
         fx.scraps(e.x, e.y, { n: 24, colors: INK_BITS, speed: 7, up: 4, size: 0.14, life: 1 });
-        if (!e.again) hud.toast("Stay near the Hush and Kit reads to it by itself. A hit loses the place.", 6, { low: true });
+        if (!e.again)
+          hud.toast("Stay near the Hush and Kit reads to it by itself. A hit loses the place.", 6, { low: true });
         break;
       case "hushSink":
       case "hushRise":
@@ -1063,12 +1069,20 @@ export function createPlay(
         vibrate(20);
         break;
       case "hushCalm":
-        fx.word(e.x, e.y + 0.7, `“${STORY.asks[e.act]}”`, "hushed");
+        fx.word(e.x, e.y + 0.7, `“${ASKS[e.act]}”`, "hushed");
         hud.hearts(G);
         if (e.act === 2) hud.toast("One page left. Go up to it.", 5, { low: true });
         break;
       case "hushLost":
-        fx.scraps(h.x, h.y + 2, { n: 9, colors: ["#fff6dc", "#e8d7ae"], speed: 4, up: 2, size: 0.12, life: 1, grav: 5 });
+        fx.scraps(h.x, h.y + 2, {
+          n: 9,
+          colors: ["#fff6dc", "#e8d7ae"],
+          speed: 4,
+          up: 2,
+          size: 0.12,
+          life: 1,
+          grav: 5,
+        });
         if (e.why === "struck") fx.word(h.x, h.y + 2.2, "The place is lost", "miss");
         break;
       case "hushStruck":
@@ -1083,8 +1097,7 @@ export function createPlay(
         punch = 0.12;
         hud.hush();
         fx.burst(e.x, e.y, { color: "#fff0c4", size: 6, life: 1 });
-        for (let i = 0; i < 3; i++)
-          fx.ring(e.x, e.y, { color: "#fff0c4", r0: 0.4, r1: 5 + i * 6, life: 1 + i * 0.4 });
+        for (let i = 0; i < 3; i++) fx.ring(e.x, e.y, { color: "#fff0c4", r0: 0.4, r1: 5 + i * 6, life: 1 + i * 0.4 });
         break;
       case "rainMark":
         fx.ring(e.x, e.y + 0.06, { color: "#7a3cff", r0: 0.9, r1: 0.25, life: 0.5, blend: "normal" });
@@ -1972,6 +1985,8 @@ export function createPlay(
     actGlow = createGlow(actBtn, "255,200,90"),
     parryGlow = createGlow(parryBtn, "255,200,90"),
     sealGlow = createGlow(sealBtn, "255,120,90", "255,243,223");
+  let humT = 0.6,
+    hums = 0;
   let tension = 0,
     drawn = 0, // seconds until the tail shakes the last ink off
     blotT = 0; // until a stamp of it lands
@@ -2060,6 +2075,7 @@ export function createPlay(
     drew("level", level, pdt, pt);
     drew("wash", wash, pdt);
     drew("hush", hush, pdt, pt);
+    drew("hushling", drop, pdt, pt);
     drew("endings", endings, pdt);
     drew("reading", reading, dt);
     let under = 0;
@@ -2187,6 +2203,11 @@ export function createPlay(
         sfx.play("inkOff", { pan: panAt(h.x) });
         fx.scraps(at.x, at.y, { n: 4, colors: INK, speed: 3.5, up: 1, size: 0.06, life: 0.5, grav: 12, dir: h.face > 0 ? Math.PI * 0.85 : Math.PI * 0.15, spread: 0.7 }); // prettier-ignore
       }
+    }
+    // the last page: once it listens, the Hush hums along under its breath
+    if (reading && G.state === "play" && G.hush.near && G.hush.mode === "listen" && (humT -= dt) <= 0) {
+      humT = 1.5;
+      sfx.play("hushHum", { n: hums++, pan: panAt(G.hush.x) });
     }
     // a hero left alone settles down, then dozes (the picture reads idleT); a soft "z" floats up while it sleeps
     const still =
@@ -2321,5 +2342,5 @@ export function createPlay(
     fx.clear();
   }
   views.foes.prepare(G);
-  return { G, level, birds, tellers, taunts, stirrings, life, update, dispose, def, resumed };
+  return { G, level, birds, tellers, taunts, stirrings, life, hush, drop, update, dispose, def, resumed };
 }

@@ -1,6 +1,6 @@
 // The voice that reads on the last page: the line of Wick's diary Kit is at, word by word as it is read, and twelve
 // small marks for the pages, the ones the Hush has heard inked in. Only opacity changes, so it costs the picture nothing.
-import { STORY } from "../story.js";
+import { READ } from "../story.js";
 import { HUSH } from "../game/hush.js";
 import { again } from "./hud.js";
 
@@ -20,7 +20,7 @@ export function createReading(G) {
     page = n;
     lit = 0;
     p.textContent = "";
-    words = (STORY.read[n] || "").split(" ").map((w) => {
+    words = (READ[n] || "").split(" ").map((w) => {
       const b = document.createElement("b");
       b.textContent = w;
       p.append(b, " ");

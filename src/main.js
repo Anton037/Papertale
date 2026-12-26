@@ -66,7 +66,8 @@ async function boot() {
   );
   if (q.get("unlock") === "all") save.unlocked = LEVELS.map((l) => l.id);
   if (q.has("skip"))
-    for (const k of ["prologue", "ch1", "wings", "heronIntro", "ch2", "moon", "owlIntro", "lastPage"]) save.seen[k] = true;
+    for (const k of ["prologue", "ch1", "wings", "heronIntro", "ch2", "moon", "owlIntro", "lastPage"])
+      save.seen[k] = true;
   /** The last page opens by itself, the moment nothing is missing any more. */
   const openLast = () => {
     if (save.unlocked.includes(LAST) || !lastOpen(save, CHAPTERS)) return;
@@ -282,7 +283,12 @@ async function boot() {
     mode = "play";
     busy = false;
     const ch = ALL.find((c) => c.levels.includes(def));
-    app.hud.pageTitle(practice ? "Practice" : def.hush ? "Nobody ever wrote on it" : `Chapter ${ch.id} · ${ch.name}`, def.name, "", KANJI.pages[def.id]);
+    app.hud.pageTitle(
+      practice ? "Practice" : def.hush ? "Nobody ever wrote on it" : `Chapter ${ch.id} · ${ch.name}`,
+      def.name,
+      "",
+      KANJI.pages[def.id],
+    );
     if (play.resumed)
       app.hud.toast("Carrying on from your page mark. Restart in the pause menu to begin the page again.", 4);
     else if (resume) {
@@ -355,14 +361,16 @@ async function boot() {
       busy = false;
     } else backdrop();
     if (updateReady) newVersionReady();
-    if (gifts.length) note(`Kit has a new paper: ${gifts.splice(0).map((p) => p.name).join(", ")}`, 6); // prettier-ignore
     for (;;) {
       const won = newlyWon(save, ALL);
       if (won.length) {
         writeSave(save);
         sfx.play("restore");
       }
-      const v = await screens.book(CHAPTERS, save, device, { restored, won, last: CHAPTER3.levels[0] });
+      const picked = screens.book(CHAPTERS, save, device, { restored, won, last: CHAPTER3.levels[0] });
+      const names = gifts.splice(0).map((p) => p.name);
+      if (names.length) note(`Kit has a new paper: ${names.join(", ")}`, 5);
+      const v = await picked;
       restored = null;
       if (v === "settings") await settings();
       else if (v === "install") await device.install();
