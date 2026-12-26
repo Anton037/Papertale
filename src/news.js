@@ -10,6 +10,12 @@ const { pages } = KANJI;
  */
 export const HIGHLIGHTS = [
   {
+    v: "20.19",
+    sign: KANJI.cut, // cut down
+    head: "How they fall",
+    text: "Every last blow fells them its own way. Send one flying to bowl over the next.",
+  },
+  {
     v: "20.18",
     sign: KANJI.title[1], // a tale
     head: "The story has an end",
@@ -51,12 +57,6 @@ export const HIGHLIGHTS = [
     head: "A smooth menu",
     text: "Title, book and levels run smoother on phones, above all on your last heart.",
   },
-  {
-    v: "20.5",
-    sign: pages["1-1"][2], // the way
-    head: "Learn from a fall",
-    text: "See if a parry came too soon or too late, and hear how whoever beat you is beaten.",
-  },
 ];
 
 /** Is version `a` newer than `b`? ("19.10" is newer than "19.9"; a patch counts too.) */
@@ -70,6 +70,8 @@ export function newer(a, b) {
 export const newSince = (since) => (since ? HIGHLIGHTS.filter((h) => newer(h.v, since)) : []);
 
 export const NEWS = {
+  20.19:
+    "Papertale 20.19: beaten fighters fall the way you struck them: cut through, pressed flat, or thrown into whoever stands behind. Real ice underfoot, flowers where someone is freed, marbled ink in the pools, wind you can see, and bamboo gates",
   20.18:
     "Papertale 20.18: the story has an end. It lies at the very back of the book, and opens for whoever frees both Guardians and finds all twelve lost pages",
   20.17:

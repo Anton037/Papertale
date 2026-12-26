@@ -149,7 +149,7 @@ export function crackedRun({ x0, x1, y, color, back, front, under, over, sunk })
 
 // ---------- ice ----------
 /** What the winter caught: drawn about (0, 0), a cell wide at most, at depth z. */
-const FROZEN = {
+export const FROZEN = {
   fish(s, q) {
     const c = ["#e8703a", "#f0ead8", "#d9503a"][Math.floor(q() * 3)],
       d = shade(c, 0.8);
@@ -520,16 +520,4 @@ export function wardenSeal({ snow, x, y }) {
     rope.scale.setScalar(clamp((1 - k) * 3, 0.01, 1));
   };
   return { g, update };
-}
-
-/** Light runs and drips on a strip of the curtain's ink, `h` high and `w` wide each side of its middle. */
-export function wetInk(w, h, color, q) {
-  const s = new Snip();
-  s.strip(-w * 0.55, h * 0.98, -w * 0.5, h * 0.3 + q() * h * 0.2, w * 0.16, shade(color, 1.9), 0.002, w * 0.06);
-  for (let y = 0.6 + q(); y < h; y += 1.4 + q() * 1.6) {
-    const x = (q() - 0.4) * w;
-    s.strip(x, y, x + (q() - 0.5) * 0.04, y - 0.35 - q() * 0.5, 0.03, shade(color, 2.3), 0.003, 0.015);
-    s.dot(x, y - 0.75, 0.035, shade(color, 2.3), 0.003, 0.055, 8);
-  }
-  return s.mesh();
 }

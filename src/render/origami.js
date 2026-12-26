@@ -10,7 +10,7 @@ const EDGE = new GFX.Color("#f3ead6");
  * Build one merged geometry from facets: [{ p: [[x,y]...], c: "#hex", z?: number, d?: depth }].
  * Later facets sit a hair in front of earlier ones so overlaps never flicker.
  */
-function foldGeometry(facets, { depth = 0.035, step = 0.0045 } = {}) {
+export function foldGeometry(facets, { depth = 0.035, step = 0.0045 } = {}) {
   const geos = [];
   const col = new GFX.Color();
   facets.forEach((f, i) => {

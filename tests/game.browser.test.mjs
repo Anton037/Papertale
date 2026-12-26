@@ -11,6 +11,7 @@ import { chromium } from "playwright";
 import { serve } from "../tools/serve.js";
 import { launchOptions } from "../tools/browser.js";
 import { mine } from "./part.mjs";
+import { HIGHLIGHTS } from "../src/news.js";
 
 const DIST = path.resolve("work/test-dist");
 const BASE = "/any-folder/";
@@ -403,19 +404,19 @@ test("the book is grey until a Guardian is beaten, then its colour floods back i
 
 test("What's new in the book marks what came since the last visit, until it is read, and fits a phone", async () => {
   const context = await browser.newContext({ viewport: { width: 740, height: 360 } });
-  await context.addInitScript(() => {
+  await context.addInitScript((last) => {
     if (!localStorage.getItem("papertale.save.v1"))
       localStorage.setItem(
         "papertale.save.v1",
         JSON.stringify({
           layout: 12,
-          version: "20.4.0",
+          version: `${last}.0`,
           settings: { music: 0, sfx: 0 },
           seen: { prologue: true },
           best: { "1-1": { time: 100 } },
         }),
       );
-  });
+  }, HIGHLIGHTS[3].v); // (the fourth entry was the last one this player saw)
   const { page, errors } = await open(context, "?skip");
   const book = async () => {
     await page.locator(".title h1").waitFor({ timeout: 60000 });
@@ -430,7 +431,10 @@ test("What's new in the book marks what came since the last visit, until it is r
   const card = page.locator(".newsbook");
   await card.waitFor();
   const marked = await card.locator("li:has(.fresh) .ver").allTextContents();
-  assert.ok(marked.includes("20.5") && !marked.includes("20.3"), `marked as new: ${marked}`);
+  assert.deepEqual(
+    marked,
+    HIGHLIGHTS.slice(0, 3).map((h) => h.v),
+  );
   const wide = await card.evaluate((c) => c.scrollWidth - c.clientWidth);
   assert.ok(wide <= 0, "nothing runs off its side");
   await page.waitForTimeout(300);

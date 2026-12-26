@@ -15,7 +15,9 @@ import {
   duelDue,
   updateDuelist,
   duelWorded,
+  bowledOver,
 } from "./duelist.js";
+import { felled, updateFallen } from "./falls.js";
 import { charmMended, charmParried, mendsAt } from "./charms.js";
 import { wordBlow, wordParry } from "./lastWord.js";
 
@@ -394,8 +396,20 @@ export function hurtFoe(G, e, n, how, dir) {
     e.dead = true;
     e.deadT = G.t;
     G.stats.foes++;
-    G.emit("foeDown", { x: e.x, y: e.y + e.h / 2, kind: e.kind });
+    felled(G, e, how);
+    G.emit("foeDown", { x: e.x, y: e.y + e.h / 2, kind: e.kind, way: e.fall?.way });
   }
+}
+
+/** A body comes flying into `o`: it loses its footing, and whatever it was about to do. (A warden stands like a wall.) */
+function bowl(G, o, dir) {
+  if (o.kind === "warden") return false;
+  if (isDuelist(o)) return bowledOver(G, o, dir);
+  if (o.dig || o.hopFor > 0) return false;
+  o.vx = dir * 5;
+  o.butt = o.wind = o.crouch = 0;
+  o.stagger = 0.55;
+  return true;
 }
 
 /** The ring meets something at (x, y): a perfect parry if it is in its window and close enough. */
@@ -490,7 +504,10 @@ export function updateFoes(G, dt) {
   let lunging = G.foes.some((e) => !e.dead && isDuelist(e) && duelBusy(e));
   for (const e of G.foes) {
     e.box = boxOf(e);
-    if (e.dead) continue;
+    if (e.dead) {
+      updateFallen(G, e, dt, (o, dir) => bowl(G, o, dir));
+      continue;
+    }
     if (e.kind === "crow" && e.mode !== "perch" && onHead(e)) {
       bounce(e);
       continue;

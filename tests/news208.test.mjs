@@ -21,12 +21,8 @@ test("versions are compared as numbers, and a player sees as new only what came 
   assert.ok(!newer("20.6", "20.6.0") && !newer("19.9", "19.10"));
   assert.deepEqual(newSince(version), []);
   assert.deepEqual(newSince(undefined), []);
-  assert.deepEqual(
-    newSince("20.4.0")
-      .map((h) => h.v)
-      .slice(-1),
-    ["20.5"],
-  );
+  // (whichever entry a player saw last, only the ones above it are new)
+  HIGHLIGHTS.forEach((h, i) => assert.deepEqual(newSince(`${h.v}.0`), HIGHLIGHTS.slice(0, i)));
   assert.equal(newSince("1.0.0").length, HIGHLIGHTS.length);
   assert.notEqual(newsOf("19.10.0"), newsOf("19.1.0"));
 });

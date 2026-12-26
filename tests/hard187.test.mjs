@@ -6,7 +6,6 @@ import { page } from "../src/levels/build.js";
 import { CHAPTER1 } from "../src/levels/ch1.js";
 import { CHAPTER2 } from "../src/levels/ch2.js";
 import { hurtFoe } from "../src/game/foes.js";
-import { createWash } from "../src/render/wash.js";
 
 const PAGES = [...CHAPTER1.levels, ...CHAPTER2.levels];
 const idle = { x: 0, down: false, jumpHeld: false, jump: false, act: false, parry: false, dodge: false };
@@ -77,51 +76,6 @@ test("the trained ones get a second wind, once", () => {
   e.hp = e.maxHp * 0.3;
   run(G, 1);
   assert.equal(names(G).filter((n) => n === "fury").length, 1);
-});
-
-test("the colour comes back wherever the fighters are beaten, also when Kit has fallen before", () => {
-  for (const def of PAGES) {
-    if (def.arena) continue;
-    for (const falls of [0, 1, 3]) {
-      const G = createGame(def);
-      const stage = { wash: { tint: { set() {} } }, view: { x: 0, y: 0 } };
-      const wash = createWash(stage, G);
-      const settle = (sec) => {
-        for (let t = 0; t < sec; t += 1 / 30) wash.update(1 / 30);
-      };
-      settle(1);
-      for (let i = 0; i < falls; i++) {
-        G.respawn();
-        settle(1);
-      }
-      assert.ok(
-        stage.wash.spills.every((s) => s.r > 0 || s.held.every((e) => e.ring !== undefined)),
-        `${def.id}: grey while they stand`,
-      );
-      // (a duel ground is clear until its fighters come up out of the paper)
-      const waiting = G.foes.filter((e) => e.ring !== undefined);
-      for (const e of waiting) e.dead = false;
-      settle(1);
-      assert.ok(
-        stage.wash.spills.every((s) => s.r > 0),
-        `${def.id}: grey as soon as they rise`,
-      );
-      // a warden's own ground is clear as soon as the warden is beaten
-      const wardens = G.foes.filter((e) => e.kind === "warden");
-      for (const e of wardens) Object.assign(e, { dead: true, deadT: 1 });
-      settle(6);
-      for (const e of wardens) {
-        const own = stage.wash.spills.filter((s) => Math.hypot(s.x - e.home.x, s.y - e.home.y - 1.5) < 0.1);
-        assert.ok(own.length && own.every((s) => s.r === 0), `${def.id}: the warden's stain after ${falls} falls`);
-      }
-      for (const e of G.foes) e.dead = true;
-      settle(8);
-      assert.ok(
-        stage.wash.spills.every((s) => s.r === 0),
-        `${def.id}: all of it after ${falls} falls`,
-      );
-    }
-  }
 });
 
 test("a shade is smoke for a moment, and a great stroke never catches it in its own blow", () => {

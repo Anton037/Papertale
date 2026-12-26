@@ -211,6 +211,10 @@ const MIX = {
   splat: -6,
   hitFoe: -4,
   foeDown: -4.5,
+  bodyLand: -5,
+  bodySplash: -5,
+  bowled: -3,
+  weaponDown: -4.5,
   hitBoss: -1.5,
   crease: -2,
   foldOver: -3.5,
@@ -1436,7 +1440,8 @@ export function createSfx(A) {
     },
     // a creature comes apart into scraps, on three rising notes
     foeDown: ({ kind, arm }) => {
-      drop(arm, 0.26);
+      // (whatever flies out of a hand is heard where it lands: weaponDown. A shade's knives go down with it)
+      if (kind === "shade") drop(arm, 0.26);
       const run = [72, 76, 79];
       if (kind === "icicle") {
         rec("shards", 0.36, { rate: 1.25 });
@@ -1458,6 +1463,25 @@ export function createSfx(A) {
       }
       flurry("crinkle", 3, 0.06, 0.24, { at: 0.03, rate: 1.1 });
       run.forEach((m, i) => A.note("koto", m, { when: A.now + 0.04 + i * 0.05, dur: 0.4, gain: 0.1 }));
+    },
+    // a body comes down on its back; into a pool; or into the next one's knees
+    bodyLand: ({ kind }) => {
+      A.foley("clay_thump", { gain: 0.24, rate: r(kind === "warden" ? 0.65 : 0.9, 0.08) });
+      rec("crinkle", 0.26, { rate: 0.85, at: 0.02 });
+    },
+    bodySplash: () => {
+      rec("splash", 0.42, { rate: 0.85 });
+      rec("plop", 0.3, { rate: 0.7, at: 0.08 });
+    },
+    bowled: () => {
+      A.foley("clay_thump", { gain: 0.32, rate: r(1.05, 0.08) });
+      A.foley("wooden_resonator", { gain: 0.14, rate: r(1.2, 0.1), when: A.now + 0.03 });
+      rec("crinkle", 0.24, { rate: 1.2, at: 0.05 });
+    },
+    // what flew out of its hand comes down: each by its own sound, a blade with its point in the ground
+    weaponDown: ({ arm = "wood", blade }) => {
+      drop(arm, 0);
+      if (blade) A.foley("clay_thump", { gain: 0.1, rate: 1.6 });
     },
     hitBoss: ({ how, folded, glance }) => {
       if (glance) {
