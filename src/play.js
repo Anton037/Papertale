@@ -1901,6 +1901,7 @@ export function createPlay(
         hud.boss(G);
         break;
       case "bossDown":
+        app.music.end();
         app.slow?.(1.5); // the last blow hangs in the air
         punch = 0.16;
         for (let i = 0; i < 3; i++)
@@ -2094,6 +2095,15 @@ export function createPlay(
   const place = followPlaces(G, level.caves); // whose music plays
   const tuneOf = (place) => (snow && place === "cave" ? "icecave" : place);
   if (!backdrop) for (const spot of placesOn(G, level.caves)) app.music.ahead(tuneOf(spot));
+  // the fights' music is made ready once the page has settled, and the last stand's if somebody was run past
+  let readyT = 3,
+    gateReady = false;
+  function readyMusic(dt) {
+    if (readyT > 0 && (readyT -= dt) <= 0)
+      for (const spot of placesOn(G, level.caves)) if (spot !== "cave") app.music.ahead(spot, true);
+    const gate = !gateReady && G.left > 0 && G.rings.find((r) => r.gate);
+    if (gate && G.hero.x > gate.x1 - 45) app.music.ahead("gate", (gateReady = true));
+  }
   function ambient(dt) {
     const v = stage.view,
       hw = stage.halfW();
@@ -2534,6 +2544,8 @@ export function createPlay(
       app.audio.setCave(gloom);
       app.music.setDeep(gloom);
       app.music.visit(tuneOf(place(dt)));
+      app.music.setEbb(place.ebb || G.state === "dead");
+      readyMusic(dt);
     }
     return under;
   }

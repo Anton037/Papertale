@@ -2387,8 +2387,9 @@ export function createSfx(A) {
       A.drum("shime", { gain: 0.3, rate: 0.8 });
       A.note("koto", ladder(A, 79, left), { dur: 0.5, gain: 0.12 });
     },
-    // turned aside: steel, a heavy drum, and a tumble
+    // turned aside: steel, a heavy drum, and a tumble (and the fight's own drums are back with it)
     wordParried: () => {
+      A.unduck(0.4);
       rec("clash", 0.6, { rate: 0.8 });
       A.foley("brass_plate", { gain: 0.3, rate: 1.1 });
       A.drum("taiko", { gain: 0.6, rate: 0.9 });
