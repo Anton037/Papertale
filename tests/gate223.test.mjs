@@ -61,8 +61,9 @@ test("whoever was run past steps out before the gate, a few at a time, the stron
   const waves = [];
   const said = run(G, 0.3);
   assert.ok(types(said).includes("ringShut"));
-  for (let i = 0; i < 6 && G.left; i++) {
+  for (let i = 0; i < 6; i++) {
     run(G, 1.4, () => (put(G, G.hero.x), IDLE));
+    if (!G.left) break;
     const out = G.foes.filter((e) => !e.dead);
     assert.ok(
       out.every((e) => e.x > 90 && e.x < 109 && e.called),
@@ -71,7 +72,8 @@ test("whoever was run past steps out before the gate, a few at a time, the stron
     waves.push(out.map((e) => e.kind));
     fell(G);
   }
-  assert.deepEqual(waves.map((w) => w.length), [2, 2, 1]); // prettier-ignore
+  assert.deepEqual(waves.map((w) => w.length), [1, 2, 1, 1]); // prettier-ignore
+  assert.deepEqual(waves[0], ["crow"]); // (nobody else beside it)
   assert.deepEqual(waves.at(-1), ["oni"]);
   assert.equal(G.left, 0);
   G.hero.x = 104;
@@ -153,4 +155,18 @@ test("what was found on a page before it was drawn anew counts for its share, an
   assert.deepEqual(s.best.b, { time: 9, glimmers: 3, total: 8 });
   assert.equal(s.best.c.glimmers, 8);
   assert.equal(s.best.g.time, 9);
+});
+
+test("finger posts stand on the ground, clear of the signs and page marks", () => {
+  let n = 0;
+  for (const def of PAGES)
+    for (const w of def.ways || []) {
+      n++;
+      const G = createGame(def);
+      assert.ok("#CIR".includes(cellAt(G.L, Math.floor(w.x), w.y - 1)), `${def.id}: post at ${w.x}`);
+      assert.equal(cellAt(G.L, Math.floor(w.x), w.y), " ", `${def.id}: post at ${w.x}`);
+      for (const o of [...G.signs, ...G.marks])
+        assert.ok(Math.abs(o.x - w.x) > 1.5 || Math.abs(o.y - w.y) > 2, `${def.id}: post at ${w.x} in the way`);
+    }
+  assert.ok(n > 10);
 });

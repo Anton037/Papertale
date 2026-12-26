@@ -114,6 +114,7 @@ test("every duel ground is flat, has room to shut round Kit, and its fighters st
   for (const def of LEVELS) {
     const G = createGame(def);
     G.rings.forEach((r, i) => {
+      if (r.gate) return; // (see gate223.test.mjs)
       n++;
       assert.ok(r.x1 - r.x0 >= 20, `${def.id}: narrow`);
       for (let x = r.x0; x < r.x1; x++) {

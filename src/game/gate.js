@@ -5,8 +5,8 @@
 import { cellAt, isSolid } from "./world.js";
 
 export const GATE = { ground: 18, before: 2 }; // the ground kept for it, and how far before the gate the curtain hangs
-// who fights alone, and how the rest follow each other: from weak to strong
-const ALONE = new Set(["blade", "master", "still", "shade", "oni"]);
+// who fights alone (a crow is work enough for one pair of eyes), and how the rest follow each other: from weak to strong
+const ALONE = new Set(["crow", "blade", "master", "still", "shade", "oni"]);
 const ORDER = ["crow", "footman", "roller", "archer", "archerV", "shield", "shinobi", "lancer", "blade", "still", "master", "shade", "oni"]; // prettier-ignore
 
 /** The ground before the gate, as far back as it is level. */
