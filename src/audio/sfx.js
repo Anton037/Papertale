@@ -241,6 +241,7 @@ const MIX = {
   bossLand: -5.5,
   feathers: -3.5,
   breeze: -9,
+  windBack: -8,
   gustSlow: -5,
   gustFast: -6,
   owlScreech: -1,
@@ -1828,6 +1829,11 @@ export function createSfx(A) {
     breeze: () => {
       rec("gust", 0.3, { rate: 0.75 });
       rec("flutter", 0.12, { rate: 0.7, at: 0.2 });
+    },
+    // the fight is over: it breathes out
+    windBack: () => {
+      rec("gust", 0.34, { rate: 0.9 });
+      rec("flutter", 0.14, { rate: 0.9, at: 0.12 });
     },
     gustSlow: () => {
       rec("gust", 0.4, { rate: 0.8 });
