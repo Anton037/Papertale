@@ -1,4 +1,4 @@
-// 20.32: no blow is swallowed. Whatever Kit does to whoever, whenever: either it hurts, or it is seen to be turned aside
+// 20.34: no blow is swallowed. Whatever Kit does to whoever, whenever: either it hurts, or it is seen to be turned aside
 // (`clash`, `foeParry`) or to find nobody there.
 import test from "node:test";
 import assert from "node:assert/strict";

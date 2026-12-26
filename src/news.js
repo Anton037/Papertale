@@ -8,7 +8,7 @@ import { KANJI } from "./kanji.js";
  */
 export const HIGHLIGHTS = [
   {
-    v: "20.32",
+    v: "20.34",
     sign: KANJI.shut, // shut
     head: "Nothing gets through",
     text: "A blow that does no harm is blocked for all to see: a raised blade, a spark, a ring.",
