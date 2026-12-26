@@ -520,12 +520,12 @@ export function createTellers(root, level, G, { z, touch, snow, dusk, speak, puf
   function bubble(o, dt, t, hushed) {
     const s = hushed ? null : o.say,
       m = o.bub.m;
-    if (s) o.last = s;
+    o.last = o.say || o.last;
     // (Kit's last word is the only thing to be read while it is had)
     if (G.word) o.open.a = o.open.v = 0;
     else o.open.to(s ? 1 : 0, s ? 19 : 26, s ? 0.55 : 1, dt);
     const k = o.open.a;
-    m.visible = o.g.visible && k > 0.02;
+    m.visible = o.g.visible && k > 0.02 && !!o.last;
     if (!m.visible) return;
     const l = o.last,
       n = Math.min(l.total, Math.floor(l.n));
