@@ -12,15 +12,19 @@ const PAGES = [...CHAPTER1.levels, ...CHAPTER2.levels];
 
 test("whatever a fighter throws is steel, not ice, and nobody is frozen by it", () => {
   const seen = new Set();
-  // (each of them kept at arm's length, so that it has to throw)
-  for (const ch of ["j", "N", "B"]) {
+  // (each of them kept away, on the side with more room, so that it has to throw)
+  for (const [ch, far] of [
+    ["j", 5],
+    ["N", 7.8],
+    ["B", 7.8],
+  ]) {
     const p = page(80, 20);
     p.ground(0, 80, 4).at(4, 4, "P").at(40, 4, ch);
     const G = createGame({ id: "t", name: "t", chapter: 2, arts: [], theme: "pond", map: p.rows() });
     const e = G.foes[0],
       h = G.hero;
     for (let t = 0; t < 40 && !seen.has(ch); t += STEP) {
-      Object.assign(h, { x: Math.max(3, e.x - 6), y: 4, vx: 0, inv: 9, hp: h.maxHp });
+      Object.assign(h, { x: e.x + (e.x > 40 ? -far : far), y: 4, vx: 0, inv: 9, hp: h.maxHp });
       G.step(STEP, idle);
       for (const s of G.shots) {
         if (s.src !== e) continue;
@@ -36,7 +40,7 @@ test("whatever a fighter throws is steel, not ice, and nobody is frozen by it", 
       if (seen.has(ch)) break;
     }
   }
-  assert.ok(seen.has("j") && seen.has("N"), [...seen].join());
+  assert.equal(seen.size, 3, [...seen].join());
 });
 
 test("a warden's fight fills the stroke of ink as slowly as a Guardian's", () => {
