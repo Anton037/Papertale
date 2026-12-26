@@ -1834,11 +1834,11 @@ const SAYS = 1.3; // how long the hands talk along
  */
 const FEND = {
   blade: {
-    mid: at(0.42, 1.78, 0.75, 0.14, 0.14, 0.55, -0.7, 0.05),
-    high: at(0.95, 2.62, 1.2, 0.2, 0.12, 0.45, -0.7, 0.18),
-    low: at(-0.05, -1.05, -0.2, -0.12, 0.26, 0.75, -0.7, -0.22),
-    over: at(1.3, 2.98, 1.75, 0.08, 0.24, 0.6, -0.6, 0.45),
-    back: at(2.35, 3.5, -0.9, 0.3, 0.12, 0.7, -0.4, 0.25),
+    mid: at(0.42, 1.6, 0.75, 0.14, 0.14, 0.55, -0.7, 0.05),
+    high: at(0.95, 2.3, 1.2, 0.2, 0.12, 0.45, -0.7, 0.18),
+    low: at(-0.45, -0.3, -0.2, -0.12, 0.26, 0.75, -0.7, -0.22),
+    over: at(1.3, 2.75, 1.75, 0.08, 0.24, 0.6, -0.6, 0.45),
+    back: at(2.35, 3.2, -0.9, 0.3, 0.12, 0.7, -0.4, 0.25),
   },
   bow: {
     mid: at(0.35, 0.12, -0.5, 0.16, 0.14, 0.55, -0.7, 0.05),
@@ -1861,7 +1861,7 @@ const BOARD = { mid: [0.6, 0.14, 0], high: [0.55, 0.42, 0.35], low: [0.6, -0.16,
 const GLINT = new GFX.Color("#f4f7ff");
 const SURE = new GFX.Color("#ff5a48");
 const BLOCK = { holds: 0.13, len: 0.36 }, // seconds
-  FLICK = { holds: 0.06, len: 0.2 }; // ...out of a blow it is already drawing back for, and back to it
+  FLICK = { holds: 0.06, len: 0.24, share: 0.4 }; // ...out of a blow it is already drawing back for, and back to it
 const STRIKES = new Set(["strike", "lock", "lunge", "leap", "charge", "sweep", "cast", "reaped", "drum"]);
 const DRAWS = new Set(["flash", "wind", "crouch", "spit", "aim", "volley", "rain", "stamp", "reap"]);
 /** Is the weapon out of its hands, so to speak: in the middle of a blow of its own? */
@@ -1887,9 +1887,10 @@ function fending(e, v, p, dt) {
     b.of = drawing(e) && !(e.mt < 0.05) ? FLICK : BLOCK; // (time enough, if it has only just begun)
     if (b.arm) j.off = mix(j.off, BRACER[b.at], 0.6);
     else {
-      const to = guardOf(v)[b.at];
-      for (const q of ["arm", "wpn", "off"]) j[q] = mix(j[q], to[q], 0.6);
-      jv.wpn += 5;
+      // (a start on the way there, never a leap: what is long in the hand would be seen to jump)
+      const to = guardOf(v)[b.at],
+        k = b.of === FLICK ? FLICK.share : 1;
+      for (const q of ["arm", "wpn", "off"]) j[q] += clamp((to[q] - j[q]) * 0.5 * k, -0.45 / v.len, 0.45 / v.len);
     }
     jv.off += 4;
     jv.lean += 2.6 * b.dir;
@@ -1901,7 +1902,7 @@ function fending(e, v, p, dt) {
   if (!b || b.t >= b.of.len) return p;
   b.t += dt;
   const { holds, len } = b.of;
-  let w = 1 - clamp((b.t - holds) / (len - holds), 0, 1) ** 2;
+  let w = (1 - clamp((b.t - holds) / (len - holds), 0, 1) ** 2) * (b.of.share || 1);
   // (what it strikes back with comes first)
   if (!b.arm && busy(e)) w = 0;
   if (e.ctr) w = Math.min(w, clamp((CTR_BACK - e.ctr.t) / 0.05 + 1, 0, 1));
@@ -1954,8 +1955,11 @@ function modePose(e, v, look, t) {
     case "guard":
     case "stalk":
       return S.guard;
-    case "dart":
-      return e.dartV * (e.face || 1) > 0 ? DART_IN : DART_OUT;
+    case "dart": {
+      // (a long weapon stays where it was: only the body and the legs are thrown about)
+      const D = e.dartV * (e.face || 1) > 0 ? DART_IN : DART_OUT;
+      return v.len < 1.3 ? D : { ...D, arm: S.guard.arm, wpn: S.guard.wpn };
+    }
     case "skip":
     case "over":
       return SKIP;
@@ -2061,7 +2065,8 @@ function counterPose(e, v, S) {
   const { t } = e.ctr;
   if (t < CTR_BACK) return S.guard || THROW;
   // (who has no blade swings what there is: the bow, a snowball, a fist)
-  if (t < COUNTER.swing) return v.type === "roller" ? HEAVE : S.wind || THROW;
+  // (the still one has its blade out already, from the block: it isn't put away first)
+  if (t < COUNTER.swing) return v.type === "roller" ? HEAVE : v.type === "still" ? POSES.blade.wind : S.wind || THROW;
   if (v.type === "roller") return SLAM;
   return S.strike || THROWN;
 }
@@ -2138,6 +2143,29 @@ function turning(e) {
   return Math.abs(c) < 0.08 ? 0.08 * (Math.sign(c) || 1) : c;
 }
 
+/** How far a pole reaches behind the hand that holds it (a hilt is too short to matter). */
+const BUTTS = { lancer: 0.95, monk: 0.98 };
+/**
+ * The nearest way to `a` a weapon can point with its hand `y` over the ground and nothing of it in the ground: a blade too
+ * long to hang down lies with its point on the floor instead, ahead or behind.
+ */
+function clearOf(a, y, tip, butt) {
+  const k = Math.PI * 2 * Math.round(a / (Math.PI * 2)),
+    u = a - k,
+    L = u < 0 ? tip : butt;
+  y = Math.max(0.04, y);
+  if (!L || Math.abs(Math.sin(u)) * L <= y) return a;
+  const most = Math.asin(y / L) * Math.sign(u);
+  return k + (Math.abs(u) < Math.PI / 2 ? most : Math.sign(u) * Math.PI - most);
+}
+/** How far over the ground the weapon hand is, for a body bent by `dip` and `lean` and an arm that points to `arm`. */
+const handAt = (v, dip, lean, arm, reach) =>
+  HIP -
+  clamp(dip * 0.75 + 0.03, -0.05, 0.4) +
+  v.armN.position.y * Math.cos(lean) +
+  v.armN.position.x * Math.sin(lean) +
+  (UPPER + FORE) * reach * Math.sin(arm);
+
 /** How far a bow (or a throw) is drawn, 0 .. 1. */
 const drawnOf = (e) =>
   e.wind > 0
@@ -2173,6 +2201,7 @@ function bend(arm, to, reach) {
   arm.hand.rotation.z = 2 * e;
   return e;
 }
+const FASTEST = 17; // what a foot can do in a second
 /** Where a foot is in its step, `u` through it: on the ground it goes back under the body, then it is swung forward. */
 const TREAD = 0.56; // the share of a step a foot is on the ground
 function tread(u, len, out) {
@@ -2225,22 +2254,38 @@ export function poseFighter(e, v, R, dt, t, look, fx = null) {
     answers > CTR_BACK ||
     ["strike", "lunge", "leap", "hop", "cast", "sweep", "charge", "reaped", "drum", "dart", "skip"].includes(e.mode) ||
     (e.mode === "kata" && /^(through|slammed)/.test(e.kata));
-  const k = quick || fends > 0.5 ? 48 : e.mode === "open" || e.dead ? 26 : e.mode === "rest" ? 15 : 21;
+  // (a block is as quick as the weapon is light: a long blade would be seen to jump)
+  const parries = fends > 0.1 && !quick,
+    most = 21 / v.len; // (how fast it may turn in the hand then)
+  const k = quick ? 48 : parries ? 40 : e.mode === "open" || e.dead ? 26 : e.mode === "rest" ? 15 : 21;
   // (a swing goes a little past its end and comes back, a guard settles, and held blows stand like stone)
   const z = quick ? 0.72 : e.mode === "hold" || e.mode === "flash" || e.mode === "wind" ? 0.95 : 0.62;
   // (a blow held back is drawn on a little further all the while: the coil gets tighter until it lets go)
   const coil =
     e.mode === "flash" || (e.mode === "wind" && !e.dead) ? clamp(e.mt / (e.windFor || DUEL.flash), 0, 1) ** 2 : 0;
+  // (what is long in the hand never points into the ground: there it lies on it)
+  const butt = BUTTS[v.type] || 0,
+    lies = !v.nock && v.type !== "roller" && !e.dead && v.off < 0.5,
+    rests = lies ? clearOf(p.wpn, handAt(v, p.dip, p.lean, p.arm, 0.85) - 0.04, v.len, butt) : p.wpn;
   for (const q in j) {
-    const to = coil ? p[q] + coil * COIL[q] * (q === "arm" || q === "wpn" ? Math.sign(p[q]) : 1) : p[q];
-    j[q] = spring(step, j[q], jv[q], to, q === "nod" || q === "off" ? k * 0.8 : k, z, dt);
+    const to =
+      q === "wpn" && rests !== p.wpn
+        ? rests
+        : coil
+          ? p[q] + coil * COIL[q] * (q === "arm" || q === "wpn" ? Math.sign(p[q]) : 1)
+          : p[q];
+    if (parries && (q === "arm" || q === "wpn")) jv[q] = clamp(jv[q], -most, most);
+    const was = j[q];
+    j[q] = spring(step, was, jv[q], to, q === "nod" || q === "off" ? k * 0.8 : k, z, dt);
     jv[q] = step.vel;
+    if (parries && (q === "arm" || q === "wpn")) j[q] = clamp(j[q], was - most * dt, was + most * dt);
   }
   // on its feet it breathes; walking, each foot is set down and stays where it is while the body goes over it
   const strides = !e.mode || ["idle", "guard", "stalk", "vanish"].includes(e.mode);
   v.size ??= v.fig.scale.x;
   const pace = Math.abs(e.vx) / v.size,
-    walk = strides ? clamp(pace / 1.4, 0, 1) : 0,
+    // (out of a quick step or a blow the feet find their stride again, they are not simply in it)
+    walk = (v.walk = damp(v.walk || 0, strides ? clamp(pace / 1.4, 0, 1) : 0, strides ? 16 : 40, dt)),
     stride = clamp(0.17 + pace * 0.05, 0, 0.34);
   const ahead = Math.sign(e.vx) * (e.face || 1); // (backing off, it leans back and the legs go round the other way)
   v.ph += Math.min((pace * TREAD * Math.PI) / stride, 24) * dt * (ahead || 1);
@@ -2289,6 +2334,16 @@ export function poseFighter(e, v, R, dt, t, look, fx = null) {
     x += (s.x + (i ? -0.04 : 0.04) - x) * walk;
     y += (s.y - y) * walk;
     tip += (s.tip - tip) * walk;
+    // (and no foot is ever faster than an eye can follow)
+    const at = (v.feet ||= [{}, {}])[i],
+      go = FASTEST * dt,
+      far = Math.hypot(x - (at.x ?? x), y - (at.y ?? y));
+    if (far > go) {
+      x = at.x + ((x - at.x) * go) / far;
+      y = at.y + ((y - at.y) * go) / far;
+    }
+    at.x = x;
+    at.y = y;
     stand(leg, hipX + (i ? -0.02 : 0.02), hipY, x, y, tip);
   });
   v.torso.position.x = hipX;
@@ -2316,6 +2371,17 @@ export function poseFighter(e, v, R, dt, t, look, fx = null) {
   v.reach[1] = damp(v.reach[1], aims ? 1 - 0.55 * drawnOf(e) : quick ? 0.92 : 0.74, quick ? 30 : 14, dt);
   const elbow = bend(v.armN, j.arm - v.torso.rotation.z + shiver, v.reach[0]);
   v.weapon.rotation.z = j.wpn - j.arm - elbow + shiver;
+  if (v.type !== "roller") {
+    // (swung past the ground, it is turned out of the way: seen shorter, never through the floor)
+    let seen = 1;
+    if (lies) {
+      const y = Math.max(0.05, handAt(v, j.dip, v.torso.rotation.z, j.arm, v.reach[0])),
+        n = Math.sin(j.wpn),
+        deep = n < 0 ? -n * v.len : n * butt;
+      if (deep > y) seen = Math.max(0.3, y / deep);
+    }
+    v.weapon.scale.x = seen;
+  }
   bend(v.armF, j.off, v.reach[1]);
   v.head.rotation.z = j.nod - j.lean * 0.6 + clamp(look.y * 0.08, -0.25, 0.35) - Math.sin(v.ph * 2) * 0.025 * walk;
   // cloth comes along late: it streams behind a step or a leap, and swings on when the body has stopped
@@ -2337,16 +2403,24 @@ export function poseFighter(e, v, R, dt, t, look, fx = null) {
           ? 0.5
           : 0;
     v.boardUp = damp(v.boardUp ?? 0.5, up, 18, dt);
-    v.board.position.set(-0.05 + v.boardUp * 0.55, 0.06 + v.boardUp * 0.08, v.boardUp > 0.5 ? 0.3 : -0.2);
-    v.board.position.x -= v.jolt * 0.14;
-    v.board.rotation.z = (1 - v.boardUp) * 0.5 - v.torso.rotation.z + v.jolt * 0.16;
+    const b = v.board;
+    let bx = -0.05 + v.boardUp * 0.55,
+      by = 0.06 + v.boardUp * 0.08,
+      ba = (1 - v.boardUp) * 0.5;
     if (fends) {
       // the board goes to where the blow comes from, whatever its other hand is doing
-      const [bx, by, a] = BOARD[v.block.at],
-        b = v.board;
-      b.position.set(mix(b.position.x, bx - v.jolt * 0.12, fends), mix(b.position.y, by, fends), 0.3);
-      b.rotation.z = mix(b.rotation.z, a - v.torso.rotation.z + v.jolt * 0.12, fends);
+      const to = BOARD[v.block.at];
+      bx = mix(bx, to[0], fends);
+      by = mix(by, to[1], fends);
+      ba = mix(ba, to[2], fends);
     }
+    const at = (v.boardAt ||= { x: bx, y: by, a: ba }),
+      pull = fends ? 34 : 20;
+    at.x = damp(at.x, bx, pull, dt);
+    at.y = damp(at.y, by, pull, dt);
+    at.a = damp(at.a, ba, pull, dt);
+    b.position.set(at.x - v.jolt * 0.13, at.y, fends || v.boardUp > 0.5 ? 0.3 : -0.2);
+    b.rotation.z = at.a - v.torso.rotation.z + v.jolt * 0.14;
   }
   const drawn = drawnOf(e);
   // the string let go: the hand flies back past the ear, and the bow arm gives
