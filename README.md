@@ -24,6 +24,8 @@ way was sorted out.
 - **The last page:** the Hush could turn invisible if its very first act was a slam or a cry. Notes no longer cover what Kit reads.
 - **Small things.** The boards of the games by the path stand over Kit's ears, fireflies no longer leave stains of light on the
   rock of a cave, the settings list the moves on phones too, and the note after an update is one line.
+- **Nobody hangs in the air when a page ends (20.22.1).** Leap, dash or strike through the gate, or beat a Guardian from the air:
+  the move runs out, Kit comes down and lands, and only then does its little hop. Leaping over the gate ends the page too.
 
 ## Version 20.21
 
