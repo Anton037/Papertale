@@ -272,8 +272,8 @@ function answer(G, e, how) {
   }
   if (how === "dash" || how === "draw") thrownBack(G);
   const more = Math.min(K.most, Math.floor(g)); // how many blows follow the first
-  // (now and then the first blow is caught blade to blade instead: whoever hammers on loses that too)
-  if (alone && K.locks && g < 1 && h.ground && how === "slash" && Math.random() > 0.85) {
+  // (now and then the first or the second blow is caught blade to blade instead: whoever hammers on loses that too)
+  if (alone && K.locks && g < 1.5 && h.ground && how === "slash" && Math.random() > 0.85) {
     lock(G, e);
     return 0;
   }

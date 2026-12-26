@@ -80,7 +80,8 @@ export const slipRest = (G, cd) => (wears(G, "swallow") ? CHARM.slipCd : cd);
 export const drawReady = (G, sec) =>
   !wears(G, "icicle") ? sec : G.t - G.hero.hold - G.hero.parriedAt < CHARM.frost ? CHARM.drawFast : CHARM.drawSlow;
 /** How many parries in a row mend a heart. */
-export const mendsAt = (G, every) => (wears(G, "firefly") ? Math.round(every * CHARM.mend) : wears(G, "leaf") ? Infinity : every);
+export const mendsAt = (G, every) =>
+  wears(G, "firefly") ? Math.round(every * CHARM.mend) : wears(G, "leaf") ? Infinity : every;
 /** What a blow does, with the charm Kit wears. */
 export const charmBlow = (G, n, kind) =>
   wears(G, "leaf") && G.hero.hp <= CHARM.leafAt && kind !== "slip" ? n + CHARM.leaf : n;
