@@ -11,6 +11,16 @@ offline after the first load. Nothing is ever sent anywhere: progress stays on t
 
 [Play Papertale](https://anton037.github.io/Papertale/)
 
+## Version 20.30
+
+**How Kit falls.** The last heart no longer ends in the same crumple every time. What took it finishes what it began.
+
+- **21 endings.** In the ink Kit paddles, is soaked and goes under. A sword master passes, puts the blade away, and only then
+  does Kit come apart. A lancer lifts it off its feet, an oni presses it flat, a drummer beats it back into an open sheet, a
+  crow carries it off. The Heron eats it, the Owl takes it home. Ice, arrows, snowballs, chains and the Hush have theirs too.
+- **You see who did it.** The view draws in on both of them, and the book has a line for each ending.
+- **No waiting.** It takes about two seconds, and any button leaves out the rest.
+
 ## Version 20.27
 
 **Down in the valleys.** The second look goes on: what had fallen behind the rest of the game has caught up.
@@ -24,22 +34,6 @@ offline after the first load. Nothing is ever sent anywhere: progress stays on t
 - **20.27.1, everything together.** One look at all these updates as a single game. Archers and crows no longer get out of the
   closed gate. Balloon, tower, chimes and fortune box fold away while there is a fight around them, and pop up again after it. A
   paper that was open once stays open. Enemies no longer turn invisible when Kit falls right after a finisher.
-
-## Version 20.26
-
-**The sealed gate.** A level is about its enemies now: beat them all, then walk out.
-
-- **The gate is shut until everybody is beaten.** A curtain of ink with a seal hangs before it. Whoever was run past catches up
-  on the open ground there, two at a time, the strongest alone and last. Those beaten before a page mark stay beaten.
-- **You always know who is left.** A mask at the top counts the enemies still standing, and how many of them are behind you. The
-  pause card says so in words.
-- **No more empty routes.** The Reed Path is drawn anew: both of its storeys are guarded, and they cross. Deep Snow has a
-  new duel ground.
-- **Stars are something to find.** Eight on each level instead of long trails, tucked under banks, on side ledges and in corners.
-  They glint from afar. Progress on older pages is carried over by share.
-- **The way is easier to read.** Small wooden hands point the way where a level turns, climbs or drops.
-
-What came before is in the [change log](docs/CHANGELOG.md).
 
 ## The game
 
