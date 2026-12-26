@@ -61,7 +61,8 @@ const rush = (speed) => ({
       e.vx = -e.face * 7;
       return next(G, e);
     }
-    if (!e.hitOnce && c.touches() && hurtHero(G, 1, { x: e.x, y: e.y, kind: "gold", by: e })) e.hitOnce = true;
+    if (!e.hitOnce && c.touches() && hurtHero(G, 1, { x: e.x, y: e.y, kind: "gold", by: e, blow: "charge" }))
+      e.hitOnce = true;
     const edge = e.face > 0 ? e.x > e.range.hi : e.x < e.range.lo;
     if (past < 3 && !edge && e.mt < 0.85) return;
     e.vx = 0;
@@ -189,6 +190,7 @@ export const KITS = {
             r: 0.28,
             kind: "violet",
             slam: true,
+            by: e,
             life: 0.75,
           });
         G.emit("slam", { x: e.x, y: e.y });
@@ -208,7 +210,7 @@ export const KITS = {
         e.vx = e.face * (near > 1.5 ? 3 : 0);
         const ahead = (h.x - e.x) * e.face;
         if (!e.hitOnce && e.mt < 0.16 && ahead > -0.6 && ahead < REAP && h.y - e.y < 0.55 && h.y - e.y > -1)
-          if (hurtHero(G, 1, { x: e.x, y: e.y, kind: "violet", by: e })) e.hitOnce = true;
+          if (hurtHero(G, 1, { x: e.x, y: e.y, kind: "violet", by: e, blow: "low" })) e.hitOnce = true;
         if (e.mt < 0.26) return;
         e.vx = 0;
         e.left--;
@@ -359,7 +361,7 @@ export const KITS = {
             e.vx = (h.x - e.face * 1.6 - e.x) / 0.22;
             return;
           }
-          if (Math.abs(hc.x - x) < 0.55 && hurtHero(G, 1, { x: e.x, y: e.y, kind: "gold", by: e })) {
+          if (Math.abs(hc.x - x) < 0.55 && hurtHero(G, 1, { x: e.x, y: e.y, kind: "gold", by: e, blow: "hook" })) {
             // hooked: it is pulled in, not thrown back
             e.hitOnce = true;
             h.vx = -e.face * 11;
@@ -390,7 +392,7 @@ export const KITS = {
         const { G, e, h, near } = c;
         e.vx = 0;
         if (!e.hitOnce && e.mt < 0.24 && near < WHIRL && h.y - e.y < 0.65 && h.y - e.y > -1)
-          if (hurtHero(G, 1, { x: e.x, y: e.y, kind: "violet", by: e })) e.hitOnce = true;
+          if (hurtHero(G, 1, { x: e.x, y: e.y, kind: "violet", by: e, blow: "low" })) e.hitOnce = true;
         if (e.mt < 0.3) return;
         next(G, e);
       },
