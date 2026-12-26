@@ -627,6 +627,13 @@ export function createHeroPose() {
       s.earV[0] -= 6 * s.landV;
       s.earV[1] -= 5 * s.landV;
     },
+    /** A blow has rung on somebody's guard: it comes back up the tail and into the shoulders. */
+    knock() {
+      s.swayV += 2.6;
+      s.tailV -= 9;
+      s.earV[0] -= 5;
+      s.earV[1] -= 4;
+    },
     /** Out of a sleep: the ears fly up. */
     start() {
       s.earV[0] += 9;

@@ -2,6 +2,7 @@
 //  - the Ink Heron: parry its gold-glinting beak jab to crease it; five creases fold it over.
 //  - the Frost Owl: gusts change how fast its curling feathers fly, so the parry timing moves; parried feathers
 //    crease it.
+import { fend, missed } from "./fend.js";
 import { overlap, boxOf } from "./world.js";
 import { hurtHero, heroHits, heroCentre } from "./hero.js";
 import { tryParry, shoot } from "./foes.js";
@@ -20,6 +21,13 @@ const RAGE = 0.35; // the share of its ink left when a Guardian goes all out
 export const LAST = { face: 0.9, wait: [0.9, 2.9], answer: 0.42, longer: 0.1, back: 0.07, apart: 6.5 };
 const lerp = (a, b, t) => a + (b - a) * t;
 const ease = (t) => (t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2);
+
+/** Where Kit's blow meets the bill or the wing that is in its way. */
+const contact = (G, b) => {
+  const h = G.hero,
+    side = Math.sign(h.x - b.x) || 1;
+  return { x: h.x - side * 0.9, y: h.y + 0.9, side };
+};
 
 function baseBoss(G, o) {
   const b = {
@@ -44,7 +52,10 @@ function baseBoss(G, o) {
     ...o,
   };
   b.hurt = (n, how, glance = false) => {
-    if (b.dead || b.state !== "fight" || b.mode === "last" || b.hidden) return;
+    if (b.dead || b.state !== "fight" || b.mode === "last" || b.hidden) {
+      if (b.hidden && !b.dead) missed(G, b); // (nothing but the dark, or the water it has gone into)
+      return;
+    }
     const mult = b.fold > 0 ? 2 : 1;
     b.hp -= n * mult;
     b.flash = G.t;
@@ -53,7 +64,7 @@ function baseBoss(G, o) {
       G.hitstop,
       how === "counter" ? 0.1 : how === "reflect" || how === "stomp" || how === "parry" ? 0.07 : 0.04,
     );
-    G.emit("hitBoss", { x: b.x, y: b.y + b.aimH, how, folded: b.fold > 0, glance });
+    G.emit("hitBoss", { x: b.x, y: b.y + b.aimH, how, folded: b.fold > 0, glance, at: glance ? contact(G, b) : null });
     if (b.phase === 1 && b.hp <= b.maxHp / 2) b.toPhase2();
     else if (b.phase === 2 && !b.rage && b.hp <= b.maxHp * RAGE && b.hp > 0) {
       // the last stretch: everything comes faster and in longer strings
@@ -300,6 +311,8 @@ const jabs = (b) => {
  */
 function unearned(G, b, d, how, often, then) {
   const g = greed(G);
+  // (it has seen this one coming: a wing or the bill is in the way of it)
+  if (g >= 1.5) fend(G, b, how, true);
   b.hurt(d * often * (g < 1.5 ? 1 : 0.4), how, g >= 1.5);
   spam(G, 0.8);
   if (g < 2.2 || b.dead || !PATIENT.has(b.mode) || b.hidden) return;
