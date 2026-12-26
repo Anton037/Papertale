@@ -2,6 +2,18 @@
 
 What each version of Papertale brought, the newest first. The newest two are in the [README](../README.md).
 
+## Version 20.37
+
+**A wind to ride.** The wind of the snow levels never pushes Kit about any more, and it can be seen.
+
+- **Nobody is blown back.** Kit leans into it and stands. Running against it is a little slower, running with it a little faster.
+- **Open wings are what it is for.** From behind it carries them far, as before. Turned into it, they climb like a kite.
+- **It holds its breath for a fight.** With an enemy close the air falls still, and the wind comes back once they are beaten.
+- **It can be read.** A windsock of red ribbons stands on the banks: limp in a calm, fluttering just before a gust, straight out
+  while it lasts. Long brush strokes curl across the page, and all the falling snow goes with them.
+- **The Frost Owl's gale** follows the same rules. It throws more snow for it.
+
+
 ## Version 20.35
 
 **Every blow at a raised guard has its price.** Whoever just keeps attacking loses now, fast, against everybody.

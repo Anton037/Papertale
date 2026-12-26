@@ -14,6 +14,12 @@ export const HIGHLIGHTS = [
     text: "Let Kit rest a while: birds, a frog or a mouse come by. Mind the snow on the trees.",
   },
   {
+    v: "20.39",
+    sign: KANJI.cut, // cut down
+    head: "The last blow decides",
+    text: "How Kit falls follows what really hit it: a wave throws, a staff knocks, ink soaks.",
+  },
+  {
     v: "20.37",
     sign: KANJI.pages["2-1"][0], // wind
     head: "A wind to ride",
@@ -48,12 +54,6 @@ export const HIGHLIGHTS = [
     sign: KANJI.won[0], // to win
     head: "Only the fight",
     text: "No more avalanche or rising ink: more fights instead. Tips come only from animals.",
-  },
-  {
-    v: "20.30",
-    sign: KANJI.luck.bad, // bad luck
-    head: "How Kit falls",
-    text: "The last heart ends by what took it: drowned, cut in two, carried off, eaten and more.",
   },
 ];
 
