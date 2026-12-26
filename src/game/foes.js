@@ -24,6 +24,7 @@ import { charmMended, charmParried, mendsAt } from "./charms.js";
 import { wordBlow, wordParry } from "./lastWord.js";
 import { signOf } from "./moves.js";
 import { patient, greed, spam } from "./greed.js";
+import { counter, countering, mayCounter } from "./counter.js";
 
 const KINDS = {
   b: "footman",
@@ -47,7 +48,8 @@ const KINDS = {
  * off in that time (and one more at arm's length), or walking up and striking is always better than the parry.
  */
 export const PACE = {
-  spit: { first: 0.12, wind: 0.42, close: 0.32, cd: 1, gold: 11, violet: 9, twice: 0.36 },
+  sure: 0.4, // how often the later pages' throwers and shinobi beat a blow aside instead of being gone
+  spit: { first: 0.12, wind: 0.42, close: 0.32, cd: 0.9, gold: 12.5, violet: 9.5, twice: 0.32 },
   roller: { first: 0.12, wind: 0.42, cd: 1.35, speed: 7.5, up: 4, lob: 11 },
   // up close: an archer swings its bow (gold), a roller slams its snowball into the ground (violet, along the ground) and
   // has empty hands for a moment
@@ -221,7 +223,13 @@ function evades(G, e, how) {
       // (no other log just yet: a careful blow lands, one of many is caught on its blade)
       if (greed(G) < 1) return false;
       spam(G);
-      fend(G, e, how);
+      if (mayCounter(G, e)) counter(G, e, how);
+      else fend(G, e, how);
+      return true;
+    }
+    if (e.fierce && how === "slash" && Math.random() < PACE.sure && mayCounter(G, e)) {
+      spam(G); // (there isn't always a log: the later ones are as good with the blade)
+      counter(G, e, how);
       return true;
     }
     e.wary = G.t + waryFor(G, PACE.shinobi.wary);
@@ -237,6 +245,10 @@ function evades(G, e, how) {
   if (!thrower(e) || how !== "slash" || G.t < (e.wary || 0) || winded(G, e)) return false;
   e.wary = G.t + waryFor(G, PACE.wary);
   spam(G);
+  if (e.fierce && Math.random() < PACE.sure && mayCounter(G, e)) {
+    counter(G, e, how);
+    return true;
+  }
   const room = roomFor(G, e, away, 2.6);
   e.hopFor = 0.22;
   e.hopV = (away * room) / e.hopFor;
@@ -285,9 +297,14 @@ function meets(G, e, how) {
   }
   // (the first blow swung at it finds nothing: it has sprung back)
   if (how === "slash" && !e.butt && G.t >= (e.wary || 0)) return false;
+  const sure = !above && !e.butt && (e.fierce || greed(G) >= 1) && mayCounter(G, e);
   spam(G);
   if (how === "dash" || how === "draw") thrownBack(G);
   else if (above) h.vx = (h.x < e.x ? -1 : 1) * 7;
+  if (sure) {
+    counter(G, e, how);
+    return true;
+  }
   const ball = e.kind === "roller";
   fend(G, e, how, ball);
   if (ball) G.emit("ballBurst", { x: e.x + Math.sign(h.x - e.x) * 0.5, y: e.y + (above ? 1.6 : 0.9) });
@@ -473,7 +490,7 @@ export function tryParry(G, x, y, reach = 1.45) {
   G.stats.best = Math.max(G.stats.best, G.stats.chain);
   G.hitstop = Math.max(G.hitstop, 0.085);
   G.emit("parry", { x, y, chain: G.stats.chain });
-  if (G.stats.chain % mendsAt(G, C.mendEvery) === 0 && h.hp < h.maxHp) {
+  if (G.stats.chain % mendsAt(G, G.boss ? C.mendBoss : C.mendEvery) === 0 && h.hp < h.maxHp) {
     h.hp++;
     G.emit("mend", { x: h.x, y: h.y + h.h });
     charmMended(G);
@@ -560,6 +577,16 @@ export function updateFoes(G, dt) {
     }
     // (a shinobi counts down its own, on the ground; a thrower's used to last for ever, and it never dodged again)
     if (thrower(e) && e.stagger > 0) e.stagger -= dt;
+    if (countering(G, e, dt)) {
+      // (one weapon at a time: whoever else is about to strike waits for the end of it)
+      lunging = true;
+      e.vy -= C.G * dt;
+      move(L, e, dt, { platforms: G.platforms, extraSolid: G.extraSolid });
+      if (e.range) e.x = Math.max(e.range.lo, Math.min(e.range.hi, e.x));
+      e.box = boxOf(e);
+      if (e.ctr.hit) heroHits(G, e, (dmg, how) => hurtFoe(G, e, dmg, how));
+      continue;
+    }
     const dx = hc.x - e.x,
       dy = hc.y - (e.y + e.h / 2);
     switch (e.kind) {
