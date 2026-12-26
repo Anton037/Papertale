@@ -109,21 +109,21 @@ function tune(n) {
 
 /** How each blow of theirs begins. (Those every warden has are in warden.js.) */
 export const KIT_BLOWS = {
-  charge: (G, e) => windUp(G, e, "brace", "gold", "dash", 0.55 + Math.random() * 0.15),
+  charge: (G, e) => windUp(e, "brace", "gold", "dash", 0.55 + Math.random() * 0.15),
   // the staff goes round low, and out of the turn comes the blow from above
   reap(G, e, first) {
     e.left++;
-    windUp(G, e, "reap", "violet", "low", first ? 0.6 : 0.5);
+    windUp(e, "reap", "violet", "low", first ? 0.6 : 0.5);
   },
-  stamp: (G, e, first) => windUp(G, e, "stamp", "violet", "slam", first ? 0.62 : 0.7),
+  stamp: (G, e, first) => windUp(e, "stamp", "violet", "slam", first ? 0.62 : 0.7),
   shot(G, e, first) {
     e.last = "shot";
-    windUp(G, e, "volley", "gold", "throw", heldFor(e, first) - 0.04);
+    windUp(e, "volley", "gold", "throw", heldFor(e, first) - 0.04);
   },
   rain(G, e) {
     e.n = e.fierce ? 4 : 3;
     e.wait = 0.6;
-    windUp(G, e, "rain", "violet", "throw", e.wait);
+    windUp(e, "rain", "violet", "throw", e.wait);
   },
   tune(G, e) {
     e.tune = tune(e.fierce ? 3 + Math.floor(Math.random() * 3) : 2 + Math.floor(Math.random() * 2));
@@ -131,8 +131,8 @@ export const KIT_BLOWS = {
     e.glint = null;
     set(e, "drum");
   },
-  cast: (G, e, first) => windUp(G, e, "aim", "gold", "throw", heldFor(e, first)),
-  whirl: (G, e, first) => windUp(G, e, "whirl", "violet", "low", first ? 0.62 : 0.5),
+  cast: (G, e, first) => windUp(e, "aim", "gold", "throw", heldFor(e, first)),
+  whirl: (G, e, first) => windUp(e, "whirl", "violet", "low", first ? 0.62 : 0.5),
 };
 
 export const KITS = {
@@ -227,7 +227,7 @@ export const KITS = {
           e.glint = "gold";
           e.tell = "throw";
           e.windFor = 0.34;
-          G.emit("windup", { x: e.x, y: e.y + 1.3, kind: "gold", tell: "throw", by: e.style });
+          e.said = false;
         }
         return true;
       }
@@ -289,7 +289,7 @@ export const KITS = {
           e.glint = c === "g" ? "gold" : c === "v" ? "violet" : null;
           e.tell = e.glint === "gold" ? "throw" : "low";
           e.windAt = 0.1 + (n + 1) * BEAT;
-          if (e.glint) G.emit("windup", { x: e.x, y: e.y + 1.5, kind: e.glint, tell: e.tell, by: e.style });
+          e.said = false;
           if (n >= e.tune.length) return next(G, e);
         }
       },

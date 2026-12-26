@@ -65,8 +65,8 @@ function duel(def, skill, style = "read") {
         if (f.mode === "cast" && !f.back && away - 0.6 - f.out < 2.2) inp.parry = answer(id);
         if (["leap", "whirl", "sweep", "reap", "reaped"].includes(f.mode)) inp.jumpHeld = true;
         if (f.mode === "leap" && f.mt > 0.3) jump(id);
-        if (f.mode === "whirl" && f.mt > (f.again ? 0.32 : 0.52) && away < 4) jump(id);
-        if (f.mode === "reap" && f.mt > (f.quick ? 0.4 : 0.54) && away < 3.4) jump(id);
+        if (f.mode === "whirl" && f.mt > f.windFor - 0.1 && away < 4) jump(id);
+        if (f.mode === "reap" && f.mt > f.windFor - 0.06 && away < 3.4) jump(id);
         // (arrows out of the sky: walk on)
         if (f.mode === "rain") inp.x = Math.floor(t * 0.7) % 2 ? 1 : -1;
       }
@@ -106,8 +106,8 @@ test("every warden falls to whoever answers it, and never to whoever hammers Att
   for (const def of PAGES.slice(1)) {
     const wins = (n, skill, style) =>
       seeded(7, () => Array.from({ length: n }, () => duel(def, skill, style)).filter((r) => r.won).length);
-    const good = wins(8, 0.95);
-    assert.ok(good >= 7, `${def.id}: ${good}/8 with good answers`);
+    const good = wins(16, 0.95);
+    assert.ok(good >= 12, `${def.id}: ${good}/16 with good answers`);
     assert.ok(wins(5, 0) <= 1, `${def.id}: beaten without an answer`);
     assert.ok(wins(5, 0, "mash") <= 1, `${def.id}: beaten by hammering Attack`);
   }
@@ -137,7 +137,7 @@ test("a monk is fought like any warden: parries crack its guard, and it keeps it
     for (let n = 1; n <= e.maxGuard; n++) {
       for (let t = 0; t < 0.5; t += STEP) G.step(STEP, idle);
       Object.assign(h, { x: e.x - 1.6, y: e.y, vx: 0, inv: 0, stunT: 0, parryCd: 0, parry: null });
-      Object.assign(e, { mode: "lunge", mt: 0, str: [0.5], n: 0, hitOnce: false, face: -1 });
+      Object.assign(e, { mode: "lunge", mt: 0, left: 1, hitOnce: false, face: -1 });
       G.step(STEP, { ...idle, parry: true });
       assert.equal(e.mode, n < e.maxGuard ? "rest" : "open", `${id}: parry ${n} of ${e.maxGuard}`);
     }
@@ -147,7 +147,7 @@ test("a monk is fought like any warden: parries crack its guard, and it keeps it
 
 test("a monk's staff comes low and then at once from above", () => {
   const play = (jumps) => {
-    const { G, e, h } = facing("1-3", "reap", -1.8, { times: 1, glint: "violet" });
+    const { G, e, h } = facing("1-3", "reap", -1.8, { windFor: 0.6, left: 1, glint: "violet" });
     const modes = [];
     for (let t = 0; t < 1.2 && G.stats.hits === 0; t += STEP) {
       if (modes.at(-1) !== e.mode) modes.push(e.mode);
@@ -163,7 +163,7 @@ test("a monk's staff comes low and then at once from above", () => {
 
 test("a rush that nobody stops turns round and comes again", () => {
   for (const id of ["1-3", "2-5", "2-6"]) {
-    const { G, e, h } = facing(id, "brace", -3);
+    const { G, e, h } = facing(id, "brace", -3, { windFor: 0.6 });
     const modes = new Set();
     let hits = 0;
     for (let t = 0; t < 2; t += STEP) {

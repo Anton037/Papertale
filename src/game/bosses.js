@@ -287,7 +287,7 @@ function baseBoss(G, o) {
 
 /** A string of jabs nobody has seen before: how many, and how long each is held back before its glint. */
 const jabs = (b) => {
-  const [least, more] = b.phase === 1 ? [1, 3] : b.rage ? [3, 3] : [2, 2];
+  const [least, more] = b.phase === 1 ? [1, 3] : b.rage ? [2, 3] : [2, 2];
   return Array.from({ length: least + Math.floor(Math.random() * more) }, () =>
     Math.random() < 0.55 ? 0 : 0.12 + Math.random() * 0.4,
   );
@@ -300,9 +300,9 @@ const jabs = (b) => {
  */
 function unearned(G, b, d, how, often, then) {
   const g = greed(G);
-  b.hurt(d * often * (g < 1 ? 1 : 0.4), how, g >= 1);
+  b.hurt(d * often * (g < 1.5 ? 1 : 0.4), how, g >= 1.5);
   spam(G, 0.8);
-  if (g < 2 || b.dead || !PATIENT.has(b.mode) || b.hidden) return;
+  if (g < 2.2 || b.dead || !PATIENT.has(b.mode) || b.hidden) return;
   const h = G.hero;
   h.dash = h.draw = h.dive = h.atk = null;
   h.vx = (h.x < b.x ? -1 : 1) * 13;
@@ -324,7 +324,7 @@ export function heron(G) {
   const b = baseBoss(G, {
     id: "heron",
     name: "The Ink Heron",
-    hp: 640,
+    hp: 600,
     x: A.x1 - 6,
     y: A.floor,
     face: -1,
@@ -742,6 +742,7 @@ export function heron(G) {
           b.nextAt += gap * (Math.random() < 0.3 ? 1.8 : 1);
         }
         if (b.n >= n && b.mt > due) {
+          b.glint = null;
           b.mode = "idle";
           b.mt = 0;
         }
@@ -1130,6 +1131,7 @@ export function owl(G) {
           b.n++;
         }
         if (b.n >= bolts && b.mt > b.nextAt + 0.4) {
+          b.glint = null;
           b.mode = "idle";
           b.mt = 0;
         }

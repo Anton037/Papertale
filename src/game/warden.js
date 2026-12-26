@@ -6,6 +6,7 @@ import { move, overlap, boxOf, isSolid } from "./world.js";
 import { hurtHero, stunHero, C } from "./hero.js";
 import { tryParry, shoot } from "./foes.js";
 import { KITS, KIT_BLOWS } from "./kits.js";
+import { FLARE, signOf } from "./moves.js";
 import { greed, spam } from "./greed.js";
 
 export const WARDEN = {
@@ -23,8 +24,6 @@ export const WARDEN = {
   slamAir: 0.5,
   sight: 13,
 };
-/** Its sign lights up this long before the blow, whatever the blow is and however long it was held back. */
-export const FLARE = { gold: 0.32, violet: 0.44 };
 const between = ([a, b]) => a + Math.floor(Math.random() * (b - a + 1));
 
 export function wardenStats(fierce, style = "sword") {
@@ -137,18 +136,18 @@ function shakeOff(G, e) {
  * It begins something, and shows what: the colour of it (`kind`), which blow it is (`tell`, see moves.js) and how long
  * that takes (`len`), so that its sign can light up the same time before every blow.
  */
-export function windUp(G, e, mode, kind, tell, len) {
+export function windUp(e, mode, kind, tell, len) {
   set(e, mode);
   e.glint = kind;
   e.tell = tell;
   e.windFor = len;
-  G.emit("windup", { x: e.x, y: e.y + 1.3, kind, tell, by: e.style });
+  e.said = false;
 }
 
 /** A blow with whatever it has in its hands, held back for `len`. */
 export function lunge(G, e, len) {
   e.last = "lunge";
-  windUp(G, e, "wind", "gold", "cut", len);
+  windUp(e, "wind", "gold", "cut", len);
 }
 
 /** How long a blow is held back: the first of an attack takes its time, and none of the others can be counted. */
@@ -165,9 +164,9 @@ export function heldFor(e, first) {
  */
 function strike(G, e, first) {
   const near = Math.abs(G.hero.x - e.x);
-  const can = KITS[e.style].knows.filter(
-    ([, name, lo = 0, hi = 99]) => near >= lo && near <= hi && (name === "lunge" || name === "shot" || name !== e.last),
-  );
+  const all = KITS[e.style].knows.filter(([, , lo = 0, hi = 99]) => near >= lo && near <= hi),
+    other = all.filter(([, name]) => name === "lunge" || name === "shot" || name !== e.last);
+  const can = other.length ? other : all;
   let r = Math.random() * can.reduce((a, [w]) => a + w, 0);
   for (const [w, name] of can)
     if ((r -= w) < 0) {
@@ -180,11 +179,11 @@ function strike(G, e, first) {
 
 const BLOWS = {
   lunge: (G, e, first) => lunge(G, e, heldFor(e, first)),
-  slam: (G, e) => windUp(G, e, "crouch", "violet", "slam", WARDEN.slamWind),
+  slam: (G, e) => windUp(e, "crouch", "violet", "slam", WARDEN.slamWind),
   spit(G, e) {
     e.n = e.fierce ? 3 : 2;
     e.wait = 0.5;
-    windUp(G, e, "spit", "gold", "throw", e.wait);
+    windUp(e, "spit", "gold", "throw", e.wait);
   },
   ...KIT_BLOWS,
 };
@@ -325,7 +324,7 @@ export function updateWarden(G, e, dt, { hc, hb, resting, seen, hurtFoe }) {
         G.emit("spit", { x: sx, y: sy, kind: "gold" });
         if (--e.n <= 0) return void next(G, e);
         e.wait = Math.random() < 0.4 ? 0.7 : 0.38;
-        windUp(G, e, "spit", "gold", "throw", e.wait);
+        windUp(e, "spit", "gold", "throw", e.wait);
       }
       break;
     case "rest":
@@ -363,6 +362,12 @@ export function updateWarden(G, e, dt, { hc, hb, resting, seen, hurtFoe }) {
       break;
     default:
       K.modes[e.mode]?.(ctx);
+  }
+  // the moment its sign lights up is the same moment it is heard
+  const s = e.said ? null : signOf(e);
+  if (s?.lit) {
+    e.said = true;
+    G.emit("windup", { x: e.x, y: e.y + 1.3, kind: s.kind, tell: s.tell, by: e.style });
   }
   const was = e.vy;
   const hit = move(G.L, e, dt, { platforms: G.platforms, extraSolid: G.extraSolid });

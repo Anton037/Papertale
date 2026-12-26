@@ -7,6 +7,7 @@ import { paperMat, glow, ellipsePts, keep, shapeOf } from "./paper.js";
 import { dash, strokeMat, swingGeo, thrustGeo } from "./brushwork.js";
 import { SUMI } from "./motifs.js";
 import { DUEL, flashOf } from "../game/duelist.js";
+import { signOf } from "../game/moves.js";
 import { WHIRL } from "../game/kits.js";
 
 const GOLD = "#ffc94d",
@@ -2066,15 +2067,19 @@ export function poseFighter(e, v, R, dt, t, look, fx = null) {
     v.weapon.rotation.z = 0;
   }
   // the flash at the weapon's tip, and the same colour behind the mask
+  // (only once the blow is really on its way: the same moment as the sign over its head, see game/moves.js)
+  const sign = signOf(e);
   const tell = e.dead
     ? null
     : e.mode
-      ? e.glint || null
+      ? v.warden
+        ? (sign?.lit && e.glint) || null
+        : e.glint || null
       : e.butt > 0
         ? v.type === "roller"
           ? "violet"
           : "gold"
-        : drawn > 0
+        : drawn > 0 && sign?.lit
           ? v.type === "archer"
             ? "gold"
             : "violet"

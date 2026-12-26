@@ -35,9 +35,10 @@ function leap(d, inp = idle) {
 
 test("a rush or a great stroke finds a log every time, however often", () => {
   for (const how of ["dash", "draw"]) {
-    const { G, e } = facing();
+    const { G, e } = facing(),
+      full = e.hp;
     for (let i = 0; i < 5; i++) hurtFoe(G, e, 4, how);
-    assert.equal(e.hp, e.maxHp ?? 9, how);
+    assert.equal(e.hp, full, how);
   }
 });
 

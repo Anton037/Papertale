@@ -459,6 +459,10 @@ async function boot() {
         await charms(play.G);
         continue;
       }
+      if (v === "blows") {
+        await screens.blows();
+        continue;
+      }
       if (v === "settings") {
         await settings();
         continue;

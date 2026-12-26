@@ -17,8 +17,8 @@ const WINGS = {
   touch: "Struck while gliding? Lift your thumb and tap Jump again: the wings beat gold ink and crows away.",
 };
 const GUARD = {
-  keys: "It parries whoever keeps hacking at its guard. Parry its strike, or Slip behind it, then hit back.",
-  touch: "It parries whoever keeps hacking at its guard. Parry its strike, or Slip behind it, then hit back.",
+  keys: "The more you swing, the quicker they answer. Wait for the sign over its head, parry, then hit back.",
+  touch: "The more you swing, the quicker they answer. Wait for the sign over its head, parry, then hit back.",
 };
 const LOCK = {
   keys: "Caught on its weapon? Parry (K or right click) throws it back, and a Slip gets you out.",
@@ -26,6 +26,11 @@ const LOCK = {
 };
 // what a lost fight is told afterwards, while nobody is swinging at Kit: what it was that kept getting through...
 const FELL = {
+  greed: {
+    keys: "You struck at raised guards. That makes them quicker and their attacks longer. Parry first, then strike twice.",
+    touch:
+      "You struck at raised guards. That makes them quicker and their attacks longer. Parry first, then strike twice.",
+  },
   early: {
     keys: "Your parries came too soon. Let the weapon rise, wait for the gold flash, then parry at once.",
     touch: "Your parries came too soon. Let the weapon rise, wait for the gold flash, then tap Parry at once.",
@@ -97,6 +102,7 @@ const BY = {
   tide: "The rising ink got you. Climb past whoever stands in your way: every lantern drives the ink back down.",
 };
 const TOLD = 2; // struck the same way this often in one life, it is worth a word
+const HACKED = 8; // blows in one life that met a guard, for that to be the lesson
 const TRIES = 3; // struck (or fallen) this many times before the reminder
 const NEAR = 8; // falls this close together count as the same place
 
@@ -108,7 +114,7 @@ export function createCoach(signs, touch) {
     pitBefore = false,
     glides = 0,
     stuns = 0;
-  const life = { early: 0, late: 0, gold: 0, violet: 0 }; // what struck Kit since it last stood up
+  const life = { greed: 0, early: 0, late: 0, gold: 0, violet: 0 }; // what struck Kit since it last stood up
   let by = {}; // and who
   let lost = null; // the lesson of the fight just lost
   const say = (key, text) => {
@@ -128,7 +134,14 @@ export function createCoach(signs, touch) {
         .sort((a, b) => b[1] - a[1])
         .map(([k]) => k);
     const how = often(life);
-    return how.find((k) => k === "early" || k === "late") || often(by).find((k) => BY[k]) || how[0] || null;
+    // (whoever lost it by hacking away needs to hear that first)
+    if (life.greed >= HACKED && !said.has("fellgreed")) return "greed";
+    return (
+      how.find((k) => k !== "greed" && (k === "early" || k === "late")) ||
+      often(by).find((k) => BY[k]) ||
+      how.find((k) => k !== "greed") ||
+      null
+    );
   };
   /** Read one game event; returns a reminder to show now, or null. */
   return function onEvent(e) {
@@ -143,6 +156,8 @@ export function createCoach(signs, touch) {
         if (tip) return tip;
       }
     }
+    if (e.type === "clash" || e.type === "foeParry") life.greed++;
+    else if (e.type === "parry") life.greed = Math.max(0, life.greed - 2);
     if (e.type === "hurt" && e.ink) life[e.early ? "early" : e.ink]++;
     // (it was counted as gold a moment ago, before the button came down)
     else if (e.type === "parryLate") (life.late++, (life.gold = Math.max(0, life.gold - 1)));

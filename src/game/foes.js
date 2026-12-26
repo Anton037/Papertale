@@ -18,6 +18,7 @@ import {
 } from "./duelist.js";
 import { charmMended, charmParried, mendsAt } from "./charms.js";
 import { wordBlow, wordParry } from "./lastWord.js";
+import { signOf } from "./moves.js";
 import { patient, greed, spam } from "./greed.js";
 
 const KINDS = {
@@ -194,7 +195,13 @@ function evades(G, e, how) {
     // (off balance after a leap it is there to be struck. Else a rush or a great stroke always finds a log, or one of them
     // over and over would do)
     if (!e.ground || winded(G, e) || !standsAt(G, e, x)) return false;
-    if (how === "slash" && G.t < (e.wary || 0)) return false;
+    if (how === "slash" && G.t < (e.wary || 0)) {
+      // (no other log just yet: a careful blow lands, one of many is caught on its blade)
+      if (greed(G) < 1) return false;
+      spam(G);
+      G.emit("clash", { x: e.x + Math.sign(h.x - e.x) * 0.5, y: e.y + 0.7 });
+      return true;
+    }
     e.wary = G.t + waryFor(G, PACE.shinobi.wary);
     e.openTill = 0;
     spam(G);
@@ -519,6 +526,16 @@ export function updateFoes(G, dt) {
         if (butts(G, e, dt, hc)) break;
         if (e.wind > 0) {
           e.wind += dt;
+          if (!e.said && signOf(e)?.lit) {
+            e.said = true;
+            G.emit("windup", {
+              x: e.x,
+              y: e.y + 1.1,
+              kind: e.violet ? "violet" : "gold",
+              tell: "throw",
+              by: e.kind,
+            });
+          }
           if (e.wind > e.windFor) {
             e.wind = 0;
             // one arrow, or a few with a beat between them that nobody can count. Whoever sends one back has peace from
@@ -564,7 +581,7 @@ export function updateFoes(G, dt) {
             const held = Math.random() < 0.4 ? 0.1 + Math.random() * 0.35 : 0;
             e.windFor = (e.second ? P.twice : arm || e.quick ? P.close : P.wind) + held;
             e.quick = false;
-            G.emit("windup", { x: e.x, y: e.y + 1.1, kind: e.violet ? "violet" : "gold", tell: "throw", by: e.kind });
+            e.said = false;
           }
         }
         break;
@@ -691,7 +708,8 @@ export function updateFoes(G, dt) {
                 e.vy = 12.5;
                 e.vx = e.face * land * 2.2;
                 // (it may well be up again as soon as it lands: once, or twice)
-                if (!(e.leaps > 0)) e.leaps = 1 + Math.floor(Math.random() * (e.fierce ? 3 : 2));
+                if (!(e.leaps > 0))
+                  e.leaps = [0.45, e.fierce ? 0.2 : 0].reduce((n, odds) => n + (Math.random() < odds), 1);
                 e.twice = --e.leaps > 0;
                 e.cd = e.twice ? 0.05 + Math.random() * 0.25 : PACE.shinobi.cd + Math.random() * 0.3;
                 e.ground = false;

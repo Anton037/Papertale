@@ -11,6 +11,7 @@ import { HIGHLIGHTS, newSince } from "../news.js";
 import { PAPERS, paperOf, paperState, treasure } from "../papers.js";
 import { CHARMS, wornBy } from "../game/charms.js";
 import { charmSVG } from "../charmArt.js";
+import { MEANING, signSVG } from "../signArt.js";
 import { CHARM_WHISPERS, STORY, WHISPERS } from "../story.js";
 import { KANJI, seal } from "../kanji.js";
 import { blotImage, ensoSVG, strokeImage } from "./brush.js";
@@ -426,6 +427,18 @@ export function createScreens(sfx) {
       return choose(el, sfx);
     },
 
+    /** The signs over the fighters' heads, and what helps against each. */
+    blows() {
+      const list = MEANING.map(
+        (m) =>
+          `<div class="blow-row">${signSVG(m.tell, m.kind)}<div><b>${esc(m.name)}</b><span>${esc(m.does)}</span></div></div>`,
+      ).join("");
+      const el = mount(
+        `<div class="card blowbook"><h2>Signs of the blows</h2><p>No two attacks are alike, but every blow has its sign, whoever strikes it. Plain ink: not yet. Gold or violet: now.</p><div class="blist">${list}</div><div class="btns"><button class="btn primary" data-v="back" data-esc>Back</button></div></div>`,
+      );
+      return choose(el, sfx);
+    },
+
     /** A lost page to read, with the ones before and after it. `ids`: every page that hides one, `i`: which to show. */
     async lost(levels, save, i = null, only = false) {
       const list = levels.filter((l) => STORY.lost[l.id]);
@@ -499,7 +512,7 @@ export function createScreens(sfx) {
     pause(info = [], charm = null, charms = false) {
       const lines = info.length ? `<div class="pinfo">${info.map((l) => `<div>${l}</div>`).join("")}</div>` : "";
       const el = mount(
-        `<div class="card pause-card" style="text-align:center"><h2>${seal(KANJI.rest)}Paused</h2>${lines}<div class="btns stack"><button class="btn primary" data-v="resume" data-esc>Resume</button><button class="btn" data-v="restart">Restart this page</button>${charms ? `<button class="btn" data-v="charms">${charm ? `Charm: ${esc(CHARMS.find((c) => c.id === charm).name)}` : "Charms"}</button>` : ""}<button class="btn" data-v="settings">Settings</button><button class="btn" data-v="book">Back to the book</button></div></div>`,
+        `<div class="card pause-card" style="text-align:center"><h2>${seal(KANJI.rest)}Paused</h2>${lines}<div class="btns stack"><button class="btn primary" data-v="resume" data-esc>Resume</button><button class="btn" data-v="restart">Restart this page</button><button class="btn" data-v="blows">Signs of the blows</button>${charms ? `<button class="btn" data-v="charms">${charm ? `Charm: ${esc(CHARMS.find((c) => c.id === charm).name)}` : "Charms"}</button>` : ""}<button class="btn" data-v="settings">Settings</button><button class="btn" data-v="book">Back to the book</button></div></div>`,
       );
       return choose(el, sfx);
     },

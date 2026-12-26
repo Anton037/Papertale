@@ -180,10 +180,15 @@ export function nextBlow(e, n, prev, far, violet = true) {
   return m;
 }
 
-/** A sign lights up this long before an archer lets go or a roller throws. */
-const LOOSE = { gold: 0.3, violet: 0.42 };
+/**
+ * Whatever the blow and however long it was held back: the sign of a warden, an archer or a roller lights up this long
+ * before it. (The duelists: flashOf in duelist.js.)
+ */
+export const FLARE = { gold: 0.32, violet: 0.44 };
+// what a warden is in once its blow has begun
+const UNDER_WAY = new Set(["charge", "lunge", "leap", "reaped", "sweep", "cast"]);
 const sign = (tell, kind, lit) => ({ tell, kind, lit });
-const drawnBack = (tell, kind, left) => sign(tell, kind, left <= LOOSE[kind] + 0.02);
+const drawnBack = (tell, kind, left) => sign(tell, kind, left <= FLARE[kind]);
 
 /**
  * The sign to be drawn over a foe just now: which blow is coming (`tell`), its colour, and whether it is `lit`, which it
@@ -213,7 +218,7 @@ export function signOf(e) {
       return e.crouch > 0 ? sign(e.star ? "throw" : "leap", "gold", true) : null;
     case "warden":
       if (!e.glint) return null;
-      if (e.mode === "charge" || e.mode === "lunge" || e.mode === "leap") return sign(e.tell, e.glint, true);
+      if (UNDER_WAY.has(e.mode)) return sign(e.tell, e.glint, true);
       return drawnBack(e.tell, e.glint, (e.mode === "drum" ? e.windAt : e.windFor) - e.mt);
   }
   // the duelists: it is drawn while the weapon is held back, and lights up with it

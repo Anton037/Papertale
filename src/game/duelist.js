@@ -72,6 +72,8 @@ export const DUEL = {
   gather: 0.6, // how long the smoke swirls before the shade is there
   form: 0.28, // ...and from when on there is something in it to strike
   stuck: 0.75, // how long the oni's club stays in the ground when it has hit nothing
+  turns: 0.55, // between the attack of one and that of the next
+  recall: 6, // a trick that has worked on one doesn't work again for this long
   overVy: 15.5, // how hard it jumps to clear Kit's ears
   pinned: 0.8, // how long a spear that was landed on stays down
 };
@@ -236,6 +238,9 @@ function over(G, e, then) {
 /** An attack put together on the spot, `n` blows long: each is settled only when it is due, by where Kit is by then. */
 function string(G, e, n = lengthOf(e), blow = null) {
   if (e.green) n = 1;
+  // (two at once are hard enough to read: each of them keeps it shorter)
+  else if (G.foes.some((o) => o !== e && !o.dead && isDuelist(o) && o.mode !== "idle" && Math.abs(o.x - G.hero.x) < 6))
+    n--;
   const far = Math.abs(G.hero.x - e.x) - TYPES[e.kind].reach;
   const str = Array.from({ length: Math.max(1, n) }, () => null);
   str[0] = blow || nextBlow(e, 0, null, far, G.def.violet !== false);
@@ -427,6 +432,10 @@ export function duelTakes(G, e, n, how) {
     G.emit("clash", { x: e.x + e.face * 0.6, y: e.y + 0.9 });
     return 0;
   }
+  if (how === "bounce" && guard === "none" && !e.trodden) {
+    e.trodden = true; // (nobody expects to be trodden on, the first time)
+    return n;
+  }
   const g = greed(G),
     again = G.t - e.read.blow < DUEL.block;
   if (e.green) {
@@ -484,11 +493,11 @@ function opener(G, e, n, how) {
     h = G.hero,
     swinging = e.mode === "flash" || e.mode === "strike";
   const ready = !swinging && e.mode !== "idle" && e.mode !== "rest" && !behind(e, h);
-  // (each trick is new to it once; whoever has seen it falls for it again only in the middle of a blow of their own)
+  // (each trick is new to it once; whoever has seen it lately falls for it again only in the middle of a blow)
   const g = greed(G),
-    known = (e.knows ||= {})[how] && (ready || (swinging && (g >= 1 || how === "draw")));
+    known = G.t - ((e.knows ||= {})[how] ?? -99) < DUEL.recall && (ready || (swinging && (g >= 1 || how === "draw")));
   const braced = G.t < (e.bracedTill ?? -9) || known;
-  if (!ready || how !== "draw") e.knows[how] = true;
+  if (!known && (!ready || how !== "draw")) e.knows[how] = G.t;
   // (the third blow held back is a "draw" too, but it is made to knock a shield aside)
   const great = how === "draw" && !!h.draw;
   // (a shade sees a tail that takes so long to swing even with its own blade up, and is smoke before it comes)
@@ -500,7 +509,7 @@ function opener(G, e, n, how) {
   if (great && ready) {
     if (guard === "none" && !known) {
       if (e.dodgeCd > 0 || Math.random() > 0.35 + temperOf(e).dodge * 0.5) {
-        e.knows.draw = true;
+        e.knows.draw = G.t;
         return n;
       }
       e.dodgeCd = DODGE_CD;
@@ -700,7 +709,7 @@ export function updateDuelist(G, e, dt, { hc, hb, resting, seen, hurtFoe, taken 
     G.emit("fury", { x: e.x, y: e.y + 1.3 });
   }
   if (e.mode === "idle") {
-    e.fury = e.blotted = false;
+    e.fury = e.blotted = e.trodden = false;
     e.knows = null;
     e.read.flanked = 0;
   }
@@ -791,6 +800,8 @@ export function updateDuelist(G, e, dt, { hc, hb, resting, seen, hurtFoe, taken 
       }
       const air = !h.ground && far < 2.4 && dy > 1.1;
       // (it waits for a jump to come down, unless the hero is right over its head)
+      // (whoever stands beside it has just had a turn: Kit gets a breath before the next)
+      if (G.turn && G.turn.by !== e.id && G.t - G.turn.at < DUEL.turns && G.t >= G.turn.at) break;
       if (e.cd <= 0 && !taken && !behind(e, h) && (h.ground || air || far > 5) && h.hurtT <= 0 && seen(e)) {
         // a plain fighter walks up to its measure before it swings, or lowers its head and runs at Kit
         if ((e.kind === "footman" || e.kind === "shield") && far > T.reach + 0.9) {
@@ -1005,8 +1016,11 @@ export function updateDuelist(G, e, dt, { hc, hb, resting, seen, hurtFoe, taken 
             break;
           }
           if (hurtHero(G, m.heavy ? 2 : 1, { x: e.x, y: e.y, kind: m.kind, by: e })) e.hit = true;
+          // (a Kit still reeling from the last one hasn't got out of the way of anything)
+          else if (h.inv > 0.25 && !h.dodge) e.hit = true;
         }
       }
+      G.turn = { by: e.id, at: G.t };
       if (e.mt > len) {
         e.vx *= 0.3;
         if (m.slam) {

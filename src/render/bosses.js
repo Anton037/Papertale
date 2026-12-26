@@ -1301,18 +1301,18 @@ export function createBossView(stage, fx) {
   /** The sign of what a Guardian is about to do, over its head: the same ones its inkfolk use, only larger. */
   function sign(b, dt) {
     const s = !b || b.dead || b.state !== "fight" || b.mode === "last" ? null : guardianTell(b);
-    const x = b ? (b.rx ?? b.x) : 0,
-      up = b?.id === "heron" ? (b.hidden && b.mode === "sink" ? 1.9 : (b.head?.y ?? b.y) - b.y + 1.9) : 4.4;
+    const heron = b?.id === "heron";
+    let x = b ? (b.rx ?? b.x) : 0,
+      y = b ? (b.ry ?? b.y) : 0;
+    // over the Heron's head (or its shadow), and beside the Owl's, on the side it looks to
+    if (heron && b.mode === "sink") y += 1.9;
+    else if (heron) ((x = b.head.x), (y = b.head.y + 2.3));
+    else if (b) ((x += b.face * 2.9), (y += 3));
     // (never out of the picture)
-    const y = Math.min((b ? (b.ry ?? b.y) : 0) + up, stage.view.y + stage.halfH() - 1.4);
-    tell.show(
-      b || {},
-      b?.id === "heron" && b.head && !b.hidden ? b.head.x : x,
-      y,
-      dt,
-      1.7,
-      s && { tell: s, kind: b.glint, lit: true },
-    );
+    const hw = stage.halfW() - 1.6;
+    x = clamp(x, stage.view.x - hw, stage.view.x + hw);
+    y = Math.min(y, stage.view.y + stage.halfH() - 1.4);
+    tell.show(b || {}, x, y, dt, 1.7, s && { tell: s, kind: b.glint, lit: true });
   }
 
   function update(G, dt, t) {
