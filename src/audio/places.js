@@ -10,6 +10,11 @@ const NEAR = 8,
 // and out of a cave's mouth, or the breath between a fall and the next try, doesn't flick it back and forth)
 const ENTER = { cave: 0.35, duel: 0.1, warden: 0.1, gate: 0.1 };
 const LEAVE = { cave: 1, duel: 1.8, warden: 1.8, gate: 1.8 };
+// (after a fall the fight may well go on in a moment: its music waits, drawn back, for that long)
+const FALLEN = 5;
+// the page is over, and whatever fight ended it
+const OVER = 0.6;
+const FIGHT = new Set(["duel", "warden", "gate"]);
 const ELITE = new Set(["master", "shade", "oni"]);
 // how far a fox shrine, or a still master waiting for its one cut, quiets the music
 const SHRINE = 6.5,
@@ -51,16 +56,24 @@ export function placesOn(G, caves) {
   return out;
 }
 
-/** Follows Kit through a page. `step(dt)` gives the place whose music should play. */
+/** Follows Kit through a page. `step(dt)` gives the place whose music should play, and `step.ebb` says that it is a fight's
+ *  and nobody is fighting just now. */
 export function followPlaces(G, caves) {
   let now = null,
     next = null,
     t = 0,
+    fell = false,
     fresh = true;
-  return (dt) => {
+  const step = (dt) => {
+    const over = G.state === "done" || G.state === "won";
     // (while Kit is down nothing changes)
-    if (G.state !== "play") return now;
-    const want = placeOf(G, caves, now);
+    if (G.state !== "play" && !over) {
+      fell = true;
+      step.ebb = FIGHT.has(now);
+      return now;
+    }
+    const want = over ? (FIGHT.has(now) ? null : now) : placeOf(G, caves, now);
+    step.ebb = FIGHT.has(now) && !FIGHT.has(want);
     // a page that opens inside a place starts on its music
     if (fresh) {
       fresh = false;
@@ -70,9 +83,19 @@ export function followPlaces(G, caves) {
       next = want;
       t = 0;
     }
-    if (next === now) return now;
+    if (next === now) {
+      if (now) fell = false;
+      return now;
+    }
     t += dt;
-    if (t >= (ENTER[next] || 0) && t >= (LEAVE[now] || 0)) now = next;
+    // a fight waits for nothing; what it leaves behind takes its time
+    const stay = FIGHT.has(next) ? 0 : over ? OVER : fell && FIGHT.has(now) ? FALLEN : LEAVE[now] || 0;
+    if (t >= Math.max(ENTER[next] || 0, stay)) {
+      now = next;
+      fell = false;
+    }
     return now;
   };
+  step.ebb = false;
+  return step;
 }

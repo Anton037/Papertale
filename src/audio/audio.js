@@ -322,10 +322,19 @@ export class Audio {
     if (!this.ctx) return;
     const g = this.musicDuck.gain,
       now = this.ctx.currentTime;
+    // (a small blow within a great one's quiet doesn't bring the music back up)
+    if (g.value < 10 ** (-db / 20)) return;
     g.cancelScheduledValues(now);
     g.setValueAtTime(Math.min(g.value, 1), now);
     g.linearRampToValueAtTime(10 ** (-db / 20), now + 0.03);
     g.setTargetAtTime(1, now + 0.1, release / 3);
+  }
+  /** The quiet is over at once, whatever asked for it. */
+  unduck(sec = 0.3) {
+    if (!this.ctx) return;
+    const now = this.ctx.currentTime;
+    this.musicDuck.gain.cancelScheduledValues(now);
+    this.musicDuck.gain.setTargetAtTime(1, now, sec / 3);
   }
 
   // ---------- playback ----------

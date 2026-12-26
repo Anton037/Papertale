@@ -8,6 +8,12 @@ import { KANJI } from "./kanji.js";
  */
 export const HIGHLIGHTS = [
   {
+    v: "20.33",
+    sign: KANJI.rest, // a rest
+    head: "Music that breathes",
+    text: "Battle music sinks as a fight ends, swells if it goes on, and never stops or starts over.",
+  },
+  {
     v: "20.32",
     sign: KANJI.pages["2-1"][0], // wind
     head: "Mountains that stay put",
@@ -48,12 +54,6 @@ export const HIGHLIGHTS = [
     sign: KANJI.shut, // sealed
     head: "The sealed gate",
     text: "A level's gate opens once all its enemies are beaten. Stars are few now, and hidden.",
-  },
-  {
-    v: "20.25",
-    sign: KANJI.pages["1-1"][2], // way
-    head: "Everything moves",
-    text: "A line of ink draws the way as a page builds. Kit, enemies and Guardians move anew.",
   },
 ];
 
