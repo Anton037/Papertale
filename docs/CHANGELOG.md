@@ -2,6 +2,20 @@
 
 What each version of Papertale brought, the newest first. The newest two are in the [README](../README.md).
 
+## Version 20.23
+
+**Eyes in the dark.** The moment between the last stroke of the sign and Kit's own is now the best one of the finisher.
+
+- **Everything goes dark.** The sign is drawn into Kit, the picture cuts to its face, and all there is to see is two eyes that flash
+  white. They narrow, and the stroke tears the dark open along its whole length.
+- **It tells how it will end.** After a smudged sign a second pair of eyes lights up, red, where the enemy or the Guardian stands:
+  it has seen the stroke coming.
+- **Silence.** One deep beat as the light goes, then only the eyes can be heard.
+- **Nobody hangs in the air when a page ends (20.23.1).** Leap, dash or strike through the gate, or beat a Guardian from the air:
+  the move runs out, Kit comes down and lands, and only then does its little hop. Leaping over the gate ends the page too.
+
+What came before is in the [change log](docs/CHANGELOG.md).
+
 ## Version 20.22
 
 **A clear view.** Everything the last releases brought was played together, on a phone's screen, and what stood in each other's
