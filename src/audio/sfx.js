@@ -4,6 +4,7 @@
 // instrument bank, tools/build-instruments.py): koto and shamisen, a shakuhachi, a temple's bowl bell (rin) and
 // shrine bells (suzu), taiko, wooden clappers (hyoshigi) and the war conch (horagai). A chain of parries climbs the
 // music's chord. The tuned notes follow the song's key (see Audio.setKey), so a jingle never rubs against the music.
+import { guardianTell } from "../game/moves.js";
 import { C as HERO } from "../game/hero.js";
 
 // the scale of old koto tunes (hirajoshi): what sounds where no melody is playing, over a fight's drums
@@ -52,6 +53,21 @@ const PAPER_GROUND = [["foot_paper", 0.42]];
 // footsteps about -25 LUFS, movement and attacks -24 to -20, hits -19 to -15, rewards and the Guardians' big moments
 // -15 to -12, with the music near -19 integrated. Re-measure with tools/loudness.mjs after changing a recipe.
 const MIX = {
+  gameTap: -3,
+  gameDrop: -7,
+  gameSet: -1.5,
+  gameKnock: -3,
+  gameFall: -3,
+  gameChime: 0,
+  gameTurn: -4,
+  gameMiss: -4,
+  gameRight: -3,
+  gameShake: -3,
+  gameDraw: -6,
+  gameTie: -5,
+  gameWon: -4,
+  pet: 1.5,
+  brushMenu: 0,
   vault: -4.5,
   scrollWake: 0,
   drumSoon: 0,
@@ -480,6 +496,49 @@ export function createSfx(A) {
   const feet = (kind, k = 1, rate = 1) => {
     for (const [take, g, up = 1] of GROUND[kind] || PAPER_GROUND) rec(take, g * k, { rate: rate * up });
   };
+  /** What a raised weapon is about to do, one figure for each kind of blow (`tell` of the "windup" event). */
+  const SIGNS = {
+    // a plain blow: one dry tick
+    cut() {
+      A.drum("hyoshigi", { gain: 0.5, rate: 1.5, when: A.now + 0.05 });
+    },
+    // two hearts: two heavy strings, one for each
+    heavy() {
+      [0.04, 0.17].forEach((at) => {
+        A.note("shamisen", 57, { when: A.now + at, dur: 0.14, gain: 0.13 });
+        A.drum("hyoshigi", { gain: 0.32, rate: 0.6, when: A.now + at });
+      });
+    },
+    // it runs in: quick feet, coming nearer
+    dash() {
+      [0.03, 0.09, 0.15, 0.21].forEach((at, i) =>
+        A.drum("shime", { gain: 0.16 + i * 0.07, rate: 1.3 + i * 0.12, when: A.now + at }),
+      );
+    },
+    // up it goes: a whistle that climbs
+    leap() {
+      A.tone({ freq: 620, glide: 2.4, dur: 0.24, gain: 0.09, type: "triangle", attack: 0.03, when: A.now + 0.04 });
+      A.noise({ dur: 0.24, freq: 1200, sweep: 2.4, q: 3, gain: 0.1, attack: 0.05, when: A.now + 0.04 });
+    },
+    // something will fly: a string drawn tight, and plucked
+    throw() {
+      A.note("shamisen", 76, { when: A.now + 0.04, dur: 0.08, gain: 0.16 });
+      A.note("shamisen", 83, { when: A.now + 0.13, dur: 0.14, gain: 0.18 });
+    },
+    // along the ground: a scrape that sinks
+    low() {
+      A.noise({ dur: 0.26, freq: 2600, sweep: 0.25, q: 2.2, gain: 0.3, attack: 0.02, when: A.now + 0.03 });
+      A.note("koto", 69, { when: A.now + 0.03, dur: 0.12, gain: 0.14 });
+      A.note("koto", 62, { when: A.now + 0.14, dur: 0.16, gain: 0.16 });
+    },
+    // a club or a foot comes down: a roll on the big drum's rim that ends in a thud
+    slam() {
+      for (const at of [0.03, 0.08, 0.13]) A.drum("hyoshigi", { gain: 0.3, rate: 0.72, when: A.now + at });
+      A.drum("taikoHand", { gain: 0.6, rate: 0.9, when: A.now + 0.2 });
+      A.drum("hyoshigi", { gain: 0.45, rate: 0.55, when: A.now + 0.2 });
+    },
+  };
+
   const S = {
     step(kind) {
       const t = A.now;
@@ -841,7 +900,15 @@ export function createSfx(A) {
         A.drum("horagai", { gain: 0.24, rate: long ? 1 : 1.35, dur: long ? 0.75 : 0.5 });
       }
     },
-    windup: ({ kind }) => S.glint({ kind: kind === "gold" ? "gold" : "violet", long: true }),
+    // a fighter's: the colour first (a bell to parry, a horn to get away), then what kind of blow it is, always the same
+    // little figure whoever strikes it. All of it is said within 0.3 s, and high enough for a phone's speaker.
+    windup: ({ kind, tell }) => {
+      const sign = SIGNS[tell];
+      if (!sign) return S.glint({ kind: kind === "gold" ? "gold" : "violet", long: true });
+      if (kind === "gold") A.note("rin", 91, { dur: 0.25, gain: 0.1 });
+      else A.drum("horagai", { gain: 0.2, rate: 1.35, dur: 0.3 });
+      sign();
+    },
     // a folded Guardian shakes itself open again: a big sheet uncrumpling and a low horn, the fight is back on
     // a broad brush across the whole page, wet at first and dry at the end
     brush: () => {
@@ -2152,6 +2219,91 @@ export function createSfx(A) {
       rec("crumple", 0.3, { rate: 0.7, at: 0.05 });
       flurry("flutter", 6, 0.16, 0.09, { at: 0.12, rate: 1.1 });
     },
+
+    // ---------- the small games by the path (game/games.js) ----------
+    // the balloon: thin paper full of air, a little higher with every blow
+    gameTap: ({ n = 1 }) => {
+      A.drum("taikoHand", { gain: 0.3, rate: 1.7 + Math.min(10, n) * 0.05 });
+      rec("crumple", 0.14, { rate: 1.8 });
+      A.note("koto", ladder(A, 67, Math.min(10, n - 1)), { when: A.now + 0.01, dur: 0.6, gain: 0.12 });
+    },
+    gameDrop: () => {
+      rec("crumple", 0.3, { rate: 1.1 });
+      rec("sheet", 0.14, { rate: 0.8, at: 0.08 });
+    },
+    // whatever it was is back in its place
+    gameSet: () => {
+      A.drum("hyoshigi", { gain: 0.2, rate: 1.3 });
+      A.drum("hyoshigi", { gain: 0.24, rate: 1.5, when: A.now + 0.09 });
+    },
+    // a wooden ring knocked clean out, and the tower dropping onto the next
+    gameKnock: ({ n = 1 }) => {
+      A.drum("hyoshigi", { gain: 0.5, rate: 0.95 + n * 0.07 });
+      A.drum("shime", { gain: 0.2, rate: 0.9 });
+      A.drum("taikoHand", { gain: 0.34, rate: 1.1 + n * 0.06, when: A.now + 0.17 });
+      A.note("shamisen", ladder(A, 60, n), { when: A.now + 0.02, dur: 0.5, gain: 0.12 });
+    },
+    gameFall: ({ n = 0 }) => {
+      for (let i = 0; i < 5 - Math.min(3, n); i++)
+        A.drum("hyoshigi", { gain: 0.34 - i * 0.05, rate: 0.8 + ((i * 3) % 4) * 0.12, when: A.now + 0.3 + i * 0.1 });
+      A.drum("taikoHand", { gain: 0.3, rate: 0.8, when: A.now + 0.42 });
+    },
+    // glass in the wind: each chime its own note, the same whoever rings it
+    gameChime: ({ n = 0, own }) => {
+      A.note("rin", ladder(A, 79, n * 2), { dur: 1.4, gain: own ? 0.16 : 0.13 });
+      rec("windbell", own ? 0.1 : 0.07, { rate: 1.1 + n * 0.14, vary: 0.02 });
+      if (own) A.drum("suzu", { gain: 0.08, rate: 1.4 });
+    },
+    gameTurn: () => {
+      A.drum("hyoshigi", { gain: 0.24, rate: 1.2 });
+      A.drum("hyoshigi", { gain: 0.3, rate: 1.2, when: A.now + 0.12 });
+    },
+    gameMiss: () => {
+      A.note("shamisen", 53, { dur: 0.5, gain: 0.13 });
+      A.note("shamisen", 54, { when: A.now + 0.03, dur: 0.5, gain: 0.1 });
+    },
+    gameRight: () => {
+      for (let i = 0; i < 3; i++)
+        A.note("koto", ladder(A, 67, i * 2), { when: A.now + 0.18 + i * 0.08, dur: 0.8, gain: 0.12 });
+    },
+    // sticks rattling in a box, and one of them sliding out
+    gameShake: () => {
+      for (let i = 0; i < 6; i++)
+        A.drum("hyoshigi", {
+          gain: 0.13 + 0.05 * Math.random(),
+          rate: 1.8 + Math.random() * 0.7,
+          when: A.now + i * 0.045,
+        });
+      A.drum("taikoHand", { gain: 0.24, rate: 1.4 });
+    },
+    gameDraw: ({ luck }) => {
+      S.gameShake();
+      rec("slide", 0.2, { rate: 1.3, at: 0.24 });
+      rec("page", 0.24, { rate: 1.2, at: 0.36 });
+      const good = ["great", "good", "small"].includes(luck);
+      if (good) for (const i of [0, 2, 4]) A.note("koto", ladder(A, 64, i), { when: A.now + 0.6 + i * 0.05, dur: 1, gain: 0.12 });
+      else for (const i of [1, 0]) A.note("shamisen", ladder(A, 52, i), { when: A.now + 0.78 - i * 0.16, dur: 0.8, gain: 0.13 }); // prettier-ignore
+    },
+    gameTie: () => {
+      rec("crumple", 0.24, { rate: 1.7 });
+      rec("page", 0.2, { rate: 1.6, at: 0.12 });
+    },
+    // the whole street claps: drums, a run up the koto, and shrine bells
+    gameWon: () => {
+      gather("taiko", 4, 0.42, 0.34, { rate: 1.15 });
+      A.drum("odaiko", { gain: 0.36, rate: 1.1, when: A.now + 0.45 });
+      for (let i = 0; i < 6; i++)
+        A.note("koto", ladder(A, 64, i), { when: A.now + 0.42 + i * 0.065, dur: 1.1, gain: 0.12 });
+      A.drum("suzu", { gain: 0.16, when: A.now + 0.8 });
+    },
+    // a paw through soft fur, and whoever it is hums
+    pet: () => {
+      flurry("pat", 3, 0.27, 0.12, { rate: 1.3 });
+      A.note("shakuhachi", ladder(A, 67, 0), { when: A.now + 0.1, dur: 0.4, gain: 0.05 });
+      A.note("shakuhachi", ladder(A, 67, 1), { when: A.now + 0.42, dur: 0.6, gain: 0.05 });
+    },
+    // a wet brush on the title page
+    brushMenu: ({ k = 1 }) => rec("splash", 0.1 * k, { rate: 1.6 }),
   };
 
   // voice limiting: each copy of a sound already playing in the last 120 ms takes 3 dB off the next one, and a
@@ -2209,7 +2361,7 @@ export function createSfx(A) {
     // (longer) a sweep, and the moment it unfolds from a fold-over
     if (b && !b.dead) {
       const pan = panAt(b.x);
-      if (b.glint && b.glint !== w.glint) play("glint", { kind: b.glint, long: b.mode === "sweep", pan });
+      if (b.glint && b.glint !== w.glint) play("windup", { kind: b.glint, tell: guardianTell(b), pan });
       if (w.mode === "folded" && b.mode !== "folded") play("unfold", { pan });
       w.mode = b.mode;
     } else w.mode = null;

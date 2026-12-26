@@ -20,6 +20,8 @@ import {
 import { felled, updateFallen } from "./falls.js";
 import { charmMended, charmParried, mendsAt } from "./charms.js";
 import { wordBlow, wordParry } from "./lastWord.js";
+import { signOf } from "./moves.js";
+import { patient, greed, spam } from "./greed.js";
 
 const KINDS = {
   b: "footman",
@@ -47,7 +49,7 @@ export const PACE = {
   roller: { first: 0.12, wind: 0.42, cd: 1.35, speed: 7.5, up: 4, lob: 11 },
   // up close: an archer swings its bow (gold), a roller slams its snowball into the ground (violet, along the ground) and
   // has empty hands for a moment
-  butt: { wind: 0.36, met: 0.3, bow: 2, ball: 2.3, cd: 0.7, empty: 0.5 },
+  butt: { wind: 0.36, met: 0.3, bow: 2, ball: 2.3, cd: 0.7, empty: 0.95 },
   breath: 0.42, // after a shot or a blow a thrower is open for this long, to a rush as well
   close: 3.6, // this near, a thrower doesn't wait: it answers at once
   crow: { aim: 0.58, speed: 16 }, // (the rest of it is in crow.js)
@@ -99,8 +101,8 @@ export function makeFoe(e, i, { fierce = false, warden } = {}) {
         ...base,
         w: 0.8,
         h: 1.6,
-        hp: fierce ? 18 : 12,
-        whole: fierce ? 18 : 12,
+        hp: fierce ? 24 : 15,
+        whole: fierce ? 24 : 15,
         cd: PACE.spit.first,
         violet: kind === "archerV",
         fierce,
@@ -117,8 +119,8 @@ export function makeFoe(e, i, { fierce = false, warden } = {}) {
         ...base,
         w: 0.8,
         h: 1.4,
-        hp: fierce ? 12 : 9,
-        whole: fierce ? 12 : 9,
+        hp: fierce ? 18 : 12,
+        whole: fierce ? 18 : 12,
         fierce,
         cd: 0.6 + (i % 3) * 0.3,
         ground: true,
@@ -182,6 +184,14 @@ function shifts(G, e, dx) {
 const LOG = 1.8; // how far past Kit a shinobi is when Kit's blow has hit nothing but a log
 
 /**
+ * Out of breath after a shot, a blow or a leap that missed: that is when a blow gets through. But whoever has been
+ * swinging without a pause is still being watched, and catches nobody that way.
+ */
+const winded = (G, e) => G.t < (e.openTill || 0) && greed(G) < 1.5;
+/** How long until it can get away from a blow again: the greedier Kit is, the sooner. */
+const waryFor = (G, len) => len / (1 + greed(G) * 0.7);
+
+/**
  * Those who fight from afar don't stand still for a rush: a thrower springs back out of reach (or ducks, with no room
  * behind it) and its answer is already on its way; a shinobi leaves a log to be struck and is behind Kit. A slip
  * goes right through them all the same. Returns true if the blow met nothing.
@@ -195,6 +205,7 @@ function evades(G, e, how) {
   if (e.kind === "shinobi" && e.leaping) {
     // (a leap goes through a tail that is only swung at it: it has to be parried)
     G.emit("clash", { x: e.x, y: e.y + 0.7 });
+    spam(G);
     return true;
   }
   if (e.stun > 0 || e.stagger > 0) return false;
@@ -203,9 +214,17 @@ function evades(G, e, how) {
     const x = h.x - away * LOG;
     // (off balance after a leap it is there to be struck. Else a rush or a great stroke always finds a log, or one of them
     // over and over would do)
-    if (!e.ground || G.t < (e.openTill || 0) || !standsAt(G, e, x)) return false;
-    if (how === "slash" && G.t < (e.wary || 0)) return false;
-    e.wary = G.t + PACE.shinobi.wary;
+    if (!e.ground || winded(G, e) || !standsAt(G, e, x)) return false;
+    if (how === "slash" && G.t < (e.wary || 0)) {
+      // (no other log just yet: a careful blow lands, one of many is caught on its blade)
+      if (greed(G) < 1) return false;
+      spam(G);
+      G.emit("clash", { x: e.x + Math.sign(h.x - e.x) * 0.5, y: e.y + 0.7 });
+      return true;
+    }
+    e.wary = G.t + waryFor(G, PACE.shinobi.wary);
+    e.openTill = 0;
+    spam(G);
     G.emit("log", { x: e.x, y: e.y + 0.6, x1: x });
     e.x = x;
     e.face = away;
@@ -213,8 +232,9 @@ function evades(G, e, how) {
     e.crouch = PACE.shinobi.crouch * 0.4; // (it lands already bent to leap)
     return true;
   }
-  if (!thrower(e) || how !== "slash" || G.t < (e.wary || 0) || G.t < (e.openTill || 0)) return false;
-  e.wary = G.t + PACE.wary;
+  if (!thrower(e) || how !== "slash" || G.t < (e.wary || 0) || winded(G, e)) return false;
+  e.wary = G.t + waryFor(G, PACE.wary);
+  spam(G);
   const room = roomFor(G, e, away, 2.6);
   e.hopFor = 0.22;
   e.hopV = (away * room) / e.hopFor;
@@ -236,7 +256,14 @@ function raise(G, e, wind) {
   e.wind = e.openTill = 0;
   e.second = false;
   e.face = G.hero.x < e.x ? -1 : 1;
-  G.emit("windup", { x: e.x, y: e.y + 1.5, kind: e.kind === "roller" ? "violet" : "gold" });
+  const ball = e.kind === "roller";
+  G.emit("windup", {
+    x: e.x,
+    y: e.y + 1.5,
+    kind: ball ? "violet" : "gold",
+    tell: ball ? "slam" : "cut",
+    by: e.kind,
+  });
 }
 
 /**
@@ -249,9 +276,14 @@ function meets(G, e, how) {
   const h = G.hero,
     above = how === "stomp" || how === "bounce";
   // (whatever comes down out of the air is seen in any case: only who has been parried doesn't look up)
-  if (!above && (e.stagger > 0 || G.t < (e.openTill || 0))) return false;
+  // (and a great stroke takes it by surprise once: after that it keeps an eye on that tail)
+  if (!above && (e.stagger > 0 || winded(G, e)) && !(how === "draw" && e.warned)) {
+    e.warned ||= how === "draw";
+    return false;
+  }
   // (the first blow swung at it finds nothing: it has sprung back)
   if (how === "slash" && !e.butt && G.t >= (e.wary || 0)) return false;
+  spam(G);
   if (how === "dash" || how === "draw") thrownBack(G);
   else if (above) h.vx = (h.x < e.x ? -1 : 1) * 7;
   G.emit(e.kind === "roller" ? "ballBurst" : "clash", {
@@ -272,7 +304,7 @@ function butts(G, e, dt, hc) {
   if (e.butt < e.buttFor) return true;
   e.butt = 0;
   e.swung = G.t;
-  e.cd = B.cd;
+  e.cd = ball ? B.empty : B.cd;
   e.openTill = G.t + (ball ? B.empty : PACE.breath);
   const struck = (kind) => {
     if (hurtHero(G, 1, { x: e.x, y: e.y, kind, by: e })) e.openTill = 0; // (a blow that struck home leaves nothing to punish)
@@ -432,6 +464,7 @@ export function tryParry(G, x, y, reach = 1.45) {
   h.inv = Math.max(h.inv, 0.22);
   G.stats.parries++;
   G.stats.chain++;
+  patient(G);
   wordParry(G);
   G.stats.best = Math.max(G.stats.best, G.stats.chain);
   G.hitstop = Math.max(G.hitstop, 0.085);
@@ -537,10 +570,23 @@ export function updateFoes(G, dt) {
         if (butts(G, e, dt, hc)) break;
         if (e.wind > 0) {
           e.wind += dt;
+          if (!e.said && signOf(e)?.lit) {
+            e.said = true;
+            G.emit("windup", {
+              x: e.x,
+              y: e.y + 1.1,
+              kind: e.violet ? "violet" : "gold",
+              tell: "throw",
+              by: e.kind,
+            });
+          }
           if (e.wind > e.windFor) {
             e.wind = 0;
-            // the later pages' gold spitters spit twice: whoever sends the first shot back never sees the second
-            const twice = e.fierce && !e.violet && !e.second;
+            // one arrow, or a few with a beat between them that nobody can count. Whoever sends one back has peace from
+            // the rest
+            if (!e.second)
+              e.salvo = e.violet ? 1 : 1 + Math.floor(Math.random() * (e.fierce ? 3 : 2)) + (e.fierce ? 1 : 0);
+            const twice = --e.salvo > 0;
             e.second = twice;
             e.cd = twice ? 0 : P.cd + Math.random() * 0.3;
             if (!twice) e.openTill = G.t + PACE.breath;
@@ -576,9 +622,10 @@ export function updateFoes(G, dt) {
           else if (e.cd <= 0 && !resting && seen(e) && !e.second && maySpring(G, e, dx)) springs(G, e);
           else if (e.cd <= 0 && !resting && seen(e)) {
             e.wind = 0.001;
-            e.windFor = e.second ? (Math.random() < 0.4 ? P.twice + 0.3 : P.twice) : arm || e.quick ? P.close : P.wind;
+            const held = Math.random() < 0.4 ? 0.1 + Math.random() * 0.35 : 0;
+            e.windFor = (e.second ? P.twice : arm || e.quick ? P.close : P.wind) + held;
             e.quick = false;
-            G.emit("windup", { x: e.x, y: e.y + 1.1, kind: e.violet ? "violet" : "gold" });
+            e.said = false;
           }
         }
         break;
@@ -704,9 +751,11 @@ export function updateFoes(G, dt) {
               if (land > 0.9 && !isSolid(L, Math.floor(e.x + e.face * 0.8), Math.floor(e.y + 0.5))) {
                 e.vy = 12.5;
                 e.vx = e.face * land * 2.2;
-                // (now and then it is up again as soon as it lands)
-                e.twice = !e.twice && Math.random() < (e.fierce ? 0.4 : 0.2);
-                e.cd = e.twice ? 0.05 : PACE.shinobi.cd + Math.random() * 0.3;
+                // (it may well be up again as soon as it lands: once, or twice)
+                if (!(e.leaps > 0))
+                  e.leaps = [0.45, e.fierce ? 0.2 : 0].reduce((n, odds) => n + (Math.random() < odds), 1);
+                e.twice = --e.leaps > 0;
+                e.cd = e.twice ? 0.05 + Math.random() * 0.25 : PACE.shinobi.cd + Math.random() * 0.3;
                 e.ground = false;
                 e.leaping = true;
                 e.struck = false;
@@ -721,7 +770,14 @@ export function updateFoes(G, dt) {
               e.crouch = 0.001;
               e.star = !e.threw && Math.abs(dx) > 2.6 && Math.random() < 0.4; // (never two in a row)
               e.threw = e.star;
-              G.emit(e.star ? "windup" : "shinobiCrouch", { x: e.x, y: e.y + (e.star ? 1.2 : 0), kind: "gold" });
+              if (!e.star) G.emit("shinobiCrouch", { x: e.x, y: e.y });
+              G.emit("windup", {
+                x: e.x,
+                y: e.y + 1.2,
+                kind: "gold",
+                tell: e.star ? "throw" : "leap",
+                by: e.kind,
+              });
             }
           }
         }

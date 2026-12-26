@@ -15,7 +15,7 @@ The code is layered so the game can be played without a browser:
   collision every body uses; `hero.js` Kit's moves (`C` holds every movement and timing constant) and its ink arts (`knows(G, art)`),
   the ring parry, the slip, attacks (`STROKES`: reach, damage and timing of each; `strokeFor` picks one) and `heroHits` (what the hero's strikes hit); `foes.js` the archers, shinobi, rollers and icicles, `shoot`,
   shots and `tryParry`; `duelist.js` everyone who duels (footmen, shield bearers, samurai, spearmen and the elites: their
-  strings, guards, tempers and dodges, with the promise that a feint never flashes and every real blow does); `falls.js` how a beaten fighter goes down and whom its body bowls over (its picture: `src/render/falls.js`); `crow.js` the crows (a state machine of their own, tuned in `CROW`); `throwers.js` the roller's digging and the archer's leap (`TRICKS`); `warden.js`
+  strings, guards, tempers and dodges, with the promise that a feint never flashes and every real blow does); `falls.js` how a beaten fighter goes down and whom its body bowls over (its picture: `src/render/falls.js`); `moves.js` every single blow, which class knows which (`KNOWS`; a string is made up blow by blow, never written down) and the sign each one shows (`tellOf`, `signOf`, `guardianTell`; drawn by `src/render/tells.js` from the strokes in `src/signArt.js`, and heard as `windup` with a `tell`); `greed.js` what hammering away does (`spam`, forgiven by `patient`); `crow.js` the crows (a state machine of their own, tuned in `CROW`); `throwers.js` the roller's digging and the archer's leap (`TRICKS`); `warden.js`
   what all wardens share and the swordsman's moves, `kits.js` the other kinds (`warden:` on a page picks one); `bosses.js` the Ink Heron and the Frost Owl, each a small state machine of moves (`b.mode`), and `lateActs.js` what they keep back for the second half and the last third (`halfAct`, `lateAct`; every timing is in `LATE`), and `greatActs.js` the one big act each opens its second half with (`greatAct`; timings in `GREAT`): the light the Heron swallows (`b.eclipse`, `b.night`) and the storm the Owl calls (`b.tempest`, `b.sea`, `G.lift` for what the wind does to open wings)
   with its tells (`b.glint` gold or violet), creases and the fold-over. Nothing here touches the engine or the DOM, so
   `tools/reach.mjs`, `tools/bossbot.mjs` and the unit tests play the real game in Node.
@@ -87,6 +87,9 @@ The code is layered so the game can be played without a browser:
   (fireflies or frost motes on the dusk pages, breath in the cold, paw prints in the snow, company for a resting hero);
   `wonders.js` the bells, boats, straw, avalanche and shrines, `wonderFx.js` their effects and words, `moments.js` what
   a Guardian does to the whole page (shadow, tide, whiteout, last stroke), `lateStrokes.js` the strokes the Heron writes and the waves of a heavy landing, `greatStrokes.js` the moon, lanterns and eye in the Heron's dark and the banks of cloud in the Owl's storm;
+  `games.js` the small games by the path and `gameFx.js` their words and scraps (rules in `src/game/games.js`, slips in
+  `src/fortunes.js`; a page places its one game with `q.game(kind, a)` in `src/levels`, on open ground nobody fights on, and
+  props keep clear of it through `nearGame`);
   `birds.js` the small birds on the perches the level view finds; `touches.js` what each kind of prop throws and sounds
   like when struck (`level.strike`, called from `play.js` for every blow; a new prop kind needs a line in `TALL` and in
   `THROWS`). `fx.stir` sweeps light scraps along, `level.stir` rocks what floats on ink. Puppets face left by

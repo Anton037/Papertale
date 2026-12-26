@@ -26,6 +26,9 @@ export const KANJI = {
   rest: "休", // a rest
   cut: "斬", // cut down, a strong fighter beaten
   fine: "見事", // splendid, a run of parries
+  play: "遊", // play, at the small game by the path
+  // on the slips of the fortune boxes, best to worst (what they mean: fortunes.js)
+  luck: { great: "大吉", good: "中吉", small: "小吉", late: "末吉", bad: "凶", worst: "大凶" },
   won: "勝負", // the match is decided, a Guardian freed
 };
 /** A red seal with a word in it, as an artist presses under a print. */

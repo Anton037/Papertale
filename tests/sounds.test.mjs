@@ -493,3 +493,19 @@ test("the Guardians are heard moving: the Heron by the stride, the Owl by the wi
   G.boss.mode = "idle";
   assert.equal(run(0, 2), 0, "an owl hanging in the air makes no sound");
 });
+
+test("every kind of blow has a warning of its own, all said within 0.3 s; without one it is the old glint", () => {
+  const said = ({ kind, tell }) => {
+    const A = new Audio(),
+      did = [];
+    A.ctx = { state: "running", currentTime: 0 };
+    for (const how of ["note", "drum", "foley", "tone", "noise"])
+      A[how] = (a, b, c) => did.push([how, a?.freq || a, b, (c || b || a).when || 0]);
+    A.duck = () => {};
+    createSfx(A).play("windup", { kind, tell });
+    assert.ok(did.every((d) => d[3] <= 0.3));
+    return JSON.stringify(did.map((d) => [d[0], d[1], Math.round(d[3] * 100)]));
+  };
+  const all = ["cut", "heavy", "dash", "leap", "throw", "low", "slam"].map((tell) => said({ kind: "gold", tell }));
+  assert.equal(new Set([...all, said({ kind: "gold" })]).size, 8);
+});

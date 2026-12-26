@@ -44,8 +44,8 @@ function reedPath() {
         p.sign(
           20,
           6,
-          ["A blade flashes gold, then falls.", "Parry just then: K or right click."],
-          ["A blade flashes gold, then falls.", "Tap Parry just then."],
+          ["A sign lights up over its head:", "gold. Parry just then: K or right click."],
+          ["A sign lights up over its head:", "gold. Tap Parry just then."],
         );
       },
     ],
@@ -81,13 +81,19 @@ function reedPath() {
           ],
           [["B", 15]],
         ]).arc(31, 8, 45, 8, 5, 1);
-        p.sign(21, 5, ["Hacking at a raised guard fails.", "Parry its strike, then hit back."]);
+        p.sign(21, 5, ["Hacking away only makes them quicker.", "Parry its strike, then hit back."]);
       },
     ],
     [
       28,
       (p) => {
-        p.ground(0, 6, 5).ink(6, 10).ground(10, 28, 3).arc(6, 7, 9, 7, 2, 1).arc(12, 5, 17, 5, 3, 1).at(21, 3, "F");
+        p.ground(0, 6, 5)
+          .ink(6, 10)
+          .ground(10, 28, 3)
+          .arc(6, 7, 9, 7, 2, 1)
+          .arc(12, 5, 17, 5, 3, 1)
+          .at(21, 3, "F")
+          .game("balloon", 14);
       },
     ],
   ]);
@@ -170,7 +176,7 @@ function fireflyBanks() {
       34,
       (p) => {
         p.ink(0, 9).ground(3, 6, 8).at(4, 8, "l").ground(9, 34, 5);
-        p.block(9, 5, 10, 28, "H").arc(13, 7, 19, 7, 3, 1).at(26, 5, "F");
+        p.block(9, 5, 10, 28, "H").arc(13, 7, 19, 7, 3, 1).at(26, 5, "F").game("chimes", 18);
       },
     ],
   ]);
@@ -277,7 +283,13 @@ function crowMarsh() {
         p.ground(0, 31, 5)
           .at(2, 5, "K")
           .sign(6, 5, ["The monk's staff comes low, then high.", "Jump the violet, parry the gold."]);
-        p.at(16, 5, "W").at(25, 5, "|").ink(31, 35, 3).ground(35, 48, 4).arc(31, 8, 34, 8, 2, 1).at(43, 4, "F");
+        p.at(16, 5, "W")
+          .at(25, 5, "|")
+          .ink(31, 35, 3)
+          .ground(35, 48, 4)
+          .arc(31, 8, 34, 8, 2, 1)
+          .at(43, 4, "F")
+          .game("fortune", 38);
       },
     ],
   ]);
@@ -388,7 +400,8 @@ function inkPond() {
           .ground(26, 46, 8)
           .den([26, 5, 32, 7])
           .at(31, 5, "c")
-          .at(40, 8, "F");
+          .at(40, 8, "F")
+          .game("daruma", 33);
       },
     ],
   ]);
@@ -488,7 +501,7 @@ function mapleHollow() {
       46,
       (p) => {
         p.ink(0, 24).row(4, 7, 5, "d").row(11, 14, 6, "p").row(18, 21, 5, "d");
-        p.at(5, 7, "g").at(12, 8, "g").at(19, 7, "g").ground(24, 46, 5).at(38, 5, "F");
+        p.at(5, 7, "g").at(12, 8, "g").at(19, 7, "g").ground(24, 46, 5).at(38, 5, "F").game("balloon", 31);
       },
     ],
   ]);
@@ -559,7 +572,7 @@ function lanternNight() {
     [
       28,
       (p) => {
-        p.ground(0, 28, 20).arc(5, 23, 12, 23, 3, 1).at(21, 20, "F");
+        p.ground(0, 28, 20).arc(5, 23, 12, 23, 3, 1).at(21, 20, "F").game("chimes", 14);
       },
     ],
   ]);

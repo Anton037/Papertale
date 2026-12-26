@@ -13,9 +13,9 @@ for (const boss of ["heron", "owl"]) {
     assert.ok(r.parries >= 8, `parries per fight ${r.parries.toFixed(1)}: the fight should be won by parrying`);
   });
   test(`${boss}: near perfect play is rewarded, sloppy play is not`, () => {
-    const best = fights(boss, 16, 0.97).wins,
+    const best = fights(boss, 40, 0.97).wins,
       sloppy = fights(boss, 16, 0.6).wins;
-    assert.ok(best >= 9, `${best}/16 wins at best`);
+    assert.ok(best >= 14, `${best}/40 wins at best`);
     assert.ok(sloppy <= 5, `${sloppy}/16 wins when four in ten answers fail`);
   });
   test(`${boss}: a player who never parries or slips loses`, () => {

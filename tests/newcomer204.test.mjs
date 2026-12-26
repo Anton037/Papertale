@@ -168,7 +168,7 @@ test("nothing violet comes before the first word about violet", () => {
   for (let i = 0; i < 60 / STEP; i++) {
     G.hero.hp = 5;
     G.step(STEP, idle);
-    assert.ok(!(e.str || []).some((m) => m.kind === "violet"));
+    assert.ok(!(e.str || []).some((m) => m?.kind === "violet"));
     G.events.length = 0;
   }
 });

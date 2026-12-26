@@ -49,6 +49,8 @@ const LIST = [
   ...["fly", "hop", "bloom"].map((how) => S("freed", { how }, `freed ${how}`)),
   S("chain", { n: 3 }),
   S("crease", { n: 2 }),
+  ...["cut", "heavy", "dash", "leap", "throw"].map((tell) => S("windup", { kind: "gold", tell }, `windup ${tell}`)),
+  ...["low", "slam"].map((tell) => S("windup", { kind: "violet", tell }, `windup ${tell}`)),
   S("glint", { kind: "gold" }, "glint gold"),
   S("glint", { kind: "violet" }, "glint violet"),
   S("spit", { kind: "gold" }, "spit gold"),
