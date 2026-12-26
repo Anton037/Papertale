@@ -11,6 +11,18 @@ offline after the first load. Nothing is ever sent anywhere: progress stays on t
 
 [Play Papertale](https://anton037.github.io/Papertale/)
 
+## Version 20.40
+
+**The hare in the ink.** What Kit's tail paints on it is drawn anew.
+
+- **A real hare for the great leap.** Two long ears with a pale inside grow over Kit's own. They hang over while the leap is gathered
+  and prick up when it is ready. The hind legs have a thigh, a shank and a long foot now; they kick out straight as Kit leaves the page.
+- **The moon mallet** is turned from one log, bound twice, with the new moon on its cheek. It gives a little as it strikes and leaves
+  one broad sweep in the air.
+- **Wings that grow out of the shoulder.** Short feathers lie over the roots of the long ones, and the far wing no longer sticks out in
+  front of Kit's nose.
+- Everything plays exactly as before.
+
 ## Version 20.39
 
 **The last blow decides.** How Kit's last heart goes no longer depends on whose blow it was, but on the blow.
@@ -23,18 +35,6 @@ offline after the first load. Nothing is ever sent anywhere: progress stays on t
 - **Arrows are counted.** Only those that really come stick in Kit, at the angle they flew, and one with a wall behind Kit pins it there.
 - **Ink soaks from the side it struck,** in its own colour. A flying cut is through at once, without anybody putting a sword away.
 - **Nobody finishes what they can't reach.** Whoever shot, or stands on another ledge, only looks on.
-
-## Version 20.37
-
-**A wind to ride.** The wind of the snow levels never pushes Kit about any more, and it can be seen.
-
-- **Nobody is blown back.** Kit leans into it and stands. Running against it is a little slower, running with it a little faster.
-- **Open wings are what it is for.** From behind it carries them far, as before. Turned into it, they climb like a kite.
-- **It holds its breath for a fight.** With an enemy close the air falls still, and the wind comes back once they are beaten.
-- **It can be read.** A windsock of red ribbons stands on the banks: limp in a calm, fluttering just before a gust, straight out
-  while it lasts. Long brush strokes curl across the page, and all the falling snow goes with them.
-- **The Frost Owl's gale** follows the same rules. It throws more snow for it.
-
 
 What came before is in the [change log](docs/CHANGELOG.md).
 
