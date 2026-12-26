@@ -1806,7 +1806,7 @@ export function createPlay(
         shake(0.4);
         vibrate(35);
         if (!app.save.seen.bare) {
-          hud.toast(`Its guard is down! ${touchPlay() ? "Tap Strike" : "Press J"} close to it, before the ring closes.`, 4); // prettier-ignore
+          hud.toast(`Its guard is down! ${touchPlay() ? "Tap Strike" : "Press J"} close to it, before the ring closes.`, 4, { low: true }); // prettier-ignore
           toldBare = true;
         }
         break;
@@ -2107,7 +2107,6 @@ export function createPlay(
       way = f?.taken,
       gone = way === "sink" || way === "crane";
     if (!f) return;
-    fx.ring(e.x, e.y, { color: "#b277ff", r1: 1.8, life: 0.3, opacity: 0.6 });
     if (!gone) fx.scraps(e.x, e.y, { n: 12, colors: INK_BITS, speed: 5, up: 3, size: 0.13, life: 0.9 });
     if (WORTHY.has(e.kind) || f.executed) fx.word(e.x + 0.9, f.y + 2.4, KANJI.cut, "stamp");
     if (!gone && way !== "tails") fx.blot(f.x, f.y, { n: 5, size: 0.95, wide: 1.3 });

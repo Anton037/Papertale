@@ -7,6 +7,7 @@ import { paperMat, glow, ellipsePts, keep, shapeOf } from "./paper.js";
 import { dash, strokeMat, swingGeo, thrustGeo } from "./brushwork.js";
 import { SUMI } from "./motifs.js";
 import { DUEL, flashOf } from "../game/duelist.js";
+import { COUNTER } from "../game/counter.js";
 import { signOf } from "../game/moves.js";
 import { WHIRL } from "../game/kits.js";
 
@@ -1858,6 +1859,7 @@ const FEND = {
 const BRACER = { mid: 0.55, high: 1.15, low: -0.35, over: 1.8, back: 2.75 };
 const BOARD = { mid: [0.6, 0.14, 0], high: [0.55, 0.42, 0.35], low: [0.6, -0.16, -0.2], over: [0.12, 0.98, 1.45], back: [-0.62, 0.2, 0.1] }; // prettier-ignore
 const GLINT = new GFX.Color("#f4f7ff");
+const SURE = new GFX.Color("#ff5a48");
 const BLOCK = { holds: 0.13, len: 0.36 }, // seconds
   FLICK = { holds: 0.06, len: 0.2 }; // ...out of a blow it is already drawing back for, and back to it
 const STRIKES = new Set(["strike", "lock", "lunge", "leap", "charge", "sweep", "cast", "reaped", "drum"]);
@@ -1902,6 +1904,7 @@ function fending(e, v, p, dt) {
   let w = 1 - clamp((b.t - holds) / (len - holds), 0, 1) ** 2;
   // (what it strikes back with comes first)
   if (!b.arm && busy(e)) w = 0;
+  if (e.ctr) w = Math.min(w, clamp((CTR_BACK - e.ctr.t) / 0.05 + 1, 0, 1));
   if (e.dead || e.mode === "open") w = 0;
   b.w = w;
   if (!w) return p;
@@ -1937,6 +1940,8 @@ function modePose(e, v, look, t) {
   const S = POSES[e.style === "chain" ? "chain" : v.pose];
   // (cut through by a great stroke, it goes on standing there)
   if (e.dead) return e.fall?.way === "cut" ? S.guard || S.idle : e.fall?.way === "thrown" ? REEL : DOWN;
+  if (e.ctr) return counterPose(e, v, S);
+  if (e.taking) return kataPose(e, S);
   if (!e.mode) {
     const p = simplePose(e, v, look);
     return p === S.idle ? idling(e, v, t, S) : p;
@@ -2052,6 +2057,17 @@ function modePose(e, v, look, t) {
       return kataPose(e, S);
   }
   return idling(e, v, t, S);
+}
+
+const CTR_BACK = 0.12; // how long the block stands before the weapon is drawn back for what follows it (game/counter.js)
+/** The answer to a blow at a raised guard: out of the block straight into the cut, and through Kit with the whole body. */
+function counterPose(e, v, S) {
+  const { t } = e.ctr;
+  if (t < CTR_BACK) return S.guard || THROW;
+  // (who has no blade swings what there is: the bow, a snowball, a fist)
+  if (t < COUNTER.swing) return v.type === "roller" ? HEAVE : S.wind || THROW;
+  if (v.type === "roller") return SLAM;
+  return S.strike || THROWN;
 }
 
 const AT_REST = at(-1.05, -2.55, 0.05, 0.02, 0.03, 0.14, -0.18, -0.08); // the hand on the hilt, the blade put away
@@ -2237,7 +2253,9 @@ export function poseFighter(e, v, R, dt, t, look, fx = null) {
     v.squash.v -= 2.4;
   }
   v.jolt = damp(v.jolt || 0, 0, 14, dt);
+  const answers = e.ctr && !e.dead ? e.ctr.t : -1; // (how far into its counter-blow it is)
   const quick =
+    answers > CTR_BACK ||
     ["strike", "lunge", "leap", "hop", "cast", "sweep", "charge", "reaped", "drum", "dart", "skip"].includes(e.mode) ||
     (e.mode === "kata" && /^(through|slammed)/.test(e.kata));
   const k = quick || fends > 0.5 ? 48 : e.mode === "open" || e.dead ? 26 : e.mode === "rest" ? 15 : 21;
@@ -2416,10 +2434,12 @@ export function poseFighter(e, v, R, dt, t, look, fx = null) {
   } else if (v.type === "shade" || e.fury) v.eyeM.emissive.set("#ff4a4a");
   v.eyeM.emissiveIntensity = damp(v.eyeM.emissiveIntensity, flash || v.type === "shade" || e.fury ? 1.4 : 0, 25, dt);
   // the bow of light behind the swing
-  const bow = !e.mode && v.type !== "roller" && v.swung < 0.16;
+  const bow = !e.mode && !e.ctr && v.type !== "roller" && v.swung < 0.16;
+  const cutFor = answers >= 0 ? answers - COUNTER.swing : bow ? v.swung : e.mt; // (for how long it has been cutting)
   const cutting =
     !e.dead &&
     (bow ||
+      (answers >= COUNTER.swing && answers < COUNTER.swing + 0.2) ||
       // (a leap is all wind-up until it comes down)
       (e.mode === "strike" && !e.str?.[e.n]?.knife && !(e.str?.[e.n]?.leap && e.mt < LEAP_UP)) ||
       e.mode === "lunge" ||
@@ -2445,7 +2465,7 @@ export function poseFighter(e, v, R, dt, t, look, fx = null) {
   v.trailM.opacity = met
     ? 0.9
     : cutting
-      ? 0.95 * (1 - clamp(((bow ? v.swung : e.mt) - len) / 0.1, 0, 1))
+      ? 0.95 * (1 - clamp((cutFor - len) / 0.1, 0, 1))
       : damp(v.trailM.opacity, 0, 14, dt);
   v.trailInk.opacity = v.trailM.opacity * 0.6;
   const seen = v.trailM.opacity > 0.03;
@@ -2453,11 +2473,13 @@ export function poseFighter(e, v, R, dt, t, look, fx = null) {
   v.trail.visible = seen && !v.thrust;
   v.streak.visible = seen && !!v.thrust;
   if (cutting) {
-    v.trailM.color.copy(TELL[e.mode === "reaped" ? "violet" : e.str?.[e.n]?.kind || "gold"]);
+    // (the counter-blow is red: there was nothing to answer it with)
+    if (answers >= 0) v.trailM.color.copy(SURE);
+    else v.trailM.color.copy(TELL[e.mode === "reaped" ? "violet" : e.str?.[e.n]?.kind || "gold"]);
     // (a rising cut is painted from below)
     const up = !!e.str?.[e.n]?.up && !e.str[e.n].low;
     // (the brush comes round with the blade: the stroke is swept into its place, not simply there)
-    const since = bow ? v.swung : e.mt - (e.str?.[e.n]?.leap ? LEAP_UP : 0),
+    const since = cutFor - (e.str?.[e.n]?.leap ? LEAP_UP : 0),
       late = 1 - clamp(since / 0.07, 0, 1);
     // (a sweep runs flat over the ground from behind the feet)
     v.trail.scale.set(swept ? 1.05 - 0.5 * late : 1, up ? -1 : swept ? 0.55 : 1, 1);

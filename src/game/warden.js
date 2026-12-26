@@ -4,20 +4,23 @@
 // What each page's warden fights with, and what it does instead of all this, is in kits.js.
 import { fend } from "./fend.js";
 import { move, overlap, boxOf, isSolid } from "./world.js";
-import { hurtHero, stunHero, C } from "./hero.js";
+import { hurtHero, C } from "./hero.js";
 import { tryParry, shoot } from "./foes.js";
 import { KITS, KIT_BLOWS } from "./kits.js";
 import { FLARE, signOf } from "./moves.js";
 import { greed, spam } from "./greed.js";
 import { bareStep } from "./takes.js";
+import { counter, mayCounter } from "./counter.js";
+import { thrownBack } from "./duelist.js";
 
 export const WARDEN = {
   hp: 50,
   hpFierce: 75,
   guard: 3, // parries that break its guard
   guardFierce: 4,
-  open: 1.15, // how long it stands open once the guard breaks...
+  open: 1, // how long it stands open once the guard breaks...
   blows: 5, // ...or until this many blows have landed
+  grace: 0.25, // a blow this shortly after an opening has ended only rings: it was on its way already
   rest: 0.55, // the breath after a move: blades bite then too
   walk: 2.4,
   lunge: 16,
@@ -87,23 +90,25 @@ export function wardenReads(G, e, how) {
   };
   // (a dash and a stomp get home once in a while, not one after the other)
   if (how === "stomp" && g < 1) return false;
-  if (e.mode !== "stalk") return how === "draw" ? false : ring();
+  // (its weapon isn't on its way yet, only raised: that can still come down on whoever swings at it)
+  const up = g >= 1 && RAISED.has(e.mode) && e.landed && !signOf(e)?.lit;
+  if (e.mode !== "stalk" && !up) return how === "draw" ? false : ring();
   // (a great stroke it has seen coming all along is parried at once)
   const great = how === "draw" && (h.x - e.x) * e.face > 0;
-  if (!great && (g < 0.6 || h.inv > 0)) return ring();
-  if (offGround(e, h.x)) return ring();
-  const more = Math.min(3, Math.floor(g));
-  if (K.over && !great && how !== "stomp" && Math.random() < K.over && vault(G, e, h.x + Math.sign(h.x - e.x) * 2.6)) {
-    e.strikes = 1 + more;
-    return true;
+  if (offGround(e, h.x) || !mayCounter(G, e) || (!great && !e.fierce && g < 0.6)) return ring();
+  if (!great && G.t < (e.graceTill ?? -9)) return ring();
+  if (K.over && !great && !up && how !== "stomp" && Math.random() < K.over * 0.6) {
+    if (vault(G, e, h.x + Math.sign(h.x - e.x) * 2.6)) {
+      e.strikes = 1 + Math.min(3, Math.floor(g));
+      return true;
+    }
   }
-  stunHero(G, e);
-  fend(G, e, how, true);
-  G.emit("foeParry", { x: e.x + e.face * 0.9, y: e.y + 1.2 });
-  e.left = 1 + more;
-  lunge(G, e, 0.68);
+  if (how === "dash" || how === "draw") thrownBack(G);
+  counter(G, e, how);
   return true;
 }
+
+const RAISED = new Set(["wind", "brace", "reap", "stamp", "volley", "rain", "aim", "whirl", "spit", "drum"]);
 
 /** Leap to somewhere on its ground without striking anything on the way. False if there is no ground there. */
 export function vault(G, e, x, vy = 20, time = 0.55) {
@@ -336,6 +341,7 @@ export function updateWarden(G, e, dt, { hc, hb, resting, seen, hurtFoe }) {
       if (e.took > 1) shakeOff(G, e);
       else if (e.mt > W.rest * (e.fierce ? 0.8 : 1)) {
         set(e, "stalk");
+        e.graceTill = G.t + W.grace;
         e.cd = 0.15 + Math.random() * 0.4;
       }
       break;
@@ -344,6 +350,7 @@ export function updateWarden(G, e, dt, { hc, hb, resting, seen, hurtFoe }) {
       if (e.took >= W.blows) shakeOff(G, e);
       else if (e.mt > W.open) {
         set(e, "stalk");
+        e.graceTill = G.t + W.grace;
         e.cd = 0.3;
       }
       break;
@@ -352,6 +359,10 @@ export function updateWarden(G, e, dt, { hc, hb, resting, seen, hurtFoe }) {
         set(e, "stalk");
         e.cd = 0.3;
       }
+      break;
+    case "counter": // (run by counter.js: this is the end of it)
+      set(e, "stalk");
+      e.cd = 0.3 + Math.random() * 0.3;
       break;
     case "vault":
       // over Kit's head, and round again as its feet touch the ground

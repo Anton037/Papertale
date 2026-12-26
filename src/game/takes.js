@@ -21,9 +21,9 @@ export const TAKE = {
   chance: { foe: 0.16, trained: 0.3, elite: 0.6, warden: 0.85 },
   rests: 5, // seconds before the next one (but the strong always have theirs)
   // the odds that a guard drops for good. A parry alone hardly ever does it...
-  parry: 0.025,
+  parry: 0.012,
   // ...a blow into the opening after it does the oftener, the more such rounds have gone by without a scratch
-  rounds: [0, 0.03, 0.08, 0.15, 0.23, 0.32],
+  rounds: [0, 0.01, 0.05, 0.1, 0.16, 0.24],
   rank: { foe: 1, trained: 1, elite: 0.65, warden: 0.55 }, // (the strong keep theirs up longer)
   again: 25, // seconds before a guard can drop again
   bare: { foe: 1.7, trained: 1.6, elite: 1.45, warden: 1.6 }, // how long it stays down
@@ -113,6 +113,7 @@ export function flowBlow(G, e, how) {
 export function bare(G, e) {
   stopFor(e);
   Object.assign(e, { mode: "bare", mt: 0, bareFor: TAKE.bare[rankOf(e)], guard: 0, left: 0, strikes: 0, took: 0, steps: 0 }); // prettier-ignore
+  e.ctr = e.glint = null;
   G.flow.last = G.t;
   G.emit("bare", { x: e.x, y: e.y + e.h, kind: e.kind, len: e.bareFor });
 }
@@ -244,12 +245,14 @@ function begins(G) {
   T.begun = true;
   stopFor(T.e);
   if (T.e.mode) T.e.mode = "kata";
+  T.e.taking = true;
   T.e.vy = 0;
   T.e.stuck = false;
   T.e.face = -T.dir;
   T.e.flash = -9;
   for (const k of ["wind", "butt", "crouch", "stun", "stagger", "hopFor", "fend"]) if (T.e[k]) T.e[k] = 0;
   T.e.leaping = T.e.skids = false;
+  T.e.ctr = null;
   Object.assign(h, {
     atk: null,
     parry: null,

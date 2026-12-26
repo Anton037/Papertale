@@ -65,10 +65,11 @@ export function takePose(T, P, set, t) {
       const lift = ease(span(u, 0.48, 0.66)),
         poke = hump(u, 0.8, 0.85, 0.95, 1.1),
         down = 1 - ease(span(u, 0.98, 1.15));
-      set(0.12 * lift * down + 0.05 * poke, 0.28, (0.16 - 0.3 * poke) * down, -0.3 + sin(t * 5) * 0.16, 0, 0, 0, 0, 0);
-      P.hip[2] = (1.35 + 0.35 * poke) * lift * down;
-      P.knee[2] = (-1.2 + 1.15 * poke) * lift * down;
-      P.x = 0.13 * poke;
+      set(0.3 * lift * down + 0.05 * poke, 0.28, (0.16 - 0.3 * poke) * down, -0.3 + sin(t * 5) * 0.16, 0, 0, 0, 0, 0);
+      P.hip[2] = (1.55 + 0.3 * poke) * lift * down;
+      P.up[2] = 0.05 * lift * down;
+      P.knee[2] = (-1.1 + 1.1 * poke) * lift * down;
+      P.x = 0.17 * poke;
       return 32;
     }
     case "top":
@@ -243,8 +244,10 @@ export function takenLook(T, e, v, R, x, y) {
 }
 
 // ---------- what is painted for it ----------
+const rgb = (h) => new GFX.Color(h).toArray([], 0);
+const PITCH = { rim: rgb("#8f86c8"), body: rgb("#221b38"), deep: rgb("#0d0a18") }; // the ink the page itself is written in
 const RIBBONS = 9,
-  ALONG = 15; // places along a ribbon
+  ALONG = 20; // places along a ribbon
 
 export function createTakes(stage) {
   const root = new GFX.Group();
@@ -256,6 +259,15 @@ export function createTakes(stage) {
     return o;
   };
 
+  // the evening that falls behind an execution: over the backdrop, and behind everything that stands on the page
+  const dusk = add(
+    new GFX.Mesh(
+      new GFX.PlaneGeometry(1, 1),
+      new GFX.UnlitMaterial({ color: "#1b1f45", transparent: true, depthWrite: false }),
+    ),
+    -2.5,
+  );
+  dusk.renderOrder = -1;
   // the moon, drawn with one turn of the brush and then filled
   const moon = add(new GFX.Group(), -0.75);
   const disc = new GFX.Mesh(
@@ -349,7 +361,7 @@ export function createTakes(stage) {
   shore.renderOrder = 4;
 
   // what turns round a top: two turns of the brush, seen from the side
-  const whirls = [0, 1].map(() => add(new GFX.Mesh(ensoGeo(0.86, 1.02), strokeMat("#ffffff")), 0.5));
+  const whirls = [0, 1].map(() => add(new GFX.Mesh(ensoGeo(0.8, 1.04), strokeMat("#ffffff")), 0.5));
 
   // the cuts that go all the way through: the ink, and the light in it
   const cut = [SUMI, "#fffaf0"].map((c, i) => add(new GFX.Mesh(thrustGeo(1, 0.05 - i * 0.022), strokeMat(c)), 0.6 + i * 0.02)); // prettier-ignore
@@ -367,7 +379,7 @@ export function createTakes(stage) {
   }
 
   // the packet a fighter ends up as, and what it opens into
-  const paper = creatureMat();
+  const paper = creatureMat({ emissive: "#6b6458" });
   const bird = add(new GFX.Group(), 0.35),
     P = (...n) => Array.from({ length: n.length / 2 }, (_, i) => [n[i * 2], n[i * 2 + 1]]);
   const W = { w: "#fffaf0", s: "#e9dcc4", d: "#cbb99a", r: "#d8412f" };
@@ -383,16 +395,16 @@ export function createTakes(stage) {
     crane = new GFX.Group(),
     trunk = part(
       [
-        { p: P(-0.24, 0.02, -0.98, 0.5, -0.1, -0.12), c: W.s }, // the tail, straight up behind
+        { p: P(-0.27, 0.06, -0.95, 0.52, -0.02, -0.2), c: W.s }, // the tail, straight up behind
         { p: P(-0.26, 0.06, 0, -0.26, 0.26, 0.06, 0, 0.12), c: W.w, d: 0.12 },
         { p: P(0, -0.26, 0.26, 0.06, 0, 0.1), c: W.s, d: 0.13 },
-        { p: P(0.12, -0.08, 0.62, 0.56, 0.24, 0.04), c: W.w }, // the neck
-        { p: P(0.62, 0.56, 0.52, 0.4, 0.9, 0.34), c: W.d }, // and the head, folded down at the end of it
-        { p: P(0.62, 0.56, 0.54, 0.45, 0.7, 0.48), c: W.r, z: 0.02 },
+        { p: P(0.2, -0.13, 0.68, 0.62, 0.02, 0.1), c: W.w }, // the neck
+        { p: P(0.66, 0.62, 0.5, 0.4, 0.93, 0.36), c: W.s }, // and the head, folded down at the end of it
+        { p: P(0.66, 0.62, 0.58, 0.5, 0.74, 0.52), c: W.r, z: 0.02 },
       ],
       paper,
     ),
-    wings = [0, 1].map((i) => part([{ p: P(-0.24, 0, 0.24, 0, -0.1, 1.02), c: i ? W.s : W.w }, { p: P(0, 0, 0.24, 0, -0.1, 1.02), c: i ? W.d : W.s }], paper, { py: 0.04, pz: i ? -0.08 : 0.08, depth: 0.02 })); // prettier-ignore
+    wings = [0, 1].map((i) => part([{ p: P(-0.27, 0, 0.27, 0, -0.1, 1.08), c: i ? W.s : W.w }, { p: P(0, 0, 0.27, 0, -0.1, 1.08), c: i ? W.d : W.s }, { p: P(-0.175, 0.6, 0.066, 0.6, -0.1, 1.08), c: W.r, z: 0.004 }], paper, { py: 0.04, pz: i ? -0.08 : 0.08, depth: 0.02 })); // prettier-ignore
   crane.add(trunk, ...wings);
   bird.add(packet, crane);
   const flight = { t: 99, x: 0, y: 0, dir: 1 };
@@ -481,8 +493,16 @@ export function createTakes(stage) {
     const want = T?.exec ? (T.t < TAKES[T.way].kill + 0.1 ? 1 : 0) : 0;
     state.dark = damp(state.dark, want, want ? 9 : 5, dt);
     if (state.dark < 0.004) state.dark = 0;
+    if (T) state.moonlit = T.way === "moon"; // (no other moon beside this one)
     state.push = damp(state.push, T ? (T.exec ? 0.3 : 0.17) : 0, T ? 7 : 4, dt);
     if (state.push < 0.002) state.push = 0;
+    dusk.visible = state.dark > 0;
+    if (dusk.visible) {
+      dusk.position.x = stage.view.x;
+      dusk.position.y = stage.view.y;
+      dusk.scale.set(stage.halfW() * 3.2, stage.halfH() * 3.2, 1);
+      dusk.material.opacity = (state.moonlit ? 0.9 : 0.72) * state.dark;
+    }
     sealOver(G, dt, t);
     const moonK = T?.way === "moon" ? hump(T.t, 0.3, 0.7, 1.3, 1.75) : 0;
     if (moonK > 0) {
@@ -529,10 +549,10 @@ export function createTakes(stage) {
       if (!m.visible) return;
       const e = T.e;
       m.position.set(e.rx ?? e.x, (e.ry ?? e.y) + e.h * (i ? 0.72 : 0.28), 0.5);
-      m.scale.set((i ? 0.8 : 0.62) + e.w * 0.35 + sin(T.t * 21 + i) * 0.06, 0.2, 1);
+      m.scale.set((i ? 0.8 : 0.62) + e.w * 0.35 + sin(T.t * 21 + i) * 0.06, 0.26, 1);
       m.rotation.z = sin(T.t * 13 + i) * 0.14;
-      m.material.color.set(i ? "#ffffff" : INK[2]);
-      m.material.opacity = spins * 0.75 * (0.6 + 0.4 * sin(T.t * 34 + i * 2));
+      m.material.color.set(i ? "#ffffff" : INK[1]);
+      m.material.opacity = spins * (0.75 + 0.25 * sin(T.t * 34 + i * 2));
     });
 
     cutT += dt;
@@ -597,8 +617,8 @@ export function createTakes(stage) {
         up = 0.35 + 0.5 * span(u, 0.26, 0.45);
       lick(
         (q, o) => {
-          const near = min(1, q / 0.62),
-            r = max(0, (q - 0.62) / 0.38) * TAU * 0.9;
+          const near = min(1, q / 0.42),
+            r = max(0, (q - 0.42) / 0.58) * TAU * 0.9;
           o[0] = mix(kit.x, tx - dir * 0.42 * (near < 1 ? near : cos(r)), near < 1 ? near : 1);
           o[1] = mix(kit.y, ty, near) + sin(near * PI) * up + (near < 1 ? 0 : sin(r) * 0.2);
         },
@@ -609,23 +629,27 @@ export function createTakes(stage) {
       );
     } else if (T.way === "sink") {
       // the page gets hold of them
-      const pull = hump(u, 0.62, 0.9, 1.6, 1.8);
+      const pull = hump(u, 0.62, 0.9, 1.3, 1.72);
       if (pull <= 0) return;
       const r = e.w * 0.5 + 0.55;
       for (let i = 0; i < 6; i++) {
+        // (up out of the pool, over them like fingers, and down again with them in their grip)
         const s = i % 2 ? 1 : -1,
-          far = (0.35 + 0.65 * ((i >> 1) / 2)) * r * s,
-          top = 0.5 + 0.34 * ((i * 7) % 4) - 0.55 * span(u, 1.05, 1.7),
+          far = (0.55 + 0.45 * ((i >> 1) / 2)) * r * s,
+          sinks = T.y - ey,
+          high = max(0.35, e.h * (0.62 + 0.2 * ((i * 7) % 3)) - sinks * 0.85),
           k = ease(clamp(pull * 1.5 - (i % 3) * 0.2, 0, 1));
         lick(
           (q, o) => {
-            o[0] = T.x + far * (1 - q * q * 1.35) + sin(q * 4 + t * 7 + i) * 0.06;
-            o[1] = T.y + 0.08 + top * 1.5 * sin(q * 2.2) + sin(t * 9 + i) * 0.03;
+            const b = min(1, q * 1.45),
+              over = max(0, q - 0.69) / 0.31;
+            o[0] = T.x + far * (1 + 0.22 * sin(b * PI) - 0.45 * b * b) - far * 0.75 * over + sin(q * 5 + t * 8 + i) * 0.04;
+            o[1] = T.y + 0.08 + high * 1.12 * sin(b * PI * 0.5) - over * over * 0.42;
           },
-          (q, w) => 0.22 * (1 - w) ** 0.6 * (0.6 + 0.4 * sin(q * 3)) + 0.02,
-          i < 4 ? 0.4 : -0.2,
+          (q, w) => 0.3 * (1 - w) ** 0.5 * (0.75 + 0.25 * sin(q * 9 + t * 6 + i)) + 0.02,
+          i < 4 ? 0.42 : -0.2,
           k,
-          i % 2 ? PAINT.far : PAINT.near,
+          PITCH,
         );
       }
     }
@@ -647,7 +671,7 @@ export function createTakes(stage) {
       packet.scale.setScalar(k * (1 + 0.15 * sin(k * PI)) * (1 - o * 0.6));
       packet.rotation.z = (1 - k) * 2 + o * PI * 0.5;
       crane.visible = o > 0.25;
-      crane.scale.set(T.dir * o, o, 1);
+      crane.scale.set(T.dir * o * 1.2, o * 1.2, 1);
       crane.rotation.z = 0;
       wings.forEach((w, i) => (w.rotation.x = (i ? -1 : 1) * (0.2 + (1 - o) * 0.2)));
       return;
@@ -661,11 +685,11 @@ export function createTakes(stage) {
     packet.visible = false;
     crane.visible = true;
     bird.position.set(far, high + sin(t * 9) * 0.05, 0.35);
-    const s = 1 - 0.45 * span(u, 0.8, 3.2);
+    const s = 1.2 - 0.6 * span(u, 0.8, 3.2);
     crane.scale.set(flight.dir * s, s, 1);
     crane.rotation.z = flight.dir * (0.2 + 0.1 * sin(u * 3));
     const beat = sin(u * (15 - 2 * min(2, u)));
-    wings.forEach((w, i) => (w.rotation.x = (i ? -1 : 1) * (0.75 + beat * 0.75)));
+    wings.forEach((w, i) => (w.rotation.x = (i ? -1 : 1) * (1.1 + beat * 1.1)));
   }
 
   function onEvent(e, G) {
