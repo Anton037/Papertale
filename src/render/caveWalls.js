@@ -1,34 +1,38 @@
-// The back walls of the caves, up where nobody has painted anything: seams of brighter stone, crystals, old shells, roots
-// let down through the roof. Folded low and in the wall's own
-// colours, so that they catch a lamp as it goes by and never look like something to stand on or to pick up.
+// The back walls of the caves, up where nobody has painted anything: seams of brighter stone, old shells, a straw rope
+// with folded paper, roots let down through the roof. Folded low and close to the wall's own colours, so that they catch a lamp as it goes by and never look like something to stand on or to pick up.
 import * as GFX from "../engine/index.js";
+import { shide } from "./motifs.js";
 import { rng } from "./paper.js";
 import { Snip, shade } from "./snip.js";
 
 const TAU = Math.PI * 2;
 const mix = (a, b, k) => "#" + new GFX.Color(a).lerp(new GFX.Color(b), k).getHexString();
 
-/** A cluster of long folded stones growing out of the wall. */
-function crystals(s, x, y, q, c) {
-  const n = 3 + Math.floor(q() * 2),
-    turn = Math.PI / 2 + (q() - 0.5) * 1.6;
-  // (they stand on a crust of small ones)
-  for (let i = 0; i < 6; i++)
-    s.dot(x + (i - 2.5) * 0.13, y - 0.04 + (i % 2) * 0.07, 0.11 + q() * 0.05, shade(c, 0.78 + q() * 0.3), 0.012 + i * 0.001, 0.09, 5); // prettier-ignore
+/** A twisted straw rope across the wall with folded paper on it: somebody has called this place holy, long ago. */
+function rope(s, x, y, q, c) {
+  const n = 22,
+    half = 1.5 + q() * 0.35,
+    lean = (q() - 0.5) * 0.3,
+    at = (k) => [x + k * half, y + 0.42 + k * lean - (1 - k * k) * 0.5],
+    thick = (k) => 0.075 + (1 - k * k) * 0.06;
+  // (one strand over the other, fatter in the middle)
   for (let i = 0; i < n; i++) {
-    const a = turn + ((i + 0.5) / n - 0.5) * 1.9 + (q() - 0.5) * 0.2,
-      l = (0.55 + q() * 0.6) * (1.1 - Math.abs((i + 0.5) / n - 0.5)),
-      w = 0.15 + q() * 0.08,
-      [ux, uy] = [Math.cos(a), Math.sin(a)],
-      at = (u, v, h) => [x + ux * u - uy * v, y + uy * u + ux * v, h],
-      foot = at(0.05, 0, 0.05),
-      mid = at(l * 0.72, 0, 0.1),
-      tip = at(l, 0, 0.02);
-    for (const f of [1, -1]) {
-      const [p, r] = [at(0, f * w * 0.85, 0.01), at(l * 0.7, f * w, 0.01)],
-        col = shade(c, f > 0 ? 1.18 : 0.86);
-      s.face(foot, p, r, col).face(foot, r, mid, col).face(mid, r, tip, shade(col, 1.12)); // prettier-ignore
-    }
+    const [p, r] = [(i / n) * 2 - 1, ((i + 1) / n) * 2 - 1],
+      [[px, py], [rx, ry]] = [at(p), at(r)],
+      [a, b] = [thick(p), thick(r)];
+    s.flat([[px, py - a], [rx, ry - b], [rx, ry + b], [px, py + a]], shade(c, 0.72), 0.04); // prettier-ignore
+    s.strip(px, py - a * 0.75, rx, ry + b * 0.75, 0.075, shade(c, i % 2 ? 1.02 : 1.14), 0.05);
+  }
+  for (const k of [-1, 1]) {
+    const [ex, ey] = at(k);
+    s.dot(ex, ey, 0.13, shade(c, 0.6), 0.06, 0.13, 8);
+    for (let i = -1; i <= 1; i++)
+      s.strip(ex, ey - 0.08, ex + i * 0.09, ey - 0.42, 0.04, shade(c, 0.95 + i * 0.12), 0.055, 0.02);
+  }
+  for (const k of [-0.6, 0, 0.6]) {
+    const [ex, ey] = at(k),
+      add = (pts, col, dz = 0) => s.flat(pts, mix(col, c, 0.3), 0.07 + dz);
+    shide(add, ex, ey - thick(k) * 0.7, 0.5);
   }
 }
 /** A seam of brighter stone, thick and thin, with a crumb of it here and there. */
@@ -86,9 +90,9 @@ function roots(s, x, y, q, c, top) {
   }
 }
 const KINDS = {
-  pond: [seam, shell, crystals, roots, seam, shell],
-  snow: [crystals, seam, crystals, shell, seam],
-  warm: [seam, shell, crystals, roots, seam],
+  pond: [seam, shell, rope, roots, seam, shell],
+  snow: [rope, seam, shell, seam],
+  warm: [seam, shell, rope, roots, seam],
 };
 /**
  * Give the caves' walls something to look at. `caves.has(x, y)`: is there wall behind that cell? `free(x, y)`: is nothing
@@ -96,8 +100,7 @@ const KINDS = {
  */
 export function layCaveWalls({ w, h, caves, free, wall, snow, warm }) {
   const q = rng(w * 7 + h),
-    kinds = KINDS[warm ? "warm" : snow ? "snow" : "pond"],
-    ice = snow && !warm;
+    kinds = KINDS[warm ? "warm" : snow ? "snow" : "pond"];
   const parts = new Map(),
     taken = [];
   let n = Math.floor(q() * 5);
@@ -108,7 +111,7 @@ export function layCaveWalls({ w, h, caves, free, wall, snow, warm }) {
         cy = y + 0.5 + (q() - 0.5) * 0.6;
       if (taken.some(([a, b]) => Math.abs(a - cx) < 5.2 && Math.hypot(a - cx, (b - cy) * 1.5) < 5.2)) continue;
       let kind = kinds[n % kinds.length];
-      const wide = kind === seam ? 2 : 1;
+      const wide = kind === seam || kind === rope ? 2 : 1;
       let ok = true;
       for (let a = -wide; ok && a <= wide; a++)
         for (let b = -1; ok && b <= 1; b++) ok = caves.has(x + a, y + b) && free(x + a, y + b);
@@ -126,8 +129,8 @@ export function layCaveWalls({ w, h, caves, free, wall, snow, warm }) {
       const tone =
         kind === roots
           ? "#6f5a4c"
-          : kind === crystals
-            ? mix(wall, ice ? "#a8dcf0" : warm ? "#e8c9a4" : "#a9c4d4", 0.42)
+          : kind === rope
+            ? mix(wall, "#d8b878", 0.42)
             : mix(wall, warm ? "#f2dcc0" : "#dfe4ee", 0.2);
       kind(parts.get(at), cx, cy, q, tone, top);
     }

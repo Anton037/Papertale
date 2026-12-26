@@ -11,14 +11,14 @@ offline after the first load. Nothing is ever sent anywhere: progress stays on t
 
 [Play Papertale](https://anton037.github.io/Papertale/)
 
-## Version 20.26
+## Version 20.27
 
 **Down in the valleys.** The second look goes on: what had fallen behind the rest of the game has caught up.
 
 - **Every valley is alive.** Where a gap or a high platform let one look down there was only blank paper. Now there are fields in
   steps, by season: rice being planted, lily ponds, a dead marsh, the harvest hung up to dry, tea, and snow with tracks in it.
   Herons fish there, farmers work, scarecrows sway, and stone lanterns light as Kit passes.
-- **The caves' walls** have crystals, seams of bright stone, old shells and roots.
+- **The caves' walls** have seams of bright stone, old shells, roots and straw ropes with folded paper.
 - **The feats have a new book:** a picture for every page and three seals beside it. Tap one to read what it asks for.
 - **Hidden hollows keep their secret:** a dark square in the earth no longer shows where they are.
 

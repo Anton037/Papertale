@@ -8,7 +8,7 @@ import { KANJI } from "./kanji.js";
  */
 export const HIGHLIGHTS = [
   {
-    v: "20.26",
+    v: "20.27",
     sign: KANJI.pages["1-1"][0], // reeds
     head: "Down in the valleys",
     text: "Look down between the paths: fields, ponds and people. And the feats have a new book.",
