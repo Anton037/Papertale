@@ -10,7 +10,7 @@ const { pages } = KANJI;
  */
 export const HIGHLIGHTS = [
   {
-    v: "20.15",
+    v: "20.18",
     sign: KANJI.play, // play
     head: "Games by the path",
     text: "A balloon, a tower, wind chimes, a fortune box. And crouch by an animal to pet it.",
@@ -70,8 +70,8 @@ export function newer(a, b) {
 export const newSince = (since) => (since ? HIGHLIGHTS.filter((h) => newer(h.v, since)) : []);
 
 export const NEWS = {
-  20.15:
-    "Papertale 20.15: every page has a small game by the path: keep a paper balloon in the air, strike the rings from under a daruma, answer the wind chimes or shake a fortune out of its box. Crouch beside an animal to pet it, and draw on the title page with a finger",
+  20.18:
+    "Papertale 20.18: every page has a small game by the path: keep a paper balloon in the air, strike the rings from under a daruma, answer the wind chimes or shake a fortune out of its box. Crouch beside an animal to pet it, and draw on the title page with a finger",
   20.14:
     "Papertale 20.14: six paper charms hang in hidden hollows. Kit wears one at a time, each changes how a fight is won, and each asks something for it. Change them in the pause menu, and find a riddle for each in Kit's papers",
   20.13:
