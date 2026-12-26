@@ -563,7 +563,11 @@ export function createPlay(
         duck: (db, sec) => app.audio.duck(db, sec),
         onFound: (id, on) => app.onCharm?.(G, id, on),
       });
-  const lastWord = backdrop ? null : createLastWord(stage, app.input, touchPlay);
+  const lastWord = backdrop
+    ? null
+    : createLastWord(stage, app.input, touchPlay, (e, boss) =>
+        e ? views.foes.eyeAt(e) : boss ? views.boss.eyeAt() : views.hero.eyeAt(),
+      );
   G.newToSigns = !app.save.seen.sign;
   if (!backdrop) level.house.wire({ fx, sfx, panAt, eye: () => stage.camera.position });
   /** What Kit's feet are on, for the ear: the cell, or what the page has laid over it. */
@@ -1503,6 +1507,12 @@ export function createPlay(
           vibrate(35);
         }
         break;
+      case "wordEyes":
+        vibrate(25);
+        break;
+      case "wordTheirs":
+        vibrate(45);
+        break;
       case "wordParried":
         shake(0.9);
         vibrate(70);
@@ -2103,6 +2113,7 @@ export function createPlay(
     wasFull = false,
     nearT = 0,
     toldWord = false,
+    wasClose = null,
     lag = 0; // how long the page has stood still for a last word
   // Every part of a frame stands on its own: one that fails is left out this time and noted (trouble.js), and the rest
   // of the page goes on.
@@ -2262,7 +2273,7 @@ export function createPlay(
       lastFace = h.face;
     }
     // footsteps from the run cycle
-    if (h.ground && Math.abs(h.vx) > 1 && G.state === "play") {
+    if (h.ground && Math.abs(h.vx) > 1 && (G.state === "play" || G.state === "done")) {
       const k = Math.floor(h.runPhase * KIT.stride - 0.55); /* the front paws come down */
       if (k !== stepPhase) {
         stepPhase = k;
@@ -2374,6 +2385,18 @@ export function createPlay(
         if (!a.boss) v.tx = (a.from.x + a.x) / 2;
         if (!a.boss) v.ty = Math.max(a.from.y, a.y - 1) + 1.5 - touchLift() * 0.5;
       }
+    }
+    // (into the dark and out of it the picture cuts: nobody sees the camera go)
+    const close = lastWord?.close;
+    if (close) {
+      const v = stage.view;
+      v.zoom *= Math.min(stage.halfH() / close.half, close.wide ? stage.halfW() / close.wide : 99);
+      v.tx = close.x;
+      v.ty = close.y;
+    }
+    if ((close?.shot ?? null) !== wasClose) {
+      wasClose = close?.shot ?? null;
+      snapCam = true;
     }
     punch = damp(punch, 0, 1.6, dt);
     if (punch > 0.002) stage.view.zoom *= 1 + punch;

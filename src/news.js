@@ -10,6 +10,12 @@ const { pages } = KANJI;
  */
 export const HIGHLIGHTS = [
   {
+    v: "20.23",
+    sign: KANJI.cut, // cut down
+    head: "Eyes in the dark",
+    text: "Before the finisher lands all goes dark, but for two eyes. If red ones open too, beware.",
+  },
+  {
     v: "20.22",
     sign: KANJI.fine[0], // to see
     head: "A clear view",
@@ -50,12 +56,6 @@ export const HIGHLIGHTS = [
     sign: pages["1-2"][0], // firefly
     head: "Six paper charms",
     text: "Hidden deep in six levels. Wear one: each helps a good fighter, and asks a price.",
-  },
-  {
-    v: "20.13",
-    sign: pages["1-3"][0], // a crow, heard before it is seen
-    head: "Hear who you fight",
-    text: "Wood knocks, steel rings, a staff jingles. Kit, Guardians and menus have new sounds too.",
   },
 ];
 
