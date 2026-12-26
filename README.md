@@ -69,7 +69,7 @@ What came before is in the [change log](docs/CHANGELOG.md).
 - **Two chapters of seven pages.** Lantern Pond (the Reed Path, Glowworm Banks, Crow Marsh, the Ink Pond, Maple Hollow,
   Lantern Night and the Heron's Pond) and Snow Ridge (Windy Steps, Frozen Brook, Icicle Cliffs, Crumbling Drifts, the
   Steam Caves, Summit Night and the Owl's Summit), each with its own fighters, music, ambience and light. Every page but
-  the Guardians' hides stars and one lost page, and four of them a **fox shrine**: every second one is a heart for good.
+  the Guardians' hides stars and one lost page, and four of them a **fox shrine**: all four together are a heart for good.
 - **Painted pages.** A Guardian's whole page is drained to grey ink until it is freed. Where a fighter is freed, wild flowers come up. A
   scroll hangs on every page but the Guardians': walk past, and the animal painted on it comes alive and shows roughly
   where the lost page is.

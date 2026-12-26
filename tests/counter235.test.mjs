@@ -98,6 +98,7 @@ test("hammering Attack loses to everybody who bears a weapon, and quickly", () =
       const n = 10;
       for (let k = 0; k < n; k++) {
         const { G, e, h } = facing(char, 3, chapter);
+        h.maxHp = h.hp = 9;
         const full = h.hp;
         let at = 8;
         for (let t = 0; t < 8 && G.state === "play" && !e.dead; t += STEP) {
@@ -112,7 +113,7 @@ test("hammering Attack loses to everybody who bears a weapon, and quickly", () =
       }
       assert.ok(won <= 1, `${kind}, chapter ${chapter}: beaten ${won} of ${n} times`);
       assert.ok(first < 2, `${kind}, chapter ${chapter}: the first heart after ${first.toFixed(1)} s`);
-      assert.ok(lost >= 3, `${kind}, chapter ${chapter}: only ${lost} hearts in 8 s`);
+      assert.ok(lost >= 3.5, `${kind}, chapter ${chapter}: only ${lost} hearts in 8 s`);
     }
 });
 

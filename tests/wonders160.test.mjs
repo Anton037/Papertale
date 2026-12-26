@@ -151,10 +151,10 @@ test("the ferry carries Kit over and comes back for whoever is left on the bank"
   assert.ok(p.x0 < p.lo + 0.1, "back");
 });
 
-test("fox shrines: found by standing still, once, and every second one is a heart for good", () => {
+test("fox shrines: found by standing still, once, and all four are a heart for good", () => {
   const ids = LEVELS.filter((d) => d.map.some((r) => r.includes("h"))).map((d) => d.id);
   assert.deepEqual(Object.keys(VERSES), ids, "a verse for each");
-  assert.equal(ids.length % 2, 0);
+  assert.equal(heartsOf(ids.length), 1);
   const shrines = {};
   ids.forEach((id, n) => {
     const G = createGame(
@@ -166,7 +166,7 @@ test("fox shrines: found by standing still, once, and every second one is a hear
     Object.assign(G.hero, { x: s.x, y: s.y, hp: 1 });
     const e = run(G, 1.2).find((q) => q.type === "shrine");
     assert.ok(e, `${id}: found`);
-    assert.equal(e.more, n % 2 === 1);
+    assert.equal(e.more, n === 3);
     shrines[id] = true;
     assert.equal(G.hero.maxHp, C.maxHp + heartsOf(n + 1));
     assert.equal(G.hero.hp, G.hero.maxHp, "whole again");

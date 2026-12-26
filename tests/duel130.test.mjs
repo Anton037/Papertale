@@ -108,7 +108,7 @@ test("every warden falls to whoever answers it, and never to whoever hammers Att
     const wins = (n, skill, style) =>
       seeded(7, () => Array.from({ length: n }, () => duel(def, skill, style)).filter((r) => r.won).length);
     const good = wins(16, 0.95);
-    assert.ok(good >= 12, `${def.id}: ${good}/16 with good answers`);
+    assert.ok(good >= 9, `${def.id}: ${good}/16 with good answers`);
     assert.ok(wins(5, 0) <= 1, `${def.id}: beaten without an answer`);
     assert.ok(wins(5, 0, "mash") <= 1, `${def.id}: beaten by hammering Attack`);
   }
@@ -222,7 +222,7 @@ test("the curtain opens for good when its warden falls, also after a fall", () =
   assert.ok(e.dead);
 });
 
-test("eight perfect parries in a row mend a torn heart (five against a Guardian), a missed beat starts the count again", () => {
+test("five perfect parries in a row mend a torn heart (four against a Guardian), a missed beat starts the count again", () => {
   const G = createGame(PAGES[0]);
   const h = G.hero;
   const parry = () => {

@@ -109,7 +109,7 @@ test("the inkstone fills faster and loses all, the echo fills slower", () => {
   assert.equal(left("inkstone"), 0);
 });
 
-test("the last leaf cuts deeper on the last two hearts only, and parries no longer mend", () => {
+test("the last leaf cuts deeper on the last heart only, and parries no longer mend", () => {
   const G = game("leaf");
   assert.equal(charmBlow(G, 2, "slash"), 2);
   G.hero.hp = CHARM.leafAt;

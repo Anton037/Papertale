@@ -1,5 +1,5 @@
 // The Guardians are meant to take a few tries: a skilled bot that parries gold and gets out of the way of violet
-// (tools/bossbot.mjs) wins about half its fights without dying, a sloppy one rarely, and one that never parries or slips
+// (tools/bossbot.mjs) wins about one fight in four on three hearts, a sloppy one rarely, and one that never parries or slips
 // never. The fights are seeded, but the bounds are wide; a big balance change shows up here.
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -7,8 +7,8 @@ import { fights } from "../tools/bossbot.mjs";
 
 for (const boss of ["heron", "owl"]) {
   test(`${boss}: a skilled player wins some fights without dying, and has to fight for them`, () => {
-    const r = fights(boss, 16, 0.9);
-    assert.ok(r.wins >= 5 && r.wins <= 13, `${r.wins}/16 wins`);
+    const r = fights(boss, 40, 0.9);
+    assert.ok(r.wins >= 5 && r.wins <= 22, `${r.wins}/40 wins`);
     assert.ok(r.time >= 30 && r.time <= (boss === "owl" ? 125 : 90), `${r.time.toFixed(0)} s a fight`);
     assert.ok(r.parries >= 8, `parries per fight ${r.parries.toFixed(1)}: the fight should be won by parrying`);
   });

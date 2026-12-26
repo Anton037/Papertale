@@ -6,7 +6,7 @@ export const CHARMS = [
     id: "firefly",
     page: "1-2",
     name: "Firefly",
-    does: "A run of perfect parries mends a heart after far fewer of them.",
+    does: "Every third perfect parry in a row mends a heart.",
     asks: "one heart fewer",
   },
   {
@@ -20,7 +20,7 @@ export const CHARMS = [
     id: "leaf",
     page: "1-5",
     name: "Last leaf",
-    does: "On your last two hearts, every blow cuts deeper.",
+    does: "On your last heart, every blow cuts deeper.",
     asks: "parries no longer mend hearts",
   },
   {
@@ -48,7 +48,7 @@ export const CHARMS = [
 export const CHARM = {
   mend: 0.6, // of the parries it takes otherwise
   ink: 1.5,
-  leafAt: 2, // from this many hearts down...
+  leafAt: 1, // from this many hearts down...
   leaf: 1, // ...a blow does this much more
   slipCd: 0.65,
   swallowInk: 1, // what a slip through a blow is worth to the stroke of ink
@@ -81,7 +81,7 @@ export const drawReady = (G, sec) =>
   !wears(G, "icicle") ? sec : G.t - G.hero.hold - G.hero.parriedAt < CHARM.frost ? CHARM.drawFast : CHARM.drawSlow;
 /** How many parries in a row mend a heart. */
 export const mendsAt = (G, every) =>
-  wears(G, "firefly") ? Math.round(every * CHARM.mend) : wears(G, "leaf") ? Infinity : every;
+  wears(G, "firefly") ? Math.ceil(every * CHARM.mend) : wears(G, "leaf") ? Infinity : every;
 /** What a blow does, with the charm Kit wears. */
 export const charmBlow = (G, n, kind) =>
   wears(G, "leaf") && G.hero.hp <= CHARM.leafAt && kind !== "slip" ? n + CHARM.leaf : n;

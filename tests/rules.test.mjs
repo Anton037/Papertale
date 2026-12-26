@@ -5,7 +5,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createGame, STEP } from "../src/game/game.js";
 import { shoot, tryParry } from "../src/game/foes.js";
-import { heroCentre, hurtHero } from "../src/game/hero.js";
+import { C, heroCentre, hurtHero } from "../src/game/hero.js";
 import { grade, record, loadSave } from "../src/save.js";
 import { earnFeats, featTally } from "../src/feats.js";
 import { page } from "../src/levels/build.js";
@@ -35,14 +35,14 @@ test("a parry in time reflects gold ink back as the hero's", () => {
   run(G, 0.6, (G) => ({ parry: G.t > 0.5 + 0.4 && G.t < 0.5 + 0.45 }));
   assert.equal(G.stats.parries, 1);
   assert.equal(s.owner, "hero");
-  assert.equal(G.hero.hp, 5);
+  assert.equal(G.hero.hp, C.maxHp);
 });
 
 test("gold ink that isn't parried hurts", () => {
   const G = game();
   incoming(G, "gold");
   run(G, 0.8);
-  assert.equal(G.hero.hp, 4);
+  assert.equal(G.hero.hp, C.maxHp - 1);
   assert.equal(G.stats.hits, 1);
 });
 
@@ -50,11 +50,11 @@ test("violet ink can't be parried, but a slip lets it pass", () => {
   const G = game();
   incoming(G, "violet");
   run(G, 0.8, (G) => ({ parry: G.t > 0.85 && G.t < 0.9 }));
-  assert.equal(G.hero.hp, 4, "the fan does nothing against violet");
+  assert.equal(G.hero.hp, C.maxHp - 1, "the fan does nothing against violet");
   const G2 = game();
   incoming(G2, "violet");
   run(G2, 0.8, (G) => ({ dodge: G.t > 0.85 && G.t < 0.9 }));
-  assert.equal(G2.hero.hp, 5, "slipped into the page");
+  assert.equal(G2.hero.hp, C.maxHp, "slipped into the page");
 });
 
 test("a press during hit-stop, or a moment too early, still counts", () => {
@@ -503,7 +503,7 @@ test("coming down on a footman bounces off its head and squashes it", () => {
     return {};
   });
   assert.ok(bounced, "bounced");
-  assert.equal(G.hero.hp, 5, "took no hit");
+  assert.equal(G.hero.hp, C.maxHp, "took no hit");
   assert.ok(man.hp < man.maxHp, "squashed it");
 });
 

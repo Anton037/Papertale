@@ -352,9 +352,9 @@ test("before the stroke lands everything goes dark, and whose eyes light up depe
 
 test("a sign without a fault mends a heart, and the next blows that bite cut twice as deep", () => {
   const { G, h } = duel("b");
-  h.hp = 3;
+  h.hp = 1;
   assert.ok(speak(G).includes("wordLit"));
-  assert.equal(h.hp, 4);
+  assert.equal(h.hp, 2);
   assert.equal(G.brush.lit, WORD.lit);
   assert.equal(G.brush.ink, 0);
   const did = [];
