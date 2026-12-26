@@ -454,11 +454,11 @@ export function createSfx(A) {
       A.drum("taikoHand", { gain: 0.5 * k, rate: 0.7, when });
     } else if (arm) rec("clash", 0.3 * k, { rate: arm === "knife" ? 1.4 : 1.05, at });
   };
-  const drop = (arm, at) => {
-    const twice = (f) => [0, 0.11].forEach((d, i) => f(at + d, 1 - 0.5 * i, 1 + 0.12 * i));
+  const drop = (arm, at, loud = 1) => {
+    const twice = (f) => [0, 0.11].forEach((d, i) => f(at + d, loud * (1 - 0.5 * i), 1 + 0.12 * i));
     if (arm === "wood" || arm === "spear" || arm === "staff")
       twice((t, k, up) => A.drum("hyoshigi", { gain: 0.3 * k, rate: r(0.75, 0.06) * up, when: A.now + t }));
-    if (arm === "staff") A.drum("suzu", { gain: 0.14, rate: 1.1, when: A.now + at + 0.03 });
+    if (arm === "staff") A.drum("suzu", { gain: 0.14 * loud, rate: 1.1, when: A.now + at + 0.03 });
     if (arm === "sword" || arm === "knife" || arm === "spear")
       twice((t, k, up) => A.foley("brass_plate", { gain: 0.1 * k, rate: r(arm === "knife" ? 2.1 : 1.6, 0.08) * up, when: A.now + t })); // prettier-ignore
     if (arm === "shield") twice((t, k, up) => rec("foot_wood", 0.4 * k, { rate: 0.6 * up, at: t }));
@@ -1480,7 +1480,7 @@ export function createSfx(A) {
     },
     // what flew out of its hand comes down: each by its own sound, a blade with its point in the ground
     weaponDown: ({ arm = "wood", blade }) => {
-      drop(arm, 0);
+      drop(arm, 0, 1.8);
       if (blade) A.foley("clay_thump", { gain: 0.1, rate: 1.6 });
     },
     hitBoss: ({ how, folded, glance }) => {
@@ -1828,7 +1828,10 @@ export function createSfx(A) {
       A.drum("suzu", { gain: 0.1 });
     },
     // it stirs at Kit's side: one touch of a bell
-    charmWake: () => A.note("rin", 88, { dur: 0.5, gain: 0.09 }),
+    charmWake: () => {
+      A.note("rin", 88, { dur: 0.5, gain: 0.14 });
+      A.drum("suzu", { gain: 0.09, rate: 1.3 });
+    },
     // the parry comes back from the other side of the valley, twice, each time from further off
     charmEcho: () => {
       [0.09, 0.24].forEach((at, i) => {
@@ -2089,7 +2092,7 @@ export function createSfx(A) {
       rec("drip", 0.16, { rate: 0.6, at: 0.8 });
     },
     // the next stroke lies there: a wooden tick, a little higher each time
-    signAsk: ({ i = 0 }) => A.drum("hyoshigi", { gain: 0.16, rate: 1.35 + 0.07 * i }),
+    signAsk: ({ i = 0 }) => A.drum("hyoshigi", { gain: 0.42, rate: 1.35 + 0.07 * i }),
     // a stroke of the sign: the brush on paper, and a koto that climbs a step with each one
     signStroke: ({ i = 0 }) => {
       rec("slide", 0.5, { rate: 1.25 + 0.06 * i });
@@ -2111,11 +2114,11 @@ export function createSfx(A) {
         return;
       }
       A.drum("taiko", { gain: grade === "perfect" ? 0.7 : 0.4, rate: 0.85 });
+      A.drum("hyoshigi", { gain: grade === "perfect" ? 0.6 : 0.4, rate: 1 });
       if (grade !== "perfect") return;
       // without a fault: the red sun goes up behind it
       A.drum("odaiko", { gain: 0.6, rate: 0.9 });
       A.drum("gong", { gain: 0.2, rate: 1.2 });
-      A.drum("hyoshigi", { gain: 0.6, rate: 1 });
       [0, 2, 4].forEach((n, j) => A.note("koto", ladder(A, 72, n), { when: A.now + 0.04 * j, dur: 1.2, gain: 0.18 }));
     },
     // turned aside: steel, a heavy drum, and a tumble

@@ -94,6 +94,10 @@ const LIST = [
     ["slashFoe", "clash", "foeParry", "parry", "foeDown"].map((n) => S(n, { arm }, `${n} ${arm}`)),
   ),
   ...["oni", "shade", "master"].map((who) => S("duelSpot", { who }, `duelSpot ${who}`)),
+  ...["wood", "shield", "sword", "spear", "knife", "club", "staff"].map((arm) =>
+    S("weaponDown", { arm, blade: /sword|spear|knife/.test(arm) }, `weaponDown ${arm}`),
+  ),
+  ...["perfect", "good", "smudge"].map((grade) => S("signDone", { grade }, `signDone ${grade}`)),
   S("duelSpot", { arm: "wood" }, "duelSpot wood"),
   ...["heron", "owl"].map((who) => S("lunge", { who, big: true }, `lunge ${who}`)),
   ...["wade", "row", "waddle"].map((how) => S("guardianMoves", { how }, `guardianMoves ${how}`)),
