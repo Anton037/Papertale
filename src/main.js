@@ -27,6 +27,7 @@ import { asideSave, bringBack, grade, loadSave, openUpTo, record, startOver, wri
 import { earnFeats, featsNow, featsOf } from "./feats.js";
 import { backdropPage, isNight, isWon, newlyWon } from "./colour.js";
 import { newPapers, paperOf, treasure } from "./papers.js";
+import { wear, wornBy } from "./game/charms.js";
 import { setKit } from "./ui/art.js";
 import { KANJI } from "./kanji.js";
 import { STORY } from "./story.js";
@@ -135,9 +136,12 @@ async function boot() {
       resume,
       touch: touchUI,
       shrines: save.shrines,
+      charm: wornBy(save),
+      charms: save.charms,
       won: isWon(save, def.id),
     });
     dress();
+    views.hero.setCharm(play.G.charm);
     lastCp = play.G.checkpoint;
     stage.setMood(def.id);
     app.hud.reset(play.G);
@@ -213,6 +217,23 @@ async function boot() {
     save.shrines[G.def.id] = true;
     writeSave(save);
   };
+  app.onCharm = (G, id, on) => {
+    save.charms[G.def.id] = true;
+    if (on) save.charm = id;
+    writeSave(save);
+  };
+  /** The charms, from the book or from a page in the middle of it (`G`): there a fight has to be over first. */
+  async function charms(G = null) {
+    for (;;) {
+      const v = await screens.charms(LEVELS, save);
+      if (v === "back") return;
+      save.charm = v === wornBy(save) ? null : v;
+      writeSave(save);
+      if (!G) views.hero.setCharm(wornBy(save));
+      else if (!wear(G, save.charm))
+        app.hud.toast("Not in the middle of a fight. It changes at the next page mark, or on your next try.", 4);
+    }
+  }
   app.onFall = (G) => {
     const b = G.boss;
     if (!b || b.dead || !b.maxHp || G.practice) return;
@@ -359,6 +380,10 @@ async function boot() {
         for (;;) {
           const p = await screens.papers(save, LEVELS);
           if (p === "back") break;
+          if (p === "charms") {
+            await charms();
+            continue;
+          }
           save.paper = p;
           writeSave(save);
           dress();
@@ -411,6 +436,10 @@ async function boot() {
           G.shrines[0].found ? "Fox shrine found" : '<span class="pmiss">A fox shrine is hidden on this page</span>',
         );
     }
+    if (G.keepsake)
+      out.push(
+        G.keepsake.taken ? "Paper charm found" : '<span class="pmiss">A paper charm is hidden on this page</span>',
+      );
     // this page's feats with this visit's progress (glimmers, the lost page, hits); a gold seal = earned before
     if (!G.practice)
       for (const { f, state, note } of featsNow(save, def, G.stats))
@@ -425,7 +454,11 @@ async function boot() {
     sfx.play("pauseOn");
     touch.show(false);
     for (;;) {
-      const v = await screens.pause(pauseInfo());
+      const v = await screens.pause(pauseInfo(), wornBy(save), Object.keys(save.charms).length > 0);
+      if (v === "charms") {
+        await charms(play.G);
+        continue;
+      }
       if (v === "settings") {
         await settings();
         continue;

@@ -264,6 +264,10 @@ const MIX = {
   slideOver: -3,
   buried: -5.5,
   shrine: -1,
+  charm: -1,
+  charmOn: -6,
+  charmWake: -8,
+  charmEcho: -4,
   shadowStops: -5,
   tide: -4,
   eyes: -0.5,
@@ -1712,6 +1716,28 @@ export function createSfx(A) {
         A.note(i % 2 ? "rin" : "koto", m, { when: A.now + 0.7 + i * 0.13, dur: 1.4, gain: 0.13 }),
       );
       A.duck(8, 2.4);
+    },
+    // a paper charm comes off its cord: a small bell, a rustle, and two hands put together
+    charm: () => {
+      rec("crinkle", 0.3, { rate: 1.2 });
+      A.drum("suzu", { gain: 0.24 });
+      A.foley("slap", { gain: 0.14, rate: 1.1, when: A.now + 0.28 });
+      [62, 69, 74, 77, 81, 86].forEach((m, i) =>
+        A.note(i % 2 ? "rin" : "koto", m, { when: A.now + 0.4 + i * 0.11, dur: 1.2, gain: 0.12 }),
+      );
+    },
+    charmOn: () => {
+      rec("crinkle", 0.18, { rate: 1.4 });
+      A.drum("suzu", { gain: 0.1 });
+    },
+    // it stirs at Kit's side: one touch of a bell
+    charmWake: () => A.note("rin", 88, { dur: 0.5, gain: 0.09 }),
+    // the parry comes back from the other side of the valley, twice, each time from further off
+    charmEcho: () => {
+      [0.09, 0.24].forEach((at, i) => {
+        A.note("rin", 76 - i * 5, { when: A.now + at, dur: 0.7, gain: 0.12 - i * 0.05 });
+        A.drum("taiko", { when: A.now + at, gain: 0.16 - i * 0.07, rate: 1.5 });
+      });
     },
     // under the pond something stops
     shadowStops: () => rec("bubbles", 0.4, { rate: 0.6 }),
