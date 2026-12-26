@@ -11,6 +11,20 @@ offline after the first load. Nothing is ever sent anywhere: progress stays on t
 
 [Play Papertale](https://anton037.github.io/Papertale/)
 
+## Version 20.35
+
+**Every blow at a raised guard has its price.** Whoever just keeps attacking loses now, fast, against everybody.
+
+- **Parried, stunned, struck.** Swing at a guard and the blow is beaten aside. Kit reels just long enough for the answer to land:
+  a red cut, one heart, every time. No button helps against it. What helps is not to have swung.
+- **Later pages take the very first blow.** So do wardens there. Weapons that are only raised come down on whoever swings at them.
+- **Guardians too.** One that has had enough beats Kit off with a wing, and that costs a heart as well.
+- **Harder to foresee.** Longer strings, late beats, heavy blows that hang in the air a moment longer, and now and then a raised
+  weapon comes back as another blow. A sign that has lit up still never lies.
+- **Shorter openings,** quicker arrows, and shinobi and archers that last longer. Eight perfect parries in a row mend a heart
+  (five against a Guardian).
+- **Fair where it should be.** A blow just after an opening has closed only rings, and nobody is struck twice for one mistake.
+
 ## Version 20.34
 
 **Nothing gets through.** Whoever takes no harm from a blow now shows why.
@@ -21,18 +35,6 @@ offline after the first load. Nothing is ever sent anywhere: progress stays on t
 - **Also in the middle of their own attack.** They knock Kit's tail aside and go on with what they were doing.
 - **The Guardians too.** The Heron meets a blow it has seen coming with a shin and a wing, the Owl throws up the wing on Kit's side.
 - **A blow at somebody who has just gone** cuts the air, or the smoke. No blow is swallowed without a sign any more.
-
-## Version 20.33
-
-**Music that breathes.** Every change from one piece of music to another, played through and measured.
-
-- **Out of a fight.** The drums draw back the moment it is won, then the level's tune takes over where it was. A fight that
-  goes on again swells back up instead of starting its music over.
-- **After a fall** the battle music waits quietly for a few seconds, so trying again at once doesn't flick it off and on.
-- **A Guardian's end.** Its drums used to pound on over its fall. They die away now, and the morning's tune comes with the light.
-- **Through the gate.** A fight won at the gate no longer plays on over the end of the level.
-- **No holes, no seams.** A piece plays on until the next one is ready, and battle music runs round on the beat without a gap.
-- **Fixed:** a small blow could tear the music out of the finisher's silence, and a tune left in its pause came back in the wrong place.
 
 What came before is in the [change log](docs/CHANGELOG.md).
 
