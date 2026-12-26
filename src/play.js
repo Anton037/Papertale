@@ -1548,13 +1548,13 @@ export function createPlay(
         vibrate(e.last ? 30 : 10);
         break;
       case "wordLit":
-        // painted without a fault: Kit's eyes stay alight, and a torn heart is whole again
+        // painted without a fault: the ink stays alight, and a torn heart is whole again
         if (e.mends) hud.hearts(G);
         fx.ring(e.x, e.y, { color: "#ffffff", r0: 0.2, r1: 2.2, life: 0.5 });
-        fx.word(h.x, h.y + 1.9, "Eyes alight", "big");
+        fx.word(h.x, h.y + 1.9, "Ink alight", "big");
         if (!app.save.seen.lit) {
           app.save.seen.lit = true;
-          hud.toast(`A flawless sign mends a heart, and your next ${e.n} blows cut twice as deep.`, 5, {
+          hud.toast(`A flawless sign mends a heart, and your ink glows: the next ${e.n} blows cut twice as deep.`, 5, {
             high: !!G.boss,
           });
         }

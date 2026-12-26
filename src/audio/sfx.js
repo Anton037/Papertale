@@ -2351,7 +2351,7 @@ export function createSfx(A) {
       A.drum("odaiko", { gain: 0.42, rate: 0.8 });
       rec("tear", 0.24, { rate: 1.1, at: 0.03 });
     },
-    // Kit's eyes stay alight: the bell of the dark again, and two strings under it
+    // the ink stays alight: the bell of the dark again, and two strings under it
     wordLit: () => {
       A.note("rin", 91, { dur: 1.6, gain: 0.2 });
       A.note("koto", ladder(A, 79, 0), { when: A.now + 0.05, dur: 0.9, gain: 0.16 });

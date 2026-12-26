@@ -3,6 +3,7 @@
 import { KANJI } from "../kanji.js";
 import { WORD, wordFull } from "../game/lastWord.js";
 import { seal } from "../kanji.js";
+import { INK } from "../render/heroInk.js";
 import { charmSVG } from "../charmArt.js";
 import { createEdge } from "./edge.js";
 import { behind } from "../game/gate.js";
@@ -98,12 +99,14 @@ export function createHud(app) {
     if (ink > was) again(el, "wet");
     else if (was - ink > 0.4 && ink > 0) again(el, "spill");
   }
-  /** So many blows are left with Kit's eyes alight. */
+  /** So many blows are left with the ink alight. */
   function lit(n) {
     if (n === (st.lit || 0)) return;
     const el = $("lit");
-    if (n > (st.lit || 0)) el.innerHTML = "<i></i>".repeat(n);
-    else [...el.children].forEach((i, k) => i.classList.toggle("gone", k >= n));
+    if (n > (st.lit || 0)) {
+      el.style.setProperty("--wet", INK[2]);
+      el.innerHTML = "<i></i>".repeat(n);
+    } else [...el.children].forEach((i, k) => i.classList.toggle("gone", k >= n));
     st.lit = n;
   }
   function boss(G, start = false) {

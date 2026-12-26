@@ -1643,7 +1643,7 @@ test("the sign of the last word is painted with swipes anywhere on the screen, a
     });
     assert.equal(after.word, null);
     assert.equal(after.dead, 1);
-    assert.equal(after.lit, 5, "Kit's eyes stay alight");
+    assert.equal(after.lit, 5, "the ink stays alight");
     assert.equal(after.held, false);
     // whoever went up in ink stands there again after a fall, and is drawn (its puppet kept a number where a shade has
     // its smoke, and from then on nobody on the page was drawn any more)

@@ -23,8 +23,10 @@ const NEAR = { deep: rgb("#141f52"), body: rgb("#2b4796"), rim: rgb("#b9dcff") }
   GOLD = { deep: rgb("#141f52"), body: rgb("#4a5a9a"), rim: rgb("#ffd76a") };
 /** The colours the drops fall in (fx.js scraps)... */
 export const INK = ["#1b2a63", "#3a5cb0", "#a9d4ff"];
-/** ...and of the light along a stroke in the air. */
-export const LIGHT = { plain: "#a9c8ff", heavy: "#e8f3ff" };
+/** ...and of the light along a stroke in the air, and round ink that is alight. */
+export const LIGHT = { plain: "#a9c8ff", heavy: "#e8f3ff", halo: "#6f97de" };
+/** The same inks alight, after a sign without a fault: a white heart in a strong line of their colour (see dipIn). */
+const ALIGHT = new Map([NEAR, FAR, WOOD, LOADED, GOLD].map((ink) => [ink, {}]));
 /** `a` with `k` of `b` in it. */
 const mix = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k);
 const hex = (c) =>
@@ -54,7 +56,24 @@ export function dipIn(ink) {
   INK.splice(0, 3, hex(mix(d, b, 0.25)), hex(mix(b, r, 0.12)), hex(mix(r, b, 0.1)));
   LIGHT.plain = hex(mix(r, b, 0.12));
   LIGHT.heavy = hex(mix(r, [1, 1, 1], 0.65));
+  LIGHT.halo = hex(mix(pale(b) ? d : b, r, 0.5));
+  kindle();
 }
+/** (Moonlight is so pale that its light needs the colour of its shadow to be seen.) */
+const pale = (c) => c[0] + c[1] + c[2] > 1.9;
+function kindle() {
+  const white = [1, 1, 1],
+    strong = pale(NEAR.body) ? NEAR.deep : NEAR.body;
+  for (const [ink, bright] of ALIGHT) {
+    // white at the heart, its own strong colour at both edges
+    bright.deep = mix(strong, NEAR.rim, 0.1);
+    bright.body = mix(NEAR.rim, white, ink === FAR ? 0.35 : 0.85);
+    // (gold stays gold: it says that a stroke is ready)
+    bright.rim = ink === LOADED || ink === GOLD ? ink.rim : mix(strong, NEAR.rim, 0.4);
+    bright.halo = mix(strong, NEAR.rim, 0.35);
+  }
+}
+kindle();
 
 const ease = (k) => 1 - (1 - k) * (1 - k);
 
@@ -82,13 +101,17 @@ export function createHeroInk(parent) {
   parent.add(mesh);
 
   let used = 0,
-    last = 0;
+    last = 0,
+    alight = false;
+  /** The ink a stroke is laid in: the bright kind while the tail is alight. */
+  const dye = (ink) => (alight && ALIGHT.get(ink)) || ink;
   /**
    * One stroke of the brush from (x, y), `len` long towards `angle`, bending by `curl` on the way. `k`: how much of it is
    * painted yet. It swells soon after the brush goes down and runs dry towards its tip; `blunt` keeps its width.
    */
   function stroke(x, y, z, angle, len, width, curl, k, ink, { blunt = false, alpha = 1 } = {}) {
     if (k <= 0.02 || used >= STROKES) return;
+    ink = dye(ink);
     const at = used++ * N * 3,
       step = (len * k) / (N - 1);
     for (let i = 0; i < N; i++) {
@@ -130,7 +153,11 @@ export function createHeroInk(parent) {
     ly = new Float32Array(LONG),
     pt = [0, 0];
   /** `at(u, out)`: the way it goes; `wide(u)`: how wide it is there; `alpha(u)`. */
-  function ribbon(at, wide, z, ink, alpha = null) {
+  function ribbon(at, wide, z, ink, alpha = null, halo = false) {
+    if (used + 3 > STROKES) return;
+    ink = dye(ink);
+    // light round ink that is alight: the same line three times as wide, with nothing at its edges
+    if (ink.halo && !halo) ribbon(at, (u) => wide(u) * 2.6 + 0.16, z - 0.02, ink, alpha, true);
     if (used + 3 > STROKES) return;
     for (let i = 0; i < LONG; i++) {
       at(i / (LONG - 1), pt);
@@ -153,17 +180,19 @@ export function createHeroInk(parent) {
           c = (slot + i * 3) * 4;
         pos[v] = lx[q] + nx;
         pos[v + 1] = ly[q] + ny;
-        pos[v + 3] = lx[q] + nx * 0.42;
-        pos[v + 4] = ly[q] + ny * 0.42;
+        pos[v + 3] = lx[q] + nx * (halo ? 0 : 0.42);
+        pos[v + 4] = ly[q] + ny * (halo ? 0 : 0.42);
         pos[v + 6] = lx[q] - nx;
         pos[v + 7] = ly[q] - ny;
         pos[v + 2] = pos[v + 5] = pos[v + 8] = z;
         for (let j = 0; j < 3; j++) {
-          col[c + j] = ink.rim[j];
-          col[c + 4 + j] = ink.body[j];
-          col[c + 8 + j] = ink.deep[j];
+          col[c + j] = halo ? ink.halo[j] : ink.rim[j];
+          col[c + 4 + j] = halo ? ink.halo[j] : ink.body[j];
+          col[c + 8 + j] = halo ? ink.halo[j] : ink.deep[j];
         }
-        col[c + 3] = col[c + 7] = col[c + 11] = alpha ? alpha(u) : 1;
+        const thick = alpha ? alpha(u) : 1;
+        col[c + 7] = halo ? thick * 0.62 * Math.min(1, u * 6, (1 - u) * 6) : thick;
+        col[c + 3] = col[c + 11] = halo ? 0 : thick;
       }
     }
   }
@@ -281,10 +310,12 @@ export function createHeroInk(parent) {
   /**
    * Lay the strokes for this frame. `h`: the hero; `p`: where on the puppet they start from ({ sx, sy } the shoulder,
    * { ex, ey } between the ears, { lx, ly } the hind leg, { tx, ty, ta } the tip
-   * of the tail and where it points; `side`: where the ring opens; `caught`: 1 to 0 after it has turned a blow); `C`: the hero's constants.
+   * of the tail and where it points; `side`: where the ring opens; `caught`: 1 to 0 after it has turned a blow; `lit`:
+   * the ink is alight); `C`: the hero's constants.
    */
   function update(h, dt, t, p, C, light, dead) {
     used = 0;
+    alight = p.lit;
     const beat = h.parry?.wings ? h.parry : null;
     const wings = !dead && (h.gliding || beat || h.dive || (h.dash && h.glided) || h.wingT > 0);
     st.open = clamp(st.open + (wings ? dt / 0.15 : -dt / 0.13), 0, 1);
@@ -408,7 +439,7 @@ export function createHeroInk(parent) {
     corners.changed();
     dyes.changed();
     // half in the page's light, half its own: it has to be seen over a dark pond too
-    if (light) mat.color.set(light).lerp(WHITE, 0.55);
+    if (light) mat.color.set(light).lerp(WHITE, alight ? 0.95 : 0.55);
   }
   /** Everything the tail does by itself: the blows, the dash and the plunge, the great stroke, and the rings. */
   function tail(h, dt, t, p, C, dead) {
