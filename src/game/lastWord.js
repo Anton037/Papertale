@@ -436,7 +436,7 @@ export function wordTick(G, dt, inp, hurtFoe) {
   ) {
     G.word = null;
     if (w.air) h.ground = null;
-    if (w.grade === "smudge") return smudged(G, at, to.dir);
+    if (w.grade === "smudge") return smudged(G, at, to.dir, w.air);
     h.atk.t = 0.06;
     h.inv = max(h.inv, 0.9);
     // (nowhere to land beyond them: on with the leap it was in)
@@ -480,8 +480,10 @@ export function wordFalls(G, dt, hurtFoe) {
   w.falls = w.falls.filter((f) => f.t > 0);
 }
 /** The page moves again, and Kit feels what was thrown back at it. */
-function smudged(G, { x, y }, dir) {
+function smudged(G, { x, y }, dir, air) {
   G.emit("wordFailed", { x, y, dir });
   G.hero.inv = 0;
   hurtHero(G, WORD.smudge, { x, y, by: "word" });
+  // (out of the air it drops nearly straight down: one heart is enough, without a pool on top of it)
+  if (air) G.hero.vx *= 0.3;
 }

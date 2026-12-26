@@ -11,6 +11,20 @@ offline after the first load. Nothing is ever sent anywhere: progress stays on t
 
 [Play Papertale](https://anton037.github.io/Papertale/)
 
+## Version 20.35
+
+**The last word, never the same twice.** The finisher goes through everybody, works in the air, and ends in many ways.
+
+- **Through all of them.** Whoever stands near the one it is meant for is in it too, up to five. The sign gets longer and
+  quicker with each of them. A flawless one fells all the common fighters, one after the other. With a slip only the first
+  falls and the rest are hurt. Masters and wardens beside it always live on.
+- **In the air.** A leap is no longer in the way: the page stops with Kit hanging in it, and Kit lands behind them.
+- **Seven endings.** A storm of strokes, a thread of ink from one to the next, a fall out of the sky, a wheel, a red ring with
+  the day inside it, eyes that open all round, and a single stroke after a long silence. Where Kit is, how many there are, the
+  hour, the last heart and luck choose one, and it is never the one from last time.
+- **Each has its own pictures, camera and sounds.**
+- **Turned aside in the air** Kit drops straight down, so it doesn't end up in a pool as well.
+
 ## Version 20.34
 
 **Nothing gets through.** Whoever takes no harm from a blow now shows why.
@@ -21,18 +35,6 @@ offline after the first load. Nothing is ever sent anywhere: progress stays on t
 - **Also in the middle of their own attack.** They knock Kit's tail aside and go on with what they were doing.
 - **The Guardians too.** The Heron meets a blow it has seen coming with a shin and a wing, the Owl throws up the wing on Kit's side.
 - **A blow at somebody who has just gone** cuts the air, or the smoke. No blow is swallowed without a sign any more.
-
-## Version 20.33
-
-**Music that breathes.** Every change from one piece of music to another, played through and measured.
-
-- **Out of a fight.** The drums draw back the moment it is won, then the level's tune takes over where it was. A fight that
-  goes on again swells back up instead of starting its music over.
-- **After a fall** the battle music waits quietly for a few seconds, so trying again at once doesn't flick it off and on.
-- **A Guardian's end.** Its drums used to pound on over its fall. They die away now, and the morning's tune comes with the light.
-- **Through the gate.** A fight won at the gate no longer plays on over the end of the level.
-- **No holes, no seams.** A piece plays on until the next one is ready, and battle music runs round on the beat without a gap.
-- **Fixed:** a small blow could tear the music out of the finisher's silence, and a tune left in its pause came back in the wrong place.
 
 What came before is in the [change log](docs/CHANGELOG.md).
 
@@ -95,7 +97,8 @@ What came before is in the [change log](docs/CHANGELOG.md).
   Guardians are origami puppets that run, glide, crumple and refold, and turn round like a card to face the way they
   go. When a Guardian is freed its ink drains back to paper and the page's light returns.
 - **The last word.** Parries and blows fill a stroke of ink. Once it is full, Kit has the last word near an enemy: the page goes black
-  and white, and a brush sign painted in time ends the fight.
+  and white, and a brush sign painted in time ends the fight. It goes through everybody near, on the ground or in the air, and
+  looks different every time.
 - **Paper charms.** Six are hidden in the pages. Kit wears one at a time; each gives something and asks something in return.
 - **Games by the path.** A balloon to keep in the air, a tower of rings, wind chimes and a box of fortunes, one on every page before its
   finish. Crouch beside an animal to pet it.
@@ -105,23 +108,23 @@ What came before is in the [change log](docs/CHANGELOG.md).
 
 ## Controls
 
-| Action        | Touch                   | Keyboard and mouse        |
-| ------------- | ----------------------- | ------------------------- |
-| Move          | The left pad            | `A` `D` / arrows          |
-| Jump, glide   | The big button (hold)   | `Space` / `W` / up (hold) |
-| Crouch, drop  | Pull the pad down       | `S` / down                |
-| Strike        | Strike                  | `J` / `X` / left click    |
-| Great stroke  | Hold Strike, let go     | Hold the same, let go     |
-| Last word     | Ink full: the red seal  | Ink full: `E` / `I` / `V` |
+| Action         | Touch                   | Keyboard and mouse           |
+| -------------- | ----------------------- | ---------------------------- |
+| Move           | The left pad            | `A` `D` / arrows             |
+| Jump, glide    | The big button (hold)   | `Space` / `W` / up (hold)    |
+| Crouch, drop   | Pull the pad down       | `S` / down                   |
+| Strike         | Strike                  | `J` / `X` / left click       |
+| Great stroke   | Hold Strike, let go     | Hold the same, let go        |
+| Last word      | Ink full: the red seal  | Ink full: `E` / `I` / `V`    |
 | Paint its sign | Swipe along each stroke | Arrows / `A` `S` `D` / mouse |
-| Low sweep     | Pull down, Strike       | Hold Down, Strike         |
-| Parry         | Parry                   | `K` / `C` / right click   |
-| Slip          | Slip                    | `L` / `Shift` / `Z`       |
-| Wing parry    | Tap Jump in a glide     | The same                  |
-| Plunge, pound | Pull down, Strike (air) | Down and Strike (air)     |
-| Great leap    | Pull down, then Jump    | Hold Down, then Jump      |
-| Pause         | The pause button        | `Esc` / `P`               |
-| Restart page  | Pause, then Restart     | Hold `R`                  |
+| Low sweep      | Pull down, Strike       | Hold Down, Strike            |
+| Parry          | Parry                   | `K` / `C` / right click      |
+| Slip           | Slip                    | `L` / `Shift` / `Z`          |
+| Wing parry     | Tap Jump in a glide     | The same                     |
+| Plunge, pound  | Pull down, Strike (air) | Down and Strike (air)        |
+| Great leap     | Pull down, then Jump    | Hold Down, then Jump         |
+| Pause          | The pause button        | `Esc` / `P`                  |
+| Restart page   | Pause, then Restart     | Hold `R`                     |
 
 Every press counts: a jump, strike, parry or slip pressed a moment early (in the middle of a slip, a dash, a slash or
 a hit's freeze) is kept and comes out as soon as it can. A jump that clips a ceiling's corner slides round it.
@@ -150,7 +153,7 @@ The server prints its address. `npm run dev` watches the sources, assets and pac
 | `npm test`          | The unit tests and the browser test                                            |
 | `npm run test:unit` | The core rules, saves, every page's reachability and the Guardians' balance    |
 | `npm run e2e`       | Plays the built game in Chromium: title to results, a Guardian, phone, offline |
-| `npm run reach`     | Searches every page for unreachable stars, lost pages or finishes           |
+| `npm run reach`     | Searches every page for unreachable stars, lost pages or finishes              |
 | `npm run bossbot`   | A skilled bot fights a Guardian many times: `npm run bossbot -- owl 20 0.9`    |
 
 [Development](docs/DEVELOPMENT.md) covers the code and the release process.

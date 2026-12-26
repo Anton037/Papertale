@@ -8,6 +8,12 @@ import { KANJI } from "./kanji.js";
  */
 export const HIGHLIGHTS = [
   {
+    v: "20.35",
+    sign: KANJI.cut, // cut down
+    head: "Never the same twice",
+    text: "The finisher cuts through everyone near, works in the air, and has seven endings.",
+  },
+  {
     v: "20.34",
     sign: KANJI.shut, // shut
     head: "Nothing gets through",
@@ -42,12 +48,6 @@ export const HIGHLIGHTS = [
     sign: KANJI.pages["1-5"][0], // leaf
     head: "Every level one painting",
     text: "The backdrops are drawn anew: cranes, a kite on a hill, and each page in its own colours.",
-  },
-  {
-    v: "20.28",
-    sign: KANJI.cut, // cut down
-    head: "A finisher that finishes",
-    text: "Longer, faster signs. One that lands fells the enemy, a flawless one gives you even more.",
   },
   {
     v: "20.27",
