@@ -103,27 +103,27 @@ button { font: inherit; color: inherit; }
 #hud, #touch, #fxLayer, #edgeMarks { transition: opacity .12s; }
 .wording #hud, .wording #touch, .wording #fxLayer, .wording #edgeMarks { opacity: 0; }
 #word { overflow: hidden; visibility: hidden; }
-#word.speaking, #word.cutting, #word.hush, #word.after { visibility: visible; }
+#word.speaking, #word.painting, #word.cutting, #word.hush, #word.after { visibility: visible; }
+/* (while a sign is painted the whole screen takes the swipes) */
+#word.speaking, #word.painting { pointer-events: auto; touch-action: none; }
+#word .sign { position: absolute; inset: 0; width: 100%; height: 100%; }
+#word .sign.gone { display: none; }
+#word .how { position: absolute; left: 50%; bottom: 0; height: 9%; translate: -50% 0; margin: 0; display: flex; align-items: center; white-space: nowrap; font-size: clamp(14px, 2vw, 20px); color: #fbf4e6; opacity: 0; z-index: 1; }
+#word.painting .how { opacity: 1; transition: opacity .2s; }
 #word .bar { position: absolute; left: 0; right: 0; height: 9%; background: #120d18; transform: scaleY(0); transition: transform .22s cubic-bezier(.2,.9,.3,1); }
 #word .bar.top { top: 0; transform-origin: 0 0; }
 #word .bar.low { bottom: 0; transform-origin: 0 100%; }
-#word.speaking .bar, #word.cutting .bar, #word.hush .bar { transform: none; }
+#word.speaking .bar, #word.painting .bar, #word.cutting .bar, #word.hush .bar { transform: none; }
 #word .line { position: absolute; left: 0; top: 0; width: max-content; will-change: transform; }
-#word .line p { margin: 0; padding: 12px 40px 14px; font-size: clamp(24px, 4.4vw, 46px); line-height: 1.1; white-space: nowrap; color: #fbf4e6; background: var(--stroke-ink) center / 100% 100% no-repeat; }
+#word .line p { margin: 0; padding: 12px 52px 14px; font-size: clamp(24px, 4.4vw, 46px); line-height: 1.1; white-space: nowrap; color: #fbf4e6; background: var(--stroke-ink) center / 100% 100% no-repeat; }
 #word .kit, #word .them { margin-left: 0; }
-#word .kit p { translate: -50% -50%; rotate: -2.5deg; opacity: 0; }
-#word .kit p + p { position: absolute; inset: 0; }
+#word .kit p { translate: -50% -50%; rotate: -2.5deg; opacity: 0; transition: opacity .1s; }
 #word .kit p b { display: inline-block; font-weight: 400; }
 #word.speaking .kit p { opacity: 1; }
-#word.speaking .kit p + p { opacity: 0; }
 #word.speaking .kit p { animation: wordBrush .3s cubic-bezier(.3,.8,.3,1) both; }
 #word.speaking .kit b { animation: wordSet .22s calc(.12s + var(--i) * .06s) cubic-bezier(.2,.9,.3,1.2) both; }
 @keyframes wordBrush { from { clip-path: inset(-10px 100% -10px 0); } to { clip-path: inset(-10px -10px -10px 0); } }
 @keyframes wordSet { from { opacity: 0; transform: translateY(-.35em) scale(1.5); } to { opacity: 1; transform: none; } }
-/* the stroke goes through the line as well: its halves slide off each other */
-#word.cutting .kit p, #word.hush .kit p { opacity: 0; color: #120d18; background-image: var(--stroke-paper); clip-path: polygon(0 0, 100% 0, 100% 35%, 0 65%); animation: wordHalf .5s cubic-bezier(.1,.7,.3,1) both; }
-#word.cutting .kit p + p, #word.hush .kit p + p { clip-path: polygon(0 65%, 100% 35%, 100% 100%, 0 100%); --s: -1; }
-@keyframes wordHalf { 0% { opacity: 1; transform: none; } 35% { opacity: 1; } 100% { opacity: 0; transform: translate(calc(var(--s, 1) * 34px), calc(var(--s, 1) * -20px)) rotate(calc(var(--s, 1) * -3deg)); } }
 #word .cut { position: absolute; left: -4%; width: 108%; top: 0; margin-top: -3.75vh; background: var(--stroke-paper) center / 100% 100% no-repeat; opacity: 0; transform: translateY(var(--y, 50vh)) rotate(var(--tilt, 0deg)) scaleX(var(--dir, 1)); }
 #word.cutting .cut, #word.hush .cut { animation: wordCut .95s both; }
 @keyframes wordCut {

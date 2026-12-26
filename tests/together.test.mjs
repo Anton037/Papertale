@@ -28,11 +28,12 @@ function meet(foes, { chapter = 2, warden, dx = 3 } = {}) {
   G.events.length = 0;
   return { G, e, h: G.hero };
 }
-/** Press the seal with a full stroke until the word has been had; `each` runs after every step. */
+/** Press the seal with a full stroke and paint the sign, until the word has been had; `each` runs after every step. */
 function speak(G, each = () => {}) {
   G.brush.ink = WORD.full;
-  for (let t = 0, had = false; t < 6 && !(had && !G.word); t += STEP) {
-    G.step(STEP, TAP);
+  for (let t = 0, had = false; t < 9 && !(had && !G.word); t += STEP) {
+    const q = G.word?.ask && G.word.sign.s[G.word.ask.i];
+    G.step(STEP, q ? { ...idle, flick: { x: q[2] - q[0], y: q[3] - q[1] } } : TAP);
     had ||= !!G.word;
     each();
     G.events.length = 0;
@@ -45,6 +46,7 @@ test("a general cut down as it changes weapons still takes up the chain", () => 
   set(e, "stalk");
   for (let t = 0; t < 2 && e.mode !== "swap"; t += STEP) G.step(STEP, idle);
   assert.equal(e.mode, "swap");
+  e.hp = e.maxHp; // (enough to be left standing)
   speak(G);
   assert.ok(!e.dead);
   assert.equal(e.style, "chain");
