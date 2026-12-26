@@ -11,6 +11,21 @@ offline after the first load. Nothing is ever sent anywhere: progress stays on t
 
 [Play Papertale](https://anton037.github.io/Papertale/)
 
+## Version 20.31
+
+**Only the fight.** A polish pass through every level, menu and Guardian.
+
+- **No more running from the page.** The avalanche in Crumbling Drifts and the ink that climbed the tower in Lantern Night are
+  gone. In their place there are more enemies, a new duel ground on the slope, and somebody to beat on every floor of the tower.
+- **A calmer screen.** The page still answers a heavy blow, but it shakes far less everywhere.
+- **Fewer tips, and only from animals.** All the notice boards are gone. One to three animals on a level say what nobody could
+  guess, and fall silent while blades are crossed. Only whoever is stuck hears a whisper more.
+- **Everything fits its level.** Mushrooms, toys and lanterns are in the colours of their page, wide bridges stand on proper
+  posts, and the Guardians' signs and words no longer cover each other.
+- **Menus with nothing cut off.** Settings, save code and feats fit on a phone without scrolling, and what one finds is called a
+  star everywhere.
+- **Fixed:** a weapon that landed off the screen could stop the enemies' picture.
+
 ## Version 20.30
 
 **How Kit falls.** The last heart no longer ends in the same crumple every time. What took it finishes what it began.
@@ -20,20 +35,6 @@ offline after the first load. Nothing is ever sent anywhere: progress stays on t
   crow carries it off. The Heron eats it, the Owl takes it home. Ice, arrows, snowballs, chains and the Hush have theirs too.
 - **You see who did it.** The view draws in on both of them, and the book has a line for each ending.
 - **No waiting.** It takes about two seconds, and any button leaves out the rest.
-
-## Version 20.29
-
-**Every level one painting.** One long look at everything behind the path, on all pages, still, in motion and while a page builds.
-
-- **What looked weird is gone.** Trees and bamboo stand behind the edge of their hill, where their cut-off feet used to show in
-  front of it. The scribbles on cave walls, threads hanging out of the sky, balls and little doors in the earth, stone tents in
-  the grass and lamps like black boxes are gone too.
-- **The cranes look like cranes,** with necks, legs and wings that bend, and the kite no longer follows Kit about: a child on a
-  hill flies it.
-- **Every page keeps to its colours.** The stone inside a hill belongs to the hill (warm in Maple Hollow, violet in the last
-  light), dry pages have dry bamboo, and the hills by the lantern tower and behind the Heron lie in dusk.
-- **Quieter ground.** Fewer things are buried in the earth, in the earth's own tones.
-- **As a page builds,** no block of ground falls out of the sky any more.
 
 What came before is in the [change log](docs/CHANGELOG.md).
 

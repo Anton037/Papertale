@@ -87,7 +87,7 @@ const BY_MOVE = {
   },
   owl: { foot: "batted", gale: "blown", volley: "melt" },
 };
-const BY_NAME = { word: "blotted", storm: "blown", surge: "swept", avalanche: "snowball", tide: "drown" };
+const BY_NAME = { word: "blotted", storm: "blown", surge: "swept", tide: "drown" };
 
 /** What flew at Kit, by what it was made of. */
 function shotEnd(s) {
