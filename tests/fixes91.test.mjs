@@ -113,7 +113,7 @@ test("a glimmer that was flying to the hero when it fell goes back to its place,
   g.drawn = true;
   g.x += 0.5;
   G.die();
-  run(G, 1.2);
+  run(G, 2);
   assert.equal(G.state, "play");
   assert.equal(g.drawn, false);
   assert.deepEqual({ x: g.x, y: g.y }, home);

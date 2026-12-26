@@ -9,6 +9,7 @@ import { makeFoe, foeChars, patrol, updateFoes, updateShots, hurtFoe } from "./f
 import { freshWord, wordFull, wordCalled, wordTick, WORD } from "./lastWord.js";
 import { CROW, dropLoot } from "./crow.js";
 import { downStep, goDown } from "./downed.js";
+import { stepFall } from "./lastFall.js";
 import { BOSSES } from "./bosses.js";
 import { curtainFor } from "./warden.js";
 import { countLeft } from "./gate.js";
@@ -18,7 +19,6 @@ import { makeHush } from "./hush.js";
 import { makeWonders, strikeBell, resetWonders, moveFerries, updateWonders } from "./wonders.js";
 
 export const STEP = 1 / 120;
-const DEAD_LEN = 0.85; // a fall: this long until the page resets behind the ink
 const RESPAWN_INV = 1;
 const MAGNET = 1.7; // a glimmer this close to the hero (centre to centre) flies to it
 const PIT_HOLD = 0.3; // after a fall into ink, the held direction is ignored this long
@@ -82,6 +82,7 @@ export function createGame(
     page: null,
     checkpoint: null,
     boss: null,
+    fall: null, // how Kit's last heart is going (lastFall.js)
     brush: freshWord(), // the stroke of ink that fills in a fight (lastWord.js)...
     word: null, // ...and, while the page stands still for it, the last word
     door: null,
@@ -277,16 +278,20 @@ export function createGame(
     keep(n);
   };
 
-  G.die = ({ pit = false } = {}) => {
+  let sight = null; // (what the others could see before)
+  G.die = ({ pit = false, from = null } = {}) => {
     if (G.state !== "play") return;
-    goDown(G, { pit });
+    goDown(G, from, { pit });
+    // nobody else begins anything: they stand and look on
+    sight = { canSee: G.canSee };
+    G.canSee = () => false;
     // a fall in a Guardian fight: the next try starts at the arena's door, not back at the page's start
     if (G.boss && G.door) G.checkpoint = { x: G.door.x - 1.5, y: standAt(G.door.x - 1.5, G.start.y) };
     G.state = "dead";
     G.stateT = 0;
     G.stats.deaths++;
     G.stats.chain = 0;
-    G.emit("die", { x: G.hero.x, y: G.hero.y });
+    G.emit("die", { x: G.hero.x, y: G.hero.y, way: G.fall.way });
   };
   /** What a crow has snatched was found all the same: a fall or the end of the page gives it back. */
   const settle = () => {
@@ -301,6 +306,9 @@ export function createGame(
     const cp = G.checkpoint;
     settle();
     wearNow(G);
+    G.fall = null;
+    if (sight) G.canSee = sight.canSee;
+    sight = null;
     G.hero = born(cp.x, cp.y);
     // a moment's grace so an ink creature back at the mark can't catch you before you've moved
     G.hero.inv = RESPAWN_INV;
@@ -609,14 +617,16 @@ export function createGame(
     G.t += dt;
     G.stateT += dt;
     if (G.state === "dead") {
+      const f = G.fall,
+        press = ONCE.some((k) => inp[k]);
       // presses made in the last moment of a fall are kept for the first step back on the page
-      if (G.stateT > DEAD_LEN - 0.15)
+      if (f.on && f.t > f.len - 0.15)
         for (const k of ONCE)
           if (inp[k]) {
             late = late || {};
             late[k] = inp[k];
           }
-      if (G.stateT > DEAD_LEN) {
+      if (stepFall(G, dt, press)) {
         G.respawn();
         held = late;
         late = null;

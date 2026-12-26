@@ -136,9 +136,9 @@ test("a last hit taken in the air: the crumpled Kit drops to the ground as the i
   const G = gate({ x: 20, y: 5, vx: 0, hp: 1 });
   G.hero.vy = -3;
   G.die();
-  run(G, 0.8);
+  run(G, 0.6);
   assert.equal(G.state, "dead");
   assert.ok(Math.abs(G.hero.y - 4) < 0.01, `at ${G.hero.y}`);
-  run(G, 0.2);
+  run(G, 1.6);
   assert.equal(G.state, "play");
 });

@@ -11,6 +11,16 @@ offline after the first load. Nothing is ever sent anywhere: progress stays on t
 
 [Play Papertale](https://anton037.github.io/Papertale/)
 
+## Version 20.30
+
+**How Kit falls.** The last heart no longer ends in the same crumple every time. What took it finishes what it began.
+
+- **21 endings.** In the ink Kit paddles, is soaked and goes under. A sword master passes, puts the blade away, and only then
+  does Kit come apart. A lancer lifts it off its feet, an oni presses it flat, a drummer beats it back into an open sheet, a
+  crow carries it off. The Heron eats it, the Owl takes it home. Ice, arrows, snowballs, chains and the Hush have theirs too.
+- **You see who did it.** The view draws in on both of them, and the book has a line for each ending.
+- **No waiting.** It takes about two seconds, and any button leaves out the rest.
+
 ## Version 20.29
 
 **Every level one painting.** One long look at everything behind the path, on all pages, still, in motion and while a page builds.
@@ -24,20 +34,6 @@ offline after the first load. Nothing is ever sent anywhere: progress stays on t
   light), dry pages have dry bamboo, and the hills by the lantern tower and behind the Heron lie in dusk.
 - **Quieter ground.** Fewer things are buried in the earth, in the earth's own tones.
 - **As a page builds,** no block of ground falls out of the sky any more.
-
-## Version 20.28
-
-**A finisher that finishes.** The last word is harder to have now, and worth it every time.
-
-- **Longer signs, less time.** Five swipes for a common fighter, six for a master, seven for a warden, nine for a Guardian: twenty
-  real signs in their real order. About 0.6 seconds for the first of them, half a second for the last.
-- **A sign that lands ends the fight.** One wrong swipe is forgiven (two in the signs of seven and nine) and the enemy still falls. A
-  warden that was unhurt is left with a quarter of its ink, a Guardian loses a sixth. Any more mistakes and it is parried, as before.
-- **Without a fault there is more:** a heart mends and Kit's eyes stay alight. Its next five blows cut twice as deep. A Guardian
-  loses a quarter, and a warden falls at once.
-- **The storm.** After the eyes in the dark comes a slash for every swipe that was right, faster and faster. Then silence, and Kit's own
-  stroke tears the dark open.
-- The stroke of ink fills more slowly in a Guardian's fight, so the fight is as long and hard as it was.
 
 What came before is in the [change log](docs/CHANGELOG.md).
 

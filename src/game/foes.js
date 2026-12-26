@@ -18,6 +18,7 @@ import {
   bowledOver,
 } from "./duelist.js";
 import { felled, updateFallen } from "./falls.js";
+import { finishes } from "./lastFall.js";
 import { charmMended, charmParried, mendsAt } from "./charms.js";
 import { wordBlow, wordParry } from "./lastWord.js";
 import { signOf } from "./moves.js";
@@ -537,6 +538,10 @@ export function updateFoes(G, dt) {
   let lunging = G.foes.some((e) => !e.dead && isDuelist(e) && duelBusy(e));
   for (const e of G.foes) {
     e.box = boxOf(e);
+    if (G.fall?.took && G.fall.by === e) {
+      finishes(G, e, dt);
+      continue;
+    }
     if (e.dead) {
       updateFallen(G, e, dt, (o, dir) => bowl(G, o, dir));
       continue;

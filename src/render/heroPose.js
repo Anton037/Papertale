@@ -137,6 +137,60 @@ export function createHeroPose() {
     if (far > 0) for (let i = 0; i < 4; i++) P.hip[i] += Math.sin(t * 17 + i * 1.9) * 0.16 * far;
   }
 
+  /** The last heart is gone: how the limbs are, whatever holds the rest of it (lastFalls.js). Returns how fast they get there. */
+  function last(how, h, t) {
+    P.x = 0;
+    P.y = 0.28;
+    P.b = P.hd = 0;
+    P.sx = P.sy = 1;
+    P.up.fill(0);
+    /** body, head, tail; front hip and knee, hind hip and knee */
+    const set = (b, hd, tl, hf, kf, hh, kh, spread) => {
+      P.b = b;
+      P.hd = hd;
+      P.tl = tl;
+      legs(hf, kf, hh, kh, 1, spread);
+    };
+    const paws = (much, speed) => {
+      for (let i = 0; i < 4; i++) P.hip[i] += Math.sin(t * speed + i * 1.7) * much;
+    };
+    switch (how) {
+      case "paddle": // the front paws beat the ink, the nose is kept up
+        set(0.1, 0.35, 0.5, 1.1, -0.7, -0.5, -0.6);
+        paws(0.75, 19);
+        return 40;
+      case "kick": // running on nothing
+        set(0, -0.15 + Math.sin(t * 11) * 0.12, 0.55 + Math.sin(t * 9) * 0.25, 0.2, -0.6, -0.1, -0.7);
+        paws(0.85, 23);
+        return 45;
+      case "limp":
+        set(-0.12, -0.5, 0.95, -0.25, -0.15, 0.2, -0.3, 0.2);
+        return 11;
+      case "stiff": // every hair on end
+        set(0.04, 0.16, -0.75, 0.32, 0, -0.32, 0, 0.1);
+        return 60;
+      case "sprawl":
+        set(0, 0.1, 0.1, 1.0, 0.1, -1.0, 0.1, 0.4);
+        paws(0.15, 31);
+        return 50;
+      case "cower": // small, and looking up at it
+        set(-0.12, 0.5, 0.85, 0.75, -1.1, 0.65, -1.2);
+        P.y = 0.2;
+        return 20;
+      case "kneel":
+        set(-0.36, -0.12 + Math.sin(t * 9) * 0.05, 0.8, 0.95, -1.7, 0.3, -0.8);
+        P.y = 0.2;
+        return 16;
+      case "bundle": // the paws pressed to it
+        set(0, 0.12 + Math.sin(t * 17) * 0.1, 0.6 + Math.sin(t * 19) * 0.3, 0.25, -0.3, -0.25, -0.3, 0.02);
+        return 34;
+    }
+    // on its feet, and that is all
+    set(-0.08 + Math.sin(t * 6) * 0.04, -0.24 + Math.sin(t * 7.5) * 0.08, 0.75, 0.42, -0.28, -0.4, -0.2, 0.16);
+    P.y = 0.255;
+    return 18;
+  }
+
   /** The body behind each stroke: the tail does the work, and Kit throws its weight after it. */
   function strike(h, moving) {
     const a = h.atk,
@@ -491,6 +545,8 @@ export function createHeroPose() {
       P.tl = Math.max(P.tl, 0.7 * hurt);
       rate = 60;
     }
+
+    if (dead && st.end) rate = last(st.end.limbs, h, t);
 
     // the weight of the body, from how sharply the speed changes
     if (dt > 0) {

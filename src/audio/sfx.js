@@ -150,6 +150,7 @@ const MIX = {
   rustle: -13,
   hurt: -6.5,
   die: -2,
+  lastFall: -2,
   respawn: -7.5,
   pit: -5.5,
   glimmer: 2.5,
@@ -546,6 +547,156 @@ export function createSfx(A) {
     },
   };
 
+  /** One stroke that means it. */
+  const oneCut = (rate = 0.85, gain = 0.5) => {
+    rec("cut", gain, { rate });
+    A.noise({ dur: 0.22, freq: 6200, sweep: 0.25, q: 1.6, gain: 0.09 });
+    A.foley("brass_plate", { gain: 0.12, rate: r(1.7, 0.08) });
+  };
+  const wingsOff = (rate) => {
+    rec("wings", 0.4, { rate });
+    rec("wings", 0.34, { rate: rate * 1.05, at: 0.32 });
+    rec("wings", 0.24, { rate: rate * 1.1, at: 0.62 });
+  };
+  /** The last heart, moment by moment: "way moment", as the game tells them. */
+  const LAST = {
+    "drown gulp": () => rec("bubbles", 0.36, { rate: 1.15 }),
+    "drown gulp2": () => {
+      rec("bubbles", 0.4, { rate: 0.95 });
+      rec("splash", 0.14, { rate: 1.2 });
+    },
+    "drown under": () => {
+      rec("plop", 0.42, { rate: 0.5 });
+      flurry("bubbles", 3, 0.22, 0.17, { at: 0.18, rate: 0.7 });
+    },
+    "thorns prick": () => rec("twig", 0.4, { rate: 1.1 }),
+    "thorns tear": () => {
+      rec("tear", 0.5, { rate: 0.75 });
+      flurry("flutter", 3, 0.18, 0.12, { at: 0.2 });
+    },
+    "ice freeze": () => {
+      rec("ice", 0.4, { rate: 0.8 });
+      A.note("rin", 88, { dur: 0.9, gain: 0.08 });
+    },
+    "ice crack": () => rec("ice", 0.4, { rate: 1.3 }),
+    "ice shatter": () => {
+      rec("shards", 0.5, { rate: 0.95 });
+      rec("ice", 0.4, { rate: 0.6 });
+    },
+    "cut ready": () => A.foley("brass_plate", { gain: 0.1, rate: 1.5 }),
+    "cut slash": () => {
+      oneCut();
+      A.duck(10, 1.6); // (and then nothing at all)
+    },
+    "cut click": () => {
+      rec("sheathe", 0.4);
+      A.drum("hyoshigi", { gain: 0.2, rate: 1.3 });
+    },
+    "cut part": () => {
+      rec("slide", 0.4, { rate: 0.8 });
+      rec("sheet", 0.3, { rate: 0.8, at: 0.3 });
+    },
+    "shreds slash": () => oneCut(1.1, 0.4),
+    "shreds slash2": () => oneCut(1.25, 0.4),
+    "shreds slash3": () => oneCut(0.9, 0.46),
+    "shreds part": () => flurry("flutter", 5, 0.24, 0.1, { rate: 1.2 }),
+    "batted bat": () => {
+      A.foley("wooden_resonator", { gain: 0.5, rate: 0.9 });
+      A.drum("taiko", { gain: 0.45 });
+      A.tone({ freq: 420, glide: 2.6, dur: 0.6, gain: 0.05, type: "sine" });
+    },
+    "batted star": () => {
+      A.note("rin", 98, { dur: 1, gain: 0.13 });
+      A.note("rin", 103, { when: A.now + 0.08, dur: 1, gain: 0.07 });
+    },
+    "speared pierce": () => {
+      rec("cut", 0.4, { rate: 1.2 });
+      rec("tear", 0.36, { rate: 1.3, at: 0.02 });
+    },
+    "speared flick": () => rec("whisk", 0.4, { rate: 0.8 }),
+    "arrows hit": () => A.foley("wooden_resonator", { gain: 0.3, rate: 1.7 }),
+    "arrows hit2": () => {
+      rec("cut", 0.16, { rate: 1.6 });
+      A.foley("wooden_resonator", { gain: 0.34, rate: 1.55 });
+    },
+    "arrows hit3": () => {
+      rec("cut", 0.2, { rate: 1.5 });
+      A.foley("wooden_resonator", { gain: 0.42, rate: 1.35 });
+    },
+    "arrows drop": () => rec("sheet", 0.3, { rate: 0.8, at: 0.28 }),
+    "flat crush": () => {
+      A.drum("odaiko", { gain: 0.5 });
+      A.drum("taiko", { gain: 0.4 });
+      rec("crumple", 0.55, { rate: 0.8 });
+    },
+    "flat peel": () => {
+      rec("page", 0.4, { rate: 1.1 });
+      rec("flutter", 0.22, { at: 0.4 });
+    },
+    "snowball roll": () => {
+      rec("crunch", 0.36, { rate: 0.9 });
+      flurry("crunch", 5, 0.17, 0.17, { at: 0.15, rate: 0.75 });
+    },
+    "snowball stop": () => rec("crunch", 0.4, { rate: 0.6 }),
+    "unfold beat": () => {
+      A.drum("odaiko", { gain: 0.42 });
+      rec("crinkle", 0.3);
+    },
+    "unfold beat2": () => {
+      A.drum("odaiko", { gain: 0.48 });
+      rec("crinkle", 0.4, { rate: 0.85 });
+    },
+    "unfold beat3": () => {
+      A.drum("odaiko", { gain: 0.56, rate: 0.9 });
+      rec("page", 0.44, { rate: 0.8 });
+      rec("sheet", 0.3, { rate: 0.7, at: 0.7 });
+    },
+    "bound cast": () => S.chainCast(),
+    "bound wrap": () =>
+      [0, 0.07, 0.14].forEach((d) => A.foley("brass_plate", { gain: 0.2, rate: r(1.7, 0.2), when: A.now + d })),
+    "bound yank": () => S.yank(),
+    "bound drop": () => rec("sheet", 0.4, { rate: 0.8 }),
+    "carried grab": () => {
+      rec("caw", 0.34, { rate: 0.95 });
+      wingsOff(1);
+    },
+    "melt soak": () => rec("plop", 0.4, { rate: 0.8 }),
+    "melt run": () => {
+      rec("splash", 0.26, { rate: 0.7 });
+      flurry("drip", 5, 0.2, 0.14, { at: 0.2 });
+    },
+    "eaten snap": () => {
+      A.drum("hyoshigi", { gain: 0.5, rate: 0.8 });
+      rec("tear", 0.3, { rate: 1.2 });
+    },
+    "eaten toss": () => rec("whisk", 0.36, { rate: 1.1 }),
+    "eaten gulp": () => {
+      A.drum("hyoshigi", { gain: 0.34, rate: 0.7 });
+      rec("bubbles", 0.4, { rate: 0.7, at: 0.12 });
+      A.tone({ freq: 260, glide: 0.5, dur: 0.28, gain: 0.1, type: "sine" });
+    },
+    "taken grab": () => {
+      rec("hoot", 0.4);
+      wingsOff(0.7);
+    },
+    "swept sweep": () => {
+      rec("splash", 0.5, { rate: 0.6 });
+      rec("splash", 0.3, { rate: 0.8, at: 0.35 });
+    },
+    "blown blow": () => {
+      rec("gust", 0.5);
+      flurry("flutter", 5, 0.2, 0.15, { rate: 1.3 });
+    },
+    "struck stroke": () => rec("scribble", 0.5, { rate: 0.6 }),
+    "struck stroke2": () => {
+      rec("scribble", 0.55, { rate: 0.5 });
+      A.drum("taiko", { gain: 0.3 });
+    },
+    "blotted blot": () => {
+      rec("splash", 0.5, { rate: 0.6 });
+      rec("plop", 0.5, { rate: 0.5 });
+    },
+  };
   const S = {
     step(kind) {
       const t = A.now;
@@ -843,13 +994,14 @@ export function createSfx(A) {
       A.note("shamisen", 50, { dur: 0.35, gain: 0.16 });
       A.duck(4, 0.7);
     },
-    // ...and the last one crumples the whole sheet
+    // ...and the last one goes through the whole sheet (what comes after it is `lastFall`)
     die: () => {
-      rec("crumple", 0.6, { rate: 0.9 });
-      rec("crinkle", 0.3, { rate: 0.7, at: 0.35 });
+      rec("tear", 0.5, { rate: 0.95 });
       [67, 64, 60, 55].forEach((m, i) => A.note("koto", m, { when: A.now + 0.1 + i * 0.08, dur: 0.5, gain: 0.12 }));
       A.duck(8, 1.5);
     },
+    // what took the last heart finishes it (game/lastFall.js): each moment of each end
+    lastFall: ({ way, at }) => LAST[`${way} ${at}`]?.(),
     // smoothed out and folded again
     respawn: () => {
       rec("slide", 0.3, { rate: 0.9 });

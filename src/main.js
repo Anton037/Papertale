@@ -88,7 +88,7 @@ async function boot() {
   const sfx = createSfx(audio);
   const music = new Music(audio);
   const fx = createFx(stage, document.getElementById("fxLayer"));
-  const views = { hero: createHeroView(stage), foes: createFoesView(stage, fx), boss: createBossView(stage, fx) };
+  const views = { hero: createHeroView(stage, fx), foes: createFoesView(stage, fx), boss: createBossView(stage, fx) };
   const app = { stage, input, audio, sfx, music, fx, views, save, hud: null };
   // whatever fails in a frame is left out of it and noted; the player is told once a visit where the note is
   let told = false;

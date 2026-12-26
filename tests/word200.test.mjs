@@ -83,7 +83,7 @@ test("a full stroke is kept through a hit, but not through a fall", () => {
   hurtHero(G, 1, { x: h.x + 1 });
   assert.equal(G.brush.ink, WORD.full);
   G.die();
-  run(G, 1.2);
+  run(G, 2);
   assert.equal(G.state, "play");
   assert.equal(G.brush.ink, 0);
 });
