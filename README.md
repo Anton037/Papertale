@@ -11,28 +11,30 @@ offline after the first load. Nothing is ever sent anywhere: progress stays on t
 
 [Play Papertale](https://anton037.github.io/Papertale/)
 
-## Version 20.41
+## Version 20.40
 
-**True colours.** Every fighter, Guardian and level watched up close once more, this time in motion.
+**The hare in the ink.** What Kit's tail paints on it is drawn anew.
 
-- **The ink glows, not the eyes.** After a flawless sign the tip of Kit's tail shines white-hot in its own ink. So does every blow,
-  and it dims with each of the five. A row of shining drops under the hearts counts them.
-- **Kit stays a fox when it is hit.** It used to turn into something like a pink piglet. Now it is a white blink and a flash of red.
-- **Light keeps its colour.** The golden flash before a blow burned out to a white disc on bright levels, and lanterns made
-  everything near them pale. Gold stays gold, and orange stays orange.
-- **The Guardians' ink splashes on the ground.** It used to fall on inside the earth and lit it up from within.
-- **An enemy in the air** no longer hides behind its own words.
+- **A real hare for the great leap.** Two long ears with a pale inside grow over Kit's own. They hang over while the leap is gathered
+  and prick up when it is ready. The hind legs have a thigh, a shank and a long foot now; they kick out straight as Kit leaves the page.
+- **The moon mallet** is turned from one log, bound twice, with the new moon on its cheek. It gives a little as it strikes and leaves
+  one broad sweep in the air.
+- **Wings that grow out of the shoulder.** Short feathers lie over the roots of the long ones, and the far wing no longer sticks out in
+  front of Kit's nose.
+- Everything plays exactly as before.
 
-## Version 20.37
+## Version 20.39
 
-**A wind to ride.** The wind of the snow levels never pushes Kit about any more, and it can be seen.
+**The last blow decides.** How Kit's last heart goes no longer depends on whose blow it was, but on the blow.
 
-- **Nobody is blown back.** Kit leans into it and stands. Running against it is a little slower, running with it a little faster.
-- **Open wings are what it is for.** From behind it carries them far, as before. Turned into it, they climb like a kite.
-- **It holds its breath for a fight.** With an enemy close the air falls still, and the wind comes back once they are beaten.
-- **It can be read.** A windsock of red ribbons stands on the banks: limp in a calm, fluttering just before a gust, straight out
-  while it lasts. Long brush strokes curl across the page, and all the falling snow goes with them.
-- **The Frost Owl's gale** follows the same rules. It throws more snow for it.
+- **What hit is what you see.** The wave the monk stamps out of the ground throws Kit up and over; it used to flatten it, as if he
+  had stood there with his staff. Only what really comes down on Kit's head flattens it.
+- **Every weapon has its weight.** A plain blow with wood knocks Kit over, one with a run behind it sends it off the page, one
+  round the ankles takes its feet away. A thrown Kit is a real body: it bounces, meets walls, or lands in the ink and drowns.
+- **Blades cut the way they came:** level, steep out of a leap, or from the ground up.
+- **Arrows are counted.** Only those that really come stick in Kit, at the angle they flew, and one with a wall behind Kit pins it there.
+- **Ink soaks from the side it struck,** in its own colour. A flying cut is through at once, without anybody putting a sword away.
+- **Nobody finishes what they can't reach.** Whoever shot, or stands on another ledge, only looks on.
 
 What came before is in the [change log](docs/CHANGELOG.md).
 

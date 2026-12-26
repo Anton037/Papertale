@@ -19,7 +19,7 @@ import {
   bowledOver,
 } from "./duelist.js";
 import { felled, updateFallen } from "./falls.js";
-import { finishes } from "./lastFall.js";
+import { finishes, joins } from "./lastFall.js";
 import { charmMended, charmParried, mendsAt } from "./charms.js";
 import { wordBlow, wordParry } from "./lastWord.js";
 import { signOf } from "./moves.js";
@@ -325,7 +325,7 @@ function butts(G, e, dt, hc) {
   e.cd = ball ? B.empty : B.cd;
   e.openTill = G.t + (ball ? B.empty : PACE.breath);
   const struck = (kind) => {
-    if (hurtHero(G, 1, { x: e.x, y: e.y, kind, by: e })) e.openTill = 0; // (a blow that struck home leaves nothing to punish)
+    if (hurtHero(G, 1, { x: e.x, y: e.y, kind, by: e, blow: ball ? "wave" : "butt" })) e.openTill = 0; // (a blow that struck home leaves nothing to punish)
   };
   G.emit(ball ? "ballSlam" : "slashFoe", { x: e.x, y: e.y + (ball ? 0 : 0.9), dir: e.face, r: B.ball });
   const reach = ball ? B.ball : B.bow,
@@ -973,7 +973,7 @@ export function updateShots(G, dt) {
       if (Math.hypot(s.x - hc.x, s.y - hc.y) < s.r + 0.38 && hurtHero(G, s.dmg || 1, s)) {
         s.life = 0;
         if (s.src?.openTill) s.src.openTill = 0;
-      }
+      } else if (G.state === "dead" && joins(G, s)) s.life = 0;
     } else {
       for (const e of G.foes)
         if (

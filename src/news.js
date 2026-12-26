@@ -8,10 +8,16 @@ import { KANJI } from "./kanji.js";
  */
 export const HIGHLIGHTS = [
   {
-    v: "20.41",
+    v: "20.40",
     sign: KANJI.pages["1-4"][0], // ink
-    head: "True colours",
-    text: "After a flawless sign the ink on your tail glows. Light and colours stay true everywhere.",
+    head: "The hare in the ink",
+    text: "Kit's ink ears, legs, mallet and wings are drawn anew. They play as before.",
+  },
+  {
+    v: "20.39",
+    sign: KANJI.cut, // cut down
+    head: "The last blow decides",
+    text: "How Kit falls follows what really hit it: a wave throws, a staff knocks, ink soaks.",
   },
   {
     v: "20.37",
@@ -48,12 +54,6 @@ export const HIGHLIGHTS = [
     sign: KANJI.won[0], // to win
     head: "Only the fight",
     text: "No more avalanche or rising ink: more fights instead. Tips come only from animals.",
-  },
-  {
-    v: "20.30",
-    sign: KANJI.luck.bad, // bad luck
-    head: "How Kit falls",
-    text: "The last heart ends by what took it: drowned, cut in two, carried off, eaten and more.",
   },
 ];
 
