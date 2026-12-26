@@ -456,6 +456,11 @@ body.touch-play #pageTitle.guardian { top: 63%; bottom: auto; }
 .paper.shut .kit { filter: grayscale(1) brightness(.35) opacity(.4); }
 .newpaper { display: flex; align-items: center; justify-content: center; gap: 10px; margin-top: 6px; font-size: 15px; animation: cardIn .6s .9s both cubic-bezier(.2,1.4,.4,1); }
 .newpaper .kit { width: 44px; height: 38px; }
+/* (a new ink: a slip of paper pinned over the picture's corner) */
+.newinks { position: absolute; left: 12px; top: 12px; z-index: 2; display: grid; gap: 6px; }
+.newinks > div { display: flex; align-items: center; gap: 8px; padding: 5px 12px 5px 7px; background: var(--paper); border-radius: 3px; box-shadow: 0 2px 6px #0004; transform: rotate(-3deg); font-size: 13px; line-height: 1.15; text-align: left; white-space: nowrap; animation: slipIn .6s .9s both cubic-bezier(.2,1.4,.4,1); }
+.newinks b { display: block; font-size: 14.5px; }
+@keyframes slipIn { from { opacity: 0; transform: translateY(-14px) rotate(6deg); } }
 .pmiss { color: #8a6416; font-weight: 600; }
 /* the paper charms: a card for each, and the one worn beside the hearts */
 .blowbook { max-width: min(820px, 94vw); text-align: center; }

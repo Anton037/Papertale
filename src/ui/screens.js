@@ -374,17 +374,16 @@ export function createScreens(sfx) {
           (p) =>
             `<div class="newpaper">${foxArt(p.look || {})}<span>New paper for Kit: <b>${esc(p.name)}</b></span></div>`,
         )
-        .join("")
-        .concat(
-          ...inks.map(
-            (q) => `<div class="newpaper">${pot(q)}<span>New ink for Kit's tail: <b>${esc(q.name)}</b></span></div>`,
-          ),
-        );
+        .join("");
+      // a new ink for its tail, on a slip pinned to the picture (the page beside it is full on a small phone)
+      const newInk = inks.length
+        ? `<div class="newinks">${inks.map((q) => `<div>${pot(q)}<span>New ink<b>${esc(q.name)}</b></span></div>`).join("")}</div>`
+        : "";
       const btns = practice
         ? '<button class="btn primary" data-v="retry">Practice again</button><button class="btn" data-v="book">The book</button>'
         : `${last ? "" : '<button class="btn primary" data-v="next">Next page</button>'}<button class="btn${last ? " primary" : ""}" data-v="retry">Play again</button><button class="btn" data-v="book">The book</button>${tale ? '<button class="btn" data-v="tale">Read the lost page</button>' : ""}${def.boss ? '<button class="btn" data-v="postcard">Save a postcard</button>' : ""}`;
       const el = mount(
-        `<div class="card results spread"><div class="pic${won ? "" : " grey"}">${practice ? pageArt(def.id) : painted(pageArt(def.id))}${def.boss || !r.glimmers ? "" : ensoSVG(r.glimmers / r.total, `${r.glimmers}/${r.total}`)}</div><div class="txt"><div class="who">${esc(def.id)} · ${practice ? "practice, nothing saved" : `${won ? "page restored" : "page finished"} ${seal(KANJI.done)}`}</div><h2>${esc(def.name)}</h2>${def.boss ? `<div class="big-grade" data-grade="${esc(r.grade)}">${esc(r.grade)}</div>` : ""}<div class="stats">${rows.map(([k, v]) => `<div>${k}</div><div class="v">${v}</div>`).join("")}</div>${newFeats}${newPapers}<div class="btns">${btns}</div></div></div>`,
+        `<div class="card results spread"><div class="pic${won ? "" : " grey"}">${practice ? pageArt(def.id) : painted(pageArt(def.id))}${def.boss || !r.glimmers ? "" : ensoSVG(r.glimmers / r.total, `${r.glimmers}/${r.total}`)}${newInk}</div><div class="txt"><div class="who">${esc(def.id)} · ${practice ? "practice, nothing saved" : `${won ? "page restored" : "page finished"} ${seal(KANJI.done)}`}</div><h2>${esc(def.name)}</h2>${def.boss ? `<div class="big-grade" data-grade="${esc(r.grade)}">${esc(r.grade)}</div>` : ""}<div class="stats">${rows.map(([k, v]) => `<div>${k}</div><div class="v">${v}</div>`).join("")}</div>${newFeats}${newPapers}<div class="btns">${btns}</div></div></div>`,
       );
       // the numbers count up one after another, with a soft tick, then the grade is stamped on
       const ticks = [...el.querySelectorAll(".tick")];
