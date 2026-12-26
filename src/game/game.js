@@ -282,6 +282,7 @@ export function createGame(
   let sight = null; // (what the others could see before)
   G.die = ({ pit = false, from = null } = {}) => {
     if (G.state !== "play") return;
+    G.word = null; // (a fall ends whatever was being painted)
     goDown(G, from, { pit });
     // nobody else begins anything: they stand and look on
     sight = { canSee: G.canSee };
