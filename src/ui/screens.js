@@ -634,9 +634,9 @@ export function createScreens(sfx) {
     /** `bugReport`: makes the text that "Copy bug report" puts on the clipboard (left out: no such button). */
     settings(save, apply, device, bugReport = null) {
       const s = save.settings;
-      // phones follow the setting on every tap; elsewhere the box just shows and switches full screen now
+      // phones are always full screen and have no box; elsewhere it shows and switches full screen now
       const coarse = matchMedia("(pointer: coarse)").matches;
-      const full = device?.canFull() ? (coarse ? s.fullscreen : device.isFull()) : null;
+      const full = device?.canFull() ? device.isFull() : null;
       // iPhones and iPads have no vibration to switch, and Firefox has the call but never vibrates (Mozilla bug
       // 1653318), so a Vibration box there would do nothing
       const canVib = typeof navigator.vibrate === "function" && !/Firefox\//.test(navigator.userAgent);

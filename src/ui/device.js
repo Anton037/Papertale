@@ -1,10 +1,11 @@
 // Playing on a phone like an app: full screen (no browser bars) locked to landscape, the screen kept awake while a
 // page is open, and the browser's own "install app" offer, saved for the book's Install button.
 //
-// Browsers only allow full screen right after a tap or key press, so a touch phone goes full screen on the first tap
+// Browsers only allow full screen right after a tap or key press, so a phone or tablet goes full screen on the first tap
 // (the title's "tap to open the book") and again on the next tap whenever it was left (Android's back gesture leaves
-// it). The Full screen setting turns this off. A copy opened from the home screen asks to be full screen and sideways
-// (manifest), but Firefox may leave the phone's own bars up: there the first tap clears them away as well.
+// it). A tap counts once the finger lifts: asked as it comes down, Firefox says no. There is nothing to switch on or off;
+// only computers have the Full screen setting. A copy opened from the home screen asks to be full screen and sideways
+// (manifest), but Firefox leaves the phone's own bars up, so it is treated the same.
 const root = document.documentElement;
 const canFull = !!(root.requestFullscreen || root.webkitRequestFullscreen);
 const isFull = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
@@ -25,13 +26,8 @@ function openedAsApp() {
   }
 }
 const installed = () => APP;
-// Does the game have the whole screen already? (Sizes are compared short side to short side: some browsers don't
-// turn screen.width and height with the phone.)
-const fills = () => {
-  const inner = [innerWidth, innerHeight].sort((a, b) => a - b),
-    all = [screen.width, screen.height].sort((a, b) => a - b);
-  return inner[0] >= all[0] - 2 && inner[1] >= all[1] - 2;
-};
+// phones and tablets: always full screen
+const handheld = matchMedia("(pointer: coarse)").matches;
 // Browsers that can put the game on the home screen but never offer it to the page: the player has to do it in the
 // browser's own menu, so the book's button shows how. (Those built on Chromium send an offer instead.)
 const UA = navigator.userAgent;
@@ -59,14 +55,20 @@ export function createDevice({ coarse, settings, onLeave }) {
     installListeners.forEach((f) => f());
   });
 
+  let asked = -Infinity; // when full screen was last asked for and not answered yet (an answer that never comes is given up)
   async function enter() {
-    if (!canFull || isFull() || (installed() && fills())) return;
+    // (an iPad's home screen app has no bars to clear)
+    if (!canFull || isFull() || performance.now() - asked < 1500 || navigator.standalone) return;
+    asked = performance.now();
     try {
       if (root.requestFullscreen) await root.requestFullscreen({ navigationUI: "hide" });
       else root.webkitRequestFullscreen();
     } catch {
       return;
+    } finally {
+      asked = -Infinity;
     }
+    if (held) return leave();
     // phones only allow the lock in full screen; tablets and desktops refuse it, which is fine
     await screen.orientation?.lock?.("landscape").catch(() => {});
   }
@@ -74,9 +76,11 @@ export function createDevice({ coarse, settings, onLeave }) {
     if (!isFull()) return;
     (document.exitFullscreen || document.webkitExitFullscreen)?.call(document)?.catch?.(() => {});
   }
-  const auto = () => !held && coarse() && settings.fullscreen && enter();
-  // a tap is the only moment a page may go full screen: catch it before the game handles it
-  addEventListener("pointerdown", (e) => e.pointerType !== "mouse" && auto(), { capture: true });
+  const auto = (e) => {
+    if (e.pointerType !== "mouse" && !held && coarse() && (handheld || settings.fullscreen)) enter();
+  };
+  // the end of a tap is the only moment a page may go full screen: catch it before the game handles it
+  for (const type of ["pointerup", "click"]) addEventListener(type, auto, { capture: true });
 
   let was = isFull();
   const changed = () => {
@@ -101,7 +105,7 @@ export function createDevice({ coarse, settings, onLeave }) {
 
   return {
     /** Whether a Full screen setting means anything here. */
-    canFull: () => canFull && (!installed() || isFull() || !fills()),
+    canFull: () => canFull && !handheld,
     isFull,
     /** Follow the Full screen setting now (called from the settings tap, so it may go full screen). */
     apply() {

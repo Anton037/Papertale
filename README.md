@@ -126,7 +126,7 @@ Every press counts: a jump, strike, parry or slip pressed a moment early (in the
 a hit's freeze) is kept and comes out as soon as it can. A jump that clips a ceiling's corner slides round it.
 On a phone, a thumb rolled from one button onto another (Jump into Strike) presses the new one without lifting. A button, the stick or the HUD that has Kit, a star, ink or a creature under it fades to a ghost of itself until it is clear (it still works), and in a Guardian fight the camera keeps Kit between your thumbs. A star Kit passes close by flies to it, and a fall into ink puts Kit back a step from the edge with a moment before the held direction counts again, so a thumb still on the stick doesn't walk straight back in.
 
-Settings has music and sound volume, vibration (Android), full screen and the performance overlay, and **Copy bug report**: a short note of the version, the device, the page, where Kit is, the frame times, the last errors and anything that went wrong and was mended (kept over a reload), put on the clipboard to paste into a message (nothing is sent anywhere). The version and
+Settings has music and sound volume, vibration (Android), full screen (computers; phones always are) and the performance overlay, and **Copy bug report**: a short note of the version, the device, the page, where Kit is, the frame times, the last errors and anything that went wrong and was mended (kept over a reload), put on the clipboard to paste into a message (nothing is sent anywhere). The version and
 build are shown on the title, in the book's corner and in Settings. After an update the game says once which version
 it now runs, and when a newer version arrives while the book is open it offers to open it at a tap.
 
