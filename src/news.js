@@ -8,6 +8,12 @@ import { KANJI } from "./kanji.js";
  */
 export const HIGHLIGHTS = [
   {
+    v: "20.41",
+    sign: KANJI.cut, // cut down
+    head: "Never the same twice",
+    text: "The finisher cuts through everyone near, works in the air, and has seven endings.",
+  },
+  {
     v: "20.40",
     sign: KANJI.pages["1-4"][0], // ink
     head: "The hare in the ink",
@@ -48,12 +54,6 @@ export const HIGHLIGHTS = [
     sign: KANJI.pages["2-6"][0], // summit
     head: "Mountains that stay put",
     text: "Mountains, hills, birds and lanterns keep their place now. Kit runs past them all.",
-  },
-  {
-    v: "20.31",
-    sign: KANJI.won[0], // to win
-    head: "Only the fight",
-    text: "No more avalanche or rising ink: more fights instead. Tips come only from animals.",
   },
 ];
 

@@ -11,6 +11,20 @@ offline after the first load. Nothing is ever sent anywhere: progress stays on t
 
 [Play Papertale](https://anton037.github.io/Papertale/)
 
+## Version 20.41
+
+**The last word, never the same twice.** The finisher goes through everybody, works in the air, and ends in many ways.
+
+- **Through all of them.** Whoever stands near the one it is meant for is in it too, up to five. The sign gets longer and
+  quicker with each of them. A flawless one fells all the common fighters, one after the other. With a slip only the first
+  falls and the rest are hurt. Masters and wardens beside it always live on.
+- **In the air.** A leap is no longer in the way: the page stops with Kit hanging in it, and Kit lands behind them.
+- **Seven endings.** A storm of strokes, a thread of ink from one to the next, a fall out of the sky, a wheel, a red ring with
+  the day inside it, eyes that open all round, and a single stroke after a long silence. Where Kit is, how many there are, the
+  hour, the last heart and luck choose one, and it is never the one from last time.
+- **Each has its own pictures, camera and sounds.**
+- **Turned aside in the air** Kit drops straight down, so it doesn't end up in a pool as well.
+
 ## Version 20.40
 
 **The hare in the ink.** What Kit's tail paints on it is drawn anew.
@@ -22,19 +36,6 @@ offline after the first load. Nothing is ever sent anywhere: progress stays on t
 - **Wings that grow out of the shoulder.** Short feathers lie over the roots of the long ones, and the far wing no longer sticks out in
   front of Kit's nose.
 - Everything plays exactly as before.
-
-## Version 20.39
-
-**The last blow decides.** How Kit's last heart goes no longer depends on whose blow it was, but on the blow.
-
-- **What hit is what you see.** The wave the monk stamps out of the ground throws Kit up and over; it used to flatten it, as if he
-  had stood there with his staff. Only what really comes down on Kit's head flattens it.
-- **Every weapon has its weight.** A plain blow with wood knocks Kit over, one with a run behind it sends it off the page, one
-  round the ankles takes its feet away. A thrown Kit is a real body: it bounces, meets walls, or lands in the ink and drowns.
-- **Blades cut the way they came:** level, steep out of a leap, or from the ground up.
-- **Arrows are counted.** Only those that really come stick in Kit, at the angle they flew, and one with a wall behind Kit pins it there.
-- **Ink soaks from the side it struck,** in its own colour. A flying cut is through at once, without anybody putting a sword away.
-- **Nobody finishes what they can't reach.** Whoever shot, or stands on another ledge, only looks on.
 
 What came before is in the [change log](docs/CHANGELOG.md).
 
@@ -97,7 +98,8 @@ What came before is in the [change log](docs/CHANGELOG.md).
   Guardians are origami puppets that run, glide, crumple and refold, and turn round like a card to face the way they
   go. When a Guardian is freed its ink drains back to paper and the page's light returns.
 - **The last word.** Parries and blows fill a stroke of ink. Once it is full, Kit has the last word near an enemy: the page goes black
-  and white, and a brush sign painted in time ends the fight.
+  and white, and a brush sign painted in time ends the fight. It goes through everybody near, on the ground or in the air, and
+  looks different every time.
 - **Paper charms.** Six are hidden in the pages. Kit wears one at a time; each gives something and asks something in return.
 - **Games by the path.** A balloon to keep in the air, a tower of rings, wind chimes and a box of fortunes, one on every page before its
   finish. Crouch beside an animal to pet it.
