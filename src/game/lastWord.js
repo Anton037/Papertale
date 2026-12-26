@@ -5,7 +5,7 @@
 // to paint a sign, one swipe for each of its strokes, quicker and quicker (signs.js). A sign that can be read lands: a storm
 // of strokes out of the dark, one for each that was painted, then Kit's own, and whoever it was is gone (a Guardian is
 // left standing, badly hurt, and so is a warden that was still whole). Painted without a fault it also mends a heart and
-// keeps Kit's eyes alight: its next few blows cut twice as deep. A smudge is turned aside, and it is Kit that gets hurt.
+// sets Kit's ink alight: its next few blows cut twice as deep. A smudge is turned aside, and it is Kit that gets hurt.
 import { CHARM, inkGain, inkLost } from "./charms.js";
 import { cellAt, isSolid } from "./world.js";
 import { hurtHero } from "./hero.js";

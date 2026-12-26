@@ -8,6 +8,12 @@ import { KANJI } from "./kanji.js";
  */
 export const HIGHLIGHTS = [
   {
+    v: "20.44",
+    sign: KANJI.pages["1-4"][0], // ink
+    head: "True colours",
+    text: "After a flawless sign the ink on your tail glows. Light and colours stay true everywhere.",
+  },
+  {
     v: "20.43",
     sign: KANJI.title[0], // paper
     head: "On your home screen",
@@ -48,12 +54,6 @@ export const HIGHLIGHTS = [
     sign: KANJI.fine[0], // to look
     head: "Guards bite back",
     text: "Strike a raised guard and you are parried, stunned and hit. Read their attacks instead.",
-  },
-  {
-    v: "20.34",
-    sign: KANJI.shut, // shut
-    head: "Nothing gets through",
-    text: "A blow that does no harm is blocked for all to see: a raised blade, a spark, a ring.",
   },
 ];
 

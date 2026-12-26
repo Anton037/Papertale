@@ -130,7 +130,7 @@ mediump vec3 screen(mediump vec3 c) {
   if (p >= 0.76) {
     mediump float q = 1.0 - 0.0576 / (p - 0.52);
     c *= q / p;
-    c = mix(c, vec3(q), 1.0 - 1.0 / (0.15 * (p - q) + 1.0));
+    c = mix(c, vec3(q), 1.0 - 1.0 / (0.05 * (p - q) + 1.0));
   }
   mediump vec3 bright = 1.055 * pow(max(c, vec3(0.0031308)), vec3(0.41666)) - 0.055;
   return mix(bright, c * 12.92, vec3(lessThanEqual(c, vec3(0.0031308))));
@@ -378,7 +378,8 @@ void main() {
   vec4 t = texture(uMap, vUv) * vColor;
   // (light has no place in black and white; what covers, does)
   t.a *= 1.0 - uWashInk.w * (1.0 - vAir.y);
-  color = vec4(noir(mix(screen(t.rgb), uFog.rgb, vAir.x), 0.0) * t.a, t.a * vAir.y);
+  // (light covers a little, too: gold over a bright page stays gold and doesn't burn out to white)
+  color = vec4(noir(mix(screen(t.rgb), uFog.rgb, vAir.x), 0.0) * t.a, t.a * max(vAir.y, 0.5));
 }`;
 
 /** The lamp map's ground: clouds passing over the sun, as wide soft patches of shade. */

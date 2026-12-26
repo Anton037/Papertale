@@ -11,6 +11,18 @@ offline after the first load. Nothing is ever sent anywhere: progress stays on t
 
 [Play Papertale](https://anton037.github.io/Papertale/)
 
+## Version 20.44
+
+**True colours.** Every fighter, Guardian and level watched up close once more, this time in motion.
+
+- **The ink glows, not the eyes.** After a flawless sign the tip of Kit's tail shines white-hot in its own ink. So does every blow,
+  and it dims with each of the five. A row of shining drops under the hearts counts them.
+- **Kit stays a fox when it is hit.** It used to turn into something like a pink piglet. Now it is a white blink and a flash of red.
+- **Light keeps its colour.** The golden flash before a blow burned out to a white disc on bright levels, and lanterns made
+  everything near them pale. Gold stays gold, and orange stays orange.
+- **The Guardians' ink splashes on the ground.** It used to fall on inside the earth and lit it up from within.
+- **An enemy in the air** no longer hides behind its own words.
+
 ## Version 20.43
 
 **On your home screen.** Papertale opens from its own icon, without the browser around it.
@@ -19,15 +31,6 @@ offline after the first load. Nothing is ever sent anywhere: progress stays on t
   allow it from their menu, so the book shows the steps there, and leaves full screen so the menu can be reached.
 - **Opened from the icon**, the game has the whole screen, sideways. If the phone's own bars are still up (Firefox may leave them),
   the first tap clears them away.
-
-## Version 20.42
-
-**One book, in colour.** Some pictures in the book were grey and others coloured, side by side.
-
-- **Every picture alike.** The pages in the book, Old Moth's story, the lost pages, the results and the page behind the title
-  are in full colour from the start, like the levels themselves.
-- **Locked pages** lie in the shade under their seal, with their own colours still to be seen.
-- **Grey ink belongs to the Guardians.** Only the page a Guardian is fought on is drained, and its colour floods back as it is freed.
 
 What came before is in the [change log](docs/CHANGELOG.md).
 

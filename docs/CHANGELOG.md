@@ -2,6 +2,15 @@
 
 What each version of Papertale brought, the newest first. The newest two are in the [README](../README.md).
 
+## Version 20.42
+
+**One book, in colour.** Some pictures in the book were grey and others coloured, side by side.
+
+- **Every picture alike.** The pages in the book, Old Moth's story, the lost pages, the results and the page behind the title
+  are in full colour from the start, like the levels themselves.
+- **Locked pages** lie in the shade under their seal, with their own colours still to be seen.
+- **Grey ink belongs to the Guardians.** Only the page a Guardian is fought on is drained, and its colour floods back as it is freed.
+
 ## Version 20.41
 
 **The last word, never the same twice.** The finisher goes through everybody, works in the air, and ends in many ways.
