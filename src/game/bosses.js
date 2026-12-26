@@ -322,7 +322,7 @@ function unearned(G, b, d, how, often, then) {
   if (h.inv <= 0.2) {
     h.dodge = h.parry = null;
     h.inv = 0;
-    hurtHero(G, 1, { x: b.x, y: b.y, kind: "steel", by: b });
+    hurtHero(G, 1, { x: b.x, y: b.y, kind: "steel", by: b, blow: "body" });
   }
   h.vx = (h.x < b.x ? -1 : 1) * 13;
   h.vy = Math.max(h.vy, 9);
