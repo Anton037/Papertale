@@ -542,6 +542,7 @@ test("every page's finish lantern and page marks stand up and draw once the hero
       const P = window.__papertale,
         G = P.play.G,
         L = P.play.level;
+      P.advance(3, () => ({ x: 0 })); // (the page has built itself: Kit is set down on its far end sooner than it could run there)
       // stroll past each mark and on to the lantern, brushing through the props on the way
       const ok = (o) => {
         if (!o.visible) return false;
