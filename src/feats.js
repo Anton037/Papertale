@@ -1,11 +1,11 @@
-// The book of feats: three seals to earn on every page, for players who want more from the same two chapters.
-// Each is earned in one go (one visit to the page) and kept for good. Bosses have their own: a flawless fight,
+// The book of feats: three seals to earn on every page, for players who want more from the same two chapters, and inks for
+// Kit's tail to be had for them (inks.js). What is found on a page adds up over visits; the others are earned in one go. Bosses have their own: a flawless fight,
 // a long run of perfect parries, and a quick one. Practice fights (from the book) earn nothing.
 const PAGE = [
   {
     id: "glimmers",
     name: "Every glimmer",
-    hint: "Keep every glimmer on the page in one go",
+    hint: "Find every glimmer hidden on the page",
     test: (r) => r.total > 0 && r.glimmers >= r.total,
     now: (s) => ({
       open: true,

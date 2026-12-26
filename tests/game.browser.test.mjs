@@ -99,6 +99,7 @@ test("a fresh start reaches the first page, runs and jumps, and finishes it into
     G.hero.x = G.finish.x - 0.4;
     G.hero.y = G.finish.y;
     G.hero.vx = G.hero.vy = 0;
+    for (const e of G.foes) e.dead = e.felled = true; // (the gate opens once everybody is beaten)
     window.__hold = false;
   });
   await page.locator('#screens button[data-v="next"]').waitFor({ timeout: 60000 });
@@ -458,7 +459,7 @@ test("Start over in the settings opens the game as if it had never been played, 
   };
   const reloaded = (f) => Promise.all([page.waitForEvent("load"), f()]);
   await toBook();
-  await game(page, () => (window.__papertale.save.best["1-1"] = { time: 60, glimmers: 4, total: 29 }));
+  await game(page, () => (window.__papertale.save.best["1-1"] = { time: 60, glimmers: 4, total: 8 }));
   await press(page, "settings");
   await press(page, "over");
   const go = page.locator('[data-to="over"]');
@@ -1134,7 +1135,7 @@ test("the page is grey ink round a fighter and in colour once it is beaten, and 
         sum += Math.max(px[i], px[i + 1], px[i + 2]) - Math.min(px[i], px[i + 1], px[i + 2]);
       return sum / h;
     };
-    const foe = G.foes.find((e) => e.kind === "footman");
+    const foe = G.foes.find((e) => e.kind === "footman" && e.y < 4);
     G.hero.x = foe.x - 3;
     G.hero.y = foe.y;
     P.advance(0.4);

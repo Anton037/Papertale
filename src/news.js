@@ -2,13 +2,17 @@
 // is what a returning player is shown over the title, once per release.
 import { KANJI } from "./kanji.js";
 
-/** One sign out of the seals there already are (the font holds no others: see kanji.js). */
-const { pages } = KANJI;
 /**
  * The main improvements of the last few versions, newest first: eight at most, so when one comes in at the top the oldest
  * goes, or two are told as one. A release nobody would notice in play needs no entry.
  */
 export const HIGHLIGHTS = [
+  {
+    v: "20.24",
+    sign: KANJI.pages["1-4"][0], // ink
+    head: "Inks for the tail",
+    text: "Feats open new inks for Kit's tail, and every star stays found, even if you leave.",
+  },
   {
     v: "20.23",
     sign: KANJI.cut, // cut down
@@ -50,12 +54,6 @@ export const HIGHLIGHTS = [
     sign: KANJI.cut, // cut down
     head: "Paint the last word",
     text: "Press the red seal, then swipe the sign that appears, stroke by stroke. Don't smudge it.",
-  },
-  {
-    v: "20.14",
-    sign: pages["1-2"][0], // firefly
-    head: "Six paper charms",
-    text: "Hidden deep in six levels. Wear one: each helps a good fighter, and asks a price.",
   },
 ];
 

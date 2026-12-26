@@ -10,8 +10,8 @@ const DONE = {
   fortune: "Great luck!",
 };
 
-/** `keep(n)`: a count reached; the page's best is written down, and the one before it comes back. */
-export function createGameFx({ G, fx, hud, level, shake, vibrate, keep }) {
+/** `keep(n)`: a count reached; the page's best is written down, and the one before it comes back. `onWon(x, y)`: a game is won there. */
+export function createGameFx({ G, fx, hud, level, shake, vibrate, keep, onWon }) {
   const rockets = [];
   let petT = 0,
     told = false,
@@ -72,6 +72,8 @@ export function createGameFx({ G, fx, hud, level, shake, vibrate, keep }) {
       case "gameDraw":
         fx.burst(e.x, e.y + 0.5, { color: "#ffe9b0", size: 1.4, life: 0.25, opacity: 0.6 });
         reached(1);
+        // (a good fortune is as good as a game won)
+        if (e.luck === "good") onWon(e.x, e.y + 1);
         break;
       case "gameTie":
         if (e.bad) {
@@ -97,6 +99,7 @@ export function createGameFx({ G, fx, hud, level, shake, vibrate, keep }) {
         for (let i = 0; i < (first ? 3 : 2); i++)
           rockets.push({ x: e.x + (i - 0.8) * 2.4, y: e.y - 1, up: 5.2 + (i % 2) * 1.1, t: -0.25 - i * 0.32, c: i });
         vibrate(25);
+        onWon(e.x, e.y + 0.6);
         break;
       }
       case "pet":

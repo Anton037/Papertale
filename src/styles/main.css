@@ -47,6 +47,9 @@ button { font: inherit; color: inherit; }
 #foes.none { background: linear-gradient(#ffe7a0, #f2c35a); color: var(--ink); box-shadow: 0 2px 0 #c9962e, 0 0 14px rgba(255,200,90,.7); }
 #foesBack { font-size: 14px; color: #ffb45e; margin-right: 8px; }
 #foesBack::before { content: ""; display: inline-block; border: 5px solid transparent; border-right-color: currentColor; border-left: 0; margin-right: 3px; }
+/* (it comes in once the name of the page has gone: long names reach this far on a small phone) */
+#foes { transition: opacity .4s; }
+#hud:has(#pageTitle:not(.hidden)) #foes { opacity: 0; }
 /* a wooden tag on a red cord */
 #glimmers { position: relative; background: rgba(247,236,214,.94); border-radius: 4px; outline: 1px solid rgba(47,36,46,.28); outline-offset: -4px; padding: 4px 12px; font-weight: 600; font-size: 18px; box-shadow: 0 2px 0 var(--paper-d), 0 4px 8px rgba(0,0,0,.25); }
 #glimmers::before { content: ""; position: absolute; left: 50%; top: -14px; width: 2px; height: 15px; margin-left: -1px; background: var(--red); }
@@ -456,6 +459,7 @@ body.touch-play #pageTitle.guardian { top: 63%; bottom: auto; }
 /* Kit's papers */
 .papers { max-width: min(860px, 94vw); text-align: center; }
 .papers p { font-size: 16px; margin: 0 0 10px; }
+.card.inks .plist { grid-template-columns: repeat(4, 1fr); }
 .plist { display: grid; grid-template-columns: repeat(auto-fit, minmax(138px, 1fr)); gap: 10px; }
 .paper { display: flex; flex-direction: column; align-items: center; padding: 10px 8px; font-size: 15px; }
 .paper .kit { width: 86px; height: 74px; filter: drop-shadow(0 3px 3px rgba(70,40,25,.35)); }
@@ -464,6 +468,11 @@ body.touch-play #pageTitle.guardian { top: 63%; bottom: auto; }
 .paper.shut .kit { filter: grayscale(1) brightness(.35) opacity(.4); }
 .newpaper { display: flex; align-items: center; justify-content: center; gap: 10px; margin-top: 6px; font-size: 15px; animation: cardIn .6s .9s both cubic-bezier(.2,1.4,.4,1); }
 .newpaper .kit { width: 44px; height: 38px; }
+/* (a new ink: a slip of paper pinned over the picture's corner) */
+.newinks { position: absolute; left: 12px; top: 12px; z-index: 2; display: grid; gap: 6px; }
+.newinks > div { display: flex; align-items: center; gap: 8px; padding: 5px 12px 5px 7px; background: var(--paper); border-radius: 3px; box-shadow: 0 2px 6px #0004; transform: rotate(-3deg); font-size: 13px; line-height: 1.15; text-align: left; white-space: nowrap; animation: slipIn .6s .9s both cubic-bezier(.2,1.4,.4,1); }
+.newinks b { display: block; font-size: 14.5px; }
+@keyframes slipIn { from { opacity: 0; transform: translateY(-14px) rotate(6deg); } }
 .pmiss { color: #8a6416; font-weight: 600; }
 /* the paper charms: a card for each, and the one worn beside the hearts */
 .blowbook { max-width: min(820px, 94vw); text-align: center; }

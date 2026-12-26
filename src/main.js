@@ -23,10 +23,11 @@ import { createReport } from "./report.js";
 import { createTrouble } from "./trouble.js";
 import { createClock } from "./clock.js";
 import { cellAt, isSolid } from "./game/world.js";
-import { asideSave, bringBack, grade, loadSave, openUpTo, record, redrawn, startOver, writeSave } from "./save.js";
-import { earnFeats, featsNow, featsOf } from "./feats.js";
+import { asideSave, bringBack, grade, keepStars, loadSave, openUpTo, pageKept, record, redrawn, startOver, starsOn, writeSave } from "./save.js"; // prettier-ignore
+import { earnFeats, featTally, featsNow, featsOf } from "./feats.js";
+import { inkOf, newInks } from "./inks.js";
 import { LAST, backdropPage, isNight, isWon, lastOpen, newlyWon } from "./colour.js";
-import { newPapers, paperOf, starsOn, treasure } from "./papers.js";
+import { newPapers, paperOf, starCounts, treasure } from "./papers.js";
 import { behind as runPast } from "./game/gate.js";
 import { wear, wornBy } from "./game/charms.js";
 import { setKit } from "./ui/art.js";
@@ -69,7 +70,7 @@ async function boot() {
     save,
     LEVELS.map((l) => l.id),
   );
-  redrawn(save, starsOn(LEVELS));
+  redrawn(save, starCounts(LEVELS));
   if (q.get("unlock") === "all") save.unlocked = LEVELS.map((l) => l.id);
   if (q.has("skip"))
     for (const k of ["prologue", "ch1", "wings", "heronIntro", "ch2", "moon", "owlIntro", "lastPage"])
@@ -141,8 +142,11 @@ async function boot() {
     dodge: false,
   });
 
-  /** Kit in the paper and the scarf this save has. */
-  const dress = () => setKit(views.hero.setLook(save.dash ? "lantern" : "plain", paperOf(save, LEVELS)));
+  const featsGot = () => featTally(save, LEVELS).got;
+  const starsIn = (def) => def.map.reduce((n, row) => n + row.split("g").length - 1, 0);
+  /** Kit in the paper, the ink and the scarf this save has. */
+  const dress = () =>
+    setKit(views.hero.setLook(save.dash ? "lantern" : "plain", paperOf(save, LEVELS), inkOf(save, featsGot())));
   function open(def, { backdrop = false, practice = false, resume = null } = {}) {
     play?.dispose();
     play = createPlay(app, def, {
@@ -154,6 +158,7 @@ async function boot() {
       shrines: save.shrines,
       charm: wornBy(save),
       charms: save.charms,
+      kept: def.boss || practice ? null : { stars: starsOn(save, def.id, starsIn(def)), page: pageKept(save, def.id) },
       won: isWon(save, def.id),
     });
     dress();
@@ -234,6 +239,19 @@ async function boot() {
     save.shrines[G.def.id] = true;
     writeSave(save);
   };
+  /** A glimmer or a lost page is kept as soon as it is found: leaving the page, or closing the game, loses neither. */
+  app.onFound = (G) => {
+    if (G.practice) return;
+    keepStars(
+      save,
+      G.def.id,
+      G.glimmers.length,
+      G.glimmers.flatMap((g, i) => (g.found || g.taken ? [i] : [])),
+    );
+    if (G.page?.taken) save.pages[G.def.id] = true;
+    openLast();
+    writeSave(save);
+  };
   /** The best at the small game by the path is kept: the best before this one. */
   app.onGame = (G, n) => {
     const old = save.games[G.def.id] || 0;
@@ -258,6 +276,16 @@ async function boot() {
       if (!G) views.hero.setCharm(wornBy(save));
       else if (!wear(G, save.charm))
         app.hud.toast("Not in the middle of a fight. It changes at the next page mark, or on your next try.", 4);
+    }
+  }
+  /** The inks for Kit's tail, opened by feats. */
+  async function inks() {
+    for (;;) {
+      const v = await screens.inks(save, LEVELS);
+      if (v === "back") return;
+      save.ink = v;
+      writeSave(save);
+      dress();
     }
   }
   app.onFall = (G) => {
@@ -388,7 +416,8 @@ async function boot() {
       .filter((k) => k === "prologue" || (freed[k] ? save.best[freed[k]] : save.seen[k]))
       .flatMap((k) => STORY[k]);
   }
-  const gifts = []; // papers opened on the way back to the book, still to be told about
+  // what the player has been told is there to wear: whatever opened since is news, on the results card or in the book
+  let shown = treasure(save, LEVELS);
   async function menu() {
     if (mode !== "menu") {
       busy = true;
@@ -403,7 +432,8 @@ async function boot() {
         sfx.play("restore");
       }
       const picked = screens.book(CHAPTERS, save, device, { restored, won, last: CHAPTER3.levels[0] });
-      const names = gifts.splice(0).map((p) => p.name);
+      const names = newPapers(shown, treasure(save, LEVELS)).map((p) => p.name);
+      shown = treasure(save, LEVELS);
       if (names.length) note(`Kit has a new paper: ${names.join(", ")}`, 5);
       const v = await picked;
       restored = null;
@@ -418,6 +448,10 @@ async function boot() {
           if (p === "back") break;
           if (p === "charms") {
             await charms();
+            continue;
+          }
+          if (p === "inks") {
+            await inks();
             continue;
           }
           save.paper = p;
@@ -550,9 +584,11 @@ async function boot() {
       hits: s.hits,
       deaths: s.deaths,
       foes: s.foes,
+      found: G.glimmers.filter((g) => g.found && !g.old).length,
     };
-    const before = treasure(save, LEVELS),
+    const before = shown,
       hadPage = !!save.best[def.id]?.page,
+      hadFeats = featsGot(),
       first = !save.best[def.id];
     if (def.boss) r.grade = grade({ hits: s.hits, deaths: s.deaths, time: s.time, par: BOSS_PAR[def.boss] });
     const i = LEVELS.indexOf(def);
@@ -583,7 +619,6 @@ async function boot() {
       await wait(5.2);
       await tell(STORY.ending, { freed: first });
       restored = def.id;
-      for (const p of newPapers(before, treasure(save, LEVELS))) gifts.push(p);
       busy = false;
       return menu();
     }
@@ -609,6 +644,9 @@ async function boot() {
       if (!practice)
         await screens.story(def.boss === "heron" ? STORY.heronFreed : STORY.owlFreed, save, { freed: first });
     } else await wait(1.9); // (the lanterns go up from the finish)
+    const opened = practice ? [] : newPapers(before, treasure(save, LEVELS)),
+      inks = practice ? [] : newInks(hadFeats, featsGot());
+    if (!practice) shown = treasure(save, LEVELS);
     app.hud.show(false);
     touch.show(false);
     busy = false;
@@ -622,8 +660,10 @@ async function boot() {
         practice,
         won: isWon(save, def.id),
         feats: row,
-        papers: practice ? [] : newPapers(before, treasure(save, LEVELS)),
+        papers: opened,
+        // (also if it was found on a visit that never got this far)
         tale: !practice && r.page && !hadPage,
+        inks,
       });
       if (v === "tale") {
         const tales = LEVELS.filter((l) => STORY.lost[l.id]);

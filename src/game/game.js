@@ -1,6 +1,6 @@
 // One page being played: the level, the hero, the ink creatures, the shots, the pickups and page marks, the boss,
 // and the events the picture and the sound read each frame. Pure logic, so bots can play it in Node.
-import { dropDown, goOn, throughGate, windDown } from "./after.js";
+import { goOn, throughGate, windDown } from "./after.js";
 import { heartsLess, makeCharm, takeCharm, wearNow } from "./charms.js";
 import { inDen, makeDens, updateDens } from "./secrets.js";
 import { parseLevel, cellAt, isSolid } from "./world.js";
@@ -8,6 +8,7 @@ import { makeHero, updateHero, hurtHero, heroHits, C } from "./hero.js";
 import { makeFoe, foeChars, patrol, updateFoes, updateShots, hurtFoe } from "./foes.js";
 import { freshWord, wordFull, wordCalled, wordTick, WORD } from "./lastWord.js";
 import { CROW, dropLoot } from "./crow.js";
+import { downStep, goDown } from "./downed.js";
 import { BOSSES } from "./bosses.js";
 import { curtainFor } from "./warden.js";
 import { countLeft } from "./gate.js";
@@ -17,7 +18,7 @@ import { makeHush } from "./hush.js";
 import { makeWonders, strikeBell, resetWonders, moveFerries, updateWonders } from "./wonders.js";
 
 export const STEP = 1 / 120;
-const DEAD_LEN = 0.85; // a fall: this long in the ink before the page resets
+const DEAD_LEN = 0.85; // a fall: this long until the page resets behind the ink
 const RESPAWN_INV = 1;
 const MAGNET = 1.7; // a glimmer this close to the hero (centre to centre) flies to it
 const PIT_HOLD = 0.3; // after a fall into ink, the held direction is ignored this long
@@ -39,7 +40,7 @@ const standOff = (inp) => ({
 
 export function createGame(
   def,
-  { unlocks = {}, arts = null, practice = false, shrines = {}, charm = null, charms = {} } = {},
+  { unlocks = {}, arts = null, practice = false, shrines = {}, charm = null, charms = {}, kept = null } = {},
 ) {
   const L = parseLevel(def);
   const G = {
@@ -91,6 +92,11 @@ export function createGame(
     charm: def.plain ? null : charm, // the paper charm Kit wears (charms.js)...
     charmNext: undefined, // ...and the one it is to change to as soon as there is a quiet moment
   };
+  /** The lost page was found before: its hollow stands open. */
+  function havePage() {
+    G.page.taken = G.stats.page = true;
+    for (const d of G.dens) if (inDen(L, d, G.page.x, G.page.y)) d.open = true;
+  }
   let bowed = Object.keys(shrines).length; // (fox shrines found, on this page too)
   const fullHearts = () => C.maxHp + heartsOf(bowed) - heartsLess(G);
   G.maxHp = fullHearts();
@@ -166,6 +172,16 @@ export function createGame(
   }
   for (const l of G.lanterns) l.box = { x0: l.x - 0.45, x1: l.x + 0.45, y0: l.y + 0.6, y1: l.y + 2.1 };
   G.stats.glimmerTotal = G.glimmers.length;
+  // what earlier visits found (`kept`: { stars: { at, count }, page }) is Kit's already: it counts, and only its mark is
+  // left here. (Where nobody wrote down which ones they were, they are the first along the way.)
+  if (kept?.stars) {
+    const { at, count } = kept.stars,
+      old = new Set(at.map((i) => G.glimmers[i]).filter(Boolean));
+    for (const g of [...G.glimmers].sort((a, b) => a.x - b.x)) if (old.size < count) old.add(g);
+    for (const g of old) g.taken = g.found = g.old = true;
+    G.stats.glimmers = old.size;
+  }
+  if (kept?.page && G.page) havePage();
   G.start = { x: start.x, y: start.y };
   G.checkpoint = { x: start.x, y: start.y };
   const born = (x, y) => {
@@ -188,7 +204,8 @@ export function createGame(
         ((r.state === "on" && (cx === r.x0 || cx === r.x1 - 1)) || (r.gate && cx === r.x1 - 1 && G.left > 0)),
     );
   G.extraSolid = (cx, cy) =>
-    curtainAt(cx, cy) || (G.door && G.door.closed && cx === G.door.x && cy >= G.door.y && cy < G.door.y + 6);
+    // (the palisade behind Kit has no top: a hare's leap went over it, and out of the fight)
+    curtainAt(cx, cy) || (G.door && G.door.closed && cx === G.door.x && cy >= G.door.y);
 
   // (from the night of 1-6 on; the fireflies' night comes early in the story, and its fighters with it)
   const fierce = def.fierce ?? (def.chapter > 1 || !!def.dusk);
@@ -260,8 +277,9 @@ export function createGame(
     keep(n);
   };
 
-  G.die = () => {
+  G.die = ({ pit = false } = {}) => {
     if (G.state !== "play") return;
+    goDown(G, { pit });
     // a fall in a Guardian fight: the next try starts at the arena's door, not back at the page's start
     if (G.boss && G.door) G.checkpoint = { x: G.door.x - 1.5, y: standAt(G.door.x - 1.5, G.start.y) };
     G.state = "dead";
@@ -381,10 +399,7 @@ export function createGame(
     G.hero.inv = RESPAWN_INV;
     for (const i of r.taken) if (G.glimmers[i]) G.glimmers[i].taken = true;
     G.stats.glimmers = G.glimmers.filter((g) => g.taken).length;
-    if (r.page && G.page) {
-      G.page.taken = G.stats.page = true;
-      for (const d of G.dens) if (inDen(L, d, G.page.x, G.page.y)) d.open = true;
-    }
+    if (r.page && G.page) havePage();
     for (const k of ["time", "deaths", "hits", "parries", "best"]) G.stats[k] = r[k] || 0;
     return true;
   };
@@ -594,7 +609,6 @@ export function createGame(
     G.t += dt;
     G.stateT += dt;
     if (G.state === "dead") {
-      dropDown(G, dt);
       // presses made in the last moment of a fall are kept for the first step back on the page
       if (G.stateT > DEAD_LEN - 0.15)
         for (const k of ONCE)
@@ -606,7 +620,7 @@ export function createGame(
         G.respawn();
         held = late;
         late = null;
-      }
+      } else downStep(G, dt, standOff(inp));
       return;
     }
     if (G.state === "done" || G.state === "won") {

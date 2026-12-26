@@ -1,8 +1,7 @@
 // What still happens once a page is over. Nothing on it can be won or lost any more, but nobody stops in mid-air either:
 // whatever Kit was in the middle of runs out, it comes down, trots out behind the gate and stands.
 import { updateFoes, updateShots } from "./foes.js";
-import { updateHero, C } from "./hero.js";
-import { cellAt, move } from "./world.js";
+import { updateHero } from "./hero.js";
 import { moveFerries } from "./wonders.js";
 
 const OVER = 9; // a leap this high over the gate is still one through it (any higher and it is out of the picture)
@@ -55,15 +54,4 @@ export function goOn(G, dt) {
   updateFoes(G, dt);
   updateShots(G, dt);
   G.shots = G.shots.filter((s) => s.owner !== "foe");
-}
-
-/** Kit is beaten: crumpled into a ball it drops to the ground, unless the ink has it already. */
-export function dropDown(G, dt) {
-  const h = G.hero;
-  if (h.y < -1 || cellAt(G.L, Math.floor(h.x), Math.floor(h.y + 0.3)) === "w") return;
-  h.vy = Math.max(-C.fallMax, h.vy - C.G * dt);
-  const was = h.vx,
-    on = move(G.L, h, dt, { platforms: G.platforms, extraSolid: G.extraSolid });
-  if (on.wallL || on.wallR) h.vx = was * -0.25;
-  if (on.ground) h.vx *= Math.exp(-9 * dt);
 }

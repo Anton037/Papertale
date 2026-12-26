@@ -2,8 +2,9 @@
 // settings. Each screen returns a promise that settles with the player's choice.
 import { isNight, isTaleWon, isWon } from "../colour.js";
 import { featsOf, featTally } from "../feats.js";
+import { INKS, TURNS, inkOf, inkOpen } from "../inks.js";
 import { copyText } from "../report.js";
-import { keptSave, saveCode, readCode } from "../save.js";
+import { keptSave, pageKept, readCode, saveCode, starsKept } from "../save.js";
 import { foxArt, pageArt, storyArt } from "./art.js";
 import { pagePicture } from "./pictures.js";
 import { goalOf } from "../game/games.js";
@@ -145,6 +146,18 @@ const painted = (art) => `${art}<i class="bare"></i>`;
 const flooded = (art, x, y, wait) =>
   `${art}<i class="flood" style="--at:${x}% ${y}%;animation-delay:${wait.toFixed(2)}s"></i>`;
 
+/** A stroke of an ink, as the tail paints it: its wet body, and the light along it. */
+function pot(q) {
+  const lines = q.turns ? TURNS : [q],
+    h = 34 / lines.length;
+  return `<svg class="kit" viewBox="-2 -2 90 50" aria-hidden="true">${lines
+    .map((c, i) => {
+      const y = 6 + i * h;
+      return `<path d="M2 ${y + h * 0.9}Q34 ${y - 7} 84 ${y + h * 0.25}Q42 ${y + h * 0.35} 8 ${y + h * 1.25}Z" fill="${c.deep}"/><path d="M5 ${y + h * 0.75}Q36 ${y - 5} 80 ${y + h * 0.22}Q42 ${y + h * 0.1} 9 ${y + h}Z" fill="${c.body}"/><path d="M12 ${y + h * 0.42}Q40 ${y - 4} 72 ${y + h * 0.14}Q42 ${y - 1} 14 ${y + h * 0.56}Z" fill="${c.rim}"/>`;
+    })
+    .join("")}</svg>`;
+}
+
 /** A card lies over the scene, which hardly shows round it. */
 export const covered = () => !!root().querySelector(".screen.dim");
 
@@ -269,10 +282,12 @@ export function createScreens(sfx) {
               let meta = "";
               if (b) {
                 // what is still missing shows at a glance: glimmers short of all, a lost page still hidden
-                const all = b.total && (b.glimmers || 0) >= b.total;
+                const have = starsKept(save, l.id),
+                  all = b.total && have >= b.total,
+                  found = pageKept(save, l.id);
                 meta = l.boss
                   ? `<span class="grade">${esc(b.grade || "")}</span>`
-                  : `<span class="gl${all ? " all" : ""}">✦ ${b.glimmers || 0}/${b.total ?? "?"}</span>${hasPage(l) ? `<i class="lpg${b.page ? " on" : ""}" title="${b.page ? "Lost page found" : "Lost page still hidden"}"></i>` : ""} ${b.time ? `<span class="tm">${fmtTime(b.time).split(".")[0]}</span>` : ""}`;
+                  : `<span class="gl${all ? " all" : ""}">✦ ${have}/${b.total ?? "?"}</span>${hasPage(l) ? `<i class="lpg${found ? " on" : ""}" title="${found ? "Lost page found" : "Lost page still hidden"}"></i>` : ""} ${b.time ? `<span class="tm">${fmtTime(b.time).split(".")[0]}</span>` : ""}`;
                 meta += seals(save, l);
                 // the small game by the path: its best, once it has been played well
                 if (goalOf(l) && save.games?.[l.id] >= goalOf(l))
@@ -299,9 +314,9 @@ export function createScreens(sfx) {
             .concat(last && ci === chapters.length - 1 && back ? leaf() : "");
           // the chapter's tally: glimmers kept, lost pages found, the Guardian freed
           const pages = ch.levels.filter(hasPage);
-          const glim = ch.levels.reduce((n, l) => n + (save.best[l.id]?.glimmers || 0), 0);
+          const glim = ch.levels.reduce((n, l) => n + (save.best[l.id] ? starsKept(save, l.id) : 0), 0);
           const glimT = ch.levels.reduce((n, l) => n + (save.best[l.id]?.total || 0), 0);
-          const found = pages.filter((l) => save.best[l.id]?.page).length;
+          const found = pages.filter((l) => pageKept(save, l.id)).length;
           const shrines = ch.levels.filter((l) => l.map.some((r) => r.includes("h")));
           const tally =
             open && !fresh
@@ -328,7 +343,7 @@ export function createScreens(sfx) {
     },
 
     /** `practice`: a practice fight (nothing saved); `won`: the chapter has its colour back; `feats`: the page's feats as {f, got, fresh} (fresh: just earned). */
-    results(def, r, fresh, { last, practice = false, won = false, feats = [], papers = [], tale = false }) {
+    results(def, r, fresh, { last, practice = false, won = false, feats = [], papers = [], inks = [], tale = false }) {
       const rows = [];
       const num = (v, fmt = "n") =>
         `<span class="tick" data-to="${v}" data-fmt="${fmt}">${fmt === "t" ? fmtTime(0) : 0}</span>`;
@@ -340,7 +355,10 @@ export function createScreens(sfx) {
         rows.push(["Hits taken", num(r.hits)]);
         rows.push(["Retries", num(r.deaths)]);
       } else {
-        rows.push(["Glimmers", `${num(r.glimmers)} / ${r.total}` + best(fresh.glimmers)]);
+        rows.push([
+          "Glimmers",
+          `${num(r.glimmers)} / ${r.total}` + (r.found ? `<span class="new">+${r.found}</span>` : ""),
+        ]);
         rows.push(["Lost page", r.pageExists ? (r.page ? "found ✓" : "still hidden") : "-"]);
         if (r.foes) rows.push(["Creatures freed", num(r.foes)]);
         rows.push(["Parries", num(r.parries)]);
@@ -357,11 +375,15 @@ export function createScreens(sfx) {
             `<div class="newpaper">${foxArt(p.look || {})}<span>New paper for Kit: <b>${esc(p.name)}</b></span></div>`,
         )
         .join("");
+      // a new ink for its tail, on a slip pinned to the picture (the page beside it is full on a small phone)
+      const newInk = inks.length
+        ? `<div class="newinks">${inks.map((q) => `<div>${pot(q)}<span>New ink<b>${esc(q.name)}</b></span></div>`).join("")}</div>`
+        : "";
       const btns = practice
         ? '<button class="btn primary" data-v="retry">Practice again</button><button class="btn" data-v="book">The book</button>'
         : `${last ? "" : '<button class="btn primary" data-v="next">Next page</button>'}<button class="btn${last ? " primary" : ""}" data-v="retry">Play again</button><button class="btn" data-v="book">The book</button>${tale ? '<button class="btn" data-v="tale">Read the lost page</button>' : ""}${def.boss ? '<button class="btn" data-v="postcard">Save a postcard</button>' : ""}`;
       const el = mount(
-        `<div class="card results spread"><div class="pic${won ? "" : " grey"}">${practice ? pageArt(def.id) : painted(pageArt(def.id))}${def.boss || !r.glimmers ? "" : ensoSVG(r.glimmers / r.total, `${r.glimmers}/${r.total}`)}</div><div class="txt"><div class="who">${esc(def.id)} · ${practice ? "practice, nothing saved" : `${won ? "page restored" : "page finished"} ${seal(KANJI.done)}`}</div><h2>${esc(def.name)}</h2>${def.boss ? `<div class="big-grade" data-grade="${esc(r.grade)}">${esc(r.grade)}</div>` : ""}<div class="stats">${rows.map(([k, v]) => `<div>${k}</div><div class="v">${v}</div>`).join("")}</div>${newFeats}${newPapers}<div class="btns">${btns}</div></div></div>`,
+        `<div class="card results spread"><div class="pic${won ? "" : " grey"}">${practice ? pageArt(def.id) : painted(pageArt(def.id))}${def.boss || !r.glimmers ? "" : ensoSVG(r.glimmers / r.total, `${r.glimmers}/${r.total}`)}${newInk}</div><div class="txt"><div class="who">${esc(def.id)} · ${practice ? "practice, nothing saved" : `${won ? "page restored" : "page finished"} ${seal(KANJI.done)}`}</div><h2>${esc(def.name)}</h2>${def.boss ? `<div class="big-grade" data-grade="${esc(r.grade)}">${esc(r.grade)}</div>` : ""}<div class="stats">${rows.map(([k, v]) => `<div>${k}</div><div class="v">${v}</div>`).join("")}</div>${newFeats}${newPapers}<div class="btns">${btns}</div></div></div>`,
       );
       // the numbers count up one after another, with a soft tick, then the grade is stamped on
       const ticks = [...el.querySelectorAll(".tick")];
@@ -454,7 +476,21 @@ export function createScreens(sfx) {
         return `<button class="btn paper${p === on ? " on" : ""}${st.open ? "" : " shut"}" data-v="${p.id}" ${st.open ? "" : "disabled"}>${foxArt(p.look || {})}<b>${st.open ? esc(p.name) : "?"}</b><span>${p === on ? "worn now" : st.open ? "fold Kit from this" : st.ask}</span></button>`;
       }).join("");
       const el = mount(
-        `<div class="card papers"><h2>Kit's papers <span class="ftally">✦ ${t.have} / ${t.total}</span></h2><p>Glimmers you keep open new papers. They only change how Kit looks.</p><div class="plist">${list}</div><div class="btns"><button class="btn primary" data-v="back" data-esc>Back to the book</button><button class="btn" data-v="charms">Charms ${CHARMS.filter((c) => save.charms?.[c.page]).length}/${CHARMS.length}</button></div></div>`,
+        `<div class="card papers"><h2>Kit's papers <span class="ftally">✦ ${t.have} / ${t.total}</span></h2><p>Glimmers you keep open new papers. They only change how Kit looks.</p><div class="plist">${list}</div><div class="btns"><button class="btn primary" data-v="back" data-esc>Back to the book</button><button class="btn" data-v="charms">Charms ${CHARMS.filter((c) => save.charms?.[c.page]).length}/${CHARMS.length}</button><button class="btn" data-v="inks">Inks ${INKS.filter((q) => inkOpen(q, featTally(save, levels).got)).length}/${INKS.length}</button></div></div>`,
+      );
+      return choose(el, sfx);
+    },
+
+    /** The inks for Kit's tail: the open ones to dip it in, the others with the feats they still ask for. */
+    inks(save, levels) {
+      const got = featTally(save, levels).got,
+        on = inkOf(save, got);
+      const list = INKS.map((q) => {
+        const open = inkOpen(q, got);
+        return `<button class="btn paper${q === on ? " on" : ""}${open ? "" : " shut"}" data-v="${q.id}" ${open ? "" : "disabled"}>${pot(q)}<b>${open ? esc(q.name) : "?"}</b><span>${q === on ? "on the tail now" : open ? "dip the tail in it" : `feats ${got}/${q.need}`}</span></button>`;
+      }).join("");
+      const el = mount(
+        `<div class="card papers inks"><h2>Inks <span class="ftally">Feats ${got}</span></h2><p>Feats open new inks for Kit's tail. They only change how its strokes look.</p><div class="plist">${list}</div><div class="btns"><button class="btn primary" data-v="back" data-esc>Back</button></div></div>`,
       );
       return choose(el, sfx);
     },
@@ -493,11 +529,11 @@ export function createScreens(sfx) {
       if (i === null)
         i = Math.max(
           0,
-          list.findIndex((l) => save.best[l.id]?.page),
+          list.findIndex((l) => pageKept(save, l.id)),
         );
       for (;;) {
         const l = list[i],
-          have = !!save.best[l.id]?.page,
+          have = pageKept(save, l.id),
           [head, text] = STORY.lost[l.id];
         const body = have
           ? `<div class="who">${esc(head)}</div><p class="hand">${esc(text)}</p>`
@@ -518,7 +554,8 @@ export function createScreens(sfx) {
     /** The book of feats: every page's three feats, earned or still to earn. */
     feats(chapters, save) {
       const all = chapters.flatMap((c) => c.levels);
-      const ft = featTally(save, all);
+      const ft = featTally(save, all),
+        more = INKS.find((q) => !inkOpen(q, ft.got));
       const cols = chapters
         .map((ch) => {
           const pages = ch.levels
@@ -538,7 +575,7 @@ export function createScreens(sfx) {
         })
         .join("");
       const el = mount(
-        `<div class="card featbook"><h2>Feats <span class="ftally">${ft.got} / ${ft.all}</span></h2><div class="fcols">${cols}</div><div class="btns"><button class="btn primary" data-v="back" data-esc>Back to the book</button></div></div>`,
+        `<div class="card featbook"><h2>Feats <span class="ftally">${ft.got} / ${ft.all}${more ? ` · a new ink for Kit's tail at ${more.need}` : ""}</span></h2><div class="fcols">${cols}</div><div class="btns"><button class="btn primary" data-v="back" data-esc>Back to the book</button></div></div>`,
       );
       return choose(el, sfx);
     },
