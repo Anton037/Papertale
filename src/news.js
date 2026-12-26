@@ -8,6 +8,12 @@ import { KANJI } from "./kanji.js";
  */
 export const HIGHLIGHTS = [
   {
+    v: "20.34",
+    sign: KANJI.shut, // shut
+    head: "Nothing gets through",
+    text: "A blow that does no harm is blocked for all to see: a raised blade, a spark, a ring.",
+  },
+  {
     v: "20.33",
     sign: KANJI.rest, // a rest
     head: "Music that breathes",
@@ -48,12 +54,6 @@ export const HIGHLIGHTS = [
     sign: KANJI.pages["1-1"][0], // reeds
     head: "Down in the valleys",
     text: "Look down between the paths: fields, ponds and people. And the feats have a new book.",
-  },
-  {
-    v: "20.26",
-    sign: KANJI.shut, // sealed
-    head: "The sealed gate",
-    text: "A level's gate opens once all its enemies are beaten. Stars are few now, and hidden.",
   },
 ];
 

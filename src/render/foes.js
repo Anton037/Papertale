@@ -781,7 +781,7 @@ export function createFoesView(stage, fx = null) {
       whole(views[i]); // (what it lost in a fall is back in its hands)
       views[i].root.visible = true;
       // (a new life starts its clock again: nothing this one has felt so far counts)
-      views[i].hitAt = views[i].jarAt = undefined;
+      views[i].hitAt = views[i].fendAt = undefined;
     });
     for (let i = G.foes.length; i < views.length; i++) drop(views[i]);
     views.length = G.foes.length;
