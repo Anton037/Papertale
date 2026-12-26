@@ -17,7 +17,7 @@ works with `--unit` too), and
 `npm run check -- --unit` leaves the browser tests out.
 
 On GitHub the groups run side by side (`.github/workflows/test.yml`): the unit tests are shared out over three
-machines (the first also checks formatting and lint), the browser tests over four, and no test runs twice. Slow tests are
+machines (the first also checks formatting and lint), the browser tests over four, and no slow test runs twice. Slow tests are
 dealt by how long they take: the page searches from the table in `tests/part.mjs`, a browser test by the seconds given
 after it (`test(name, fn, secs)`, 5 if left out). Give a new one that takes over 15 seconds its number, or one machine
 ends up with several of them and everybody waits for it. Look at the times in a GitHub run now and then. The unit tests roll the same dice on every run (`tools/dice.js` seeds
