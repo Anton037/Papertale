@@ -2,6 +2,20 @@
 
 What each version of Papertale brought, the newest first. The newest two are in the [README](../README.md).
 
+## Version 20.27
+
+**Down in the valleys.** The second look goes on: what had fallen behind the rest of the game has caught up.
+
+- **Every valley is alive.** Where a gap or a high platform let one look down there was only blank paper. Now there are fields in
+  steps, by season: rice being planted, lily ponds, a dead marsh, the harvest hung up to dry, tea, and snow with tracks in it.
+  Herons fish there, farmers work, scarecrows sway, and stone lanterns light as Kit passes.
+- **The caves' walls** have seams of bright stone, old shells, roots and straw ropes with folded paper.
+- **The feats have a new book:** a picture for every page and three seals beside it. Tap one to read what it asks for.
+- **Hidden hollows keep their secret:** a dark square in the earth no longer shows where they are.
+- **20.27.1, everything together.** One look at all these updates as a single game. Archers and crows no longer get out of the
+  closed gate. Balloon, tower, chimes and fortune box fold away while there is a fight around them, and pop up again after it. A
+  paper that was open once stays open. Enemies no longer turn invisible when Kit falls right after a finisher.
+
 ## Version 20.26
 
 **The sealed gate.** A level is about its enemies now: beat them all, then walk out.
@@ -15,8 +29,6 @@ What each version of Papertale brought, the newest first. The newest two are in 
 - **Stars are something to find.** Eight on each level instead of long trails, tucked under banks, on side ledges and in corners.
   They glint from afar. Progress on older pages is carried over by share.
 - **The way is easier to read.** Small wooden hands point the way where a level turns, climbs or drops.
-
-What came before is in the [change log](docs/CHANGELOG.md).
 
 ## Version 20.25
 

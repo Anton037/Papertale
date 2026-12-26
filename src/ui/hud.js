@@ -98,6 +98,14 @@ export function createHud(app) {
     if (ink > was) again(el, "wet");
     else if (was - ink > 0.4 && ink > 0) again(el, "spill");
   }
+  /** So many blows are left with Kit's eyes alight. */
+  function lit(n) {
+    if (n === (st.lit || 0)) return;
+    const el = $("lit");
+    if (n > (st.lit || 0)) el.innerHTML = "<i></i>".repeat(n);
+    else [...el.children].forEach((i, k) => i.classList.toggle("gone", k >= n));
+    st.lit = n;
+  }
   function boss(G, start = false) {
     const b = G.boss;
     const bar = $("bossBar");
@@ -188,6 +196,7 @@ export function createHud(app) {
     if (G.boss && G.boss.state === "fight") boss(G);
     if (G.hero.hp !== st.hp) hearts(G);
     brush(G);
+    lit(G.brush.lit);
     foes(G);
   }
   function perf(on, dt, extra = "") {

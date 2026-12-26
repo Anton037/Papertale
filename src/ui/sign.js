@@ -39,6 +39,7 @@ export function createSign(canvas) {
     ratio = 1,
     box = { x: 0, y: 0, s: 1 };
   let s = null; // the sign that is being painted
+  let thick = 0.068; // half the width of a stroke: a sign with many of them is written finer
   const trails = new Map(); // what a finger has just drawn: id -> [{x, y, t}]
 
   function fit(w, h) {
@@ -58,7 +59,7 @@ export function createSign(canvas) {
   function brush(q, from, to, seed, color, alpha, { dry = 0, wide = 1 } = {}) {
     if (to - from < 0.01) return;
     const way = atan2(q[3] - q[1], q[2] - q[0]),
-      w = box.s * 0.068 * wide,
+      w = box.s * thick * wide,
       nx = -sin(way),
       ny = cos(way);
     const at = (t, off) => {
@@ -296,6 +297,43 @@ export function createSign(canvas) {
     c.restore();
   }
 
+  /** A line that comes to a point at both ends. */
+  function sliver(x, y, way, len, wide, color, from = -1, to = 1) {
+    const dx = cos(way) * len,
+      dy = sin(way) * len,
+      m = (from + to) / 2;
+    c.fillStyle = color;
+    c.beginPath();
+    c.moveTo(x + dx * from, y + dy * from);
+    c.quadraticCurveTo(x + dx * m - sin(way) * wide, y + dy * m + cos(way) * wide, x + dx * to, y + dy * to);
+    c.quadraticCurveTo(x + dx * m + sin(way) * wide, y + dy * m - cos(way) * wide, x + dx * from, y + dy * from);
+    c.fill();
+  }
+  /** A stroke of the storm: there at once from end to end, and gone almost as fast. The last one stays the longest. */
+  function slash(q, at) {
+    const p = at(q.x, q.y),
+      run = out(clamp(q.t / 0.05, 0, 1)),
+      k = clamp((q.t - 0.03) / (q.last ? 0.24 : 0.17), 0, 1),
+      len = max(W, H) * (0.34 + 0.12 * rnd(q.i, 4)) * (q.last ? 1.25 : 1),
+      wide = p.u * (q.last ? 0.36 : 0.25) * (1 - k) ** 2;
+    if (k >= 1) return scar(q, at, PAPER, 0.5);
+    if (s.grade === "perfect")
+      sliver(p.x, p.y, q.way, len * 1.06, wide * 2.1 + 1, `rgba(${RED},0.9)`, -1, -1 + 2 * run);
+    sliver(p.x, p.y, q.way, len, wide + 0.8, `rgb(${PAPER})`, -1, -1 + 2 * run);
+    // paper dust thrown off along it
+    for (let i = 0; i < 6; i++) {
+      const a = q.way + (rnd(q.i, i + 30) - 0.5) * 0.7,
+        d = p.u * (0.5 + 3.4 * rnd(q.i, i + 50)) * (0.4 + 0.6 * out(k)),
+        r = p.u * (0.05 + 0.09 * rnd(q.i, i + 70)) * (1 - k);
+      sliver(p.x + cos(a) * d, p.y + sin(a) * d, a + rnd(q.i, i + 90) * 3, r, r * 0.45, `rgb(${PAPER})`);
+    }
+  }
+  /** What is left of it: a hair of a line across whoever stands there. */
+  function scar(q, at, color = NIGHT, alpha = 0.95) {
+    const p = at(q.x, q.y);
+    sliver(p.x, p.y, q.way, p.u * (q.size || 1), max(1.1, p.u * 0.028), `rgba(${color},${alpha})`);
+  }
+
   /** Weapon on weapon: a star of torn paper where the smudge was turned aside. */
   function star(x, y, k) {
     const R = H * 0.34 * out(k);
@@ -326,9 +364,11 @@ export function createSign(canvas) {
         dir: 1,
         hit: null,
         line: 0,
+        slashes: [], // of the storm, on the page
         open: -1,
         their: -1,
       };
+      thick = 0.075 - 0.0045 * sign.s.length + 0.0085;
       canvas.classList.remove("gone");
       trails.clear();
     },
@@ -354,12 +394,22 @@ export function createSign(canvas) {
     set line(y) {
       if (s) s.line = y;
     },
+    /** One stroke of the storm: through (x, y) on the page, along `way`. `off`: how far it misses the middle. */
+    slash(e) {
+      if (!s) return;
+      if (s.phase !== "storm") Object.assign(s, { phase: "storm", t: 0 });
+      s.slashes.push({ ...e, t: 0 });
+    },
     cut(dir) {
       if (s) Object.assign(s, { phase: "cut", dir, t: 0 });
     },
     /** Turned aside at (x, y) on the screen. */
     parried(x, y) {
       if (s) Object.assign(s, { phase: "smudge", hit: { x, y }, t: 0, dimT: 1 });
+    },
+    /** The page goes on: nothing is held back any more. */
+    loose() {
+      if (s) s.slashes = [];
     },
     end() {
       s = null;
@@ -373,9 +423,10 @@ export function createSign(canvas) {
     },
     /**
      * `ask`: the stroke waited for ({ i, left, of }), or null. `kit` and `them`: where their eyes are on the screen
-     * ({ x, y, dir, u }), while it is dark; `left`: how many seconds of that there still are.
+     * ({ x, y, dir, u }), while it is dark; `left`: how many seconds of that there still are. `at(x, y)`: where a point of
+     * the page is on the screen, as { x, y, u }.
      */
-    update(dt, w, h, ask, { kit, them, left = 1 } = {}) {
+    update(dt, w, h, ask, { kit, them, left = 1, at = null } = {}) {
       if (!s) return;
       fit(w, h);
       const size = min(h * 0.5, w * 0.42);
@@ -383,8 +434,11 @@ export function createSign(canvas) {
       s.t += dt;
       s.askT += dt;
       for (const m of s.marks) m.t += dt;
+      for (const q of s.slashes) q.t += dt;
       c.setTransform(ratio, 0, 0, ratio, 0, 0);
       c.clearRect(0, 0, w, h);
+      // (what the storm has done to them can be seen for as long as the page stands still)
+      if (at && (s.phase === "wait" || s.phase === "cut")) for (const q of s.slashes) scar(q, at);
       if (s.phase === "wait") return;
       if (s.phase === "paint") {
         sheet(out(clamp((s.marks.length ? 1 : s.askT) / 0.15, 0, 1)), PAPER);
@@ -434,6 +488,11 @@ export function createSign(canvas) {
         }
         if (s.open >= 0 && kit) eyes(kit, s.open, "255,255,255", "236,240,255", clamp(1 - left / 0.12, 0, 1));
         if (s.their >= 0 && them) eyes(them, s.their, "255,226,214", "255,58,36");
+      } else if (s.phase === "storm") {
+        const q = s.slashes.at(-1);
+        // (with every stroke the two of them stand there black for a blink)
+        night(1 - 0.3 * Math.exp(-q.t * 26));
+        if (at) for (const p of s.slashes) slash(p, at);
       } else if (s.phase === "cut") {
         if (s.t > 0.85) return void (s.phase = "wait");
         const t = s.t - 0.08; // (the stroke is through before anything can be seen of it)

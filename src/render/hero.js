@@ -552,6 +552,27 @@ export function createHeroView(stage, fx = null) {
   const flash = glow("#ffd76a", 2.2, 0);
   flash.visible = false;
   root.add(flash);
+  // Kit's eye alight after a sign without a fault: white, and drawing a line of light behind it as Kit moves
+  const lit = new GFX.Group(),
+    litGlow = glow("#dfe6ff", 0.75, 0.6),
+    streakM = new GFX.UnlitMaterial({ color: "#ffffff", transparent: true, opacity: 0.8, depthWrite: false }),
+    streak = new GFX.Mesh(
+      new GFX.ShapeGeometry(
+        (() => {
+          const line = new GFX.Shape();
+          line.moveTo(0, 0.04);
+          line.lineTo(-1, 0);
+          line.lineTo(0, -0.04);
+          return line;
+        })(),
+      ),
+      streakM,
+    ),
+    litEye = new GFX.Mesh(new GFX.CircleGeometry(0.05, 10), new GFX.UnlitMaterial({ color: "#ffffff" }));
+  lit.add(litGlow, streak, litEye);
+  lit.position.z = 0.3;
+  lit.visible = false;
+  root.add(lit);
   // gold commas round the head while Kit reels from a parried blow
   const dizzy = makeDizzy(lean);
   dizzy.g.position.y = 1.15;
@@ -1168,6 +1189,19 @@ export function createHeroView(stage, fx = null) {
     }
     ink.update(h, dt, t, INK_AT, C, stage.mood?.light, dead);
     if (end) lastFalls.draw(G.fall, h, { root, flip, lean, puppet: R.root }, dt);
+    lit.visible = G.brush.lit > 0 && !dead && !G.word;
+    if (lit.visible) {
+      // (where the eye was in the last picture, seen from where Kit stood then)
+      const [ex, ey] = at(R.eye),
+        [ox, oy] = at(root),
+        fast = Math.hypot(h.vx, h.vy);
+      lit.position.set(ex - ox, ey - oy, 0.3);
+      litEye.scale.y = Math.max(0.2, R.eye.scale.y * 0.8);
+      litGlow.material.opacity = 0.5 + 0.12 * Math.sin(t * 7);
+      st.litLen = damp(st.litLen || 0, Math.min(1.5, fast * 0.09), 14, dt);
+      streak.scale.x = Math.max(0.001, st.litLen);
+      if (fast > 0.5) streak.rotation.z = Math.atan2(h.vy, h.vx);
+    }
 
     // contact shadow
     const fy = floorY(G, rx, ry + 0.2);
