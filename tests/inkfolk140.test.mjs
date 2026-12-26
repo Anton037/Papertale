@@ -101,12 +101,12 @@ function fight(foes, chapter, style, skill = 0) {
 const wins = (n, ...a) => seeded(140, () => Array.from({ length: n }, () => fight(...a)).filter(Boolean).length);
 
 test("reading the inkfolk wins, hammering the button doesn't", () => {
-  for (const [foes, chapter, skill = 0.85, least = 16] of [
+  for (const [foes, chapter, skill = 0.85, least = 8] of [
     ["B", 1],
-    ["T", 1],
-    ["BT", 2, 0.97, 6], // (two trained ones at once on the later pages leave hardly any room for a slip)
-    ["M", 1, 0.85, 12],
-    ["M", 2, 0.9, 12],
+    ["T", 1, 0.85, 14],
+    ["BT", 2, 0.97, 2], // (two trained ones at once on the later pages leave hardly any room for a slip)
+    ["M", 1, 0.85, 7],
+    ["M", 2, 0.9, 7],
   ]) {
     const mash = wins(20, foes, chapter, "mash"),
       read = wins(20, foes, chapter, "read", skill);

@@ -87,7 +87,7 @@ test("a duel ground shuts, sends its waves one after the other, mends a heart an
   const alive = () => G.foes.filter((e) => !e.dead).length;
   assert.equal(alive(), 0, "nobody there before");
   G.hero.x = 14;
-  G.hero.hp = 3;
+  G.hero.hp = 1;
   assert.ok(types(run(G, 0.2)).includes("ringShut"));
   run(G, 1);
   assert.equal(alive(), 1);

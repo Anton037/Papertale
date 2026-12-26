@@ -5,6 +5,7 @@
 // falling forever, an error thrown. Each failure comes with its page, seed and time, so it replays exactly.
 // Usage: node tools/sweep.mjs [level-id ...] [--runs N] [--sec S] [--seed N]
 import { createGame, STEP } from "../src/game/game.js";
+import { ENDS } from "../src/game/lastFall.js";
 import { cellAt, isSolid } from "../src/game/world.js";
 import { LEVELS } from "./reach.mjs";
 import { pathToFileURL } from "node:url";
@@ -109,6 +110,8 @@ export const STYLES = {
 };
 
 const BASE = { x: 0, down: false, jumpHeld: false, jump: false, act: false, parry: false, dodge: false };
+// (the longest way to go there is, and a little)
+const LONGEST = Math.max(...Object.values(ENDS).map((e) => e.len)) + 0.5;
 const STATES = new Set(["play", "dead", "done", "won"]);
 // how long one move may last before the hero counts as stuck in it (seconds of game time)
 const MOVE_MAX = { atk: 2, dodge: 2, dash: 2, dive: 6, parry: 2 };
@@ -252,7 +255,7 @@ function play(def, r, { seed, style, sec, at, restarts, practice, trace }) {
       }
     }
     deadT = G.state === "dead" ? deadT + STEP : 0;
-    if (deadT > 2) report(`the fall never ends (${deadT.toFixed(2)} s)`);
+    if (deadT > LONGEST) report(`the fall never ends (${deadT.toFixed(2)} s)`);
     if (G.shots.length > 120) report(`${G.shots.length} shots in flight`);
     if (G.foes.length > startFoes) report(`creatures multiplied: ${G.foes.length} from ${startFoes}`);
     for (const e of G.foes)

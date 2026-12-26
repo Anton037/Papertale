@@ -2,6 +2,15 @@
 
 What each version of Papertale brought, the newest first. The newest two are in the [README](../README.md).
 
+## Version 20.43
+
+**On your home screen.** Papertale opens from its own icon, without the browser around it.
+
+- **Home screen app** in the book. Chrome and its relatives open their own install window. Firefox on Android and the iPhone only
+  allow it from their menu, so the book shows the steps there, and leaves full screen so the menu can be reached.
+- **Opened from the icon**, the game has the whole screen, sideways. If the phone's own bars are still up (Firefox may leave them),
+  the first tap clears them away.
+
 ## Version 20.42
 
 **One book, in colour.** Some pictures in the book were grey and others coloured, side by side.

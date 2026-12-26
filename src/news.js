@@ -8,6 +8,12 @@ import { KANJI } from "./kanji.js";
  */
 export const HIGHLIGHTS = [
   {
+    v: "20.46",
+    sign: KANJI.luck.small[0], // small
+    head: "Three hearts",
+    text: "Kit has three hearts now, not five. Runs of perfect parries mend them, checkpoints too.",
+  },
+  {
     v: "20.44",
     sign: KANJI.pages["1-4"][0], // ink
     head: "True colours",
@@ -48,12 +54,6 @@ export const HIGHLIGHTS = [
     sign: KANJI.pages["2-1"][0], // wind
     head: "A wind to ride",
     text: "Wind never pushes Kit back now and rests in fights. Open your wings in it: it lifts you.",
-  },
-  {
-    v: "20.35",
-    sign: KANJI.fine[0], // to look
-    head: "Guards bite back",
-    text: "Strike a raised guard and you are parried, stunned and hit. Read their attacks instead.",
   },
 ];
 

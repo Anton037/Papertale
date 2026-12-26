@@ -24,7 +24,7 @@ const RESPAWN_INV = 1;
 const MAGNET = 1.7; // a glimmer this close to the hero (centre to centre) flies to it
 const PIT_HOLD = 0.3; // after a fall into ink, the held direction is ignored this long
 /** Extra hearts for this many fox shrines found. */
-export const heartsOf = (n) => Math.floor(n / 2);
+export const heartsOf = (n) => Math.floor(n / 4);
 const SPRING = 25; // a spring reed's fling: about six cells up
 
 /** In the last stroke of a Guardian fight Kit stands: only the raised tail counts (see bosses.js). */
@@ -555,7 +555,7 @@ export function createGame(
     }
   }
 
-  /** Kit has bowed to a fox shrine: whole again, and every second shrine found is a heart more, for good. */
+  /** Kit has bowed to a fox shrine: whole again, and all four shrines found are a heart more, for good. */
   function bow(s) {
     const n = Object.keys(shrines).length + (shrines[def.id] ? 0 : 1);
     const more = heartsOf(n) > heartsOf(bowed);

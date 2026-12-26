@@ -136,7 +136,7 @@ export function createWonderFx({ G, fx, hud, level, shake, vibrate, kick, stage,
         });
         fx.word(e.x, e.y + 3, e.more ? "One heart more" : "A fox shrine", "big");
         hud.hearts(G);
-        hud.toast(poem + (e.more ? "" : " (One more shrine, and Kit grows a heart.)"), 8);
+        hud.toast(poem + (e.more ? "" : " (All four shrines together, and Kit grows a heart.)"), 8);
         vibrate(60);
         onShrine?.();
         break;

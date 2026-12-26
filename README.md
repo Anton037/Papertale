@@ -11,6 +11,16 @@ offline after the first load. Nothing is ever sent anywhere: progress stays on t
 
 [Play Papertale](https://anton037.github.io/Papertale/)
 
+## Version 20.46
+
+**Three hearts.** Kit has three of them now, not five. Checkpoints still make it whole again.
+
+- **Every mistake counts.** A counter-blow, a heavy cut and a careless jump, and the page begins again at its last checkpoint.
+- **Parries are the way back.** Five perfect ones in a row mend a heart, four against a Guardian.
+- **The Heron's fight** is a little shorter for it, not softer.
+- **Fox shrines:** all four together grow Kit a fourth heart, for good.
+- **Two charms** go with it: the Firefly mends with every third perfect parry, the Last leaf cuts deeper on the last heart.
+
 ## Version 20.44
 
 **True colours.** Every fighter, Guardian and level watched up close once more, this time in motion.
@@ -22,15 +32,6 @@ offline after the first load. Nothing is ever sent anywhere: progress stays on t
   everything near them pale. Gold stays gold, and orange stays orange.
 - **The Guardians' ink splashes on the ground.** It used to fall on inside the earth and lit it up from within.
 - **An enemy in the air** no longer hides behind its own words.
-
-## Version 20.43
-
-**On your home screen.** Papertale opens from its own icon, without the browser around it.
-
-- **Home screen app** in the book. Chrome and its relatives open their own install window. Firefox on Android and the iPhone only
-  allow it from their menu, so the book shows the steps there, and leaves full screen so the menu can be reached.
-- **Opened from the icon**, the game has the whole screen, sideways. If the phone's own bars are still up (Firefox may leave them),
-  the first tap clears them away.
 
 What came before is in the [change log](docs/CHANGELOG.md).
 
@@ -65,7 +66,7 @@ What came before is in the [change log](docs/CHANGELOG.md).
 - **Two chapters of seven pages.** Lantern Pond (the Reed Path, Glowworm Banks, Crow Marsh, the Ink Pond, Maple Hollow,
   Lantern Night and the Heron's Pond) and Snow Ridge (Windy Steps, Frozen Brook, Icicle Cliffs, Crumbling Drifts, the
   Steam Caves, Summit Night and the Owl's Summit), each with its own fighters, music, ambience and light. Every page but
-  the Guardians' hides stars and one lost page, and four of them a **fox shrine**: every second one is a heart for good.
+  the Guardians' hides stars and one lost page, and four of them a **fox shrine**: all four together are a heart for good.
 - **Painted pages.** A Guardian's whole page is drained to grey ink until it is freed. Where a fighter is freed, wild flowers come up. A
   scroll hangs on every page but the Guardians': walk past, and the animal painted on it comes alive and shows roughly
   where the lost page is.
