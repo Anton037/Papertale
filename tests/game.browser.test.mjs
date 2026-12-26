@@ -1384,20 +1384,27 @@ test("in Firefox on Android the book shows how to add the game, and the added ga
   assert.deepEqual(errors, []);
   await context.close();
 
-  // from the home screen: the address the manifest opens
+  // from the home screen: the address the manifest opens, with a save that has full screen switched off (phones had a box
+  // for it once). Firefox says no as a finger comes down and yes as it lifts, so the test's browser does the same.
   const { start_url } = await (await fetch(new URL("manifest.webmanifest", url))).json();
-  for (const [bars, height] of [
-    [false, 390],
-    [true, 414],
-  ]) {
-    const context = await browser.newContext({ ...phone, screen: { width: 780, height } });
-    const { page, errors } = await open(context, `${start_url.replace("./", "")}&skip`);
-    await book(page);
-    assert.equal(await page.locator('#screens button[data-v="install"]').last().isVisible(), false);
-    assert.equal(await full(page), bars);
-    assert.deepEqual(errors, []);
-    await context.close();
-  }
+  const app = await browser.newContext(phone);
+  await app.addInitScript(() => {
+    localStorage.setItem(
+      "papertale.save.v1",
+      JSON.stringify({ layout: 12, settings: { music: 0, sfx: 0, fullscreen: false } }),
+    );
+    const real = Element.prototype.requestFullscreen;
+    Element.prototype.requestFullscreen = function (options) {
+      if (["pointerdown", "touchstart"].includes(window.event?.type)) return Promise.reject(new TypeError("denied"));
+      return real.call(this, options);
+    };
+  });
+  const opened = await open(app, `${start_url.replace("./", "")}&skip`);
+  await book(opened.page);
+  assert.equal(await full(opened.page), true, "one tap and the phone's bars are gone");
+  assert.equal(await opened.page.locator('#screens button[data-v="install"]').last().isVisible(), false);
+  assert.deepEqual(opened.errors, []);
+  await app.close();
 }, 20);
 
 test("on a phone the first tap goes full screen, leaving it pauses, and the book offers installing", async () => {
@@ -1443,21 +1450,12 @@ test("on a phone the first tap goes full screen, leaving it pauses, and the book
     timeout: 5000,
   });
 
-  // switched off in the settings, full screen ends and a tap no longer brings it back
+  // it can't be left off by mistake: a phone has no box for it in the settings
   await page.locator("#pauseBtn").tap();
   await tap("settings");
-  await page.locator("#sFull").waitFor();
-  await page.waitForTimeout(450);
-  await page.locator("#sFull").tap();
-  await page.waitForFunction(() => !document.fullscreenElement, null, { timeout: 5000 });
-  await tap("back");
-  await tap("resume");
-  await page.waitForTimeout(400);
-  assert.equal(await full(), false);
-  assert.equal(
-    await game(page, () => JSON.parse(localStorage.getItem("papertale.save.v1")).settings.fullscreen),
-    false,
-  );
+  await page.locator("#sMusic").waitFor();
+  assert.equal(await page.locator("#sFull").count(), 0);
+  assert.equal(await full(), true);
   assert.deepEqual(errors, []);
   await context.close();
 }, 14);
