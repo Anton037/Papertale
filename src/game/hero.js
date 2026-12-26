@@ -66,7 +66,8 @@ export const C = {
   // every third perfect parry in a row leaves a gold ring: the next Act throws it (the Counter-fold)
   counterEvery: 3,
   counterLen: 4,
-  mendEvery: 5, // every fifth perfect parry in a row without a hit mends a heart
+  mendEvery: 8, // every eighth perfect parry in a row without a hit mends a heart
+  mendBoss: 5, // ...and every fifth against a Guardian, whose fight is longer than any other
   counterSpeed: 23,
   // the great stroke: Act held, standing still, gathers it, letting go looses it
   drawFrom: 0.2, // held this long, the tail goes up (a slow tap never does it)
