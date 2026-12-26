@@ -8,6 +8,12 @@ import { KANJI } from "./kanji.js";
  */
 export const HIGHLIGHTS = [
   {
+    v: "20.35",
+    sign: KANJI.fine[0], // to look
+    head: "Guards bite back",
+    text: "Strike a raised guard and you are parried, stunned and hit. Read their attacks instead.",
+  },
+  {
     v: "20.34",
     sign: KANJI.shut, // shut
     head: "Nothing gets through",
@@ -48,12 +54,6 @@ export const HIGHLIGHTS = [
     sign: KANJI.cut, // cut down
     head: "A finisher that finishes",
     text: "Longer, faster signs. One that lands fells the enemy, a flawless one gives you even more.",
-  },
-  {
-    v: "20.27",
-    sign: KANJI.pages["1-1"][0], // reeds
-    head: "Down in the valleys",
-    text: "Look down between the paths: fields, ponds and people. And the feats have a new book.",
   },
 ];
 

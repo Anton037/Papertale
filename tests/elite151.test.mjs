@@ -211,7 +211,7 @@ const hammer = (G, secs, every = 0.17) => {
 const toLock = (char) => {
   const real = Math.random;
   // (how it answers a second blow is settled by dice: this is the roll for blade to blade)
-  Math.random = () => 0.3;
+  Math.random = () => 0.9;
   const d = duel(char, 1.3);
   for (let i = 0; i < 12 && d.e.mode !== "lock"; i++) hammer(d.G, 0.1, 0.1);
   Math.random = real;
