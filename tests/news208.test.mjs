@@ -26,3 +26,9 @@ test("versions are compared as numbers, and a player sees as new only what came 
   assert.equal(newSince("1.0.0").length, HIGHLIGHTS.length);
   assert.notEqual(newsOf("19.10.0"), newsOf("19.1.0"));
 });
+
+test("the site can be published: the command it is built with is still the build", () => {
+  const { scripts, papertale } = JSON.parse(fs.readFileSync("package.json", "utf8"));
+  assert.equal(scripts.build, "node build.js");
+  assert.match(papertale.build, new RegExp(`^r${version.replaceAll(".", "")}`));
+});
