@@ -166,6 +166,13 @@ export function createHeroPose() {
       case "limp":
         set(-0.12, -0.5, 0.95, -0.25, -0.15, 0.2, -0.3, 0.2);
         return 11;
+      case "curl": // on its back, and the paws sink in
+        set(0.05, -1.0, 0.9, 0.35, -1.0, -0.35, -1.0, 0.12);
+        return 7;
+      case "splat": // flat on its belly, a paw to each corner
+        set(0, -1.0, 0.25, 1.45, 0, -1.45, 0, 0.3);
+        P.y = 0.1;
+        return 26;
       case "stiff": // every hair on end
         set(0.04, 0.16, -0.75, 0.32, 0, -0.32, 0, 0.1);
         return 60;
@@ -592,7 +599,7 @@ export function createHeroPose() {
       s.tip += s.tipV * d;
       // ears: laid back by speed, thrown up by a fall, pricked at whatever is near
       const base =
-        hurt > 0
+        hurt > 0 || (dead && st.end?.shut)
           ? -0.6
           : atk || h.dash || h.dive
             ? -0.4

@@ -2,6 +2,74 @@
 
 What each version of Papertale brought, the newest first. The newest two are in the [README](../README.md).
 
+## Version 20.43
+
+**On your home screen.** Papertale opens from its own icon, without the browser around it.
+
+- **Home screen app** in the book. Chrome and its relatives open their own install window. Firefox on Android and the iPhone only
+  allow it from their menu, so the book shows the steps there, and leaves full screen so the menu can be reached.
+- **Opened from the icon**, the game has the whole screen, sideways. If the phone's own bars are still up (Firefox may leave them),
+  the first tap clears them away.
+
+## Version 20.42
+
+**One book, in colour.** Some pictures in the book were grey and others coloured, side by side.
+
+- **Every picture alike.** The pages in the book, Old Moth's story, the lost pages, the results and the page behind the title
+  are in full colour from the start, like the levels themselves.
+- **Locked pages** lie in the shade under their seal, with their own colours still to be seen.
+- **Grey ink belongs to the Guardians.** Only the page a Guardian is fought on is drained, and its colour floods back as it is freed.
+
+## Version 20.41
+
+**The last word, never the same twice.** The finisher goes through everybody, works in the air, and ends in many ways.
+
+- **Through all of them.** Whoever stands near the one it is meant for is in it too, up to five. The sign gets longer and
+  quicker with each of them. A flawless one fells all the common fighters, one after the other. With a slip only the first
+  falls and the rest are hurt. Masters and wardens beside it always live on.
+- **In the air.** A leap is no longer in the way: the page stops with Kit hanging in it, and Kit lands behind them.
+- **Seven endings.** A storm of strokes, a thread of ink from one to the next, a fall out of the sky, a wheel, a red ring with
+  the day inside it, eyes that open all round, and a single stroke after a long silence. Where Kit is, how many there are, the
+  hour, the last heart and luck choose one, and it is never the one from last time.
+- **Each has its own pictures, camera and sounds.**
+- **Turned aside in the air** Kit drops straight down, so it doesn't end up in a pool as well.
+
+## Version 20.40
+
+**The hare in the ink.** What Kit's tail paints on it is drawn anew.
+
+- **A real hare for the great leap.** Two long ears with a pale inside grow over Kit's own. They hang over while the leap is gathered
+  and prick up when it is ready. The hind legs have a thigh, a shank and a long foot now; they kick out straight as Kit leaves the page.
+- **The moon mallet** is turned from one log, bound twice, with the new moon on its cheek. It gives a little as it strikes and leaves
+  one broad sweep in the air.
+- **Wings that grow out of the shoulder.** Short feathers lie over the roots of the long ones, and the far wing no longer sticks out in
+  front of Kit's nose.
+- Everything plays exactly as before.
+
+## Version 20.39
+
+**The last blow decides.** How Kit's last heart goes no longer depends on whose blow it was, but on the blow.
+
+- **What hit is what you see.** The wave the monk stamps out of the ground throws Kit up and over; it used to flatten it, as if he
+  had stood there with his staff. Only what really comes down on Kit's head flattens it.
+- **Every weapon has its weight.** A plain blow with wood knocks Kit over, one with a run behind it sends it off the page, one
+  round the ankles takes its feet away. A thrown Kit is a real body: it bounces, meets walls, or lands in the ink and drowns.
+- **Blades cut the way they came:** level, steep out of a leap, or from the ground up.
+- **Arrows are counted.** Only those that really come stick in Kit, at the angle they flew, and one with a wall behind Kit pins it there.
+- **Ink soaks from the side it struck,** in its own colour. A flying cut is through at once, without anybody putting a sword away.
+- **Nobody finishes what they can't reach.** Whoever shot, or stands on another ledge, only looks on.
+
+## Version 20.37
+
+**A wind to ride.** The wind of the snow levels never pushes Kit about any more, and it can be seen.
+
+- **Nobody is blown back.** Kit leans into it and stands. Running against it is a little slower, running with it a little faster.
+- **Open wings are what it is for.** From behind it carries them far, as before. Turned into it, they climb like a kite.
+- **It holds its breath for a fight.** With an enemy close the air falls still, and the wind comes back once they are beaten.
+- **It can be read.** A windsock of red ribbons stands on the banks: limp in a calm, fluttering just before a gust, straight out
+  while it lasts. Long brush strokes curl across the page, and all the falling snow goes with them.
+- **The Frost Owl's gale** follows the same rules. It throws more snow for it.
+
 ## Version 20.35
 
 **Every blow at a raised guard has its price.** Whoever just keeps attacking loses now, fast, against everybody.

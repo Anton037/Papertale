@@ -35,7 +35,7 @@ test("whatever a fighter throws is steel, not ice, and nobody is frozen by it", 
         Object.assign(h, { inv: 0, hp: 0 });
         G.die({ from: s });
         assert.equal(G.fall.way, "arrows");
-        assert.ok(G.fall.star);
+        assert.ok(G.fall.what === "star");
       }
       if (seen.has(ch)) break;
     }

@@ -6,12 +6,12 @@ with, and it paints you **ink wings**, a **great leap** and a **moon mallet** in
 back with a painted ring, slip into the page to let violet ink pass, and free the inked Guardians so their pages turn
 back to paper. It is a hard game, won by reading and parrying. Plays in the browser on desktop (keyboard, or mouse for strikes and parries) and on
 phones and tablets held sideways (held upright, it asks you to turn the device). On a phone the first tap goes full
-screen and locks to landscape, and on Android the book offers to install it as an app that opens full screen. Works
+screen and locks to landscape, and the book offers to put it on the home screen as an app that opens full screen. Works
 offline after the first load. Nothing is ever sent anywhere: progress stays on the device.
 
 [Play Papertale](https://anton037.github.io/Papertale/)
 
-## Version 20.38
+## Version 20.45
 
 **Room to land.** Whether a place can be reached was always checked. Now it is also checked how often a thumb gets there.
 
@@ -21,16 +21,17 @@ offline after the first load. Nothing is ever sent anywhere: progress stays on t
 - **Wider perches** over the marsh (1-3), and a star that sat on the tip of a lone pole has a platform.
 - **Lost pages and charms** in 1-4, 1-6, 2-1 and 2-2 are as hidden as before, but not fiddly any more once found.
 
-## Version 20.37
+## Version 20.44
 
-**A wind to ride.** The wind of the snow levels never pushes Kit about any more, and it can be seen.
+**True colours.** Every fighter, Guardian and level watched up close once more, this time in motion.
 
-- **Nobody is blown back.** Kit leans into it and stands. Running against it is a little slower, running with it a little faster.
-- **Open wings are what it is for.** From behind it carries them far, as before. Turned into it, they climb like a kite.
-- **It holds its breath for a fight.** With an enemy close the air falls still, and the wind comes back once they are beaten.
-- **It can be read.** A windsock of red ribbons stands on the banks: limp in a calm, fluttering just before a gust, straight out
-  while it lasts. Long brush strokes curl across the page, and all the falling snow goes with them.
-- **The Frost Owl's gale** follows the same rules. It throws more snow for it.
+- **The ink glows, not the eyes.** After a flawless sign the tip of Kit's tail shines white-hot in its own ink. So does every blow,
+  and it dims with each of the five. A row of shining drops under the hearts counts them.
+- **Kit stays a fox when it is hit.** It used to turn into something like a pink piglet. Now it is a white blink and a flash of red.
+- **Light keeps its colour.** The golden flash before a blow burned out to a white disc on bright levels, and lanterns made
+  everything near them pale. Gold stays gold, and orange stays orange.
+- **The Guardians' ink splashes on the ground.** It used to fall on inside the earth and lit it up from within.
+- **An enemy in the air** no longer hides behind its own words.
 
 What came before is in the [change log](docs/CHANGELOG.md).
 
@@ -93,7 +94,8 @@ What came before is in the [change log](docs/CHANGELOG.md).
   Guardians are origami puppets that run, glide, crumple and refold, and turn round like a card to face the way they
   go. When a Guardian is freed its ink drains back to paper and the page's light returns.
 - **The last word.** Parries and blows fill a stroke of ink. Once it is full, Kit has the last word near an enemy: the page goes black
-  and white, and a brush sign painted in time ends the fight.
+  and white, and a brush sign painted in time ends the fight. It goes through everybody near, on the ground or in the air, and
+  looks different every time.
 - **Paper charms.** Six are hidden in the pages. Kit wears one at a time; each gives something and asks something in return.
 - **Games by the path.** A balloon to keep in the air, a tower of rings, wind chimes and a box of fortunes, one on every page before its
   finish. Crouch beside an animal to pet it.

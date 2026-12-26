@@ -1,6 +1,6 @@
 // The paper cards over the book: title, the chapter book, Old Moth's story cards, page results, pause and
 // settings. Each screen returns a promise that settles with the player's choice.
-import { isNight, isTaleWon, isWon } from "../colour.js";
+import { isNight, isWon } from "../colour.js";
 import { featsOf, featTally } from "../feats.js";
 import { INKS, TURNS, inkOf, inkOpen } from "../inks.js";
 import { copyText } from "../report.js";
@@ -153,12 +153,8 @@ function seals(save, l) {
     .join("")}</span>`;
 }
 
-/** A picture that a brush paints as it is shown, in grey ink or, where the colour is won back, in colour. */
+/** A picture that a brush paints as it is shown. */
 const painted = (art) => `${art}<i class="bare"></i>`;
-/** The colour coming back into a picture, outward from (x%, y%), `wait` seconds from now: a Guardian has been beaten. */
-const flooded = (art, x, y, wait) =>
-  `${art}<i class="flood" style="--at:${x}% ${y}%;animation-delay:${wait.toFixed(2)}s"></i>`;
-
 /** A stroke of an ink, as the tail paints it: its wet body, and the light along it. */
 function pot(q) {
   const lines = q.turns ? TURNS : [q],
@@ -227,16 +223,11 @@ export function createScreens(sfx) {
       });
     },
 
-    /**
-     * `again`: read once more from the book, so it can be put down at any card. `freed`: a Guardian has just been
-     * beaten for the first time, and the colour floods back into the first card.
-     */
-    async story(cards, save, { again = false, freed = false } = {}) {
+    /** `again`: read once more from the book, so it can be put down at any card. */
+    async story(cards, save, { again = false } = {}) {
       for (const c of cards) {
-        const flood = freed && c === cards[0],
-          art = storyArt(c.art);
         const el = mount(
-          `<div class="card spread story"><div class="pic${isTaleWon(save, c.art) ? "" : " grey"}">${flood ? flooded(art, 60, 55, 0.5) : painted(art)}</div><div class="txt"><div class="who">${esc(c.who)}</div><p>${esc(c.text)}</p><div class="btns"><button class="btn primary" data-v="next">Turn the page</button>${again ? '<button class="btn" data-v="back" data-esc>Back to the book</button>' : ""}</div></div></div>`,
+          `<div class="card spread story"><div class="pic">${painted(storyArt(c.art))}</div><div class="txt"><div class="who">${esc(c.who)}</div><p>${esc(c.text)}</p><div class="btns"><button class="btn primary" data-v="next">Turn the page</button>${again ? '<button class="btn" data-v="back" data-esc>Back to the book</button>' : ""}</div></div></div>`,
         );
         sfx.play("page");
         // a tap anywhere on the card or around it turns the page, not only on the button
@@ -246,11 +237,10 @@ export function createScreens(sfx) {
     },
 
     /**
-     * `restored`: the page Kit has just been through, whose picture is painted now. `won`: chapters whose Guardian has
-     * been beaten since the book was last open: the colour runs through their pages, from the Guardian's outward.
+     * `restored`: the page Kit has just been through, whose picture is painted now.
      * `last`: the page behind the last one, which the book says little about until it opens.
      */
-    book(chapters, save, device, { restored = null, won = [], last = null } = {}) {
+    book(chapters, save, device, { restored = null, last = null } = {}) {
       const hasPage = (l) => l.map.some((r) => r.includes("L"));
       const all = chapters.flatMap((c) => c.levels);
       // the page to carry on with: the first open page not yet finished, else the newest open one
@@ -273,7 +263,7 @@ export function createScreens(sfx) {
           save.seen.lastOpen = true;
           sfx.play("restore");
         }
-        const pic = b ? (won.includes(3) ? flooded(pagePicture(last.id), 50, 60, 0.6) : pagePicture(last.id)) : "";
+        const pic = b ? (last.id === restored ? painted(pagePicture(last.id)) : pagePicture(last.id)) : "";
         const meta = b
           ? `<span class="tm">${fmtTime(b.time).split(".")[0]}</span>`
           : last === resume
@@ -286,10 +276,9 @@ export function createScreens(sfx) {
       const html = chapters
         .map((ch, ci) => {
           const open = ch.levels.some((l) => save.unlocked.includes(l.id));
-          const back = isWon(save, ch.levels[0].id),
-            floods = won.indexOf(ch.id);
+          const back = isWon(save, ch.levels[0].id);
           const rows = ch.levels
-            .map((l, i) => {
+            .map((l) => {
               const ok = save.unlocked.includes(l.id);
               const b = save.best[l.id];
               let meta = "";
@@ -308,20 +297,12 @@ export function createScreens(sfx) {
               }
               if (!b && ok && l.boss && save.lows?.[l.id] !== undefined)
                 meta = `best try: ${Math.round(save.lows[l.id] * 100)}% left`;
-              // why the chapter is grey, and what beating its Guardian will bring
-              const holds = l.boss && !b ? "holds this chapter's colour" : "";
               if (ok && l === resume) meta = '<span class="cont">Continue from your page mark</span>';
-              // its picture: under the ink while it is locked, pale until Kit has been through it, then in full grey
-              // ink, and in colour once the chapter's Guardian is beaten
-              const n = ch.levels.length - 1 - i,
-                art = pagePicture(l.id);
-              const pic =
-                floods >= 0
-                  ? flooded(art, 50, l.boss ? 50 : 110, 0.6 + floods * 1.2 + n * 0.13)
-                  : b && l.id === restored
-                    ? painted(art)
-                    : art;
-              return `<button class="btn lv${l === next ? " next" : ""}${l.boss ? " boss" : ""}${b ? " done" : ""}" data-v="${l.id}" ${ok ? "" : "disabled"}><span class="pic">${pic}</span>${b ? seal(KANJI.done) : ok ? "" : seal(KANJI.shut)}<span class="nm">${esc(l.id)} ${esc(l.name)}</span><span class="meta">${[ok ? meta || (l === next ? (fresh ? "begin here" : "next") : "") : "locked", holds].filter(Boolean).join(" · ")}</span></button>`;
+              // its picture: in colour like every other, in the shade while it is locked, and painted anew when Kit
+              // has just been through it
+              const art = pagePicture(l.id),
+                pic = b && l.id === restored ? painted(art) : art;
+              return `<button class="btn lv${l === next ? " next" : ""}${l.boss ? " boss" : ""}${b ? " done" : ""}" data-v="${l.id}" ${ok ? "" : "disabled"}><span class="pic">${pic}</span>${b ? seal(KANJI.done) : ok ? "" : seal(KANJI.shut)}<span class="nm">${esc(l.id)} ${esc(l.name)}</span><span class="meta">${ok ? meta || (l === next ? (fresh ? "begin here" : "next") : "") : "locked"}</span></button>`;
             })
             .join("")
             .concat(last && ci === chapters.length - 1 && back ? leaf() : "");
@@ -335,13 +316,13 @@ export function createScreens(sfx) {
             open && !fresh
               ? `<div class="tally">${glimT ? `<span>✦ ${glim}/${glimT}</span>` : ""}<span>lost pages ${found}/${pages.length}</span><span>shrines ${shrines.filter((l) => save.shrines?.[l.id]).length}/${shrines.length}</span></div>`
               : "";
-          return `<div class="chapter${open ? "" : " locked"}${back ? " won" : ""}"><div class="chead"><div class="num">Chapter ${ci + 1}</div><h2>${esc(ch.name)}</h2>${seal(KANJI.chapters[ch.id])}${tally}</div><div class="pages">${rows}</div></div>`;
+          return `<div class="chapter${open ? "" : " locked"}"><div class="chead"><div class="num">Chapter ${ci + 1}</div><h2>${esc(ch.name)}</h2>${seal(KANJI.chapters[ch.id])}${tally}</div><div class="pages">${rows}</div></div>`;
         })
         .join("");
       const ft = featTally(save, all),
         tr = treasure(save, all);
       const el = mount(
-        `<div class="shelf"><div class="book">${html}</div><div class="btns"><button class="btn" data-v="settings">Settings</button><button class="btn" data-v="story" >Read the story</button>${fresh ? "" : `<button class="btn" data-v="papers">Kit's papers ${PAPERS.filter((p) => paperState(p, tr).open).length}/${PAPERS.length}</button><button class="btn" data-v="lost">Lost pages ${tr.pages}/${tr.pagesT}</button><button class="btn" data-v="feats">Feats ${ft.got}/${ft.all}</button><button class="btn${newSince(save.news).length ? " unread" : ""}" data-v="news">What's new</button>`}<button class="btn" data-v="install" hidden disabled>Install as an app</button></div></div><div class="version">Version ${__PT_VERSION__}</div>`,
+        `<div class="shelf"><div class="book">${html}</div><div class="btns"><button class="btn" data-v="settings">Settings</button><button class="btn" data-v="story" >Read the story</button>${fresh ? "" : `<button class="btn" data-v="papers">Kit's papers ${PAPERS.filter((p) => paperState(p, tr).open).length}/${PAPERS.length}</button><button class="btn" data-v="lost">Lost pages ${tr.pages}/${tr.pagesT}</button><button class="btn" data-v="feats">Feats ${ft.got}/${ft.all}</button><button class="btn${newSince(save.news).length ? " unread" : ""}" data-v="news">What's new</button>`}<button class="btn" data-v="install" hidden disabled>Home screen app</button></div></div><div class="version">Version ${__PT_VERSION__}</div>`,
       );
       // the browser offers installing when it likes, maybe after the book opened
       const inst = el.querySelector('[data-v="install"]');
@@ -355,8 +336,8 @@ export function createScreens(sfx) {
       return choose(el, sfx).finally(() => stop?.());
     },
 
-    /** `practice`: a practice fight (nothing saved); `won`: the chapter has its colour back; `feats`: the page's feats as {f, got, fresh} (fresh: just earned). */
-    results(def, r, fresh, { last, practice = false, won = false, feats = [], papers = [], inks = [], tale = false }) {
+    /** `practice`: a practice fight (nothing saved); `feats`: the page's feats as {f, got, fresh} (fresh: just earned). */
+    results(def, r, fresh, { last, practice = false, feats = [], papers = [], inks = [], tale = false }) {
       const rows = [];
       const num = (v, fmt = "n") =>
         `<span class="tick" data-to="${v}" data-fmt="${fmt}">${fmt === "t" ? fmtTime(0) : 0}</span>`;
@@ -396,7 +377,7 @@ export function createScreens(sfx) {
         ? '<button class="btn primary" data-v="retry">Practice again</button><button class="btn" data-v="book">The book</button>'
         : `${last ? "" : '<button class="btn primary" data-v="next">Next page</button>'}<button class="btn${last ? " primary" : ""}" data-v="retry">Play again</button><button class="btn" data-v="book">The book</button>${tale ? '<button class="btn" data-v="tale">Read the lost page</button>' : ""}${def.boss ? '<button class="btn" data-v="postcard">Save a postcard</button>' : ""}`;
       const el = mount(
-        `<div class="card results spread"><div class="pic${won ? "" : " grey"}">${practice ? pageArt(def.id) : painted(pageArt(def.id))}${def.boss || !r.glimmers ? "" : ensoSVG(r.glimmers / r.total, `${r.glimmers}/${r.total}`)}${newInk}</div><div class="txt"><div class="who">${esc(def.id)} · ${practice ? "practice, nothing saved" : `${won ? "page restored" : "page finished"} ${seal(KANJI.done)}`}</div><h2>${esc(def.name)}</h2>${def.boss ? `<div class="big-grade" data-grade="${esc(r.grade)}">${esc(r.grade)}</div>` : ""}<div class="stats">${rows.map(([k, v]) => `<div>${k}</div><div class="v">${v}</div>`).join("")}</div>${newFeats}${newPapers}<div class="btns">${btns}</div></div></div>`,
+        `<div class="card results spread"><div class="pic">${practice ? pageArt(def.id) : painted(pageArt(def.id))}${def.boss || !r.glimmers ? "" : ensoSVG(r.glimmers / r.total, `${r.glimmers}/${r.total}`)}${newInk}</div><div class="txt"><div class="who">${esc(def.id)} · ${practice ? "practice, nothing saved" : `page finished ${seal(KANJI.done)}`}</div><h2>${esc(def.name)}</h2>${def.boss ? `<div class="big-grade" data-grade="${esc(r.grade)}">${esc(r.grade)}</div>` : ""}<div class="stats">${rows.map(([k, v]) => `<div>${k}</div><div class="v">${v}</div>`).join("")}</div>${newFeats}${newPapers}<div class="btns">${btns}</div></div></div>`,
       );
       // the numbers count up one after another, with a soft tick, then the grade is stamped on
       const ticks = [...el.querySelectorAll(".tick")];
@@ -555,7 +536,7 @@ export function createScreens(sfx) {
           ? ""
           : `<button class="btn" data-v="prev" aria-label="The page before" ${i ? "" : "disabled"}>◀</button><span class="folio">${i + 1} / ${list.length}</span><button class="btn" data-v="more" aria-label="The page after" ${i < list.length - 1 ? "" : "disabled"}>▶</button>`;
         const el = mount(
-          `<div class="card spread story lostpage"><div class="pic${isWon(save, l.id) ? "" : " grey"}">${have ? storyArt(`wick${i + 1}`) : '<div class="blank">?</div>'}</div><div class="txt">${body}<div class="btns">${nav}<button class="btn primary" data-v="back" data-esc>${only ? "Fold it away" : "Back"}</button></div></div></div>`,
+          `<div class="card spread story lostpage"><div class="pic">${have ? storyArt(`wick${i + 1}`) : '<div class="blank">?</div>'}</div><div class="txt">${body}<div class="btns">${nav}<button class="btn primary" data-v="back" data-esc>${only ? "Fold it away" : "Back"}</button></div></div></div>`,
         );
         sfx.play("page");
         const v = await choose(el, sfx);
@@ -599,6 +580,32 @@ export function createScreens(sfx) {
         tell.innerHTML = `<b>${esc(f.name)}</b>${b.classList.contains("on") ? " (earned)" : ""}: ${esc(f.hint)}.`;
         sfx?.play("ui", { on: true });
       });
+      return choose(el, sfx);
+    },
+
+    /** How to put the game on the home screen where only the browser's own menu can (`by`: "firefox" or "ios"). */
+    homeScreen(by) {
+      const [steps, after] = {
+        firefox: [
+          [
+            "Open Firefox's menu, the <b>three dots</b> by the address bar.",
+            "Tap <b>Add app to Home screen</b> or <b>Install</b>. It may sit under <b>More</b>.",
+            "Open Papertale from its new icon, like any other app.",
+          ],
+          "Your progress comes along.",
+        ],
+        ios: [
+          [
+            "Tap the browser's <b>Share</b> button. It may sit behind the <b>three dots</b>.",
+            "Choose <b>Add to Home Screen</b>.",
+            "Open Papertale from its new icon, like any other app.",
+          ],
+          "The app starts a book of its own. To take your progress along, copy your save code in Settings first.",
+        ],
+      }[by];
+      const el = mount(
+        `<div class="card homescreen"><img src="icon-192.png" alt="" width="84" height="84"><div><h2>On your home screen</h2><ol>${steps.map((s) => `<li>${s}</li>`).join("")}</ol><p>It opens without the browser around it, and works offline. ${after}</p></div><div class="btns"><button class="btn primary" data-v="back" data-esc>Back to the book</button></div></div>`,
+      );
       return choose(el, sfx);
     },
 

@@ -92,9 +92,11 @@ the game) and plays it in Chromium with a fresh profile per test:
 - `?lv=1-2`: an ink creature beaten just before the hero falls comes back whole and visible at the respawn (it used
   to come back squashed flat, invisible but still attacking);
 - a phone held upright gets the turn-your-device card, and turning it sideways takes the card away;
-- on a phone the first tap goes full screen; the browser's install offer shows an Install button in the book that
+- on a phone the first tap goes full screen; the browser's install offer shows a Home screen app button in the book that
   opens it; leaving full screen during a page pauses it and the tap on Resume goes full screen again; switching Full
   screen off in the settings ends it and keeps it off;
+- in Firefox on Android the Home screen app button shows the steps and leaves full screen for the browser's menu; opened
+  from the home screen there is no such button, and a tap goes full screen only if the phone's bars are still up;
 - the page answers Kit: every kind of prop can be struck and answers once, birds sit on the page and fly from a noise,
   ink rings and ground doesn't, Kit shakes itself dry once, and a butterfly settles on its head at rest;
 - on a phone the Guardian fight keeps the hero between the stick and the buttons wherever it stands, and a glimmer under

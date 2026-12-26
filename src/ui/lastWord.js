@@ -2,7 +2,7 @@
 // across it, a sign is painted with a swipe for each stroke (sign.js), Kit's own stroke cuts it in two, black
 // and white change places, and then the colour comes back.
 import { answerTo, lineFor } from "../words.js";
-import { WORD } from "../game/lastWord.js";
+import { WORD, darkFor } from "../game/lastWord.js";
 import { createSign } from "./sign.js";
 import { seal, KANJI } from "../kanji.js";
 import { clamp } from "../render/origami.js";
@@ -73,7 +73,7 @@ export function createLastWord(stage, input, touching = () => false, eyeAt = nul
     const line = lineFor(boss ? boss.id : e.kind, { low: G.hero.hp === 1 });
     w.reply = !!line.reply;
     st.kind = boss ? boss.id : e.kind;
-    sign.begin(w.sign);
+    sign.begin(w.sign, !!w.air);
     how.textContent = !G.newToSigns
       ? ""
       : touching()
@@ -112,11 +112,13 @@ export function createLastWord(stage, input, touching = () => false, eyeAt = nul
       sign.done(e.grade);
     } else if (e.type === "wordDark") sign.dark();
     else if (e.type === "wordEyes" || e.type === "wordTheirs") sign.look(e.type === "wordTheirs");
-    else if (e.type === "wordSlash") sign.slash({ ...e, size: st.at.boss ? 2.2 : 0.95 });
+    else if (e.type === "wordSlash" || e.type === "wordRing" || e.type === "wordEcho" || e.type === "wordRush")
+      sign.slash({ ...e, size: st.at.boss ? 2.2 : 0.95 });
     else if (e.type === "wordCut") {
       phase("cutting");
       stage.noir.turned = 1;
-      sign.cut(e.dir);
+      sign.cut(e.dir, e.down);
+      st.down = !!e.down;
       // (whoever is still there to answer says something to the sign instead)
       const left = e.grade === "smudge" || (e.grade === "good" && G.word);
       if (left) {
@@ -156,8 +158,7 @@ export function createLastWord(stage, input, touching = () => false, eyeAt = nul
     const [x, y] = kitEye(),
       dir = st.at.to.dir,
       both = w.grade === "smudge" && w.t >= WORD.theirs;
-    if (!both)
-      return { shot: 1, x: x + dir * 0.35, y, half: NEAR - CREEP * clamp(w.t / WORD.dark[w.grade], 0, 1), wide: 0 };
+    if (!both) return { shot: 1, x: x + dir * 0.35, y, half: NEAR - CREEP * clamp(w.t / darkFor(w), 0, 1), wide: 0 };
     const [tx, ty] = theirEye();
     return {
       shot: 2,
@@ -168,12 +169,19 @@ export function createLastWord(stage, input, touching = () => false, eyeAt = nul
     };
   }
 
-  /** ...and in the storm: whoever stands in the middle of it, a little nearer with every stroke. */
-  function stormShot(w) {
-    const { x, y } = w.mid,
+  /** ...and after that: the middle of it all, a little nearer with every stroke, and all of them in the picture. */
+  function stormShot({ plan, t }) {
+    const { mid, r, tall, how } = plan,
       big = st.at.boss,
-      near = clamp(w.t / 0.8, 0, 1);
-    return { shot: 3, x, y: y + 0.1, half: (big ? 4.4 : 2.3) - (big ? 0.7 : 0.45) * near, wide: 0 };
+      near = clamp(t / 0.8, 0, 1),
+      round = how === "circle" ? (r + 0.85) / 0.82 : how === "echoes" ? r + 1.5 : big ? 4.4 : 2.3 + tall;
+    return {
+      shot: 3,
+      x: mid.x,
+      y: mid.y + (how === "star" || how === "echoes" ? 0.5 : 0.1),
+      half: round - (how === "circle" ? 0 : big ? 0.7 : 0.45) * near,
+      wide: (how === "echoes" ? (r + 1.3) * 1.25 : r) + 0.9,
+    };
   }
 
   function update(G, dt) {
@@ -190,8 +198,14 @@ export function createLastWord(stage, input, touching = () => false, eyeAt = nul
       sign.end();
     }
     const dark = w?.phase === "dark" && !!st.at;
-    st.close = dark && w.t > 0.14 ? closeUp(w) : st.at && w?.phase === "storm" ? stormShot(w) : null;
-    if (st.word && st.at) sign.line = stage.project(st.at.x, st.at.y, 0, pt).y;
+    st.close =
+      dark && w.t > 0.14 ? closeUp(w) : st.at && w?.phase === "storm" && w.plan.steps.length ? stormShot(w) : null;
+    if (w?.phase === "storm" && st.phase !== "storm") sign.storm();
+    st.phase = w?.phase;
+    if (st.word && st.at) {
+      const p = stage.project(st.at.x, st.at.y, 0, pt);
+      sign.through(p.x, p.y);
+    }
     if (st.word)
       sign.update(
         dt,
@@ -202,7 +216,7 @@ export function createLastWord(stage, input, touching = () => false, eyeAt = nul
           ? {
               kit: onScreen(kitEye(), st.at.to.dir),
               them: onScreen(theirEye(), -st.at.to.dir),
-              left: WORD.dark[w.grade] - w.t,
+              left: darkFor(w) - w.t,
             }
           : st.at
             ? { at: spot }
@@ -217,8 +231,9 @@ export function createLastWord(stage, input, touching = () => false, eyeAt = nul
     put(mark, a.x - a.to.dir * 3.2, a.y + 0.5, 60, 0.3);
     const p = stage.project(a.x, a.y, 0, pt);
     cut.style.setProperty("--y", `${p.y.toFixed(1)}px`);
-    cut.style.setProperty("--dir", a.to.dir);
-    cut.style.setProperty("--tilt", `${(-3 * a.to.dir).toFixed(1)}deg`);
+    cut.style.setProperty("--x", `${st.down ? (p.x - stage.size.W / 2).toFixed(1) : 0}px`);
+    cut.style.setProperty("--dir", st.down ? 1 : a.to.dir);
+    cut.style.setProperty("--tilt", `${(st.down ? 90 - 4 * a.to.dir : -3 * a.to.dir).toFixed(1)}deg`);
     cut.style.height = `${(H * 0.075).toFixed(0)}px`;
   }
 
