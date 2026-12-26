@@ -55,8 +55,8 @@ const boss = (chain, secs) => [
 ];
 const BOSS = { heron: boss(8, 75), owl: boss(8, 95) };
 
-/** The three feats of a page. */
-export const featsOf = (def) => (def.boss ? BOSS[def.boss] : PAGE);
+/** The three feats of a page (there is nothing to win on the last one). */
+export const featsOf = (def) => (def.hush ? [] : def.boss ? BOSS[def.boss] : PAGE);
 
 /** Count the feats earned so far, out of all of them. */
 export function featTally(save, levels) {

@@ -184,6 +184,26 @@ button { font: inherit; color: inherit; }
 .edgeMark.violet { background: radial-gradient(circle, rgba(190,140,255,.75), rgba(170,110,255,0) 70%); }
 .edgeMark.violet::before { background: #c9a2ff; box-shadow: 0 0 6px #b277ff; }
 
+/* the last page: the line being read to the Hush, on a strip of the diary, and a mark for each of the twelve pages */
+#reading { position: absolute; left: 50%; top: calc(14px + var(--safe-t)); transform: translateX(-50%); width: min(560px, 54vw); text-align: center; pointer-events: none; opacity: 0; transition: opacity .35s; }
+#reading.on { opacity: 1; }
+#reading p { margin: 0; padding: 9px 20px 10px; background: rgba(255,248,226,.95); border-radius: 3px 5px 4px 6px; box-shadow: 0 2px 0 var(--paper-d), 0 5px 14px rgba(60,40,30,.22); font: 400 19px/1.35 "Zen Antique", serif; color: #2b2140; text-wrap: balance; }
+#reading p:empty { visibility: hidden; }
+#reading b { font-weight: 400; opacity: .2; transition: opacity .3s; }
+#reading b.on { opacity: 1; }
+#reading .pips { display: flex; justify-content: center; gap: 7px; margin-top: 8px; }
+#reading .pips i { width: 8px; height: 10px; border-radius: 1px; background: #fff8e2; box-shadow: 0 0 0 1.5px #8d7550; clip-path: none; }
+#reading .pips i.on { background: #2b2140; box-shadow: 0 0 0 1.5px #2b2140; }
+#reading .pips i:nth-child(4), #reading .pips i:nth-child(8), #reading .pips i:nth-child(11) { margin-right: 9px; }
+#reading.lost { animation: lostPlace .4s ease-out; }
+@keyframes lostPlace { 0%, 100% { transform: translateX(-50%); } 25% { transform: translateX(-50%) translateX(-9px) rotate(-1deg); } 60% { transform: translateX(-50%) translateX(6px) rotate(.6deg); } }
+@media (max-height: 500px) {
+  #reading { top: calc(5px + var(--safe-t)); width: min(430px, 47vw); }
+  #reading p { font-size: 15px; line-height: 1.25; padding: 5px 12px 6px; }
+  #reading .pips { margin-top: 5px; gap: 5px; }
+  #reading .pips i { width: 6px; height: 7px; }
+}
+
 /* words that pop off the page */
 .pop { position: absolute; left: 0; top: 0; font-weight: 600; font-size: 20px; color: var(--paper); text-shadow: 0 2px 0 rgba(40,20,30,.8), 0 0 8px rgba(0,0,0,.4); white-space: nowrap; will-change: transform; }
 .pop.gold { color: var(--gold); font-size: 26px; }
@@ -191,6 +211,7 @@ button { font: inherit; color: inherit; }
 .pop.violet { color: #d7b8ff; }
 /* a parry that missed its moment: small, but clear over a sign or the sky */
 .pop.miss { font-size: 22px; color: #ffc9b8; text-shadow: -1.5px 0 0 #2a1620, 1.5px 0 0 #2a1620, 0 -1.5px 0 #2a1620, 0 2.5px 0 #2a1620, 0 0 9px rgba(20,8,16,.75); }
+.pop.hushed { color: #2b2140; font: 400 30px "Zen Antique", serif; text-shadow: 0 0 6px #fff8e6, 0 0 2px #fff8e6; }
 .pop.frost { color: #dff3ff; }
 .pop.spot { font-size: 26px; font-weight: 700; }
 /* what an ink creature says: a torn scrap of dark paper with its words in pale ink */
@@ -385,6 +406,14 @@ body.touch-play #hud:has(#pageTitle:not(.hidden)) #toast, body.touch-play:has(#p
 .pages .lv:not(:disabled):hover, .pages .lv:focus-visible { transform: translateY(-3px) rotate(-.7deg); box-shadow: 0 0 0 3px var(--gold), 0 8px 14px rgba(70,40,25,.5); }
 .pages .lv:not(:disabled):hover .art, .pages .lv:focus-visible .art { transform: scale(1.06); }
 .pages .lv.boss { grid-column: 1 / -1; }
+/* behind the last Guardian's page: one nobody ever wrote on */
+.pages:has(.leaf) .lv.boss { grid-column: span 2; }
+.pages .leaf { background: #fffdf6; }
+.pages .leaf:disabled { box-shadow: 0 0 0 2px #fffaf0, 0 2px 5px rgba(70,40,25,.3); }
+.pages .leaf:disabled::after { background: radial-gradient(ellipse at 50% 35%, rgba(255,253,246,0), rgba(214,198,164,.4)); }
+.pages .leaf:disabled .nm, .pages .leaf:disabled .meta { color: #7d6a58; opacity: 1; }
+.pages .leaf.fresh { animation: leafIn 1.1s .5s cubic-bezier(.2,1.3,.4,1) backwards; transform-origin: 0 50%; }
+@keyframes leafIn { from { transform: perspective(700px) rotateY(-88deg); opacity: 0; } }
 .shelf > .btns { margin-top: 26px; }
 
 /* a spread: a picture on the left page, the words on the right */

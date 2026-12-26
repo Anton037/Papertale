@@ -3,7 +3,7 @@
 // only the signs used here: after adding one, run tools/subset-kanji.py.
 export const KANJI = {
   title: "紙物語", // paper tale
-  chapters: { 1: "灯籠池", 2: "雪嶺" }, // lantern pond, snow ridge
+  chapters: { 1: "灯籠池", 2: "雪嶺", 3: "物語" }, // lantern pond, snow ridge, the tale
   pages: {
     "1-1": "葦の道", // the reed path
     "1-2": "蛍の岸", // glowworm banks
@@ -19,6 +19,7 @@ export const KANJI = {
     "2-5": "湯気の洞", // steam caves
     "2-6": "頂の夜", // summit night
     "2-B": "霜梟", // frost owl
+    "3-1": "墨の物語", // the ink's tale
   },
   done: "済", // done, on a page restored
   shut: "封", // sealed

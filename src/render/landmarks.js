@@ -1039,6 +1039,15 @@ export const SIGHTS = {
     ["snowKeep", 0.78, 0, 0.8],
     ["pagoda", 0.95, 2, 1.5],
   ],
+  // a little of the whole book
+  "3-1": [
+    ["mill", 0.06, 1, 1.1],
+    ["gate", 0.26, 1, 1],
+    ["koinobori", 0.44, 1, 1],
+    ["pagoda", 0.6, 1, 1.05],
+    ["castle", 0.8, 2, 1.8],
+    ["gate", 0.96, 1, 0.9],
+  ],
   "2-B": [
     ["snowKeep", 0.12, 2, 1.7],
     ["pagoda", 0.85, 1, 1.05],

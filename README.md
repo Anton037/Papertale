@@ -11,6 +11,36 @@ offline after the first load. Nothing is ever sent anywhere: progress stays on t
 
 [Play Papertale](https://anton037.github.io/Papertale/)
 
+## Version 20.19
+
+**How they fall.** A beaten fighter goes down the way it was struck, and the stuff the pages are made of has been painted anew.
+
+- **Four falls.** After a great stroke a fighter stands for one more moment, then slides apart along the cut. The mallet and a plunge
+  press it flat like a leaf in a book. A heavy blow (the third of a row, one straight after a parry, a dash, what is sent back) throws
+  it on its back, and anything else lets its knees give way. Its blade flies off and stays standing in the ground, its straw hat sails
+  down after it.
+- **Bowled over.** A body that is thrown back takes whoever stands behind it off their feet, and one blow lands before they are up
+  again. Masters only reel, and wardens stand like walls.
+- **Ice** is ice now: gleams and scratches on top, cracks, bubbles, and here and there a leaf or a fish frozen into it.
+- **The pools** are marbled like real ink on water, and ink runs down their edges. **Warm air** rises in curls of the brush.
+- **What shuts a fight in** is wet ink licking out of the ground, and bamboo palisades round the Guardians.
+- **The grey is gone** that lay round every fighter. It looked like smoke rather than ink. Where somebody is freed, wild flowers of the
+  season come up instead, and stay. Only the Guardians still hold a whole page's colour.
+- **Ink shots** are drops drawn out in flight, so you can see at once where one is going.
+
+## Version 20.18
+
+**The story has an end.** The book has a blank last page, behind the Frost Owl's. It opens once both Guardians are free and all
+twelve lost pages are found: the last of them says to find the Hush, and to read to it.
+
+- **It is not a fight to be won with blows.** Kit reads the twelve pages aloud while standing close, and the Hush is afraid. What
+  it does about that is read like any other blow: parry, jump, slip, or gather up the letters it knocks out of the page. A hit
+  tears a page away again, and whoever strikes it only frightens it.
+- **The page has no ink on it** until somebody reads: the colour comes back as the story does.
+- **Something stays.** What happens afterwards can be seen on every page of the book.
+
+The rules are in `src/game/hush.js`, the page in `src/levels/last.js`, the picture in `src/render/hush.js`.
+
 ## Version 20.17
 
 **The last word has to be painted.** Pressing the red seal is only the beginning: once Kit has had its say, a sign appears on the

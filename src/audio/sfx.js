@@ -115,6 +115,21 @@ const MIX = {
   settle: -8,
   guardianMoves: -7,
   pail: -5,
+  hushWake: -4,
+  hushSink: -5,
+  hushRise: -6,
+  hushSwat: -4,
+  hushSlam: -4,
+  hushDrop: -5,
+  hushCry: -3,
+  hushLetters: 1,
+  hushWord: -4,
+  hushPage: -5,
+  hushCalm: -5,
+  hushLost: -7,
+  hushStruck: -4,
+  hushShy: -5,
+  hushHeld: -2,
   hushHum: -6,
   hushHello: -5,
   hushGasp: -3,
@@ -211,6 +226,10 @@ const MIX = {
   splat: -6,
   hitFoe: -4,
   foeDown: -4.5,
+  bodyLand: -5,
+  bodySplash: -5,
+  bowled: -3,
+  weaponDown: -4.5,
   hitBoss: -1.5,
   crease: -2,
   foldOver: -3.5,
@@ -1293,6 +1312,58 @@ export function createSfx(A) {
       hum(ladder(A, 76, 0), { dur: 0.9, to: 0.72, breath: 1.4 });
       A.noise({ dur: 1, freq: 1500, sweep: 0.5, q: 1.4, gain: 0.05, attack: 0.3, when: A.now + 0.25 });
     },
+    // --- the last page (its voice is above) ---
+    hushWake: ({ again }) => {
+      S.hushGasp();
+      rec("splash", 0.3, { rate: 0.6 });
+      if (!again) A.drum("horagai", { gain: 0.16, rate: 0.7, dur: 1.2, when: A.now + 0.2 });
+    },
+    hushSink: () => rec("plop", 0.34, { rate: 0.6 }),
+    hushRise: () => {
+      rec("splash", 0.24, { rate: 0.75 });
+      rec("plop", 0.2, { rate: 0.85, at: 0.06 });
+    },
+    hushSwat: () => {
+      rec("flutter", 0.34, { rate: 0.7 });
+      rec("sheet", 0.2, { rate: 1.2 });
+    },
+    hushSlam: () => {
+      A.drum("taiko", { gain: 0.42, rate: 0.75 });
+      rec("splash", 0.34, { rate: 0.7 });
+    },
+    hushDrop: () => rec("plop", 0.3, { rate: r(0.95, 0.15) }),
+    // its one word: a cry, and all the paper round it shivers
+    hushCry: () => {
+      hum(ladder(A, 74, 3), { dur: 0.8, to: 0.8, breath: 1.6, gain: 1.6 });
+      A.noise({ dur: 0.7, freq: 2400, sweep: 0.4, q: 0.9, gain: 0.16, type: "bandpass", attack: 0.06 });
+      flurry("flutter", 4, 0.16, 0.08, { rate: 0.8 });
+    },
+    hushLetters: ({ n = 3 }) => flurry("tear", n, 0.16, 0.09, { rate: 1.5 }),
+    // a letter comes home, and it has a word for it
+    hushWord: () => {
+      rec("page", 0.16, { rate: 1.4 });
+      A.note("koto", ladder(A, 76, 2), { dur: 0.5, gain: 0.08 });
+    },
+    // a page read to its end: it is turned, and the Hush hums a little of what it heard
+    hushPage: ({ n = 1 }) => {
+      rec("page", 0.3, { rate: 1 });
+      A.note("koto", ladder(A, 69, n % 5), { when: A.now + 0.05, dur: 1, gain: 0.12 });
+      S.hushHum({ n });
+    },
+    hushCalm: ({ act = 0 }) => (act === 1 ? S.hushSigh() : S.hushHello()),
+    hushLost: () => rec("flutter", 0.22, { rate: 1.3 }),
+    hushStruck: () => {
+      S.hushGasp();
+      rec("plop", 0.24, { rate: 0.7 });
+    },
+    hushShy: () => S.hushGasp(),
+    hushHeld: () => {
+      S.hushSigh();
+      [0, 1, 2, 3, 4].forEach((k) =>
+        A.note("koto", ladder(A, 69, k), { when: A.now + 0.5 + k * 0.28, dur: 2, gain: 0.11 }),
+      );
+      A.note("rin", 81, { when: A.now + 2, dur: 3, gain: 0.1 });
+    },
     // a post of wood
     knock: () => {
       rec("foot_wood", 0.42, { rate: 1.15 });
@@ -1384,7 +1455,8 @@ export function createSfx(A) {
     },
     // a creature comes apart into scraps, on three rising notes
     foeDown: ({ kind, arm }) => {
-      drop(arm, 0.26);
+      // (whatever flies out of a hand is heard where it lands: weaponDown. A shade's knives go down with it)
+      if (kind === "shade") drop(arm, 0.26);
       const run = [72, 76, 79];
       if (kind === "icicle") {
         rec("shards", 0.36, { rate: 1.25 });
@@ -1406,6 +1478,25 @@ export function createSfx(A) {
       }
       flurry("crinkle", 3, 0.06, 0.24, { at: 0.03, rate: 1.1 });
       run.forEach((m, i) => A.note("koto", m, { when: A.now + 0.04 + i * 0.05, dur: 0.4, gain: 0.1 }));
+    },
+    // a body comes down on its back; into a pool; or into the next one's knees
+    bodyLand: ({ kind }) => {
+      A.foley("clay_thump", { gain: 0.24, rate: r(kind === "warden" ? 0.65 : 0.9, 0.08) });
+      rec("crinkle", 0.26, { rate: 0.85, at: 0.02 });
+    },
+    bodySplash: () => {
+      rec("splash", 0.42, { rate: 0.85 });
+      rec("plop", 0.3, { rate: 0.7, at: 0.08 });
+    },
+    bowled: () => {
+      A.foley("clay_thump", { gain: 0.32, rate: r(1.05, 0.08) });
+      A.foley("wooden_resonator", { gain: 0.14, rate: r(1.2, 0.1), when: A.now + 0.03 });
+      rec("crinkle", 0.24, { rate: 1.2, at: 0.05 });
+    },
+    // what flew out of its hand comes down: each by its own sound, a blade with its point in the ground
+    weaponDown: ({ arm = "wood", blade }) => {
+      drop(arm, 0);
+      if (blade) A.foley("clay_thump", { gain: 0.1, rate: 1.6 });
     },
     hitBoss: ({ how, folded, glance }) => {
       if (glance) {
@@ -2208,7 +2299,7 @@ export function createSfx(A) {
     }
     if (A.ctx.state !== "running") return;
     const h = G.hero,
-      b = G.boss,
+      b = G.boss || G.hush, // (what is afraid gives itself away just as well)
       live = G.state === "play";
     // a Guardian's tells: the gold glint before a jab or a parryable shot, the violet glint before a stamp or
     // (longer) a sweep, and the moment it unfolds from a fold-over

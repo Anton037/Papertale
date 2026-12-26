@@ -25,7 +25,8 @@ layout(std140) uniform Frame {
   vec4 uUp;
   vec4 uLamp;        // the lamp map: its middle on the page, and 1 / its width and height
   vec4 uLampK;       // how strong lamps are, how deep the clouds' shade, how far they have drifted
-  vec4 uWash;        // the ink wash: how soft its edges are (in pixels), how many spills there are; z: how far black and
+  vec4 uWash;        // the ink wash: how soft its edges are (in pixels), how many spills there are (and as the half after
+                     // the point, how blank the paper is where nothing was ever painted); z: how far black and
                      // white have changed places (see NOIR); w: how grey the spills are
   vec4 uWashInk;     // the wash's own tint; w: how much of the picture is black and white
   vec4 uSpill[6];    // every spill, in pixels: its middle and radius, and then the same for the hole in it
@@ -51,9 +52,9 @@ uniform highp sampler2D uLamps;
 mediump vec3 lamps(highp vec3 at) { return (texture(uLamps, at.xy).rgb * 4.0 - 1.0) * at.z; }`;
 
 /**
- * The ink wash. Where the Hush has spilled over the page, only a painting in grey ink is left. Up to three spills are in
- * the picture at once, each a round stain with the dark rim wet ink leaves, and with a hole in it where the colour has
- * come back: growing from inside, until nothing of the stain is left.
+ * The ink wash. Where the Hush has spilled over the page, only a painting in grey ink is left. Every spill is a round
+ * stain (a Guardian's is as wide as its page) with the dark rim wet ink leaves, and with a hole in it where the colour
+ * has come back: growing from inside, until nothing of the stain is left. Three can be in the picture at once.
  */
 const WASH = `
 highp float edge(highp vec2 at, highp float r, highp float s) {
@@ -80,8 +81,8 @@ mediump vec3 wash(mediump vec3 c) {
     rim = max(rim, 1.0 - abs(d - 0.25) * 3.5);
   }
   mediump float l = dot(c, vec3(0.3, 0.59, 0.11));
-  mediump vec3 grey = uWashInk.rgb * (l * (0.8 + 0.28 * l) + 0.02);
-  return mix(c, grey, k * uWash.w) * (1.0 - 0.2 * uWash.w * max(rim, 0.0));
+  mediump vec3 grey = uWashInk.rgb * mix(l * (0.8 + 0.28 * l) + 0.02, 0.8 + 0.2 * smoothstep(0.05, 0.5, l), fract(uWash.y) * 2.0);
+  return mix(c, grey, k * uWash.w) * (1.0 - 0.2 * (1.0 - fract(uWash.y)) * uWash.w * max(rim, 0.0));
 }`;
 
 /**
