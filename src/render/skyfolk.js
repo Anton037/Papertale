@@ -1,6 +1,6 @@
 // What crosses the sky now and then: a wedge of paper cranes by day (snow geese over the ridge, crows over the marsh),
 // and paper lanterns rising at night. One mesh for each, drawn only while it is in view; the birds' wings are folded
-// anew every frame in their own corners. Over a chapter that is won back its Guardian flies its rounds: ahead of the flock by day, and alone among the stars at night.
+// anew every frame in their own corners. They fly through the world, not along with the camera: Kit runs past them. Over a chapter that is won back its Guardian flies its rounds: ahead of the flock by day, and alone among the stars at night.
 import * as GFX from "../engine/index.js";
 import { Cut } from "./backdrop.js";
 import { rng } from "./paper.js";
@@ -240,34 +240,43 @@ export function createSkyfolk(root, stage, id, { D, halfH, won = false }) {
   let wait = 7 + q() * 9,
     go = null,
     alone = false,
-    last = 0;
+    last = 0,
+    seenX = 0;
   return {
-    /** `u`: how far across the page the view is (-0.5 to 0.5). */
-    update(t, u) {
+    update(t) {
       const dt = Math.max(0, t - last);
       last = t;
       const M = stage.mood,
         v = stage.view;
+      const ran = dt > 0 ? (v.x - seenX) / dt : 0; // how fast the view goes along the page
+      seenX = v.x;
       if (!M) return;
       wings.color.set(M.light);
       white.color.set(M.light).lerp(bright, M.orb[2] > 0.3 ? 0.65 : 0.3); // (moonlight on white paper)
       const night = M.orb[2] > 0.3;
       const hw = stage.halfW() * scale,
-        base = v.y - (2.3 * -Z) / D;
+        reach = hw + 13;
       if (!go) {
         if ((wait -= dt) > 0) return;
-        const dir = q() < 0.5 ? -1 : 1;
-        go = { t: 0, dir, night, h: 0.55 + q() * 0.25, x: (q() - 0.5) * 0.9, long: night ? 44 : 26 };
+        const side = q() < 0.5 ? -1 : 1,
+          // (they come toward a Kit that runs, else they would never catch up)
+          dir = Math.abs(ran) > 2 ? -Math.sign(ran) : side;
+        // where in the world they set out, and how fast they go
+        go = { t: 0, dir, night, h: 0.55 + q() * 0.25, x: v.x + hw * (q() - 0.5) * 0.9, y: v.y - (2.3 * -Z) / D, long: night ? 44 : 26 }; // prettier-ignore
         // (by night the lanterns and the Guardian take turns, the Guardian first)
         alone = night && !!lord && !alone;
         if (alone) Object.assign(go, { night: false, long: 26 });
         flock.visible = !night;
         lanterns.visible = go.night;
         if (lord) lord.g.visible = !go.night;
+        if (!go.night) go.x = v.x - dir * reach;
+        go.pace = (reach * 2) / go.long;
       }
       go.t += dt;
-      const k = go.t / go.long;
-      if (k >= 1) {
+      const k = go.t / go.long,
+        at = go.night ? go.x : go.x + go.dir * go.pace * go.t;
+      // (over when they are out of sight, on whichever side)
+      if ((go.night && k >= 1) || Math.abs(at - v.x) > reach + 1) {
         go = null;
         flock.visible = lanterns.visible = false;
         if (lord) lord.g.visible = false;
@@ -275,11 +284,10 @@ export function createSkyfolk(root, stage, id, { D, halfH, won = false }) {
         return;
       }
       if (go.night) {
-        lanterns.position.set(v.x + hw * go.x + (k - 0.5) * 9, base + (-0.5 + k * 2.1) * halfH * scale, Z);
+        lanterns.position.set(at + (k - 0.5) * 9, go.y + (-0.5 + k * 2.1) * halfH * scale, Z);
         lanterns.rotation.z = Math.sin(t * 0.4) * 0.05;
       } else {
-        const reach = hw + 13;
-        flock.position.set(v.x + go.dir * (k * 2 - 1) * reach, base + (go.h + k * 0.12) * halfH * scale, Z);
+        flock.position.set(at, go.y + (go.h + Math.min(1, k) * 0.12) * halfH * scale, Z);
         if (flock.visible) beatWings(t, go.dir);
         if (lord) {
           // slow, deep beats, then a glide on spread wings

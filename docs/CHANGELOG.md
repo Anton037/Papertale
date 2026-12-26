@@ -2,6 +2,18 @@
 
 What each version of Papertale brought, the newest first. The newest two are in the [README](../README.md).
 
+## Version 20.31.1
+
+**Everything fits together.** The four updates of the day, checked as one game.
+
+- **Throwing stars are throwing stars.** What shinobi and other fighters throw used to be a splinter of ice, even in spring, and Kit's last
+  heart froze over from it. It is folded steel now, spins, sounds like it, and sticks.
+- **Wardens stay hard.** The stroke of ink fills more slowly against them, as it does against Guardians, so one good minute
+  no longer ends the fight.
+- **Violet comes when it has been explained.** Nobody on the first page uses it any more, and the frog on the second also speaks of Slip.
+- **Ice in the brook** hangs in points under snow instead of standing about like grey tables, and two words said at once no longer
+  lie on top of each other.
+
 ## Version 20.31
 
 **Only the fight.** A polish pass through every level, menu and Guardian.

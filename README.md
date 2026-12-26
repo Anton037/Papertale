@@ -23,17 +23,15 @@ offline after the first load. Nothing is ever sent anywhere: progress stays on t
 - **No holes, no seams.** A piece plays on until the next one is ready, and battle music runs round on the beat without a gap.
 - **Fixed:** a small blow could tear the music out of the finisher's silence, and a tune left in its pause came back in the wrong place.
 
-## Version 20.31.1
+## Version 20.32
 
-**Everything fits together.** The four updates of the day, checked as one game.
+**Mountains that stay put.** What lies in the background has a place in the world, and Kit runs past it.
 
-- **Throwing stars are throwing stars.** What shinobi and other fighters throw used to be a splinter of ice, even in spring, and Kit's last
-  heart froze over from it. It is folded steel now, spins, sounds like it, and sticks.
-- **Wardens stay hard.** The stroke of ink fills more slowly against them, as it does against Guardians, so one good minute
-  no longer ends the fight.
-- **Violet comes when it has been explained.** Nobody on the first page uses it any more, and the frog on the second also speaks of Slip.
-- **Ice in the brook** hangs in points under snow instead of standing about like grey tables, and two words said at once no longer
-  lie on top of each other.
+- **Nothing goes along with Kit any more.** The great mountain, birds, sky lanterns, falling stars and shafts of light used to
+  travel with the picture. Now they stay behind like everything else. Only the sun, the moon and the stars keep still.
+- **A jump leaves the hills where they are.** They rise with the land along a page, no longer with every hop.
+- **More than one mountain.** The great one stands at one place on each page, with lower, broken ones farther along.
+- **Birds come toward Kit** when it runs, on a way of their own.
 
 What came before is in the [change log](docs/CHANGELOG.md).
 
