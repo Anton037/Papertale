@@ -966,10 +966,13 @@ export function createPlay(
       case "duelHop":
         fx.scraps(e.x, e.y + 0.1, { n: 4, colors: DUST, speed: 2.5, up: 1, size: 0.1, life: 0.4 });
         break;
-      case "clash":
-        // steel on steel: Kit's blow glances off a raised guard, and the sparks fly back at Kit
-        fx.burst(e.x, e.y, { color: "#ffffff", size: 1.3, life: 0.1 });
-        fx.sparks(e.x, e.y, { n: 9, dir: Math.PI / 2 + Math.sign(e.x - h.x || 1) * 0.7, spread: 1.7 });
+      case "clash": {
+        // steel on steel: Kit's blow is turned aside, and the sparks fly back at Kit (up, for whatever came down from above)
+        const over = e.at === "over",
+          to = over ? Math.PI / 2 : e.side > 0 ? 0.5 : Math.PI - 0.5;
+        fx.burst(e.x, e.y, { color: "#ffffff", size: 1.5, life: 0.1 });
+        fx.ring(e.x, e.y, { color: "#fff3d8", r0: 0.15, r1: 0.95, life: 0.16, opacity: 0.85 });
+        fx.sparks(e.x, e.y, { n: 11, dir: to, spread: 1.5 });
         fx.scraps(e.x, e.y, {
           n: 6,
           colors: ["#fff3d8", "#eef1f6", "#ffd25e"],
@@ -979,6 +982,21 @@ export function createPlay(
           life: 0.35,
         });
         shake(0.12);
+        break;
+      }
+      case "missed":
+        // nobody there: only the air is cut, or the smoke
+        fx.scraps(e.x, e.y, {
+          n: 4,
+          colors: e.smoke ? ["#4b2a5e", "#2a1638", "#130a1c"] : ["#fff6dc", "#e9e2d0"],
+          speed: 4.5,
+          up: 0.6,
+          size: e.smoke ? 0.14 : 0.08,
+          life: 0.4,
+          dir: e.dir > 0 ? 0.2 : Math.PI - 0.2,
+          spread: 0.7,
+          flutter: 1,
+        });
         break;
       case "bladeLock":
         // blade against blade: gold, because a parry is what wins it
@@ -1838,6 +1856,19 @@ export function createPlay(
           });
         break;
       case "hitBoss":
+        if (e.glance && e.at) {
+          // seen coming, and turned aside: the sparks fly off its bill or its wing, right where Kit struck
+          fx.burst(e.at.x, e.at.y, { color: "#ffffff", size: 1.8, life: 0.1 });
+          fx.ring(e.at.x, e.at.y, { color: "#fff3d8", r0: 0.2, r1: 1.3, life: 0.18, opacity: 0.85 });
+          fx.sparks(e.at.x, e.at.y, { n: 14, dir: e.at.side > 0 ? 0.6 : Math.PI - 0.6, spread: 1.6 });
+          if (G.t - lastGlance > 2.5) {
+            lastGlance = G.t;
+            fx.word(e.at.x, e.at.y + 1.2, "Glances off!", "violet");
+          }
+          shake(0.16);
+          hud.boss(G);
+          break;
+        }
         fx.scraps(e.x, e.y, { n: 10, colors: INK_BITS, speed: 7, up: 2, size: 0.15, life: 0.7 });
         fx.burst(e.x, e.y, { color: e.folded ? "#ffd76a" : "#ffffff", size: 2.4, life: 0.15 });
         if (e.how === "counter") {
@@ -1853,11 +1884,6 @@ export function createPlay(
           fx.word(e.x, e.y + 1.6, e.folded ? "Gold ring ×2!" : "Gold ring!", "big");
           vibrate(70);
         } else if (e.folded) fx.word(e.x, e.y + 1, "×2", "gold");
-        else if (e.glance && G.t - lastGlance > 2.5) {
-          // tell the player why the blow was weak, but not on every swing
-          lastGlance = G.t;
-          fx.word(e.x, e.y + 1.2, "Glances off!", "violet");
-        }
         shake(e.how === "counter" ? 0.9 : e.how === "reflect" || e.how === "parry" ? 0.5 : 0.25);
         hud.boss(G);
         break;
@@ -1890,6 +1916,7 @@ export function createPlay(
         hud.boss(G);
         break;
       case "bossDown":
+        app.music.end();
         app.slow?.(1.5); // the last blow hangs in the air
         punch = 0.16;
         for (let i = 0; i < 3; i++)
@@ -2083,6 +2110,15 @@ export function createPlay(
   const place = followPlaces(G, level.caves); // whose music plays
   const tuneOf = (place) => (snow && place === "cave" ? "icecave" : place);
   if (!backdrop) for (const spot of placesOn(G, level.caves)) app.music.ahead(tuneOf(spot));
+  // the fights' music is made ready once the page has settled, and the last stand's if somebody was run past
+  let readyT = 3,
+    gateReady = false;
+  function readyMusic(dt) {
+    if (readyT > 0 && (readyT -= dt) <= 0)
+      for (const spot of placesOn(G, level.caves)) if (spot !== "cave") app.music.ahead(spot, true);
+    const gate = !gateReady && G.left > 0 && G.rings.find((r) => r.gate);
+    if (gate && G.hero.x > gate.x1 - 45) app.music.ahead("gate", (gateReady = true));
+  }
   function ambient(dt) {
     const v = stage.view,
       hw = stage.halfW();
@@ -2523,6 +2559,8 @@ export function createPlay(
       app.audio.setCave(gloom);
       app.music.setDeep(gloom);
       app.music.visit(tuneOf(place(dt)));
+      app.music.setEbb(place.ebb || G.state === "dead");
+      readyMusic(dt);
     }
     return under;
   }

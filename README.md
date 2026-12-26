@@ -11,32 +11,28 @@ offline after the first load. Nothing is ever sent anywhere: progress stays on t
 
 [Play Papertale](https://anton037.github.io/Papertale/)
 
-## Version 20.31.1
+## Version 20.34
 
-**Everything fits together.** The four updates of the day, checked as one game.
+**Nothing gets through.** Whoever takes no harm from a blow now shows why.
 
-- **Throwing stars are throwing stars.** What shinobi and other fighters throw used to be a splinter of ice, even in spring, and Kit's last
-  heart froze over from it. It is folded steel now, spins, sounds like it, and sticks.
-- **Wardens stay hard.** The stroke of ink fills more slowly against them, as it does against Guardians, so one good minute
-  no longer ends the fight.
-- **Violet comes when it has been explained.** Nobody on the first page uses it any more, and the frog on the second also speaks of Slip.
-- **Ice in the brook** hangs in points under snow instead of standing about like grey tables, and two words said at once no longer
-  lie on top of each other.
+- **Every blow is blocked for all to see.** The blade, spear, club, bow or board goes to exactly where Kit strikes: high, low, from
+  behind or from above. There is a spark and a ring each time, by what is in the enemy's hands.
+- **Hammering is met by a flurry.** Each blow after the first is caught somewhere else, and the ring climbs. Kit feels it in its tail.
+- **Also in the middle of their own attack.** They knock Kit's tail aside and go on with what they were doing.
+- **The Guardians too.** The Heron meets a blow it has seen coming with a shin and a wing, the Owl throws up the wing on Kit's side.
+- **A blow at somebody who has just gone** cuts the air, or the smoke. No blow is swallowed without a sign any more.
 
-## Version 20.31
+## Version 20.33
 
-**Only the fight.** A polish pass through every level, menu and Guardian.
+**Music that breathes.** Every change from one piece of music to another, played through and measured.
 
-- **No more running from the page.** The avalanche in Crumbling Drifts and the ink that climbed the tower in Lantern Night are
-  gone. In their place there are more enemies, a new duel ground on the slope, and somebody to beat on every floor of the tower.
-- **A calmer screen.** The page still answers a heavy blow, but it shakes far less everywhere.
-- **Fewer tips, and only from animals.** All the notice boards are gone. One to three animals on a level say what nobody could
-  guess, and fall silent while blades are crossed. Only whoever is stuck hears a whisper more.
-- **Everything fits its level.** Mushrooms, toys and lanterns are in the colours of their page, wide bridges stand on proper
-  posts, and the Guardians' signs and words no longer cover each other.
-- **Menus with nothing cut off.** Settings, save code and feats fit on a phone without scrolling, and what one finds is called a
-  star everywhere.
-- **Fixed:** a weapon that landed off the screen could stop the enemies' picture.
+- **Out of a fight.** The drums draw back the moment it is won, then the level's tune takes over where it was. A fight that
+  goes on again swells back up instead of starting its music over.
+- **After a fall** the battle music waits quietly for a few seconds, so trying again at once doesn't flick it off and on.
+- **A Guardian's end.** Its drums used to pound on over its fall. They die away now, and the morning's tune comes with the light.
+- **Through the gate.** A fight won at the gate no longer plays on over the end of the level.
+- **No holes, no seams.** A piece plays on until the next one is ready, and battle music runs round on the beat without a gap.
+- **Fixed:** a small blow could tear the music out of the finisher's silence, and a tune left in its pause came back in the wrong place.
 
 What came before is in the [change log](docs/CHANGELOG.md).
 

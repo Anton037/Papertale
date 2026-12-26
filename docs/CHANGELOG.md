@@ -2,6 +2,43 @@
 
 What each version of Papertale brought, the newest first. The newest two are in the [README](../README.md).
 
+## Version 20.32
+
+**Mountains that stay put.** What lies in the background has a place in the world, and Kit runs past it.
+
+- **Nothing goes along with Kit any more.** The great mountain, birds, sky lanterns, falling stars and shafts of light used to
+  travel with the picture. Now they stay behind like everything else. Only the sun, the moon and the stars keep still.
+- **A jump leaves the hills where they are.** They rise with the land along a page, no longer with every hop.
+- **More than one mountain.** The great one stands at one place on each page, with lower, broken ones farther along.
+- **Birds come toward Kit** when it runs, on a way of their own.
+
+## Version 20.31.1
+
+**Everything fits together.** The four updates of the day, checked as one game.
+
+- **Throwing stars are throwing stars.** What shinobi and other fighters throw used to be a splinter of ice, even in spring, and Kit's last
+  heart froze over from it. It is folded steel now, spins, sounds like it, and sticks.
+- **Wardens stay hard.** The stroke of ink fills more slowly against them, as it does against Guardians, so one good minute
+  no longer ends the fight.
+- **Violet comes when it has been explained.** Nobody on the first page uses it any more, and the frog on the second also speaks of Slip.
+- **Ice in the brook** hangs in points under snow instead of standing about like grey tables, and two words said at once no longer
+  lie on top of each other.
+
+## Version 20.31
+
+**Only the fight.** A polish pass through every level, menu and Guardian.
+
+- **No more running from the page.** The avalanche in Crumbling Drifts and the ink that climbed the tower in Lantern Night are
+  gone. In their place there are more enemies, a new duel ground on the slope, and somebody to beat on every floor of the tower.
+- **A calmer screen.** The page still answers a heavy blow, but it shakes far less everywhere.
+- **Fewer tips, and only from animals.** All the notice boards are gone. One to three animals on a level say what nobody could
+  guess, and fall silent while blades are crossed. Only whoever is stuck hears a whisper more.
+- **Everything fits its level.** Mushrooms, toys and lanterns are in the colours of their page, wide bridges stand on proper
+  posts, and the Guardians' signs and words no longer cover each other.
+- **Menus with nothing cut off.** Settings, save code and feats fit on a phone without scrolling, and what one finds is called a
+  star everywhere.
+- **Fixed:** a weapon that landed off the screen could stop the enemies' picture.
+
 ## Version 20.30
 
 **How Kit falls.** The last heart no longer ends in the same crumple every time. What took it finishes what it began.

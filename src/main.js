@@ -306,7 +306,7 @@ async function boot() {
     if (G.def.boss && !G.boss) {
       app.hud.boss(G);
       // the Guardian's song (or its second half's) fades back to the land's until the next try begins
-      music.play(songOf(G.def));
+      music.play(songOf(G.def), true);
     }
   };
 
@@ -645,8 +645,8 @@ async function boot() {
       // (the day breaks: the night's animals make way for the morning's, and its tune)
       const morning = DAWN[def.boss];
       audio.setLand(def.theme, { page: morning });
+      music.play(PAGE_SONG[morning], true);
       await tween(3, (k) => stage.blendMood(from, to, k));
-      music.play(PAGE_SONG[morning]);
       if (!practice)
         await screens.story(def.boss === "heron" ? STORY.heronFreed : STORY.owlFreed, save, { freed: first });
     } else await wait(1.9); // (the lanterns go up from the finish)
