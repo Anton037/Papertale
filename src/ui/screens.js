@@ -201,8 +201,9 @@ export function createScreens(sfx) {
     /**
      * `restored`: the page Kit has just been through, whose picture is painted now. `won`: chapters whose Guardian has
      * been beaten since the book was last open: the colour runs through their pages, from the Guardian's outward.
+     * `last`: the page behind the last one, which the book says little about until it opens.
      */
-    book(chapters, save, device, { restored = null, won = [] } = {}) {
+    book(chapters, save, device, { restored = null, won = [], last = null } = {}) {
       const hasPage = (l) => l.map.some((r) => r.includes("L"));
       const all = chapters.flatMap((c) => c.levels);
       // the page to carry on with: the first open page not yet finished, else the newest open one
@@ -211,7 +212,30 @@ export function createScreens(sfx) {
       const resume = save.resume && open1.find((l) => l.id === save.resume.id);
       // (a book nobody has finished a page of yet has nothing to count)
       const fresh = !Object.keys(save.best).length;
-      const next = resume || open1.find((l) => !save.best[l.id]) || open1[open1.length - 1];
+      const lastOn = !!last && save.unlocked.includes(last.id);
+      const next =
+        resume ||
+        open1.find((l) => !save.best[l.id]) ||
+        (lastOn && !save.best[last.id] ? last : open1[open1.length - 1]);
+      // it lies in the back of the book, beside the last Guardian's: a white leaf once that one is free
+      const leaf = () => {
+        const b = save.best[last.id],
+          t = treasure(save, all),
+          fresh = lastOn && !save.seen.lastOpen;
+        if (fresh) {
+          save.seen.lastOpen = true;
+          sfx.play("restore");
+        }
+        const pic = b ? (won.includes(3) ? flooded(pagePicture(last.id), 50, 60, 0.6) : pagePicture(last.id)) : "";
+        const meta = b
+          ? `<span class="tm">${fmtTime(b.time).split(".")[0]}</span>`
+          : last === resume
+            ? '<span class="cont">Continue from your page mark</span>'
+            : lastOn
+              ? "read to it"
+              : `lost pages ${t.pages}/${t.pagesT}`;
+        return `<button class="btn lv leaf${b ? " done" : ""}${fresh ? " fresh" : ""}${last === next ? " next" : ""}" data-v="${last.id}" ${lastOn ? "" : "disabled"}><span class="pic">${pic}</span>${b ? seal(KANJI.done) : ""}<span class="nm">${lastOn ? esc(last.name) : "A blank page"}</span><span class="meta">${meta}</span></button>`;
+      };
       const html = chapters
         .map((ch, ci) => {
           const open = ch.levels.some((l) => save.unlocked.includes(l.id));
@@ -247,7 +271,8 @@ export function createScreens(sfx) {
                     : art;
               return `<button class="btn lv${l === next ? " next" : ""}${l.boss ? " boss" : ""}${b ? " done" : ""}" data-v="${l.id}" ${ok ? "" : "disabled"}><span class="pic">${pic}</span>${b ? seal(KANJI.done) : ok ? "" : seal(KANJI.shut)}<span class="nm">${esc(l.id)} ${esc(l.name)}</span><span class="meta">${[ok ? meta || (l === next ? (fresh ? "begin here" : "next") : "") : "locked", holds].filter(Boolean).join(" · ")}</span></button>`;
             })
-            .join("");
+            .join("")
+            .concat(last && ci === chapters.length - 1 && back ? leaf() : "");
           // the chapter's tally: glimmers kept, lost pages found, the Guardian freed
           const pages = ch.levels.filter(hasPage);
           const glim = ch.levels.reduce((n, l) => n + (save.best[l.id]?.glimmers || 0), 0);

@@ -28,6 +28,19 @@ offline after the first load. Nothing is ever sent anywhere: progress stays on t
   season come up instead, and stay. Only the Guardians still hold a whole page's colour.
 - **Ink shots** are drops drawn out in flight, so you can see at once where one is going.
 
+## Version 20.15
+
+**The story has an end.** The book has a blank last page, behind the Frost Owl's. It opens once both Guardians are free and all
+twelve lost pages are found: the last of them says to find the Hush, and to read to it.
+
+- **It is not a fight to be won with blows.** Kit reads the twelve pages aloud while standing close, and the Hush is afraid. What
+  it does about that is read like any other blow: parry, jump, slip, or gather up the letters it knocks out of the page. A hit
+  tears a page away again, and whoever strikes it only frightens it.
+- **The page has no ink on it** until somebody reads: the colour comes back as the story does.
+- **Something stays.** What happens afterwards can be seen on every page of the book.
+
+The rules are in `src/game/hush.js`, the page in `src/levels/last.js`, the picture in `src/render/hush.js`.
+
 ## Version 20.14
 
 **Six paper charms, hidden like the lost pages.** Kit wears one at a time. None makes a blow easier to read: each changes

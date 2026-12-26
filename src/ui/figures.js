@@ -79,6 +79,17 @@ const drip = (x, y, len, c) => [
 
 /* prettier-ignore */
 export const FIGURES = {
+  /** What the ink became: a line of writing with a bird's flight in it. */
+  written() {
+    const out = [];
+    for (let i = 0; i < 26; i++) {
+      const u = i / 25, x = -36 + u * 72, y = Math.sin(u * 6.5) * 5 + u * 7;
+      const tall = 2.2 + Math.abs(Math.sin(i * 2.3)) * 3;
+      out.push(inked(stroke(x, y, 1.1 + Math.sin(i * 1.7) * 0.5, tall, 1.5, Math.sin(i * 3.1) * 1.6, i % 4 ? "#2b2140" : "#6b3fc0")));
+      if (i % 5 !== 4) out.push(inked(brushLine([[x, y], [x + 1.5, y - 0.7], [x + 3, y + 0.3]], 0.6, "#2b2140")));
+    }
+    return out;
+  },
   // one of the Lanternfolk: a travelling cloak, and a lit paper lantern for a head
   wick({ coat = "#8a5a6c", dark = false } = {}) {
     const deep = shadeHex(coat, 0.66), light = shadeHex(coat, 1.2), paper = dark ? "#a39bb0" : "#ffe7ae",
@@ -210,7 +221,9 @@ export const FIGURES = {
     return out;
   },
   // the Hush: spilled ink that has got up, more in it than there should be
-  hush({ eyes = true } = {}) {
+  // (`calm`: once it has been read to: round, its arms drawn in, its eyes shut, and lines of writing in it)
+  hush({ eyes = true, calm = false } = {}) {
+    if (calm) return calmed();
     const q = rng(9), out = [];
     const hump = (u) => Math.sin(u * Math.PI) ** 0.75;
     const body = (k, c, up) => {
@@ -275,3 +288,28 @@ export const FIGURES = {
     return out;
   },
 };
+
+/** The Hush after its last page. */
+// prettier-ignore
+function calmed() {
+  const out = [];
+  const hump = (k, up) => {
+    const pts = [];
+    for (let i = 0; i <= 40; i++) {
+      const a = Math.PI * (1 - i / 40), y = Math.sin(a);
+      pts.push([(Math.cos(a) * 15.5 * (1 + 0.1 * y) + Math.sign(Math.cos(a)) * 5 * (1 - y) ** 6) * k, up + (y ** 0.9 * 25 + Math.sin(i * 0.9) * 0.35) * k]);
+    }
+    return pts;
+  };
+  out.push(stroke(-3, 23, 1.9, 7, 5, 0.9, "#2b2140"), stroke(5, 23, 1.2, 5.5, 4, -0.9, "#382b55"));
+  out.push([hump(1, 0), "#2b2140"], [hump(0.8, 0), "#191129", "ink"]);
+  out.push(inked(brushLine([[-13, 10], [-11.6, 16], [-8, 20.6]], 1.2, "#5b4a86")));
+  for (let i = 0; i < 9; i++) {
+    const y = 3 + Math.floor(i / 3) * 2.7, x = -7.4 + (i % 3) * 5.4;
+    for (let k = 0; k < 3; k++) out.push([[[x + k * 1.5, y], [x + 1 + k * 1.5, y + 0.2], [x + 1 + k * 1.5, y + 0.8], [x + k * 1.5, y + 0.6]], "#ffd98a", "ink"]);
+  }
+  for (const s of [-1, 1]) out.push(inked(brushLine([[s * 4.4 - 2.4 + 1, 14.4], [s * 4.4 + 1, 16.4], [s * 4.4 + 2.4 + 1, 14.4]], 1.1, "#f3e8ff")));
+  // a hand held out
+  out.push(stroke(12, 9, -0.05, 15, 5, 0.25, "#382b55"));
+  return out;
+}

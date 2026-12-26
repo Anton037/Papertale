@@ -16,6 +16,12 @@ export const HIGHLIGHTS = [
     text: "Every last blow fells them its own way. Send one flying to bowl over the next.",
   },
   {
+    v: "20.15",
+    sign: KANJI.title[1], // a tale
+    head: "The story has an end",
+    text: "Free both Guardians and find every lost page. Then look at the back of the book.",
+  },
+  {
     v: "20.14",
     sign: pages["1-2"][0], // firefly
     head: "Six paper charms",
@@ -51,12 +57,6 @@ export const HIGHLIGHTS = [
     head: "The last word",
     text: "Fight well to fill the stroke of ink, then press the red seal (E on a PC).",
   },
-  {
-    v: "20.5",
-    sign: pages["1-1"][2], // the way
-    head: "Learn from a fall",
-    text: "See if a parry came too soon or too late, and hear how whoever beat you is beaten.",
-  },
 ];
 
 /** Is version `a` newer than `b`? ("19.10" is newer than "19.9"; a patch counts too.) */
@@ -72,6 +72,8 @@ export const newSince = (since) => (since ? HIGHLIGHTS.filter((h) => newer(h.v, 
 export const NEWS = {
   20.16:
     "Papertale 20.16: beaten fighters fall the way you struck them: cut through, pressed flat, or thrown into whoever stands behind. Real ice underfoot, flowers where someone is freed, marbled ink in the pools, wind you can see, and bamboo gates",
+  20.15:
+    "Papertale 20.15: the story has an end. It lies at the very back of the book, and opens for whoever frees both Guardians and finds all twelve lost pages",
   20.14:
     "Papertale 20.14: six paper charms hang in hidden hollows. Kit wears one at a time, each changes how a fight is won, and each asks something for it. Change them in the pause menu, and find a riddle for each in Kit's papers",
   20.13:
