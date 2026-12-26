@@ -272,7 +272,7 @@ export function createScreens(sfx) {
                 const all = b.total && (b.glimmers || 0) >= b.total;
                 meta = l.boss
                   ? `<span class="grade">${esc(b.grade || "")}</span>`
-                  : `<span class="gl${all ? " all" : ""}">✦ ${b.glimmers || 0}/${b.total ?? "?"}</span>${hasPage(l) ? `<i class="lpg${b.page ? " on" : ""}" title="${b.page ? "Lost page found" : "Lost page still hidden"}"></i>` : ""} <span class="tm">${fmtTime(b.time).split(".")[0]}</span>`;
+                  : `<span class="gl${all ? " all" : ""}">✦ ${b.glimmers || 0}/${b.total ?? "?"}</span>${hasPage(l) ? `<i class="lpg${b.page ? " on" : ""}" title="${b.page ? "Lost page found" : "Lost page still hidden"}"></i>` : ""} ${b.time ? `<span class="tm">${fmtTime(b.time).split(".")[0]}</span>` : ""}`;
                 meta += seals(save, l);
                 // the small game by the path: its best, once it has been played well
                 if (goalOf(l) && save.games?.[l.id] >= goalOf(l))

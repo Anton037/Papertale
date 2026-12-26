@@ -5,6 +5,7 @@ import { WORD, wordFull } from "../game/lastWord.js";
 import { seal } from "../kanji.js";
 import { charmSVG } from "../charmArt.js";
 import { createEdge } from "./edge.js";
+import { behind } from "../game/gate.js";
 
 const $ = (id) => document.getElementById(id);
 
@@ -50,6 +51,24 @@ export function createHud(app) {
     // every glimmer on the page kept: the counter turns gold
     $("glimmers").classList.toggle("all", G.stats.glimmerTotal > 0 && G.stats.glimmers >= G.stats.glimmerTotal);
     if (bump) again($("glimmers"), "bump");
+  }
+  /** Who has still to be beaten before the gate opens, and how many of them Kit has run past. */
+  function foes(G) {
+    const back = G.left ? behind(G) : 0;
+    if (G.left !== st.left) {
+      const el = $("foes"),
+        fewer = G.left < st.left;
+      st.left = G.left;
+      $("foesN").textContent = G.left || "Open";
+      el.classList.toggle("hidden", !G.finish || !G.foes.length);
+      el.classList.toggle("none", !G.left);
+      if (fewer) again(el, "bump");
+    }
+    if (back !== st.back) {
+      st.back = back;
+      $("foesBack").textContent = back;
+      $("foesBack").classList.toggle("hidden", !back);
+    }
   }
   function page(G) {
     const p = $("pageIcon");
@@ -154,6 +173,8 @@ export function createHud(app) {
     hearts(G);
     charm(G.charm);
     glimmers(G);
+    st.left = st.back = undefined;
+    foes(G);
     page(G);
   }
   /** `fight`: somebody near is after Kit. */
@@ -167,6 +188,7 @@ export function createHud(app) {
     if (G.boss && G.boss.state === "fight") boss(G);
     if (G.hero.hp !== st.hp) hearts(G);
     brush(G);
+    foes(G);
   }
   function perf(on, dt, extra = "") {
     const el = $("perf");

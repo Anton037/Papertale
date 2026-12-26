@@ -1,14 +1,16 @@
 // What gives a page a rule of its own: the festival drum whose two paints hold by turns, steam vents that breathe, frost
 // blooms that grow back, duel grounds that shut until it is settled, and ink that climbs a tower after Kit.
 // (Map letters: p and d the drum's red and gold paint, z and Z breathing vents, k frost bloom. Duel grounds and the
-// tide are written down with the page: see `ring` and `tide` in levels/build.js.)
+// tide are written down with the page: see `ring` and `tide` in levels/build.js. The ground before every gate is one, too:
+// see gate.js.)
 import { isSolid } from "./world.js";
+import { gateRing, gateWaves } from "./gate.js";
 
 export const DRUM = { beat: 1.7, lap: 0.55, knock: 0.45 }; // each paint's turn, how long both hold, the warning before
 export const VENT = { period: 3.8, blow: 2.3, hiss: 0.5 }; // Z breathes half a period after z
 export const FROST = 2.6; // a broken bloom is whole again after this long
 export const TIDE = { speed: 1.15, chase: 5, near: 4.5, far: 8, warn: 1, drop: 4.5, calm: 2 };
-const RING = { open: 0.7, between: 0.9, tall: 7 };
+const RING = { open: 0.7, between: 0.9, tall: 7, gate: 7 }; // (gate: how near the gate Kit has to come)
 const NEAR = 16; // what beats and breathes is only heard from this close
 
 export function makeTrials(G, def) {
@@ -22,6 +24,7 @@ export function makeTrials(G, def) {
   G.vents = spread("zZ") && { ...spread("zZ"), z: null, Z: null };
   G.frost = [];
   G.rings = (def.rings || []).map((r) => ({ ...r, state: "wait", wave: -1, t: 0 }));
+  if (G.finish) G.rings.push(gateRing(L, G.finish));
   G.tide = def.tide ? { ...def.tide, y: null, t: 0, calm: 0, back: null, over: false } : null;
   breathe(G);
 }
@@ -73,6 +76,7 @@ export const beforeHero = breathe;
 /** A try after a fall: an unsettled duel ground stands open again, the ink is back in its well. */
 export function resetTrials(G) {
   for (const r of G.rings) if (r.state !== "won") Object.assign(r, { state: "wait", wave: -1, t: 0 });
+  for (const r of G.rings) if (r.gate) r.waves = [];
   for (const f of G.frost) G.L.broken.delete(f.k);
   G.frost.length = 0;
   if (G.tide && !G.tide.over) Object.assign(G.tide, { y: null, t: 0, calm: 0, back: null });
@@ -103,9 +107,12 @@ function rings(G, dt) {
   G.rings.forEach((r, i) => {
     if (r.state === "won") return;
     if (r.state === "wait") {
-      if (h.x > r.x0 + 2.4 && h.x < r.x1 - 2.4 && h.y > r.y - 0.5 && h.y < r.y + RING.tall) {
+      // (the ground before the gate only shuts for whoever has left somebody behind, and close to the gate)
+      if (r.gate && (!G.left || h.x < r.x1 - RING.gate)) return;
+      if (h.x > r.x0 + 2.4 && (r.gate || h.x < r.x1 - 2.4) && h.y > r.y - 0.5 && h.y < r.y + RING.tall) {
+        if (r.gate) gateWaves(G, r, i);
         Object.assign(r, { state: "on", wave: -1, t: 0 });
-        G.emit("ringShut", { x: (r.x0 + r.x1) / 2, y: r.y, x0: r.x0, x1: r.x1, waves: r.waves.length });
+        G.emit("ringShut", { x: (r.x0 + r.x1) / 2, y: r.y, x0: r.x0, x1: r.x1, waves: r.waves.length, gate: r.gate });
       }
       return;
     }
@@ -116,12 +123,14 @@ function rings(G, dt) {
       return;
     }
     if (r.wave >= r.waves.length - 1) {
-      r.state = "won";
-      if (h.hp < h.maxHp) {
+      // (nothing of the gate's is settled for good before Kit is through: a fall on the way brings them back)
+      r.state = r.gate ? "wait" : "won";
+      if (!r.gate && h.hp < h.maxHp) {
         h.hp++;
         G.emit("mend", { x: h.x, y: h.y + h.h });
       }
-      G.emit("ringWon", { x: (r.x0 + r.x1) / 2, y: r.y, x0: r.x0, x1: r.x1 });
+      if (!r.gate) G.settled(mine);
+      G.emit("ringWon", { x: (r.x0 + r.x1) / 2, y: r.y, x0: r.x0, x1: r.x1, gate: r.gate });
       return;
     }
     if (r.t < (r.wave < 0 ? RING.open : RING.between)) return;

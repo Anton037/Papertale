@@ -116,11 +116,12 @@ export const CHATTER = {
  * What the fighters say, by kind and by what has just happened: `spot` Kit comes into sight, `wait` they circle and
  * nobody strikes, `hit` their blow lands, `block` they turn Kit's blow, `parried` Kit turns theirs, `flee` Kit backs far away,
  * `fury` nearly beaten, `ally` one of theirs falls, `last` nobody else is left, `win` Kit is beaten, `down` their last word,
- * `again` Kit is back after a defeat.
+ * `again` Kit is back after a defeat, `gate` Kit has run past them, and here they are, before the gate.
  */
 export const TAUNTS = {
   footman: {
     spot: ["It's only a fox!", "Halt! ...Please.", "You there! Tail down!"],
+    gate: ["We thought you'd forgotten us!", "I ran all the way here!"],
     wait: ["You go first.", "I'm not scared. You are.", "Any day now."],
     hit: ["I hit it! Did you see?", "Ha! Got you!", "For the ink!"],
     parried: ["That's cheating!", "Ow. My wrists."],
@@ -133,6 +134,7 @@ export const TAUNTS = {
   },
   shield: {
     spot: ["Nobody gets past.", "Come and knock."],
+    gate: ["This door has no way round."],
     wait: ["The wall can wait.", "Go on. Hit the door."],
     hit: ["The door hits back.", "Closed."],
     block: ["Knock, knock.", "Is that all?", "Try the hinges."],
@@ -145,6 +147,7 @@ export const TAUNTS = {
   },
   archer: {
     spot: ["I see you.", "Hold still, will you?"],
+    gate: ["I had such a nice view of your back."],
     wait: ["Wind from the left...", "Every arrow has your name."],
     hit: ["Bullseye.", "Right in the fold."],
     parried: ["Give that back!", "Those are expensive!"],
@@ -156,6 +159,7 @@ export const TAUNTS = {
   },
   roller: {
     spot: ["Snow day!", "Catch!"],
+    gate: ["You left before the fun part!"],
     wait: ["Bigger... bigger..."],
     hit: ["Hahaha! Right in the face!", "Brrr! Cold, isn't it?"],
     parried: ["Hey! That was my best one!"],
@@ -167,6 +171,7 @@ export const TAUNTS = {
   },
   shinobi: {
     spot: ["...", "Too late to look up."],
+    gate: ["Slow."],
     hit: ["Behind you.", "You blinked."],
     parried: ["...good ears."],
     flee: ["Run. I'm already there."],
@@ -175,6 +180,7 @@ export const TAUNTS = {
   },
   blade: {
     spot: ["Draw, little brush.", "Finally. A fight."],
+    gate: ["You walked past me. Nobody does."],
     wait: ["Your move.", "You hold your tail like a broom.", "Afraid to smudge?"],
     hit: ["Too slow.", "Read my shoulder, not my sword."],
     block: ["Sloppy.", "I saw that yesterday."],
@@ -189,6 +195,7 @@ export const TAUNTS = {
   },
   lancer: {
     spot: ["That is close enough.", "Mind the point."],
+    gate: ["You missed me? I didn't miss you."],
     wait: ["My arm is longer.", "Take one more step."],
     hit: ["Paper tears so easily.", "Skewered."],
     block: ["You can't reach me."],
@@ -202,6 +209,7 @@ export const TAUNTS = {
   },
   master: {
     spot: ["Show me what they taught you.", "I have beaten better ink than you."],
+    gate: ["You skipped a lesson."],
     wait: ["Patience is a blow too.", "The storm does not hurry."],
     hit: ["Lesson one.", "You heard the wind, not the blade."],
     block: ["Predictable.", "You strike like you talk.", "No."],
@@ -215,6 +223,7 @@ export const TAUNTS = {
   },
   still: {
     spot: ["One stroke. Yours or mine."],
+    gate: ["I waited. I always do."],
     wait: ["...", "Your breath gives you away."],
     hit: ["It was already over."],
     parried: ["...you waited."],
@@ -224,6 +233,7 @@ export const TAUNTS = {
   },
   shade: {
     spot: ["You cast a shadow. I know him."],
+    gate: ["You ran. Your shadow didn't."],
     hit: ["Behind. Always behind.", "Boo."],
     parried: ["You see me?"],
     flee: ["Run into the dark. Please."],
@@ -232,6 +242,7 @@ export const TAUNTS = {
   },
   oni: {
     spot: ["SMALL. ORANGE. SQUASH.", "FOX! HA!"],
+    gate: ["YOU FORGOT ONI!"],
     wait: ["STAND STILL!", "WHY SO SMALL?"],
     hit: ["FLAT FOX!", "HA! PAPER!"],
     block: ["TICKLES."],
@@ -244,6 +255,7 @@ export const TAUNTS = {
   },
   crow: {
     spot: ["Caw! Fox! Caw!"],
+    gate: ["Caw! Forgot somebody? Caw!"],
     hit: ["Haw! Haw! Haw!"],
     flee: ["Caw-ward!"],
     win: ["Dinner! Dinner!"],

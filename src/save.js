@@ -39,6 +39,7 @@ function resumeOf(r) {
     lamps: Array.isArray(r.lamps) ? r.lamps.filter(nat) : [],
     taken: r.taken,
     page: r.page === true,
+    ...(Array.isArray(r.felled) ? { felled: r.felled.filter(nat) } : null), // (who has been beaten for good)
     time: num(r.time),
     deaths: nat(r.deaths) ? r.deaths : 0,
     hits: nat(r.hits) ? r.hits : 0,
@@ -119,6 +120,21 @@ export function writeSave(s, storage) {
   } catch {
     /* private mode: progress lasts for this visit */
   }
+}
+
+/**
+ * A page drawn anew has other stars and another way through it (`stars`: page id -> how many it has now): what was found
+ * there counts for the same share of the new ones, and a time from the old page is no longer one to beat.
+ */
+export function redrawn(save, stars) {
+  for (const [id, b] of Object.entries(save.best)) {
+    const n = stars[id];
+    if (!n || !b.total || b.total === n) continue;
+    b.glimmers = Math.min(n, Math.floor(((b.glimmers || 0) / b.total) * n));
+    b.total = n;
+    delete b.time;
+  }
+  return save;
 }
 
 // Starting over: the game forgets everything on this device, so it opens as it does for somebody new. The save it had is

@@ -1,4 +1,5 @@
-// The papers Kit can be folded from. Glimmers kept (the best of every page added up) open them one after another, and
+// The papers Kit can be folded from. Glimmers kept (the best of every page added up) open them one after another, each at its
+// share of all there are (`need`, 0 to 1), and
 // one is made of the lost pages themselves. They change how Kit looks and nothing else.
 
 import { LAST } from "./colour.js";
@@ -25,20 +26,20 @@ const shadeOf = (h) =>
 
 export const PAPERS = [
   { id: "own", name: "Kit's own", need: 0, look: null },
-  { id: "moss", name: "Moss garden", need: 40, look: paper("#d6ea8c", "#adcf5c", "#7fa642", "#f6f3d8") },
+  { id: "moss", name: "Moss garden", need: 0.1, look: paper("#d6ea8c", "#adcf5c", "#7fa642", "#f6f3d8") },
   {
     id: "blossom",
     name: "Cherry blossom",
-    need: 85,
+    need: 0.2,
     look: paper("#f7b9c6", "#e88fa4", "#c2667f", "#fff5f2"),
   },
-  { id: "river", name: "Great wave", need: 130, look: paper("#8ccbe8", "#559fcf", "#3474a6", "#f4fbff") },
-  { id: "plum", name: "Plum dusk", need: 180, look: paper("#b48ad6", "#8a5fb4", "#62418a", "#fbeefb") },
-  { id: "frost", name: "First frost", need: 235, look: paper("#eef5fc", "#c9dcef", "#94b2d2", "#ffffff") },
+  { id: "river", name: "Great wave", need: 0.32, look: paper("#8ccbe8", "#559fcf", "#3474a6", "#f4fbff") },
+  { id: "plum", name: "Plum dusk", need: 0.45, look: paper("#b48ad6", "#8a5fb4", "#62418a", "#fbeefb") },
+  { id: "frost", name: "First frost", need: 0.6, look: paper("#eef5fc", "#c9dcef", "#94b2d2", "#ffffff") },
   {
     id: "ember",
     name: "Ronin at night",
-    need: 285,
+    need: 0.78,
     look: paper("#54496e", "#3c3354", "#2a233d", "#ffb45e", "#fff0cf", "#ff8f4a"),
   },
   {
@@ -63,6 +64,8 @@ export const PAPERS = [
 ];
 
 const count = (level, ch) => level.map.reduce((n, row) => n + row.split(ch).length - 1, 0);
+/** How many stars there are on each page. */
+export const starsOn = (levels) => Object.fromEntries(levels.map((l) => [l.id, count(l, "g")]));
 /** What has been collected so far, out of everything there is. */
 export function treasure(save, levels) {
   let have = 0,
@@ -84,7 +87,7 @@ export function treasure(save, levels) {
 export function paperState(p, t) {
   if (p.need === "pages") return { open: t.pages >= t.pagesT, ask: `lost pages ${t.pages}/${t.pagesT}` };
   if (p.need === "read") return { open: !!t.read, ask: "the last page" };
-  const need = p.need === "all" ? t.total : p.need;
+  const need = p.need === "all" ? t.total : Math.round(p.need * t.total);
   return { open: t.have >= need, ask: `✦ ${Math.min(t.have, need)}/${need}` };
 }
 /** The papers that opened between two counts. */

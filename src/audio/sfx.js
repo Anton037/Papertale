@@ -77,6 +77,7 @@ const MIX = {
   foeRise: 0,
   wave: -3.5,
   ringWon: -2,
+  gateOpen: -2,
   tideFalls: -1,
   tideOver: -2,
   tileBreaks: 0,
@@ -1095,6 +1096,12 @@ export function createSfx(A) {
     drumSoon: () => A.drum("hyoshigi", { gain: 0.5 }),
     drumTurn: ({ turn }) => {
       A.drum("taiko", { gain: 0.3, rate: turn === "p" ? 1.2 : 0.85 });
+    },
+    // nobody is left: far off, the ink lets go of the gate
+    gateOpen: () => {
+      rec("crumple", 0.26, { rate: 0.5, at: 0.1 });
+      A.drum("odaiko", { when: A.now + 0.1, gain: 0.36 });
+      [69, 74, 78, 81].forEach((m, i) => A.note("rin", m, { when: A.now + 0.3 + i * 0.11, dur: 1.3, gain: 0.08 }));
     },
     // a vent lets go: steam through a slit in the paper
     ventBlow: () => {

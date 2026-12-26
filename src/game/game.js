@@ -6,9 +6,10 @@ import { parseLevel, cellAt, isSolid } from "./world.js";
 import { makeHero, updateHero, hurtHero, heroHits, C } from "./hero.js";
 import { makeFoe, foeChars, patrol, updateFoes, updateShots, hurtFoe } from "./foes.js";
 import { freshWord, wordFull, wordCalled, wordTick, WORD } from "./lastWord.js";
-import { CROW } from "./crow.js";
+import { CROW, dropLoot } from "./crow.js";
 import { BOSSES } from "./bosses.js";
 import { curtainFor } from "./warden.js";
+import { countLeft } from "./gate.js";
 import { makeGames, updateGames } from "./games.js";
 import { makeTrials, resetTrials, beforeHero, updateTrials, sunk } from "./trials.js";
 import { makeHush } from "./hush.js";
@@ -65,6 +66,7 @@ export function createGame(
       foes: 0,
     },
     foes: [],
+    left: 0, // how many have still to be beaten before the gate opens (gate.js)
     shots: [],
     springs: [],
     lanterns: [],
@@ -178,21 +180,36 @@ export function createGame(
   G.curtains = L.ents.filter((e) => e.ch === "|").map((e) => ({ ...curtainFor(L, e, e.cx), warden: null }));
   const curtainAt = (cx, cy) =>
     G.curtains.some((c) => !c.open && c.x === cx && cy >= c.y) ||
-    G.rings.some((r) => r.state === "on" && (cx === r.x0 || cx === r.x1 - 1) && cy >= r.y);
+    G.rings.some(
+      (r) =>
+        cy >= r.y &&
+        ((r.state === "on" && (cx === r.x0 || cx === r.x1 - 1)) || (r.gate && cx === r.x1 - 1 && G.left > 0)),
+    );
   G.extraSolid = (cx, cy) =>
     curtainAt(cx, cy) || (G.door && G.door.closed && cx === G.door.x && cy >= G.door.y && cy < G.door.y + 6);
 
   // (from the night of 1-6 on; the fireflies' night comes early in the story, and its fighters with it)
   const fierce = def.fierce ?? (def.chapter > 1 || !!def.dusk);
+  const beaten = new Set(); // those felled before the last page mark: a fall doesn't bring them back
+  const make = (at, i) => makeFoe(at, i, { fierce, warden: def.warden });
+  /** What this one has been told to keep to: its stretch of ground, its duel ground, its side of the curtain. */
+  const keep = (e) => {
+    if (!e.speed && e.kind !== "warden") return;
+    e.range = patrol(G, e);
+    if (e.curtain) e.range.hi = Math.min(e.range.hi, e.curtain.x - 1);
+    if (e.ring !== undefined) {
+      const r = G.rings[e.ring];
+      e.range = { lo: Math.max(e.range.lo, r.x0 + 2), hi: Math.min(e.range.hi, r.x1 - 2) };
+    }
+  };
   function spawnFoes() {
-    G.foes = L.ents.filter((e) => foeChars.includes(e.ch)).map((e, i) => makeFoe(e, i, { fierce, warden: def.warden }));
+    G.foes = L.ents.filter((e) => foeChars.includes(e.ch)).map((e, i) => Object.assign(make(e, i), { ch: e.ch }));
     // those who wait for a duel ground to shut: folded away until their turn comes (see trials.js)
     G.rings.forEach((r, ri) =>
       r.waves.forEach((wave, wi) =>
         wave.forEach(([ch, dx]) => {
           const at = { ch, x: r.x0 + dx + 0.5, y: r.y };
-          const e = makeFoe(at, G.foes.length, { fierce, warden: def.warden });
-          G.foes.push(Object.assign(e, { ring: ri, wave: wi, dead: true, deadT: -9 }));
+          G.foes.push(Object.assign(make(at, G.foes.length), { ch, ring: ri, wave: wi, dead: true, deadT: -9 }));
         }),
       ),
     );
@@ -208,19 +225,38 @@ export function createGame(
       if (!c) continue;
       e.curtain = c;
       // a beaten warden stays beaten
-      if (c.open) Object.assign(e, { dead: true, deadT: -9 });
+      if (c.open) Object.assign(e, { dead: true, deadT: -9, felled: true });
     }
     for (const e of G.foes) {
-      if (!e.speed && e.kind !== "warden") continue;
-      e.range = patrol(G, e);
-      if (e.curtain) e.range.hi = Math.min(e.range.hi, e.curtain.x - 1);
-      if (e.ring !== undefined) {
-        const r = G.rings[e.ring];
-        e.range = { lo: Math.max(e.range.lo, r.x0 + 2), hi: Math.min(e.range.hi, r.x1 - 2) };
-      }
+      keep(e);
+      if (beaten.has(e.id)) Object.assign(e, { dead: true, deadT: -9, felled: true });
     }
+    G.left = countLeft(G);
   }
   spawnFoes();
+  /** These stay beaten, whatever becomes of Kit. */
+  G.settled = (foes) => foes.forEach((e) => e.felled && beaten.add(e.id));
+  /** It stands on this duel ground from now on. */
+  G.hold = (e, ring) => {
+    Object.assign(e, { ring, wave: -1 });
+    keep(e);
+  };
+  /** Out of wherever it was, and folded away until its turn before the gate comes: `at` has its place and its wave. */
+  G.call = (e, at) => {
+    dropLoot(G, e);
+    e.dead = true; // (for whatever still holds on to it: an arrow in the air, a lock of blades)
+    e.deadT = -9;
+    const n = Object.assign(make({ ch: e.ch, x: at.x, y: at.y }, e.id), {
+      ch: e.ch,
+      ring: at.ring,
+      wave: at.wave,
+      dead: true,
+      deadT: -9,
+      called: true,
+    });
+    G.foes[G.foes.indexOf(e)] = n;
+    keep(n);
+  };
 
   G.die = () => {
     if (G.state !== "play") return;
@@ -332,10 +368,12 @@ export function createGame(
     if (!m || G.state !== "play" || def.boss || r.w !== L.w) return false;
     for (const k of G.marks) if (k.x <= m.x) k.on = true;
     for (const c of G.curtains) if (c.x <= m.x) c.open = true;
-    for (const e of G.foes) if (e.curtain?.open) Object.assign(e, { dead: true, deadT: -9 });
     // the lantern gates on the way to it were opened then
     G.lanterns.forEach((l, i) => (l.x <= m.x || r.lamps?.includes(i)) && lightLantern(l, true));
-    for (const q of G.rings) if (q.x1 <= m.x) q.state = "won";
+    for (const q of G.rings) if (!q.gate && q.x1 <= m.x) q.state = "won";
+    // (a place kept before anybody counted them: all who stood before that mark have been met)
+    for (const id of r.felled ?? G.foes.filter((e) => e.home.x <= m.x).map((e) => e.id)) beaten.add(id);
+    spawnFoes();
     G.checkpoint = { x: m.x, y: m.y };
     G.hero = born(m.x, m.y);
     G.hero.inv = RESPAWN_INV;
@@ -360,6 +398,7 @@ export function createGame(
       lamps: G.lanterns.flatMap((l, i) => (l.lit ? [i] : [])),
       taken: G.glimmers.flatMap((g, i) => (g.taken || g.found ? [i] : [])),
       page: !!G.page?.taken,
+      felled: [...beaten],
       time: s.time,
       deaths: s.deaths,
       hits: s.hits,
@@ -665,6 +704,11 @@ export function createGame(
       G.emit("lostPage", { x: G.page.x, y: G.page.y });
     }
     takeCharm(G);
+    const left = countLeft(G);
+    if (left !== G.left) {
+      G.left = left;
+      if (G.finish) G.emit(left ? "foesLeft" : "gateOpen", { n: left, x: G.finish?.x ?? h.x, y: G.finish?.y ?? h.y });
+    }
     for (const m of G.marks)
       if (!m.on && hx > m.x - 0.3 && Math.abs(h.y - m.y) < 4) {
         m.on = true;
@@ -672,9 +716,10 @@ export function createGame(
         if (m.x > G.checkpoint.x) G.checkpoint = { x: m.x, y: m.y };
         wearNow(G);
         h.hp = h.maxHp;
+        G.settled(G.foes);
         G.emit("mark", { x: m.x, y: m.y });
       }
-    if (G.finish && Math.abs(G.finish.x - hx) < 0.9 && Math.abs(G.finish.y - h.y) < 2) {
+    if (G.finish && !G.left && Math.abs(G.finish.x - hx) < 0.9 && Math.abs(G.finish.y - h.y) < 2) {
       G.state = "done";
       G.stateT = 0;
       settle();

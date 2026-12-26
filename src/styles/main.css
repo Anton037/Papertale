@@ -38,6 +38,15 @@ button { font: inherit; color: inherit; }
 .heart.lost path:last-child { fill: none; }
 .heart.pop { animation: heartPop .35s; }
 @keyframes heartPop { 0% { transform: scale(1.4); } 100% { transform: scale(.82) rotate(-8deg); } }
+/* who has still to be beaten: a dark tag with a mask on it, and how many of them are behind Kit */
+#foes { position: relative; background: rgba(43,33,64,.92); color: #fff3d8; border-radius: 4px; outline: 1px solid rgba(247,236,214,.3); outline-offset: -4px; padding: 4px 12px; font-weight: 600; font-size: 18px; box-shadow: 0 2px 0 #160f26, 0 4px 8px rgba(0,0,0,.25); }
+#foes::before { content: ""; position: absolute; left: 50%; top: -14px; width: 2px; height: 15px; margin-left: -1px; background: var(--red); }
+#foes .mask { width: 1.15em; height: 1.15em; margin-right: 6px; vertical-align: -.2em; }
+#foes.bump { animation: bump .25s; }
+#foes.bump2 { animation: bump2 .25s; }
+#foes.none { background: linear-gradient(#ffe7a0, #f2c35a); color: var(--ink); box-shadow: 0 2px 0 #c9962e, 0 0 14px rgba(255,200,90,.7); }
+#foesBack { font-size: 14px; color: #ffb45e; margin-right: 8px; }
+#foesBack::before { content: ""; display: inline-block; border: 5px solid transparent; border-right-color: currentColor; border-left: 0; margin-right: 3px; }
 /* a wooden tag on a red cord */
 #glimmers { position: relative; background: rgba(247,236,214,.94); border-radius: 4px; outline: 1px solid rgba(47,36,46,.28); outline-offset: -4px; padding: 4px 12px; font-weight: 600; font-size: 18px; box-shadow: 0 2px 0 var(--paper-d), 0 4px 8px rgba(0,0,0,.25); }
 #glimmers::before { content: ""; position: absolute; left: 50%; top: -14px; width: 2px; height: 15px; margin-left: -1px; background: var(--red); }
@@ -598,7 +607,7 @@ body.touch-play #pageTitle.guardian { top: 63%; bottom: auto; }
 /* phones: tighter HUD */
 @media (max-height: 500px) {
   .heart { width: 24px; height: 22px; }
-  #glimmers { font-size: 15px; }
+  #glimmers, #foes { font-size: 15px; }
   .card { padding: 16px 22px; }
   .card h2 { font-size: 24px; }
   .card p { font-size: 16px; }
