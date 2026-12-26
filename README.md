@@ -11,6 +11,15 @@ offline after the first load. Nothing is ever sent anywhere: progress stays on t
 
 [Play Papertale](https://anton037.github.io/Papertale/)
 
+## Version 20.42
+
+**One book, in colour.** Some pictures in the book were grey and others coloured, side by side.
+
+- **Every picture alike.** The pages in the book, Old Moth's story, the lost pages, the results and the page behind the title
+  are in full colour from the start, like the levels themselves.
+- **Locked pages** lie in the shade under their seal, with their own colours still to be seen.
+- **Grey ink belongs to the Guardians.** Only the page a Guardian is fought on is drained, and its colour floods back as it is freed.
+
 ## Version 20.41
 
 **The last word, never the same twice.** The finisher goes through everybody, works in the air, and ends in many ways.
@@ -24,18 +33,6 @@ offline after the first load. Nothing is ever sent anywhere: progress stays on t
   hour, the last heart and luck choose one, and it is never the one from last time.
 - **Each has its own pictures, camera and sounds.**
 - **Turned aside in the air** Kit drops straight down, so it doesn't end up in a pool as well.
-
-## Version 20.40
-
-**The hare in the ink.** What Kit's tail paints on it is drawn anew.
-
-- **A real hare for the great leap.** Two long ears with a pale inside grow over Kit's own. They hang over while the leap is gathered
-  and prick up when it is ready. The hind legs have a thigh, a shank and a long foot now; they kick out straight as Kit leaves the page.
-- **The moon mallet** is turned from one log, bound twice, with the new moon on its cheek. It gives a little as it strikes and leaves
-  one broad sweep in the air.
-- **Wings that grow out of the shoulder.** Short feathers lie over the roots of the long ones, and the far wing no longer sticks out in
-  front of Kit's nose.
-- Everything plays exactly as before.
 
 What came before is in the [change log](docs/CHANGELOG.md).
 

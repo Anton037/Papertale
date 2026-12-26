@@ -8,6 +8,12 @@ import { KANJI } from "./kanji.js";
  */
 export const HIGHLIGHTS = [
   {
+    v: "20.42",
+    sign: KANJI.pages["1-6"][0], // lantern
+    head: "One book, in colour",
+    text: "The book, the story and the title are all in full colour. Only Guardian fights are in ink.",
+  },
+  {
     v: "20.41",
     sign: KANJI.cut, // cut down
     head: "Never the same twice",
@@ -48,12 +54,6 @@ export const HIGHLIGHTS = [
     sign: KANJI.rest, // a rest
     head: "Music that breathes",
     text: "Battle music sinks as a fight ends, swells if it goes on, and never stops or starts over.",
-  },
-  {
-    v: "20.32",
-    sign: KANJI.pages["2-6"][0], // summit
-    head: "Mountains that stay put",
-    text: "Mountains, hills, birds and lanterns keep their place now. Kit runs past them all.",
   },
 ];
 

@@ -7,7 +7,7 @@ import { HUSH } from "../src/game/hush.js";
 import { CHAPTER1 } from "../src/levels/ch1.js";
 import { CHAPTER2 } from "../src/levels/ch2.js";
 import { CHAPTER3, ENDINGS } from "../src/levels/last.js";
-import { LAST, isTaleWon, isWon, lastOpen, newlyWon } from "../src/colour.js";
+import { LAST, isWon, lastOpen } from "../src/colour.js";
 import { PAPERS, paperState, treasure } from "../src/papers.js";
 import { featsOf } from "../src/feats.js";
 import { loadSave } from "../src/save.js";
@@ -84,18 +84,14 @@ test("each act begins with nothing drawn back, also before its first step (or th
   }
 });
 
-test("it holds its own colour, its own cards and its own paper, and changes no count that was there before", () => {
+test("it is won back by itself and has its own paper, and changes no count that was there before", () => {
   const s = fresh();
-  const cards = STORY.ending.map((c) => c.art);
   const paper = PAPERS.find((p) => p.need === "read");
   s.best["1-B"] = s.best["2-B"] = { time: 100 };
-  assert.ok(!isWon(s, LAST) && cards.every((a) => !isTaleWon(s, a)));
-  assert.ok(STORY.lastPage.every((c) => isTaleWon(s, c.art)));
+  assert.ok(!isWon(s, LAST));
   assert.ok(!paperState(paper, treasure(s, LEVELS)).open);
-  newlyWon(s, ALL);
   s.best[LAST] = { time: 130 };
-  assert.ok(isWon(s, LAST) && cards.every((a) => isTaleWon(s, a)));
-  assert.deepEqual(newlyWon(s, ALL), [3]);
+  assert.ok(isWon(s, LAST));
   assert.ok(paperState(paper, treasure(s, LEVELS)).open);
   assert.equal(treasure(s, LEVELS).pagesT, 12);
   assert.equal(

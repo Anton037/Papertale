@@ -2,6 +2,18 @@
 
 What each version of Papertale brought, the newest first. The newest two are in the [README](../README.md).
 
+## Version 20.40
+
+**The hare in the ink.** What Kit's tail paints on it is drawn anew.
+
+- **A real hare for the great leap.** Two long ears with a pale inside grow over Kit's own. They hang over while the leap is gathered
+  and prick up when it is ready. The hind legs have a thigh, a shank and a long foot now; they kick out straight as Kit leaves the page.
+- **The moon mallet** is turned from one log, bound twice, with the new moon on its cheek. It gives a little as it strikes and leaves
+  one broad sweep in the air.
+- **Wings that grow out of the shoulder.** Short feathers lie over the roots of the long ones, and the far wing no longer sticks out in
+  front of Kit's nose.
+- Everything plays exactly as before.
+
 ## Version 20.39
 
 **The last blow decides.** How Kit's last heart goes no longer depends on whose blow it was, but on the blow.
