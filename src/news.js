@@ -8,6 +8,12 @@ import { KANJI } from "./kanji.js";
  */
 export const HIGHLIGHTS = [
   {
+    v: "20.38",
+    sign: KANJI.luck.small[0], // small
+    head: "Three hearts",
+    text: "Kit has three hearts now, not five. Runs of perfect parries mend them, checkpoints too.",
+  },
+  {
     v: "20.37",
     sign: KANJI.pages["2-1"][0], // wind
     head: "A wind to ride",
@@ -48,12 +54,6 @@ export const HIGHLIGHTS = [
     sign: KANJI.luck.bad, // bad luck
     head: "How Kit falls",
     text: "The last heart ends by what took it: drowned, cut in two, carried off, eaten and more.",
-  },
-  {
-    v: "20.29",
-    sign: KANJI.pages["1-5"][0], // leaf
-    head: "Every level one painting",
-    text: "The backdrops are drawn anew: cranes, a kite on a hill, and each page in its own colours.",
   },
 ];
 

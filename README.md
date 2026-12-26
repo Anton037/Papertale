@@ -11,6 +11,16 @@ offline after the first load. Nothing is ever sent anywhere: progress stays on t
 
 [Play Papertale](https://anton037.github.io/Papertale/)
 
+## Version 20.38
+
+**Three hearts.** Kit has three of them now, not five. Checkpoints still make it whole again.
+
+- **Every mistake counts.** A counter-blow, a heavy cut and a careless jump, and the page begins again at its last checkpoint.
+- **Parries are the way back.** Five perfect ones in a row mend a heart, four against a Guardian.
+- **The Heron's fight** is a little shorter for it, not softer.
+- **Fox shrines:** all four together grow Kit a fourth heart, for good.
+- **Two charms** go with it: the Firefly mends with every third perfect parry, the Last leaf cuts deeper on the last heart.
+
 ## Version 20.37
 
 **A wind to ride.** The wind of the snow levels never pushes Kit about any more, and it can be seen.
@@ -21,20 +31,6 @@ offline after the first load. Nothing is ever sent anywhere: progress stays on t
 - **It can be read.** A windsock of red ribbons stands on the banks: limp in a calm, fluttering just before a gust, straight out
   while it lasts. Long brush strokes curl across the page, and all the falling snow goes with them.
 - **The Frost Owl's gale** follows the same rules. It throws more snow for it.
-
-## Version 20.35
-
-**Every blow at a raised guard has its price.** Whoever just keeps attacking loses now, fast, against everybody.
-
-- **Parried, stunned, struck.** Swing at a guard and the blow is beaten aside. Kit reels just long enough for the answer to land:
-  a red cut, one heart, every time. No button helps against it. What helps is not to have swung.
-- **Later pages take the very first blow.** So do wardens there. Weapons that are only raised come down on whoever swings at them.
-- **Guardians too.** One that has had enough beats Kit off with a wing, and that costs a heart as well.
-- **Harder to foresee.** Longer strings, late beats, heavy blows that hang in the air a moment longer, and now and then a raised
-  weapon comes back as another blow. A sign that has lit up still never lies.
-- **Shorter openings,** quicker arrows, and shinobi and archers that last longer. Eight perfect parries in a row mend a heart
-  (five against a Guardian).
-- **Fair where it should be.** A blow just after an opening has closed only rings, and nobody is struck twice for one mistake.
 
 What came before is in the [change log](docs/CHANGELOG.md).
 
