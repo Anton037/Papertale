@@ -1948,8 +1948,47 @@ function modePose(e, v, look, t) {
       return e.last === "stamp" && S.stamped && e.mt < 0.17 ? S.stamped : S.rest || SPENT;
     case "open":
       return e.stuck ? S.slammed : REEL;
+    // Kit's last heart: what is done about it, and afterwards (game/lastFall.js)
+    case "kata":
+      return kataPose(e, S);
   }
   return idling(e, v, t, S);
+}
+
+const AT_REST = at(-1.05, -2.55, 0.05, 0.02, 0.03, 0.14, -0.18, -0.08); // the hand on the hilt, the blade put away
+const LOOKS_OFF = at(-1.0, -0.9, 1.75, 0.16, 0.02, 0.12, -0.22, 0.34); // a hand over its eyes
+const BACK_CUT = at(-2.2, -2.5, 0.6, -0.3, 0.2, 0.8, -0.8);
+function kataPose(e, S) {
+  switch (e.kata) {
+    case "draw":
+      return S.coil || S.wind || THROW;
+    case "wind":
+      return S.wind || THROW;
+    case "raise":
+      return S.slam || S.stamp || S.wind || HEAVE;
+    case "slammed":
+      return S.slammed || S.stamped || S.strike || SLAM;
+    case "through":
+    case "through3":
+      return S.lunge || S.strike || THROWN;
+    case "through2":
+      return BACK_CUT;
+    case "sheathing": {
+      // (nobody is in a hurry now)
+      const k = clamp(e.mt / 0.4, 0, 1),
+        a = S.lunge || AT_REST,
+        q = {};
+      for (const j in AT_REST) q[j] = a[j] + (AT_REST[j] - a[j]) * k * k * (3 - 2 * k);
+      return q;
+    }
+    case "sheathe":
+      return AT_REST;
+    case "lift":
+      return at(e.lift, e.lift, e.lift + 0.15, 0.06 + e.lift * 0.14, 0.1, 0.5, -0.6);
+    case "look":
+      return LOOKS_OFF;
+  }
+  return S.guard;
 }
 
 const LEAP_UP = 0.2; // seconds a leaping blow is held over its head
@@ -2077,19 +2116,9 @@ export function poseFighter(e, v, R, dt, t, look, fx = null) {
     v.jolt = 1;
   }
   v.jolt = damp(v.jolt || 0, 0, 14, dt);
-  const quick = [
-    "strike",
-    "lunge",
-    "leap",
-    "hop",
-    "cast",
-    "sweep",
-    "charge",
-    "reaped",
-    "drum",
-    "dart",
-    "skip",
-  ].includes(e.mode);
+  const quick =
+    ["strike", "lunge", "leap", "hop", "cast", "sweep", "charge", "reaped", "drum", "dart", "skip"].includes(e.mode) ||
+    (e.mode === "kata" && /^(through|slammed)/.test(e.kata));
   const k = quick ? 48 : e.mode === "open" || e.dead ? 26 : e.mode === "rest" ? 15 : 21;
   // (a swing goes a little past its end and comes back, a guard settles, and held blows stand like stone)
   const z = quick ? 0.72 : e.mode === "hold" || e.mode === "flash" || e.mode === "wind" ? 0.95 : 0.62;
@@ -2267,6 +2296,7 @@ export function poseFighter(e, v, R, dt, t, look, fx = null) {
       (e.mode === "strike" && !e.str?.[e.n]?.knife && !(e.str?.[e.n]?.leap && e.mt < LEAP_UP)) ||
       e.mode === "lunge" ||
       e.mode === "charge" ||
+      (e.mode === "kata" && e.mt < 0.12 && e.kata.startsWith("through")) ||
       (e.mode === "reaped" && e.mt < 0.2));
   const swept = e.mode === "reaped" || !!e.str?.[e.n]?.low;
   const len = DUEL.active + (e.dashLen || 0);

@@ -1045,6 +1045,7 @@ export function updateDuelist(G, e, dt, { hc, hb, resting, seen, hurtFoe, taken 
               vy: 0,
               r: 0.28,
               kind: "violet",
+              slam: true,
               life: 0.6,
             });
           const stuck = !e.hit;

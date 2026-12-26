@@ -181,7 +181,16 @@ export const KITS = {
         turn();
         if (e.mt < e.windFor) return;
         for (const dir of [-1, 1])
-          shoot(G, { x: e.x + dir * 0.7, y: e.y + 0.3, vx: dir * 9, vy: 0, r: 0.28, kind: "violet", life: 0.75 });
+          shoot(G, {
+            x: e.x + dir * 0.7,
+            y: e.y + 0.3,
+            vx: dir * 9,
+            vy: 0,
+            r: 0.28,
+            kind: "violet",
+            slam: true,
+            life: 0.75,
+          });
         G.emit("slam", { x: e.x, y: e.y });
         next(G, e);
       },

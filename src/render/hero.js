@@ -12,6 +12,7 @@ import { INK, createHeroInk, dipIn } from "./heroInk.js";
 import { INKS, TURNS } from "../inks.js";
 import { createHeroPose } from "./heroPose.js";
 import { createIdle, REST } from "./idle.js";
+import { createLastFalls } from "./lastFalls.js";
 import { CHARM_LOOK, charmPieces } from "../charmArt.js";
 import { SHU, SHU_D, SUMI, KIN } from "./motifs.js";
 
@@ -514,7 +515,7 @@ function buildFox(mat) {
  * The hero view. update() reads the game's hero every frame; events() reacts to the frame's game events
  * (parry, hurt) for one-shot flourishes.
  */
-export function createHeroView(stage) {
+export function createHeroView(stage, fx = null) {
   const root = new GFX.Group();
   stage.scene.add(root);
   const mat = creatureMat();
@@ -533,6 +534,7 @@ export function createHeroView(stage) {
   const ink = createHeroInk(lean);
   const pose = createHeroPose();
   const idle = createIdle();
+  const lastFalls = createLastFalls(stage, fx);
   // a sleeper's bubble at the nose: it swells and shrinks with each breath, and bursts when Kit gets up
   const bubble = new GFX.Mesh(
     new GFX.CircleGeometry(0.5, 24),
@@ -694,7 +696,8 @@ export function createHeroView(stage) {
     flash: 0,
     parryFlash: 0,
     fold: 0,
-    crumple: 0,
+    end: null, // how it is held at the last (lastFalls.js)
+    endTilt: 0,
     sit: 0,
     sx: 1, // eased width, like st.sq for height
     takeoff: 0, // a short stretch as the feet leave the ground
@@ -735,6 +738,20 @@ export function createHeroView(stage) {
       if ("#CIR=YH".includes(ch) && ch !== " ") return cy + 1;
     }
     return null;
+  }
+
+  /** Turned about its middle, moved and drawn out as its end asks for. */
+  function held(end, dt) {
+    if (!st.end) st.endTilt = lean.rotation.z;
+    st.end = end;
+    st.endTilt = end.quick >= 90 ? end.tilt : damp(st.endTilt, end.tilt, end.quick, dt);
+    const a = st.endTilt,
+      mid = 0.45;
+    lean.rotation.set(0, 0, a);
+    lean.scale.set(end.sx, end.sy, 1);
+    lean.position.set(end.x * st.face + Math.sin(a) * mid * end.sy, end.y + (mid - Math.cos(a) * mid) * end.sy, 0);
+    root.position.z = end.z;
+    root.scale.setScalar(end.s);
   }
 
   function update(G, dt, t) {
@@ -902,12 +919,13 @@ export function createHeroView(stage) {
       flip.rotation.y += (1 - u) * -1.2;
     }
 
-    // death: crumple into a ball
-    st.crumple = damp(st.crumple, dead ? 1 : 0, dead ? 8 : 30, dt);
-    if (st.crumple > 0.01) {
-      const c = st.crumple;
-      lean.scale.multiplyScalar(1 - c * 0.55);
-      lean.rotation.z += c * 3.2;
+    // the last heart gone: held as whatever took it holds it
+    const end = dead ? lastFalls.hold(G.fall, h, t) : null;
+    if (end) held(end, dt);
+    else if (st.end) {
+      st.end = null;
+      lastFalls.clear();
+      root.scale.setScalar(1);
     }
 
     // hurt: blink and flash
@@ -916,6 +934,7 @@ export function createHeroView(stage) {
     st.hurtInv = Math.max(0, st.hurtInv - dt);
     root.visible =
       !(!G.word && st.hurtInv > 0 && h.inv > 0 && !h.dodge && Math.floor(t * 20) % 2 === 0 && h.hurtT <= 0) || dead;
+    if (end?.hide) root.visible = false;
 
     // left alone, Kit settles down (sits, tucks in, loafs) and after a while dozes off
     const settleK = clamp((rest - REST.sit) / 0.6, 0, 1);
@@ -1148,6 +1167,7 @@ export function createHeroView(stage) {
       }
     }
     ink.update(h, dt, t, INK_AT, C, stage.mood?.light, dead);
+    if (end) lastFalls.draw(G.fall, h, { root, flip, lean, puppet: R.root }, dt);
 
     // contact shadow
     const fy = floorY(G, rx, ry + 0.2);
@@ -1180,6 +1200,7 @@ export function createHeroView(stage) {
 
   let lastHero = null;
   function onEvent(e) {
+    lastFalls.onEvent(e);
     if (e.type === "foeDown") idle.won();
     if (turning >= 0 && STROKES_OF.has(e.type)) dipIn(TURNS[turning++ % TURNS.length]);
     if ((e.type === "bigJump" && e.k > 0.45) || e.type === "wallJump") {
@@ -1204,7 +1225,8 @@ export function createHeroView(stage) {
     else if (e.type === "finish") st.glad = true;
     else if (e.type === "pit") {
       // the puppet sinks into the ink where it fell, and unfolds again on the safe spot
-      ghost(e.x, e.y, 0, "#2b2140", { life: 0.32, op: 0.85, sink: true });
+      // (unless it was the last time: then it goes under slowly)
+      if (!lastHero || lastHero.hp > 0) ghost(e.x, e.y, 0, "#2b2140", { life: 0.32, op: 0.85, sink: true });
       st.popIn = st.popLen = 0.2;
       st.wet = true;
     } else if (e.type === "newLook") {

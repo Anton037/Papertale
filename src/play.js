@@ -23,6 +23,8 @@ import { createBirds } from "./render/birds.js";
 import { createStirrings } from "./render/stirrings.js";
 import { createTellers } from "./render/tellers.js";
 import { createTaunts } from "./render/taunts.js";
+import { JOLTS, LAST_LINES } from "./lastLines.js";
+import { closing } from "./game/lastFall.js";
 import { INK, LIGHT } from "./render/heroInk.js";
 import { GREAT } from "./game/greatActs.js";
 import { charmFx } from "./render/charms.js";
@@ -1607,12 +1609,19 @@ export function createPlay(
         break;
       case "die":
         app.onFall?.(G);
-        fx.scraps(e.x, e.y + 0.5, { n: 30, colors: FUR, speed: 7, up: 3, size: 0.16, life: 1.2 });
+        fx.scraps(e.x, e.y + 0.5, { n: 14, colors: FUR, speed: 6, up: 3, size: 0.14, life: 0.9 });
         vibrate(120);
+        break;
+      case "lastFall":
+        if (e.at === "begin") {
+          lastLine.textContent = LAST_LINES[e.way];
+          lastLine.classList.add("on");
+        } else if (JOLTS[e.at]) shake(JOLTS[e.at]);
         break;
       case "respawn":
         // the camera is already there when the ink drains away
         fadeOut = 0.5;
+        lastLine.classList.remove("on");
         snapCam = true;
         cam.ty = G.hero.y + 1.8 - touchLift();
         cam.look = G.hero.face * LOOK_FACE;
@@ -1916,13 +1925,33 @@ export function createPlay(
 
   // where the hero may stand across a touch screen in a Guardian fight, as a share of half its width from the middle:
   // left of the middle up to SAFE_L (clear of the stick), right of it up to SAFE_R (clear of the button cluster)
+  const LEAVES = new Set(["batted", "carried", "blown", "swept", "snowball"]); // (Kit goes, the frame stays)
   const SAFE_L = 0.52,
     SAFE_R = 0.46;
+  /** The last heart: the frame draws in on Kit and whoever took it, or stays put while Kit leaves it. */
+  function lastLook(h, dt) {
+    const f = G.fall,
+      v = stage.view;
+    if (G.hush?.awake() || G.boss) return false; // (theirs is wide enough already, and has to be)
+    if (!f.on) return true;
+    const leaves = LEAVES.has(f.way),
+      by = f.by && !f.far && Math.abs(f.by.x - h.x) < 5 ? f.by : null;
+    cam.zoom = damp(cam.zoom, leaves ? 1.12 : 1.34, 3.2, dt);
+    v.zoom = cam.zoom;
+    v.bounds = { x0: 0, x1: G.L.w + (touchPlay() ? 8 : 0), y0: -3, y1: G.L.h + 5 };
+    if (!leaves) f.eye = { x: by ? h.x * 0.7 + by.x * 0.3 : h.x, y: Math.max(f.y, h.y) };
+    else f.eye ??= { x: f.x + f.dir * 1.5, y: f.y + 0.8 };
+    v.tx = f.eye.x;
+    v.ty = f.eye.y + (1.8 - touchLift()) / cam.zoom;
+    return true;
+  }
+
   function camera(dt) {
     const H = G.hero,
       h = { x: H.rx ?? H.x, y: H.ry ?? H.y, face: H.face, vx: H.vx, vy: H.vy, ground: H.ground },
       b = G.boss,
       v = stage.view;
+    if (G.state === "dead" && G.fall && lastLook(h, dt)) return;
     if (b && G.def.arena) {
       // a boss fight: frame the hero and the whole boss (a perched owl too) with a margin, zooming out as needed
       const A = G.def.arena;
@@ -2094,6 +2123,8 @@ export function createPlay(
 
   // a fall: ink closes in on the hero, the page resets behind it, and the ink drains away again
   const inkFade = document.getElementById("inkFade");
+  const lastLine = document.getElementById("lastLine"); // (what the book says about it)
+  lastLine.classList.remove("on");
   const blot = inkFade.firstElementChild;
   let fadeOut = 0,
     fadeK = 0,
@@ -2101,7 +2132,7 @@ export function createPlay(
   function fade(dt) {
     let k = 0;
     if (G.state === "dead")
-      k = clamp((G.stateT - 0.45) / 0.5, 0, 1); // (once Kit has come down)
+      k = closing(G.fall); // (once it has had its end)
     else if (fadeOut > 0) k = Math.max(0, (fadeOut -= dt) / 0.5);
     if (Math.abs(k - fadeK) < 0.002) return;
     if (k > 0 && k < 0.6 && G.state === "dead") {
@@ -2483,6 +2514,7 @@ export function createPlay(
   }
 
   function dispose() {
+    lastLine.classList.remove("on");
     sfx.watch(null);
     views.hero.onShake = views.hero.onIdle = null;
     views.hero.idle.stop();

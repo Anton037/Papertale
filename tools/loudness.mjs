@@ -51,6 +51,7 @@ const LIST = [
   S("crease", { n: 2 }),
   ...["cut", "heavy", "dash", "leap", "throw"].map((tell) => S("windup", { kind: "gold", tell }, `windup ${tell}`)),
   ...["low", "slam"].map((tell) => S("windup", { kind: "violet", tell }, `windup ${tell}`)),
+  ...["drown under", "ice shatter", "cut slash", "batted bat", "arrows hit3", "flat crush", "unfold beat3", "eaten snap", "taken grab", "blotted blot"].map((what) => S("lastFall", { way: what.split(" ")[0], at: what.split(" ")[1] }, `last ${what}`)), // prettier-ignore
   S("glint", { kind: "gold" }, "glint gold"),
   S("glint", { kind: "violet" }, "glint violet"),
   S("spit", { kind: "gold" }, "spit gold"),

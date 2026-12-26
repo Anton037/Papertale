@@ -187,6 +187,10 @@ button { font: inherit; color: inherit; }
 /* a fall: ink washes in over the page, the hero is set back at the page mark, and the ink drains away */
 #inkFade { opacity: 0; overflow: hidden; }
 #inkFade i { position: absolute; left: var(--fx, 50%); top: var(--fy, 55%); width: 60vmax; height: 60vmax; margin: -30vmax 0 0 -30vmax; background: var(--blot) center / 100% 100% no-repeat; will-change: transform; }
+/* what the book says as the last heart goes; it stays over the ink, and leaves with it */
+#lastLine { position: absolute; left: 50%; bottom: calc(26px + var(--safe-b)); transform: translate(-50%, 6px); margin: 0; padding: 8px 20px 9px; max-width: 46vw; background: rgba(255,248,226,.95); border-radius: 3px 5px 4px 6px; box-shadow: 0 2px 0 var(--paper-d), 0 5px 14px rgba(60,40,30,.22); font: 400 19px/1.3 "Zen Antique", serif; color: #2b2140; text-align: center; text-wrap: balance; pointer-events: none; opacity: 0; transition: opacity .25s, transform .25s; }
+#lastLine.on { opacity: 1; transform: translate(-50%, 0); transition: opacity .45s .8s, transform .45s .8s; }
+@media (max-height: 500px) { #lastLine { bottom: calc(14px + var(--safe-b)); font-size: 16px; padding: 6px 14px 7px; } }
 @keyframes lastHeart { 0%, 100% { transform: scale(1); } 15% { transform: scale(1.22); } 30% { transform: scale(1); } 45% { transform: scale(1.12); } }
 /* ink on its way from off screen: a glint at the edge it will come from */
 .edgeMark { position: absolute; left: 0; top: 0; width: 26px; height: 26px; margin: -13px 0 0 -13px; border-radius: 50%; will-change: transform; pointer-events: none; }

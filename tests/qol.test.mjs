@@ -92,7 +92,7 @@ test("after a fall in a Guardian fight, the next try starts at the arena door, o
   G.hero.hp = 1;
   hurtHero(G, 1, null, {});
   assert.equal(G.state, "dead");
-  run(G, 1.2);
+  run(G, 3.1);
   assert.equal(G.state, "play");
   assert.ok(Math.abs(G.hero.x - (G.door.x - 1.5)) < 0.01, `respawned at ${G.hero.x}`);
   run(G, 0.6);

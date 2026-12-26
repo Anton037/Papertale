@@ -942,6 +942,7 @@ export function createFoesView(stage, fx = null) {
             R.position.x += Math.sin(a) * mid;
             R.position.y += mid - Math.cos(a) * mid;
           }
+          if (G.fall) v.bar.visible = false;
           if (G.word)
             v.tell.g.visible = false; // (nothing but the sign Kit is painting is to be read then)
           else v.tell.show(e, e.dig ? (e.rx ?? e.x) : ex, e.dig ? ey + 1.1 : ey + v.bar.position.y + 0.72, dt);
