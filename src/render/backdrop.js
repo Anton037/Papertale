@@ -354,11 +354,11 @@ export function createBackdrop({ root, stage, G, snow, r, anims, id, yref, won =
     // a second sheet a little down the slope, a shade darker: the hill is a stack of paper
     if (li < 3) {
       const c2 = "#" + new GFX.Color(colors[li]).multiplyScalar(snow ? 0.93 : 0.9).getHexString();
-      const l2 = [];
-      const drop = 0.17 * unit;
-      for (let x = x0; x <= x1 + step; x += step)
-        l2.push([x, ridge(x + 7) - drop - Math.sin(x * L.f * 3) * 0.04 * unit]);
-      cut.add([[x0, foot], ...l2, [x1 + step, foot]].reverse(), c2, 0.03, 0);
+      const drop = 0.17 * unit,
+        top = (x) => ridge(x + 7) - drop - Math.sin(x * L.f * 3) * 0.04 * unit;
+      // (in upright pieces: one that ran the whole page would keep its slice in view from everywhere)
+      for (let x = x0; x <= x1; x += step)
+        cut.add([[x, foot], [x + step, foot], [x + step, top(x + step)], [x, top(x)]], c2, 0.03, 0); // prettier-ignore
     } else if (snow) {
       for (let x = x0; x < x1; x += 1.6) {
         // snow lies thick on the far peaks
@@ -420,7 +420,7 @@ export function createBackdrop({ root, stage, G, snow, r, anims, id, yref, won =
     if (!li) layValley(o, { id, x0, x1, ridge, unit, scale, color: colors[0], snow, q: rng(seed + 31) });
     // (the mist lies low; the valley under the nearest hill shows through it for a good way down)
     const paper = air(L.haze, base - unit * (li ? 0.55 : 1.9), base + unit * 0.2);
-    for (const slice of cut.slices(16 * scale)) g.add(new GFX.Mesh(slice, paper));
+    for (const slice of cut.slices((li ? 16 : 9) * scale)) g.add(new GFX.Mesh(slice, paper));
     // its shadow on the layer behind
     const sh = { pos: [], col: [], al: [], ix: [] };
     strip(

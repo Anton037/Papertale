@@ -214,7 +214,7 @@ export function layValley(o, { id, x0, x1, ridge, unit, scale, color, snow, q })
   const z = (k) => 0.2 + k * 0.05;
   // a piece of step k from xa to xb: its top follows the edge `a` below it, its foot `b`
   const field = (k, xa, xb, a, b, col, dz, round = 0) => {
-    const n = round ? 18 : Math.max(3, Math.ceil((xb - xa) / 1.4)),
+    const n = round ? 14 : Math.max(3, Math.ceil((xb - xa) / 2.3)),
       top = [],
       foot = [];
     for (let i = 0; i <= n; i++) {
@@ -283,8 +283,8 @@ function stone(cut, x, y, s, snow, z) {
 }
 /** A bush with the snow lying on it. */
 function mound(cut, x, y, s, z, q) {
-  cut.add(lobes(x, y + 0.2 * s, 0.6 * s, 0.34 * s, 7, 0.14, q, 3), "#8ea79f", z, 0);
-  cut.add(lobes(x - 0.04 * s, y + 0.36 * s, 0.52 * s, 0.2 * s, 6, 0.14, q, 3), "#f2f6fb", z + 0.005, 0);
+  cut.add(lobes(x, y + 0.2 * s, 0.6 * s, 0.34 * s, 6, 0.14, q, 2), "#8ea79f", z, 0);
+  cut.add(lobes(x - 0.04 * s, y + 0.36 * s, 0.52 * s, 0.2 * s, 5, 0.14, q, 2), "#f2f6fb", z + 0.005, 0);
 }
 function reeds(cut, x, y, s, z, cols, q) {
   for (let i = 0; i < 6; i++) {
@@ -346,7 +346,7 @@ const grow = {
     field(k, x, x + w, 0.2, Math.min(shelf + 0.4, 3.2), q() < 0.5 ? "#d3e2df" : "#c5dadd", 0.012, 5);
     ripples(cut, x, w, y, z + 0.016, "#f1f6f0", q);
     for (let r = 0; r < 3; r++)
-      for (let a = x + 0.8; a < x + w - 0.7; a += 0.62 * big) {
+      for (let a = x + 0.8; a < x + w - 0.7; a += 0.72 * big) {
         const b = y(a) - 0.52 - r * 0.62 * big,
           h = (0.24 + q() * 0.08) * big;
         cut.add([[a - 0.05 * big, b], [a + 0.05 * big, b], [a + 0.13 * big, b + h], [a, b + h * 0.55], [a - 0.12 * big, b + h]], r % 2 ? "#6fa257" : "#7fb163", z + 0.02 + r * 0.001, 0); // prettier-ignore
@@ -446,7 +446,7 @@ const grow = {
     const { cut } = o;
     for (let r = 0; r < 3; r++) {
       const pts = [],
-        n = Math.ceil(w / (0.5 * big)),
+        n = Math.ceil(w / (0.75 * big)),
         drop = 0.3 + r * 0.6 * big;
       for (let i = 0; i <= n; i++) {
         const a = x + r * 0.5 + (w * i) / n,
@@ -484,7 +484,7 @@ const grow = {
           [0.46, 0.09, 0.07],
         ])
           // prettier-ignore
-          cut.add(ellipsePts(a + dx * big, b + dy * big, l * big, 0.045 * big, 6), "#9fb2d0", z + 0.012, 0);
+          cut.add(ellipsePts(a + dx * big, b + dy * big, l * big, 0.055 * big, 4), "#9fb2d0", z + 0.012, 0);
       }
     } else if (what < 0.72) {
       // a fence, half under
