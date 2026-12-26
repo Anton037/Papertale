@@ -26,8 +26,6 @@ What each version of Papertale brought, the newest first. The newest two are in 
 - **Nobody hangs in the air when a page ends (20.23.1).** Leap, dash or strike through the gate, or beat a Guardian from the air:
   the move runs out, Kit comes down and lands, and only then does its little hop. Leaping over the gate ends the page too.
 
-What came before is in the [change log](docs/CHANGELOG.md).
-
 ## Version 20.22
 
 **A clear view.** Everything the last releases brought was played together, on a phone's screen, and what stood in each other's

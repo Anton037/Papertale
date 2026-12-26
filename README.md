@@ -39,6 +39,8 @@ offline after the first load. Nothing is ever sent anywhere: progress stays on t
   leans into its turns and lands deep.
 - Only the looks changed: every blow still comes exactly when its sign says.
 
+What came before is in the [change log](docs/CHANGELOG.md).
+
 ## The game
 
 - **One fox, and a brush for a tail.** Kit runs fast, fights with its ink tail (nine strokes on one button, chosen by how it is
