@@ -3,8 +3,8 @@ import fs from "node:fs";
 import path from "node:path";
 import { runNode } from "./process.js";
 import { missingChromiumHint } from "./browser.js";
-// --part=2/4 plays the second quarter of the browser tests, or of the pages the unit tests search and sweep (GitHub plays
-// the parts side by side; the quick unit tests run in every part)
+// --part=2/4 plays the second quarter of the browser tests, or of the unit tests (GitHub plays the
+// parts side by side)
 const part = process.argv.find((a) => a.startsWith("--part="))?.slice(7);
 const args = process.argv.slice(2).filter((a) => !a.startsWith("--part="));
 const allowed = new Set(["--unit", "--browser", "--no-build"]);
@@ -22,7 +22,7 @@ if (part !== undefined) {
 }
 const DICE = new URL("dice.js", import.meta.url).href;
 const isBrowser = (f) => f === "browser.test.mjs" || f.endsWith(".browser.test.mjs");
-const files = fs
+let files = fs
   .readdirSync("tests")
   .filter(
     (f) =>
@@ -31,6 +31,13 @@ const files = fs
       (!args.includes("--browser") || isBrowser(f)),
   )
   .map((f) => path.join("tests", f));
+// the slow files share out their own tests (they import tests/part.mjs) and run on every machine; of the quick ones each
+// machine takes every so-manieth file, so that nothing is played twice
+if (part !== undefined) {
+  const [k, n] = part.split("/").map(Number);
+  let nth = 0;
+  files = files.filter((f) => fs.readFileSync(f, "utf8").includes('from "./part.mjs"') || nth++ % n === k - 1);
+}
 if (!files.length) throw new Error("No tests selected");
 const run = (argv, timeout) => runNode(argv, { timeout });
 const start = performance.now();
