@@ -51,9 +51,9 @@ uniform highp sampler2D uLamps;
 mediump vec3 lamps(highp vec3 at) { return (texture(uLamps, at.xy).rgb * 4.0 - 1.0) * at.z; }`;
 
 /**
- * The ink wash. Where the Hush has spilled over the page, only a painting in grey ink is left. Up to three spills are in
- * the picture at once, each a round stain with the dark rim wet ink leaves, and with a hole in it where the colour has
- * come back: growing from inside, until nothing of the stain is left.
+ * The ink wash. Where the Hush has spilled over the page, only a painting in grey ink is left. Every spill is a round
+ * stain (a Guardian's is as wide as its page) with the dark rim wet ink leaves, and with a hole in it where the colour
+ * has come back: growing from inside, until nothing of the stain is left. Three can be in the picture at once.
  */
 const WASH = `
 highp float edge(highp vec2 at, highp float r, highp float s) {

@@ -26,44 +26,12 @@ const foe = (kind, x, y = 3) => ({
   dead: false,
   deadT: 0,
 });
-const beat = (e, t) => Object.assign(e, { dead: true, deadT: t, hp: 0 });
 
-test("only who stands and fights drains the page, and those who stand together share one stain", () => {
-  const { wash: w } = wash(
-    {},
-    { foes: [foe("footman", 30), foe("crow", 50), foe("shade", 70), foe("archer", 36), foe("warden", 90)] },
-  );
-  assert.deepEqual(
-    w.spills.map((s) => [s.x, s.held.length]),
-    [
-      [33, 2],
-      [90, 1],
-    ],
-  );
-  assert.ok(w.spills[1].r > 6, "a warden's stain is wider");
-});
-
-test("a stain dries up with the blows, and the colour bursts from whoever fell last", () => {
-  const [a, b] = [foe("footman", 30), foe("archer", 36)];
-  const p = wash({}, { foes: [a, b] }),
-    s = p.wash.spills[0],
-    full = s.r;
-  beat(a, 1);
-  p.run(1.5);
-  assert.ok(s.r < full * 0.9 && s.hr === 0, "one of two is beaten: smaller, not gone");
-  b.x = 38;
-  beat(b, 2);
-  p.run(0.3);
-  assert.ok(s.hx === 38 && s.hr > 1 && s.hr < s.r, `the hole at ${s.hx} is ${s.hr} wide`);
-  p.run(4);
-  assert.equal(s.r, 0);
-  // Kit falls: they stand there again, and their ink seeps back
-  for (const e of [a, b]) Object.assign(e, { dead: false, hp: 4 });
-  p.run(3);
-  assert.ok(s.r > full * 0.95 && s.hr === 0);
-  p.w.onEvent({ type: "finish" });
-  p.run(4);
-  assert.equal(s.r, 0, "a finished page has no stain left");
+test("a page on the way has its colours, whoever fights there", () => {
+  const { wash: w, run } = wash({}, { foes: [foe("footman", 30), foe("warden", 90)] });
+  run(1);
+  assert.equal(w.k, 0);
+  assert.equal(w.spills.length, 0);
 });
 
 test("a Guardian's page is grey, less so with every wound, and the colour floods out when it is freed", () => {

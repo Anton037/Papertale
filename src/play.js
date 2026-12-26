@@ -15,6 +15,8 @@ import { wordFull, wordTarget } from "./game/lastWord.js";
 import { Z, createLevelView } from "./render/levelView.js";
 import { createLife } from "./render/life.js";
 import { createFreed } from "./render/freed.js";
+import { createRegrow } from "./render/regrow.js";
+import { landOf } from "./render/lands.js";
 import { createTouches } from "./render/touches.js";
 import { createBirds } from "./render/birds.js";
 import { createStirrings } from "./render/stirrings.js";
@@ -111,6 +113,10 @@ export function createPlay(
   const freed = createFreed(level.root, {
     snow: def.theme === "snow",
     inkIsBack: (x) => G.foes.some((f) => !f.dead && f.kind.startsWith("archer") && Math.abs(f.x - x) < 0.5),
+  });
+  const regrow = createRegrow(level.root, G, {
+    petals: landOf(def.id, def.theme === "snow").petals,
+    bare: (x, y) => !!level.house.ground(x, y),
   });
   if (!backdrop) {
     freed.prepare(G.foes.map((f) => f.kind));
@@ -1560,13 +1566,35 @@ export function createPlay(
           // the ink lets go of the paper creature it had: it shakes itself off and is away
           const f = G.foes.find((q) => q.dead && q.kind === e.kind && Math.abs(q.x - e.x) < 0.1);
           const floor = f && f.kind !== "crow" ? f.y : G.hero.y;
-          if (f && !["icicle", "crow"].includes(f.kind)) fx.blot(f.x, f.y, { n: 5, size: 0.95, wide: 1.3 });
-          const how = freed.free(e.kind, e.x, e.y, floor, G.hero.x);
+          const away = f?.fall?.way;
+          if (f && !["icicle", "crow"].includes(f.kind) && away !== "thrown")
+            fx.blot(f.x, f.y, { n: 5, size: 0.95, wide: 1.3 });
+          // (out of a body that is still flying, or still standing there, it comes once that lies down)
+          const wait = away === "thrown" ? 0.4 : away === "cut" ? 0.75 : 0;
+          const how = freed.free(e.kind, e.x, e.y, floor, G.hero.x, { wait, body: away === "thrown" ? f : null });
+          // (a weed turns into its own flower)
+          if (f && how && how !== "bloom" && f.kind !== "crow") regrow.grow(f, wait + 0.9);
           // a warden was a whole flock
           if (e.kind === "warden")
-            for (const dx of [-0.6, 0.6]) freed.free(e.kind, e.x + dx, e.y + 0.3, floor, G.hero.x);
+            for (const dx of [-0.6, 0.6]) freed.free(e.kind, e.x + dx, e.y + 0.3, floor, G.hero.x, { wait });
           if (how) sfx.play("freed", { how, pan: panAt(e.x) });
         }
+        break;
+      case "bodyLand":
+        fx.scraps(e.x, e.y + 0.1, { n: 7, colors: DUST, speed: 3, up: 1.2, size: 0.1, life: 0.5 });
+        fx.blot(e.x, e.y, { n: 5, size: 0.95, wide: 1.3 });
+        level.nudge(e.x, e.y, 1.8, 0.8);
+        shake(e.kind === "warden" ? 0.4 : 0.15);
+        break;
+      case "bodySplash":
+        fx.scraps(e.x, e.y, { n: 16, colors: INK_BITS, speed: 5, up: 6, size: 0.14, life: 0.8, grav: 14 });
+        ripple(e.x, 3.2, 3, 0.7);
+        break;
+      case "bowled":
+        fx.ring(e.x, e.y, { color: "#fff2d0", r1: 1.5, life: 0.25, blend: "normal", outline: true });
+        fx.scraps(e.x, e.y, { n: 8, colors: INK_BITS, speed: 5, up: 3, dir: e.dir > 0 ? 0.5 : 2.64, spread: 1.6 });
+        fx.word(e.x, e.y + 1.4, "Bowled over!", "gold");
+        shake(0.3);
         break;
       case "splat":
         if (Math.abs(e.x - stage.view.x) < stage.halfW() + 2)
@@ -1967,6 +1995,7 @@ export function createPlay(
       trouble.note("shelter", err);
     }
     drew("freed", freed, dt, t);
+    drew("regrow", regrow, pdt, pt);
     drew("life", life, pdt, pt, G, v, hw, backdrop ? null : views.hero.crown, under === 0);
     drew("touches", touches, pdt);
     drew("wonders", wonders, pdt);
@@ -2209,5 +2238,6 @@ export function createPlay(
     fx.clear();
   }
   views.foes.prepare(G);
+  views.foes.heard.weapon = (x, blade) => sfx.play("weaponDown", { blade, pan: panAt(x) });
   return { G, level, birds, tellers, taunts, stirrings, life, update, dispose, def, resumed };
 }

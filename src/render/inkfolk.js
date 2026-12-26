@@ -80,6 +80,8 @@ const rect = (x0, y0, x1, y1) => [
   [x1, y1],
   [x0, y1],
 ];
+/** Who wears a straw hat, and how many of the head's first pieces it is folded from. */
+const STRAW = { footman: 3, blade: 2, roller: 2, still: 2 };
 /** What each class carries: its facets along +x from the hand, and how far off the tip is. */
 function weapon(kind, mat) {
   const sword = (L, W, hilt = "#3a2430", guard = BRASS) => [
@@ -1369,7 +1371,11 @@ export function buildFighter(kind, frost, style = null) {
     MZ = 0.2;
   // a warden's mask is its own piece (it cracks and slips off); everyone else's is one piece with the head
   const inHead = warden ? [] : maskF.map((q) => ({ ...q, p: q.p.map(([x, y]) => [x + MX, y + MY]), z: MZ, d: 0.05 }));
-  head.add(part([skull, ...inHead, ...headFacets(kind, P, frost).map((q) => ({ ...q, z: (q.z || 0) + 0.04 }))], mat));
+  const worn = headFacets(kind, P, frost).map((q) => ({ ...q, z: (q.z || 0) + 0.04 })),
+    straw = STRAW[kind] || 0; // (a straw hat is a piece of its own: it comes off in a fall)
+  head.add(part([skull, ...inHead, ...worn.slice(straw)], mat));
+  const hat = straw ? part(worn.slice(0, straw), mat) : null;
+  if (hat) head.add(hat);
   const mask = new GFX.Group();
   mask.position.set(MX, MY, MZ);
   head.add(mask);
@@ -1469,6 +1475,8 @@ export function buildFighter(kind, frost, style = null) {
     mat,
     torso,
     head,
+    hat,
+    len: W.tip,
     legN,
     legF,
     armN,
@@ -1772,7 +1780,8 @@ function poseOf(e, v, look, t) {
 
 function modePose(e, v, look, t) {
   const S = POSES[e.style === "chain" ? "chain" : v.pose];
-  if (e.dead) return DOWN;
+  // (cut through by a great stroke, it goes on standing there)
+  if (e.dead) return e.fall?.way === "cut" ? S.guard || S.idle : e.fall?.way === "thrown" ? REEL : DOWN;
   if (!e.mode) {
     const p = simplePose(e, v, look);
     return p === S.idle ? idling(e, v, t, S) : p;

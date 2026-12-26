@@ -294,6 +294,17 @@ export function pressed(G, e, how) {
   if (++e.press >= DUEL.blows && e.ground && !attacking(e) && !AWAY.has(e.mode)) breakOut(G, e);
 }
 
+/** Somebody's body has knocked it off its feet: one blow lands before it has them under it again (the elites only reel). */
+export function bowledOver(G, e, dir) {
+  if (e.mode === "lock" || e.mode === "vanish" || e.mode === "gather" || e.mode === "open") return false;
+  e.then = null;
+  e.steps = 0;
+  const elite = ELITE.has(e.kind);
+  open(G, e, elite ? 0.35 : 0.75, { jolted: elite, blows: 1 });
+  e.vx = dir * (elite ? 3 : 5);
+  return true;
+}
+
 /** Kit has gone right through it, and it still stands: whatever it was about to do is off. */
 export function duelWorded(G, e) {
   e.str = e.glint = e.then = null;

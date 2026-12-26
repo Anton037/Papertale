@@ -331,7 +331,7 @@ export function createFreed(root, { snow, inkIsBack }) {
   }
 
   /** A creature was beaten at (x, y), on ground at `floor`; Kit stands at hx. */
-  function free(kind, x, y, floor, hx) {
+  function free(kind, x, y, floor, hx, { wait = 0, body = null } = {}) {
     if (kind === "archer" || kind === "archerV") {
       let b = blooms.find((q) => !q.on);
       if (!b) {
@@ -339,7 +339,7 @@ export function createFreed(root, { snow, inkIsBack }) {
         root.add(b.g);
         blooms.push(b);
       }
-      Object.assign(b, { on: true, t: -0.35 });
+      Object.assign(b, { on: true, t: -0.35 - wait, body });
       b.g.position.set(x, floor, 0.1);
       b.g.visible = false;
       return "bloom";
@@ -351,7 +351,8 @@ export function createFreed(root, { snow, inkIsBack }) {
     if (!o) return null;
     Object.assign(o, {
       on: true,
-      t: -0.3,
+      t: -0.3 - wait,
+      body,
       x,
       y: o.fly ? y : floor,
       floor,
@@ -361,6 +362,15 @@ export function createFreed(root, { snow, inkIsBack }) {
     o.g.visible = false;
     live.push(o);
     return o.fly ? "fly" : "hop";
+  }
+  /** It comes out of the body wherever that has ended up. */
+  function settle(o) {
+    if (!o.body) return;
+    const b = o.body;
+    o.body = null;
+    o.x = b.x;
+    o.floor = b.y;
+    o.y = o.fly ? b.y + 0.6 : b.y;
   }
   /** Lanterns rise off the page from (x, y). */
   function lanterns(x, y, n = 11) {
@@ -385,6 +395,7 @@ export function createFreed(root, { snow, inkIsBack }) {
       const o = live[i];
       o.t += dt;
       if (o.t < 0) continue;
+      settle(o);
       const g = o.g,
         k = Math.min(1, o.t / 0.28),
         pop = k * (1 + Math.sin(k * Math.PI) * 0.35);
@@ -435,6 +446,10 @@ export function createFreed(root, { snow, inkIsBack }) {
       }
       b.t += dt;
       if (b.t < 0) continue;
+      if (b.body) {
+        b.g.position.set(b.body.x, b.body.y, 0.1);
+        b.body = null;
+      }
       const k = Math.min(1, b.t / 0.6);
       const e = 1 + 2.4 * Math.pow(k - 1, 3) + 1.4 * Math.pow(k - 1, 2);
       b.g.visible = true;

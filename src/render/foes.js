@@ -6,7 +6,8 @@ import * as GFX from "../engine/index.js";
 import { part, creatureMat, damp, clamp } from "./origami.js";
 import { paperMat, glow, ellipsePts, disposeTree } from "./paper.js";
 import { floorOf } from "./house.js";
-import { DUST, buildFighter, poseFighter, setHour, stoneOf } from "./inkfolk.js";
+import { poseFall, whole } from "./falls.js";
+import { buildFighter, poseFighter, setHour, stoneOf } from "./inkfolk.js";
 
 const FROST = { l: "#4f6c9e", m: "#36507c", d: "#22355a", ice: "#cfeefc", iceD: "#9fd3ee" };
 export const GOLD = "#ffc94d";
@@ -648,27 +649,32 @@ function buildShot(kind) {
       paperMat("#eef2ff", { flat: true, emissive: "#9c6af0", emissiveIntensity: 0.3 }),
     );
   } else {
-    const gold = kind === "gold";
-    core = new GFX.Mesh(
-      new GFX.IcosahedronGeometry(0.3, 0),
-      paperMat(gold ? "#ffd25e" : "#5a2c99", {
-        flat: true,
-        emissive: gold ? "#ff9d1f" : "#7a3cff",
-        emissiveIntensity: gold ? 0.75 : 0.55,
-        rough: 0.35,
-      }),
+    // a drop of ink on its way: round and heavy in front, drawn out into licks behind, in a dark rim that keeps it apart from
+    // the pond's fireflies and from the snow
+    const gold = kind === "gold",
+      [body, light, dark, rim] = gold
+        ? ["#ffd23f", "#fff7d6", "#eda51f", "#2b2140"]
+        : ["#7a3cff", "#dcc6ff", "#4a1fa8", "#1c1036"];
+    const drop = (r, tail, cut) => {
+      const pts = [];
+      for (let i = 0; i <= 12; i++) {
+        const a = (i / 12 - 0.5) * Math.PI * 1.25;
+        pts.push([Math.cos(a) * r + 0.04, Math.sin(a) * r]);
+      }
+      // (three licks, the middle one longest)
+      return [...pts, [-tail * 0.62, r * 0.62], [-tail * 0.42, r * 0.26], [-tail, 0.02], [-tail * 0.42, -r * 0.24], [-tail * cut, -r * 0.66]]; // prettier-ignore
+    };
+    core = part(
+      [
+        { p: drop(0.4, 0.98, 0.74), c: rim, z: -0.09, d: 0.05 },
+        { p: drop(0.3, 0.78, 0.6), c: body, d: 0.14 },
+        { p: P2(0.34, 0, 0.12, -0.28, -0.14, -0.24, -0.5, -0.02, -0.05, -0.04), c: dark, z: 0.012, d: 0.14 },
+        { p: ellipsePts(0.09, 0.08, 0.13, 0.1, 8), c: light, z: 0.03, d: 0.14 },
+      ],
+      creatureMat({ rough: 0.35, emissive: gold ? "#7d5c06" : "#4a1fb0" }),
     );
   }
   g.add(core);
-  if (kind === "gold") {
-    // a ring of dark ink round the gold drop: it reads as a shot, never as one of the pond's fireflies
-    const ink = new GFX.Mesh(
-      new GFX.CircleGeometry(0.46, 20),
-      new GFX.UnlitMaterial({ color: "#2b2140", transparent: true, opacity: 0.85, depthWrite: false }),
-    );
-    ink.position.z = -0.12;
-    g.add(ink);
-  }
   const col =
     kind === "violet" ||
     kind === "wave" ||
@@ -694,6 +700,7 @@ export function createFoesView(stage, fx = null) {
   stage.scene.add(root);
   let views = [],
     bound = null;
+  const heard = { weapon: null }; // what play.js wants to be told of, for its sound: (x, whether it was a blade)
   const shotPool = {}; // kind -> []
   const live = new Map(); // shot -> view
   // a few shots of every kind are built up front (hidden), so none has to be folded in the middle of a fight
@@ -761,6 +768,7 @@ export function createFoesView(stage, fx = null) {
           root.add(views[i].floor);
         }
       }
+      whole(views[i]); // (what it lost in a fall is back in its hands)
       views[i].root.visible = true;
       // (a new life starts its clock again: nothing this one has felt so far counts)
       views[i].hitAt = views[i].jarAt = undefined;
@@ -771,6 +779,7 @@ export function createFoesView(stage, fx = null) {
   }
   // a puppet no page needs any more: off the stage, and its own geometry and materials freed
   function drop(v) {
+    whole(v);
     for (const g of [v.root, v.floor, v.mound]) {
       if (!g) continue;
       root.remove(g);
@@ -855,29 +864,24 @@ export function createFoesView(stage, fx = null) {
         if (v.mound) v.mound.visible = false;
         const fighter = !!v.torso;
         if (e.worded) return evaporate(e, v, R, ex, ey, dt, G.t - e.deadT);
-        const k = clamp((G.t - e.deadT) / (fighter ? 1.05 : 0.45), 0, 1);
-        R.visible = k < 1;
-        if (fighter && k < 1) {
-          // the knees go, and it topples away from the blow; only then does the ink take it
-          const away = (v.fell ||= Math.sign(ex - hx) || 1);
-          poseFighter(e, v, R, dt, t, { x: 1, y: 0 }, fx);
-          const f = clamp((k - 0.08) / 0.42, 0, 1),
-            bump = k > 0.5 && k < 0.66 ? Math.sin(((k - 0.5) / 0.16) * Math.PI) * 0.09 : 0;
-          const sink = clamp((k - 0.62) / 0.38, 0, 1),
-            s2 = sink * sink * (3 - 2 * sink);
-          R.rotation.z = -away * (f * f * 1.42 - bump);
-          R.scale.set((Math.sign(R.scale.x) || 1) * Math.max(0.02, 1 - s2), 1 + s2 * 0.25, 1);
-          R.position.set(ex + away * f * f * 0.35, ey + f * f * 0.2 * (1 - s2) - s2 * 0.1, 0);
-          const w = G.t - e.deadT < 0.07 ? 0.6 : 0;
-          v.mat.emissive.setRGB(w, w, w);
-          if (f >= 1 && !v.thud) {
-            v.thud = true;
-            if (fx && Math.abs(e.x - stage.view.x) < stage.halfW() + 2)
-              fx.scraps(ex + away * 0.7, ey + 0.05, { n: 5, colors: DUST, speed: 2, up: 0.9, size: 0.09, life: 0.45 });
-          }
-          if (k >= 0.7) spill(e, v, ex + away * 0.7);
+        if (fighter) {
+          poseFall(e, v, R, {
+            x: ex,
+            y: ey,
+            age: G.t - e.deadT,
+            dt,
+            L: G.L,
+            root,
+            fx,
+            pose: () => poseFighter(e, v, R, dt, t, { x: 1, y: 0 }, fx),
+            spill: (x) => spill(e, v, x),
+            landed: heard.weapon,
+            near: Math.abs(ex - stage.view.x) < stage.halfW() + 2,
+          });
           return;
         }
+        const k = clamp((G.t - e.deadT) / 0.45, 0, 1);
+        R.visible = k < 1;
         const pop = k < 0.25 ? Math.sin((k / 0.25) * Math.PI) : 0; // a quick swell before it gives way
         const sink = clamp((k - 0.2) / 0.8, 0, 1);
         const sy = Math.max(0.01, (1 + pop * 0.25) * (1 - sink * sink * (3 - 2 * sink)));
@@ -888,8 +892,8 @@ export function createFoesView(stage, fx = null) {
         if (k >= 0.5) spill(e, v, e.x);
         return;
       }
-      v.spilt = v.thud = false;
-      v.fell = 0;
+      v.spilt = false;
+      if (v.fallen) whole(v);
       R.rotation.z = 0;
       R.visible = true;
       // turning round: the paper puppet flips like a card (mirrored, so its face and eyes stay towards the player).
@@ -997,7 +1001,9 @@ export function createFoesView(stage, fx = null) {
         sv.kind === "crescent" ||
         sv.kind.startsWith("arrow") ||
         sv.kind.startsWith("beat") ||
-        sv.kind === "counter"
+        sv.kind === "counter" ||
+        sv.kind === "gold" ||
+        sv.kind === "violet"
       )
         // (a feather hanging in the air already points where it will go)
         sv.g.rotation.z = s.hold ? Math.atan2(hy - sy, hx - sx) : Math.atan2(s.vy, s.vx);
@@ -1021,7 +1027,13 @@ export function createFoesView(stage, fx = null) {
       else if (sv.kind === "stone") sv.core.rotation.z = -Math.sign(s.vx) * (G.t - s.born) * 9;
       else if (sv.kind === "wave") sv.core.scale.setScalar(Math.min(1, 0.5 + (G.t - s.born) * 5));
       else if (sv.kind === "snow") sv.core.rotation.z = s.spin || 0;
-      else sv.core.rotation.set(t * 5, t * 7, 0);
+      else if (sv.kind === "pellet") sv.core.rotation.set(t * 5, t * 7, 0);
+      else {
+        // a drop wobbles as it flies, and its licks flicker behind it
+        const w = t * 16 + s.born * 7;
+        sv.core.rotation.set(Math.sin(w * 0.6) * 0.5, 0, 0);
+        sv.core.scale.set(1 + Math.sin(w) * 0.09, 1 - Math.sin(w) * 0.07, 1);
+      }
       const pulse = 1 + Math.sin(t * 18 + s.born * 7) * 0.12;
       sv.halo.scale.setScalar(
         (sv.kind === "counter" ? 3.2 : reflected ? 2.4 : sv.kind === "pellet" ? 0.9 : s.hold && s.lit ? 2.9 : 1.5) *
@@ -1049,5 +1061,5 @@ export function createFoesView(stage, fx = null) {
     }
   }
   // `prepare`: fold a page's creatures before it is played (each was sent to the graphics card as Kit first met it)
-  return { root, update, prepare: bind };
+  return { root, update, prepare: bind, heard };
 }
