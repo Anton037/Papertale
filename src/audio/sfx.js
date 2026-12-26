@@ -300,10 +300,11 @@ const MIX = {
   wordLost: -5,
   wordNone: -2,
   wordSaid: -2.5,
-  signStroke: -2,
-  signMiss: -3,
+  signAsk: -4,
+  signStroke: -4,
+  signMiss: -5,
   signDone: -2,
-  wordParried: -3,
+  wordParried: -5,
   wordFailed: -4,
   wordCut: -4,
   wordHush: 1,
@@ -1970,6 +1971,8 @@ export function createSfx(A) {
       rec("slide", 0.12, { rate: 0.7, at: 0.45 });
       rec("drip", 0.16, { rate: 0.6, at: 0.8 });
     },
+    // the next stroke lies there: a wooden tick, a little higher each time
+    signAsk: ({ i = 0 }) => A.drum("hyoshigi", { gain: 0.16, rate: 1.35 + 0.07 * i }),
     // a stroke of the sign: the brush on paper, and a koto that climbs a step with each one
     signStroke: ({ i = 0 }) => {
       rec("slide", 0.5, { rate: 1.25 + 0.06 * i });

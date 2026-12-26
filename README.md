@@ -11,6 +11,20 @@ offline after the first load. Nothing is ever sent anywhere: progress stays on t
 
 [Play Papertale](https://anton037.github.io/Papertale/)
 
+## Version 20.14
+
+**The last word has to be painted.** Pressing the red seal is only the beginning: once Kit has had its say, a sign appears on the
+black and white page, one grey stroke after the other.
+
+- **Swipe along each stroke** before it dries, anywhere on the screen and with either thumb (on a PC with the arrow keys, `A` `S`
+  `D` or the mouse). It is three strokes for a common fighter, four for a master or a warden and five for a Guardian, with 0.7 to
+  0.85 seconds for each. The very first sign of all waits longer.
+- **They are real signs in their real order:** tree, sky, hand, arrow, book and nine more. Whoever learns them is quicker.
+- **Without a fault** a red sun rises behind the sign, and the stroke that follows fells common fighters and masters at once. A warden
+  loses two fifths of its ink, a Guardian a tenth.
+- **With a stroke missing** it does about half of that, and whoever is left has something to say about it.
+- **A smudge is parried:** Kit is thrown back and loses a heart.
+
 ## Version 20.12
 
 **Every fight on the road is a real fight.** Only the two Guardians keep rules of their own. All the others are beaten the way any
@@ -858,6 +872,7 @@ page 1-4 now). Snow Ridge got the same treatment in 10.1.
 | Strike        | Strike                  | `J` / `X` / left click    |
 | Great stroke  | Hold Strike, let go     | Hold the same, let go     |
 | Last word     | Ink full: the red seal  | Ink full: `E` / `I` / `V` |
+| Paint its sign | Swipe along each stroke | Arrows / `A` `S` `D` / mouse |
 | Low sweep     | Pull down, Strike       | Hold Down, Strike         |
 | Parry         | Parry                   | `K` / `C` / right click   |
 | Slip          | Slip                    | `L` / `Shift` / `Z`       |

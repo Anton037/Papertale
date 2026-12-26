@@ -1465,8 +1465,8 @@ test("the sign of the last word is painted with swipes anywhere on the screen, a
         h = G.hero,
         e = G.foes.find((f) => f.kind === "footman");
       window.__papertale.advance(1.5);
-      for (const wait of [0.6, 0.05]) {
-        Object.assign(h, { x: e.x - 3, y: e.y, vx: 0, vy: 0, hp: 5, inv: 9, stunT: 0, hurtT: 0 });
+      for (const wait of [0.8, 0.4]) {
+        Object.assign(h, { x: e.x - 1.2, y: e.y, vx: 0, vy: 0, hp: 5, inv: 9, stunT: 0, hurtT: 0 });
         G.brush.ink = 12;
         window.__papertale.advance(wait);
       }
@@ -1478,12 +1478,12 @@ test("the sign of the last word is painted with swipes anywhere on the screen, a
       await touch("touchEnd");
     } else await page.keyboard.press("KeyE");
     await page.waitForTimeout(80);
-    await go(0.1);
     const word = () =>
       game(page, () => {
         const w = window.__papertale.play.G.word;
         return w && { phase: w.phase, grade: w.grade, marks: w.marks, q: w.ask && w.sign.s[w.ask.i] };
       });
+    for (let i = 0; i < 12 && !(await word()); i++) await go(0.05);
     assert.ok(await word(), "the page has stopped");
     for (let i = 0; i < 40 && (await word()).phase === "say"; i++) await go(0.05);
     // (over the stick, over the buttons and in the middle)

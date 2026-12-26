@@ -13,7 +13,7 @@ export const HIGHLIGHTS = [
     v: "20.14",
     sign: KANJI.cut, // cut down
     head: "Paint the last word",
-    text: "Press the red seal, then swipe a sign stroke by stroke. Perfect fells most fighters, a smudge hurts you.",
+    text: "Press the red seal, then swipe the sign that appears, stroke by stroke. Don't smudge it.",
   },
   {
     v: "20.13",
