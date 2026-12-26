@@ -72,25 +72,25 @@ What came before is in the [change log](docs/CHANGELOG.md).
 - **Two chapters of seven pages.** Lantern Pond (the Reed Path, Glowworm Banks, Crow Marsh, the Ink Pond, Maple Hollow,
   Lantern Night and the Heron's Pond) and Snow Ridge (Windy Steps, Frozen Brook, Icicle Cliffs, Crumbling Drifts, the
   Steam Caves, Summit Night and the Owl's Summit), each with its own fighters, music, ambience and light. Every page but
-  the Guardians' hides glimmers and one lost page, and four of them a **fox shrine**: every second one is a heart for good.
+  the Guardians' hides stars and one lost page, and four of them a **fox shrine**: every second one is a heart for good.
 - **Painted pages.** A Guardian's whole page is drained to grey ink until it is freed. Where a fighter is freed, wild flowers come up. A
   scroll hangs on every page but the Guardians': walk past, and the animal painted on it comes alive and shows roughly
   where the lost page is.
 - **Lost pages and papers.** The lost pages lie in hidden hollows behind the paper, and are a diary to read from the book.
-  A finished page that still keeps its own gives a riddle there. Glimmers kept (the best of every page
+  A finished page that still keeps its own gives a riddle there. Stars kept (the best of every page
   added up) open papers Kit can be folded from; one more asks for all twelve lost pages. They only change the look.
-- **Grades.** Pages keep your best time, glimmers and lost page. A Guardian fight is graded Perfect Fold, Crisp Edge,
+- **Grades.** Pages keep your best time, stars and lost page. A Guardian fight is graded Perfect Fold, Crisp Edge,
   Creased or Crumpled from the hits you took, your deaths and your time, and you can save a paper postcard of it to
   share. A lost Guardian fight keeps your best try (how little of its ink was left).
 - **Feats.** Every page has three feats to earn, shown as seals in the book and listed in the book of feats (42 in
-  all): every glimmer, the lost page and no hit or fall on a page; a flawless fight, a long run of perfect parries
+  all): every star, the lost page and no hit or fall on a page; a flawless fight, a long run of perfect parries
   and a quick win against a Guardian.
-- **Feat progress.** Pause shows how this visit stands for each feat (glimmers so far, the lost page, a hit taken),
-  and the results show all three seals with the new ones stamped. Keeping the last glimmer on a page pops "Every
-  glimmer!".
+- **Feat progress.** Pause shows how this visit stands for each feat (stars so far, the lost page, a hit taken),
+  and the results show all three seals with the new ones stamped. Keeping the last star on a page pops "Every
+  star!".
 - **Carry on.** A page left part way (the game closed, or back to the book) carries on from its last page mark, with
-  the glimmers and lost page found before it. The book shows what each page still hides (glimmers short of all, a
-  lost page outline), pause says how many glimmers were left behind you, and a fall in a Guardian fight starts the
+  the stars and lost page found before it. The book shows what each page still hides (stars short of all, a
+  lost page outline), pause says how many stars were left behind you, and a fall in a Guardian fight starts the
   next try at the arena's door. Struck by gold ink three times without a parry, or falling at the same place three
   times, Old Moth repeats the lesson once, and a lost fight ends with a word on what kept getting through.
 - **Practice.** A freed Guardian can be fought again from the start, or practised from the book straight from the
@@ -130,7 +130,7 @@ What came before is in the [change log](docs/CHANGELOG.md).
 
 Every press counts: a jump, strike, parry or slip pressed a moment early (in the middle of a slip, a dash, a slash or
 a hit's freeze) is kept and comes out as soon as it can. A jump that clips a ceiling's corner slides round it.
-On a phone, a thumb rolled from one button onto another (Jump into Strike) presses the new one without lifting. A button, the stick or the HUD that has Kit, a glimmer, ink or a creature under it fades to a ghost of itself until it is clear (it still works), and in a Guardian fight the camera keeps Kit between your thumbs. A glimmer Kit passes close by flies to it, and a fall into ink puts Kit back a step from the edge with a moment before the held direction counts again, so a thumb still on the stick doesn't walk straight back in.
+On a phone, a thumb rolled from one button onto another (Jump into Strike) presses the new one without lifting. A button, the stick or the HUD that has Kit, a star, ink or a creature under it fades to a ghost of itself until it is clear (it still works), and in a Guardian fight the camera keeps Kit between your thumbs. A star Kit passes close by flies to it, and a fall into ink puts Kit back a step from the edge with a moment before the held direction counts again, so a thumb still on the stick doesn't walk straight back in.
 
 Settings has music and sound volume, vibration (Android), full screen and the performance overlay, and **Copy bug report**: a short note of the version, the device, the page, where Kit is, the frame times, the last errors and anything that went wrong and was mended (kept over a reload), put on the clipboard to paste into a message (nothing is sent anywhere). The version and
 build are shown on the title, in the book's corner and in Settings. After an update the game says once which version
@@ -155,7 +155,7 @@ The server prints its address. `npm run dev` watches the sources, assets and pac
 | `npm test`          | The unit tests and the browser test                                            |
 | `npm run test:unit` | The core rules, saves, every page's reachability and the Guardians' balance    |
 | `npm run e2e`       | Plays the built game in Chromium: title to results, a Guardian, phone, offline |
-| `npm run reach`     | Searches every page for unreachable glimmers, lost pages or finishes           |
+| `npm run reach`     | Searches every page for unreachable stars, lost pages or finishes           |
 | `npm run bossbot`   | A skilled bot fights a Guardian many times: `npm run bossbot -- owl 20 0.9`    |
 
 [Development](docs/DEVELOPMENT.md) covers the code and the release process.

@@ -444,6 +444,8 @@ export function createPlay(
     (G.boss && !G.boss.dead) ||
     G.hush?.awake() || // (what is read to the Hush stands at the top)
     G.foes.some((e) => after(e, G.hero));
+  /** Somebody is within a blade's reach or two: nothing is read now, not even what an animal says. */
+  const crossed = () => G.foes.some((e) => after(e, G.hero) && Math.abs(e.x - G.hero.x) < 5);
   const VEILS = `${COVERS}, #stickBase`;
   const pt = { x: 0, y: 0 };
   function veil() {
@@ -2228,7 +2230,7 @@ export function createPlay(
     drew("games", gameFx, pdt);
     drew("guide", guide, pdt, G.state !== "play" || engaged());
     drew("birds", birds, pdt, pt, G, v, hw, !unfolding());
-    drew("tellers", tellers, pdt, pt, v, hw);
+    drew("tellers", tellers, pdt, pt, v, hw, crossed());
     drew("taunts", taunts, pdt);
     drew("stirrings", stirrings, pdt, pt, v, hw);
     try {
