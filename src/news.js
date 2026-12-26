@@ -10,6 +10,12 @@ const { pages } = KANJI;
  */
 export const HIGHLIGHTS = [
   {
+    v: "20.21",
+    sign: KANJI.fine[0], // to see
+    head: "Read every blow",
+    text: "Attacks are never the same twice. A sign shows each blow, and hammering gets you nowhere.",
+  },
+  {
     v: "20.17",
     sign: KANJI.cut, // cut down
     head: "Paint the last word",
@@ -64,6 +70,8 @@ export function newer(a, b) {
 export const newSince = (since) => (since ? HIGHLIGHTS.filter((h) => newer(h.v, since)) : []);
 
 export const NEWS = {
+  20.21:
+    "Papertale 20.21: no two attacks are alike any more, so read the sign over an enemy's head. It lights up gold to parry or violet to jump, always a moment before the blow. Whoever hammers Attack is parried, dodged and leapt over. The pause menu lists all seven signs",
   20.17:
     "Papertale 20.17: the last word has to be painted. While the page is black and white, swipe a real sign stroke by stroke before each one dries (arrow keys on a PC). Without a fault it fells anybody but wardens and Guardians, a missed stroke halves it, and a smudge is parried",
   20.14:

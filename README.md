@@ -11,6 +11,22 @@ offline after the first load. Nothing is ever sent anywhere: progress stays on t
 
 [Play Papertale](https://anton037.github.io/Papertale/)
 
+## Version 20.21
+
+**Read the blow, not the attack.** No enemy has an attack to be learned by heart any more: each makes it up blow by blow, from
+the ones its class knows and from where Kit is standing. What never changes is the single blow.
+
+- **Seven signs.** A brush sign over an enemy's head says what is coming: a blow, a heavy blow, a rush, a leap, a shot, a sweep
+  or a slam. It is the same sign whoever strikes, wardens and Guardians too. Plain ink means not yet; then it lights up, gold
+  (parry) or violet (jump, or get away), always a moment before the blow. Each has a sound of its own as well, and **Signs of
+  the blows** in the pause menu lists them all.
+- **Hammering Attack gets you nowhere.** Every blow into a guard makes everybody quicker: they parry, strike back with one more
+  blow, step away, or leap over Kit and strike from behind. A parry makes up for all of it, and so does a moment's patience.
+- **Openings are earned.** A fighter that has just struck home leaves none, and a trick that worked once doesn't work again at
+  once.
+- **The stronger, the longer.** A footman strikes once or twice, a master up to five times and one more when it is nearly beaten.
+  Archers shoot in salvos, shinobi leap again. When two fight at once they take turns, with a breath between.
+
 ## Version 20.17
 
 **The last word has to be painted.** Pressing the red seal is only the beginning: once Kit has had its say, a sign appears on the
