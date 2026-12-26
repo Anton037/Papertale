@@ -14,6 +14,16 @@ const FIREFLIES = 16,
   MOTHS = 7,
   PRINTS = 28,
   BUTTERFLIES = 5;
+/** A running fox in lights: x towards its nose, y, and for the paws where they are in the stride. */
+const FOX = [
+  [1.5, 0.5], [1.26, 0.66], [1.06, 0.82], [1.04, 1.16], [0.86, 0.86], [0.76, 1.14], [0.64, 0.72], [1.24, 0.42], [0.98, 0.36],
+  [0.4, 0.56], [0.12, 0.52], [-0.16, 0.52], [-0.44, 0.54], [-0.7, 0.44], [0.74, 0.12], [0.42, 0], [0.08, -0.02], [-0.26, 0.02],
+  [-1, 0.6], [-1.32, 0.82], [-1.68, 0.86], [-1.42, 0.58], [-1.08, 0.38],
+  [0.7, -0.24, 0.6], [0.74, -0.52, 0.2], [0.44, -0.26, 3], [0.46, -0.54, 2.6], [-0.5, -0.22, 4.6], [-0.56, -0.52, 4.2],
+  [-0.76, -0.2, 1.7], [-0.84, -0.5, 1.3]
+]; // prettier-ignore
+const ease = (k) => k * k * (3 - 2 * k),
+  clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const WISPS = 5;
 /** The pages that lie in mist, and its colour. */
 const MIST = {
@@ -52,6 +62,8 @@ export function createLife(root, def) {
 
   // fireflies (pond at dusk) or frost motes (snow at night): each drifts round a home that keeps near the view
   const flies = [];
+  // (on the night of the fireflies they draw what a sleeping Kit dreams of: itself, running)
+  let dream = 0;
   const banks = def.id === "1-2"; // (the night that is named after them: more of them, and green)
   const nFly = def.dusk ? (snow ? MOTES : banks ? FIREFLIES * 2 : FIREFLIES) : 0;
   for (let i = 0; i < nFly; i++)
@@ -241,7 +253,9 @@ export function createLife(root, def) {
       }
     }
     // fireflies and motes: wander, blink, and move their homes along with the view
-    for (const f of flies) {
+    dream += ((api.dream ? 1 : 0) - dream) * Math.min(1, dt * (api.dream ? 0.55 : 4));
+    let drawn = 0;
+    for (const [i, f] of flies.entries()) {
       if (!f.placed || Math.abs(f.hx - view.x) > halfW + 3) {
         f.hx = view.x + (f.placed ? Math.sign(view.x - f.hx) * (halfW + 1) : 0) + (Math.random() * 2 - 1) * halfW;
         f.hy = (G.def.arena?.floor ?? G.hero.y) + 0.6 + Math.random() * (snow ? 7 : 3.2);
@@ -259,9 +273,24 @@ export function createLife(root, def) {
         x += (G.hero.x + Math.cos(a) * far - x) * k;
         y += (G.hero.y + 0.95 + Math.sin(a * 1.3) * 0.55 - y) * k;
       }
+      if (dream > 0.01 && i < FOX.length) {
+        const [fx, fy, leg = 0] = FOX[i],
+          k = ease(clamp(dream * 2 - i * 0.032, 0, 1)),
+          far = leg ? (fy < -0.4 ? 0.3 : 0.14) : 0,
+          run = Math.sin(t * 7 + leg);
+        x += (G.hero.x + G.hero.face * (fx * 0.95 + run * far) - x) * k;
+        y +=
+          (G.hero.y +
+            2.75 +
+            fy * 0.95 +
+            (leg ? Math.max(0, Math.cos(t * 7 + leg)) * far * 0.6 : 0.04 * Math.sin(t * 14 - fx)) -
+            y) *
+          k;
+        drawn = k;
+      } else drawn = 0;
       // (behind whatever is there to be read, never over its words)
       const over = G.signs.some((s) => Math.abs(s.x - x) < 4.5 && y > s.y + 0.8 && y < s.y + 4);
-      f.s.position.set(x, y, over ? -1.7 : snow ? -1.5 + (f.ph % 3) : 0.6 - (f.ph % 2.2));
+      f.s.position.set(x, y, drawn > 0.5 ? 0.3 : over ? -1.7 : snow ? -1.5 + (f.ph % 3) : 0.6 - (f.ph % 2.2));
       // fireflies glow for a while, then rest dark; motes just twinkle
       f.blink += dt;
       const on = snow
@@ -271,8 +300,13 @@ export function createLife(root, def) {
       // (one that has strayed into the rock goes dark: its light alone would lie on the earth like a stain)
       const buried = !snow && isSolid(G.L, Math.floor(x), Math.floor(y));
       f.free += ((buried ? 0 : 1) - f.free) * Math.min(1, dt * 4);
-      f.s.material.opacity = on * f.free * (G.boss && !G.boss.dead ? 0.6 : 1) * (snow ? 1 : 1 - gather * 0.4);
-      f.s.scale.setScalar(snow ? 0.2 + on * 0.12 : (banks ? 0.4 : 0.5) + on * 0.3);
+      f.s.material.opacity =
+        (on + (0.85 - on) * drawn) *
+        f.free *
+        (G.boss && !G.boss.dead ? 0.6 : 1) *
+        (snow ? 1 : 1 - gather * 0.4 * (1 - drawn));
+      f.s.scale.setScalar(snow ? 0.2 + on * 0.12 : ((banks ? 0.4 : 0.5) + on * 0.3) * (1 - drawn * 0.55));
+      if (banks) f.s.material.reach = 5 - drawn * 4;
     }
 
     for (const m of mists) {
@@ -292,7 +326,7 @@ export function createLife(root, def) {
     }
 
     // butterflies: settle near the ground, flutter in loops, and lift off up and away from a hero who comes close
-    if (guest && rest < REST.sit) {
+    if (guest && (rest < REST.sit || api.taken)) {
       // up again, and away
       guest.fly = 1.8;
       guest.hx = top.x;
@@ -301,7 +335,7 @@ export function createLife(root, def) {
       guest.vy = 2;
       guest.ph = 0;
       guest = null;
-    } else if (!guest && rest > REST.sit + 2.5)
+    } else if (!guest && !api.taken && rest > REST.sit + 2.5)
       guest = flutters.reduce(
         (a, b) => (b.placed && b.g.visible && (!a || Math.abs(b.hx - top.x) < Math.abs(a.hx - top.x)) ? b : a),
         null,
@@ -473,6 +507,10 @@ export function createLife(root, def) {
     update,
     /** Where the butterfly that keeps the resting hero company is, or null. */
     guest: () => guest && guest.g.position,
+    /** Where the top of the hero's head is, as of this frame. */
+    top: (v) => v.set(top.x, top.y + (snowcap?.visible ? lie * 0.13 : 0), top.z),
+    taken: false, // somebody else sits on its head (visits.js)
+    dream: false, // it sleeps on the night of the fireflies
     lit: [], // where lamps burn (play.js)
     onShed: null, // the hero got up from under the snow that lay on it
     /** The hero climbed out of an ink pool: the next strides leave inky prints, fading as the ink wears off. */

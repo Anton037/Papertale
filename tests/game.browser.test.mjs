@@ -1014,6 +1014,67 @@ test("small animals speak up, take offence and cheer; fighters talk back; heaps 
   await context.close();
 });
 
+test("the place comes to a resting Kit: company, snow off the tree, and off with everybody at the first step", async () => {
+  const context = await browser.newContext({ viewport: VIEW });
+  const { page, errors } = await open(context, "?lv=2-1&skip&unlock=all");
+  await page.waitForFunction(() => window.__papertale?.mode === "play", null, { timeout: 60000 });
+  const r = await game(page, () => {
+    window.__hold = true;
+    const P = window.__papertale,
+      { G, level, birds, visits } = P.play,
+      h = G.hero,
+      out = {};
+    P.advance(4);
+    G.foes.length = 0;
+    // (a pine with level ground about it)
+    const ids = () => birds.birds.filter((b) => b.on && b.spot.guest).length;
+    const pine = level.pops.find(
+      (p) =>
+        p.kind === "pine" &&
+        level.perches.some((q) => q.ground && Math.abs(q.y - p.y) < 0.5 && q.x0 < p.x - 6 && q.x1 > p.x + 6) &&
+        !G.signs.some((s) => Math.abs(s.x - p.x) < 10),
+    );
+    const rest = (sec) => {
+      Object.assign(h, { x: pine.x + 0.6, y: pine.y + 0.02, vx: 0, vy: 0, face: 1, idleT: 0 });
+      P.advance(sec);
+    };
+    rest(21);
+    out.asleep = h.idleT;
+    out.friend = visits.friend.mode;
+    out.birds = ids();
+    // the snow comes down, and Kit is up again by itself
+    for (let i = 0; i < 40 && visits.fall.mode !== "heap"; i++) P.advance(0.2);
+    out.buried = visits.fall.mode;
+    P.advance(1.6);
+    out.awake = h.idleT;
+    P.advance(3);
+    out.gone = [visits.friend.mode, ids(), visits.fall.mode];
+    // whoever has company and walks off leaves alone
+    rest(17);
+    out.again = visits.friend.mode;
+    P.advance(0.6, () => ({ x: 1, down: false, jumpHeld: false, jump: false, act: false, parry: false, dodge: false }));
+    P.advance(2.5);
+    out.left = [visits.friend.mode, ids()];
+    // and nobody comes while an enemy is about
+    const foe = { x: pine.x + 5, y: pine.y, dead: false };
+    G.foes.some = (f) => f(foe);
+    rest(16);
+    out.fight = visits.friend.mode;
+    return out;
+  });
+  assert.ok(r.asleep > 20, JSON.stringify(r));
+  assert.equal(r.friend, "sit");
+  assert.ok(r.birds >= 1, "birds");
+  assert.equal(r.buried, "heap");
+  assert.ok(r.awake < 3, `woken: ${r.awake}`);
+  assert.deepEqual(r.gone, ["off", 0, ""]);
+  assert.equal(r.again, "sit");
+  assert.deepEqual(r.left, ["off", 0]);
+  assert.equal(r.fight, "off");
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
 test("the page answers Kit: struck things, birds, ink underneath, company at rest, and shaking dry", async () => {
   const context = await browser.newContext({ viewport: VIEW });
   const { page, errors } = await open(context, "?lv=1-4&skip&unlock=all");

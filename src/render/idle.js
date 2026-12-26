@@ -16,7 +16,7 @@ const rise = (u, a, b) => ease(clamp((u - a) / (b - a), 0, 1));
 const hold = (u, a, b, c, d) => rise(u, a, b) * (1 - rise(u, c, d));
 
 /**
- * The acts. `at` says when each fits: on its feet ("up"), sitting ("sit") or either. `play(u, P, E, c)` works on the
+ * The acts. `at` says when each fits: on its feet ("up"), sitting ("sit") or either; "woken" only when visits.js says so. `play(u, P, E, c)` works on the
  * pose P that is there already (heroPose.js) and on E, what only a Kit at rest moves: `turn` (-1: the head looks
  * back), `jaw` (0 to 1), `eye` (1 open, 0 shut), `ear` (how far up they stand), `lift` (off the ground) and `spin`.
  * `cues`: [second, name], told to play.js for the sound and the scraps.
@@ -226,6 +226,45 @@ export const ACTS = {
       P.tl += Math.sin(u * 2.4) * 0.16 * k;
       E.ear += 0.25 * k - 0.3 * hold(u, 2, 2.1, 2.15, 2.3);
       E.eye = 1 - 0.9 * hold(u, 2.6, 2.9, 3.2, 3.5);
+    },
+  },
+  // out from under a heap of snow: a hop, a good shake from the nose down, and a look at the tree
+  dug: {
+    at: "woken",
+    dur: 2.9,
+    cues: [[0.5, "shakeDry"]],
+    play(u, P, E, c) {
+      const up = clamp(u / 0.34, 0, 1),
+        off = hold(u, 0.42, 0.52, 1.15, 1.4),
+        see = hold(u, 1.45, 1.75, 2.45, 2.85);
+      E.lift = Math.sin(up * Math.PI) * 0.36;
+      if (u < 0.34) P.hip[0] = P.hip[2] = 0.6;
+      P.y -= 0.05 * hold(u, 0.32, 0.38, 0.42, 0.55);
+      P.b += Math.sin(c.t * 41) * 0.05 * off;
+      P.x += Math.sin(c.t * 52) * 0.02 * off;
+      P.hd += Math.sin(c.t * 46) * 0.24 * off + 0.5 * see;
+      P.tl += Math.sin(c.t * 38 + 1) * 0.4 * off;
+      E.eye = 1 - off - 0.35 * see;
+      E.ear += 0.5 * hold(u, 0, 0.08, 0.36, 0.45) - 0.3 * see + Math.sin(c.t * 44) * 0.3 * off;
+    },
+  },
+  // something hard came down on its head: a start, a rub, and a look at where that was from
+  bonk: {
+    at: "woken",
+    dur: 2.8,
+    play(u, P, E) {
+      const hit = hold(u, 0, 0.04, 0.12, 0.3),
+        rub = hold(u, 0.4, 0.62, 1.2, 1.4),
+        see = hold(u, 1.45, 1.75, 2.35, 2.75);
+      P.y -= 0.06 * hit;
+      P.hd += -0.4 * hit - 0.3 * rub + 0.52 * see;
+      E.lift = Math.sin(clamp((u - 0.12) / 0.24, 0, 1) * Math.PI) * 0.16;
+      P.up[2] = 0.26 * rub;
+      P.hip[2] = mix(P.hip[2], 2.5 + Math.sin(u * 19) * 0.16, rub);
+      P.knee[2] = mix(P.knee[2], 0.55, rub);
+      E.eye = 1 - Math.max(hit, 0.85 * rub, 0.3 * see);
+      E.ear += 0.4 * hold(u, 0.12, 0.2, 0.36, 0.5) - 0.4 * rub;
+      P.tl -= 0.4 * see;
     },
   },
   // drawn up small against the wind, its fur on end

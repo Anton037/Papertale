@@ -11,6 +11,19 @@ offline after the first load. Nothing is ever sent anywhere: progress stays on t
 
 [Play Papertale](https://anton037.github.io/Papertale/)
 
+## Version 20.36
+
+**Good company.** Let Kit sit still, and the level comes to it. The longer it rests, the more of them.
+
+- **Snow on the trees.** Doze under a snowy pine and its bough lets go. Only the tips of Kit's ears look out of the heap, until it
+  jumps up, shakes itself and gives the tree a look. In the autumn woods it is a chestnut, right on the head.
+- **Birds** land on its head, and a second one on its back. They hear the snow coming before Kit does.
+- **Somebody small sits down beside it:** a frog on the marsh, who soon finds that Kit's head is the better seat, a squirrel among
+  the maples, a cat at the festival, a hare or a mouse in the snow. When Kit falls asleep, so do they.
+- **Petals and leaves** come down on it one by one, and slide off when it gets up.
+- **At night** the fireflies draw what it dreams of: a fox, running. At the lantern festival, paper lanterns go up into the sky.
+- **Never near a fight.** Nobody comes while an enemy is about, and one step sends them all off.
+
 ## Version 20.35
 
 **Every blow at a raised guard has its price.** Whoever just keeps attacking loses now, fast, against everybody.
@@ -24,17 +37,6 @@ offline after the first load. Nothing is ever sent anywhere: progress stays on t
 - **Shorter openings,** quicker arrows, and shinobi and archers that last longer. Eight perfect parries in a row mend a heart
   (five against a Guardian).
 - **Fair where it should be.** A blow just after an opening has closed only rings, and nobody is struck twice for one mistake.
-
-## Version 20.34
-
-**Nothing gets through.** Whoever takes no harm from a blow now shows why.
-
-- **Every blow is blocked for all to see.** The blade, spear, club, bow or board goes to exactly where Kit strikes: high, low, from
-  behind or from above. There is a spark and a ring each time, by what is in the enemy's hands.
-- **Hammering is met by a flurry.** Each blow after the first is caught somewhere else, and the ring climbs. Kit feels it in its tail.
-- **Also in the middle of their own attack.** They knock Kit's tail aside and go on with what they were doing.
-- **The Guardians too.** The Heron meets a blow it has seen coming with a shin and a wing, the Owl throws up the wing on Kit's side.
-- **A blow at somebody who has just gone** cuts the air, or the smoke. No blow is swallowed without a sign any more.
 
 What came before is in the [change log](docs/CHANGELOG.md).
 
