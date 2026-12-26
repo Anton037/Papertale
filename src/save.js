@@ -10,6 +10,8 @@ const DEFAULT = {
   feats: {}, // page id -> feats earned there (src/feats.js)
   shrines: {}, // page id -> true: the fox shrine hidden there is found
   games: {}, // page id -> the best at the small game by the path there (game/games.js)
+  charms: {}, // page id -> true: the paper charm hidden there is found
+  charm: null, // the one Kit wears (src/game/charms.js)
   lows: {}, // Guardian page id -> the least of its ink left in a lost fight
   paper: "own", // the paper Kit is folded from (src/papers.js)
   resume: null, // the page left part way: { id, mark, taken, page, time, deaths, hits, parries, best }
@@ -65,6 +67,8 @@ function sanitize(raw) {
     ),
     shrines: only(raw.shrines, (x) => x === true),
     games: only(raw.games, nat),
+    charms: only(raw.charms, (x) => x === true),
+    charm: typeof raw.charm === "string" ? raw.charm : base.charm,
     lows: only(raw.lows, Number.isFinite),
     resume: resumeOf(raw.resume),
     settings: {

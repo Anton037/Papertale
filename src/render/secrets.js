@@ -127,7 +127,7 @@ export function createSecrets({ G, L, root, still, anims, Z, paper, print, side,
       still(wall);
       s.flat(rectPts(x0, y0, x1 - x0, 0.35), shade(dark, 0.72), zb + 0.01);
     }
-    const p = G.page && at(Math.floor(G.page.x), Math.floor(G.page.y)) ? G.page : null;
+    const p = [G.page, G.keepsake].find((o) => o && at(Math.floor(o.x), Math.floor(o.y)));
     const [x0, y0, x1] = den.rects.at(-1),
       px = p ? p.x : (x0 + x1) / 2,
       dir = Math.sign(den.mouth.x - px) || 1;

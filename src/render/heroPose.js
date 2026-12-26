@@ -272,7 +272,7 @@ export function createHeroPose() {
     s.draw = mix(s.draw, h.hold > C.drawFrom - 0.08 || G.duel ? 1 : 0, 1 - Math.exp(-(h.hold > 0 ? 16 : 24) * dt));
     if (s.draw > 0.02 && !h.draw) {
       const q = s.draw,
-        set = h.hold >= C.drawReady ? 1 : 0;
+        set = h.hold >= h.drawAt ? 1 : 0;
       legs(0.65, -0.35, -0.6, -0.25, q);
       P.y -= (0.1 - Math.sin(t * 34) * 0.004 * set) * q;
       P.b = mix(P.b, -0.34, q);

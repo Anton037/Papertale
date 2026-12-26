@@ -3,6 +3,7 @@
 import { KANJI } from "../kanji.js";
 import { WORD, wordFull } from "../game/lastWord.js";
 import { seal } from "../kanji.js";
+import { charmSVG } from "../charmArt.js";
 import { createEdge } from "./edge.js";
 
 const $ = (id) => document.getElementById(id);
@@ -55,6 +56,12 @@ export function createHud(app) {
     p.classList.toggle("hidden", !G.page);
     p.classList.toggle("found", !!G.page?.taken);
   }
+  /** The paper charm Kit wears, beside the hearts. */
+  function charm(id) {
+    $("charm").innerHTML = id ? charmSVG(id) : "";
+    $("charm").className = "";
+  }
+  const charmWakes = () => again($("charm"), "wake");
   /** The stroke of ink that fills in a fight. */
   function brush(G) {
     const { ink } = G.brush;
@@ -142,6 +149,7 @@ export function createHud(app) {
     st.ink = undefined;
     $("brush").className = "hidden";
     hearts(G);
+    charm(G.charm);
     glimmers(G);
     page(G);
   }
@@ -182,6 +190,8 @@ export function createHud(app) {
     hearts,
     glimmers,
     page,
+    charm,
+    charmWakes,
     boss,
     chain,
     toast,

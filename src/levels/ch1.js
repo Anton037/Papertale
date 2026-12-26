@@ -127,6 +127,8 @@ function fireflyBanks() {
         p.clear(18, 3, 42, 6).clear(16, 3, 19, 8).ledge(16, 19, 5).ledge(16, 19, 7);
         // (the lost page: everybody turns right down here)
         p.den([8, 3, 16, 6]).block(12, 3, 13, 6, "u").at(9, 3, "L");
+        // (a charm: over the ledge behind the lamp)
+        p.den([42, 4, 48, 6]).at(47, 4, "c");
         p.at(27, 3, "f").at(35, 3, "b").at(39, 3, "l").arc(22, 4, 35, 4, 4, 0.5);
         p.sign(
           23,
@@ -394,8 +396,11 @@ function inkPond() {
           .draft(9, 11, 4, 16)
           .arc(2, 9, 8, 7, 3, 0.4)
           .arc(12, 15, 24, 9, 4, 0.5)
-          .ground(26, 46, 5)
-          .at(40, 5, "F")
+          // (a charm: in the last bank, for whoever comes in low over the ink)
+          .ground(26, 46, 8)
+          .den([26, 5, 32, 7])
+          .at(31, 5, "c")
+          .at(40, 8, "F")
           .game("daruma", 33);
       },
     ],
@@ -428,6 +433,8 @@ function mapleHollow() {
         p.ground(0, 34, 4).at(2, 4, "K").at(28, 4, "f");
         p.block(16, 9, 27, 16).block(11, 8, 12, 20, "Y").block(15, 8, 16, 15, "Y");
         p.arc(13, 9, 13, 14, 3, 0).block(20, 16, 21, 22, "u").at(24, 16, "h");
+        // (a charm: under the shrine, for whoever drops off behind it and turns back on the wing)
+        p.den([22, 11, 27, 13]).at(22, 11, "c");
       },
     ],
     // up the cliff, a beat to a step
