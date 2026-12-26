@@ -1,4 +1,4 @@
-// 20.22.1: the page ends, but nobody on it stops in mid-air. Whatever Kit was in the middle of runs out, it falls, lands
+// 20.23.1: the page ends, but nobody on it stops in mid-air. Whatever Kit was in the middle of runs out, it falls, lands
 // and stands; the same goes for what else was in the air. And nobody leaps over the gate and past the end.
 import { test } from "node:test";
 import assert from "node:assert/strict";

@@ -2,6 +2,7 @@
 // across it, a sign is painted with a swipe for each stroke (sign.js), Kit's own stroke cuts it in two, black
 // and white change places, and then the colour comes back.
 import { answerTo, lineFor } from "../words.js";
+import { WORD } from "../game/lastWord.js";
 import { createSign } from "./sign.js";
 import { seal, KANJI } from "../kanji.js";
 import { clamp } from "../render/origami.js";
@@ -12,8 +13,14 @@ const PUSH = 0.26, // how far the frame moves in on the two of them
 const SWIPE = 42, // a finger that has gone this far has made its stroke...
   FLICK = 16; // ...and one that has gone this far, as soon as it lifts
 
-/** `touching`: whether the touch controls are in use. */
-export function createLastWord(stage, input, touching = () => false) {
+const NEAR = 1.75, // how much of the page is seen above and below Kit's eyes when everything goes dark
+  CREEP = 0.35; // ...and how much less at the end of it
+
+/**
+ * `touching`: whether the touch controls are in use. `eyeAt(e, boss)`: where a fighter, the Guardian or (without either)
+ * Kit looks out of on the page.
+ */
+export function createLastWord(stage, input, touching = () => false, eyeAt = null) {
   const root = document.createElement("div");
   root.id = "word";
   root.className = "layer";
@@ -103,7 +110,9 @@ export function createLastWord(stage, input, touching = () => false) {
     else if (e.type === "signDone") {
       fingers.clear();
       sign.done(e.grade);
-    } else if (e.type === "wordCut") {
+    } else if (e.type === "wordDark") sign.dark();
+    else if (e.type === "wordEyes" || e.type === "wordTheirs") sign.look(e.type === "wordTheirs");
+    else if (e.type === "wordCut") {
       phase("cutting");
       stage.noir.turned = 1;
       sign.cut(e.dir);
@@ -128,6 +137,34 @@ export function createLastWord(stage, input, touching = () => false) {
     } else if (e.type === "respawn" && st.word) clear();
   }
 
+  // Eyes in the dark: on the page as [x, y, how large], and on the screen
+  const kitEye = () => eyeAt?.() || [st.at.from.x + st.at.to.dir * 0.15, st.at.from.y + 0.95];
+  const theirEye = () => eyeAt?.(st.at.boss ? null : st.at.e, st.at.boss) || [st.at.x, st.at.top - 0.4];
+  function onScreen([x, y, large = 1], dir) {
+    const p = stage.project(x, y, 0, {}),
+      q = stage.project(x + 1, y, 0, {});
+    return { x: p.x, y: p.y, dir, u: Math.abs(q.x - p.x) * large };
+  }
+  /**
+   * Where the camera is while it is dark: right before Kit's face, and, once somebody else's eyes have opened too, where
+   * it sees them both.
+   */
+  function closeUp(w) {
+    const [x, y] = kitEye(),
+      dir = st.at.to.dir,
+      both = w.grade === "smudge" && w.t >= WORD.theirs;
+    if (!both)
+      return { shot: 1, x: x + dir * 0.35, y, half: NEAR - CREEP * clamp(w.t / WORD.dark[w.grade], 0, 1), wide: 0 };
+    const [tx, ty] = theirEye();
+    return {
+      shot: 2,
+      x: (x + tx) / 2,
+      y: (y + ty) / 2,
+      half: Math.abs(ty - y) / 2 + 2,
+      wide: Math.abs(tx - x) / 2 + 1.6,
+    };
+  }
+
   function update(G, dt) {
     const w = G.word;
     const want = w ? 1 : 0;
@@ -141,7 +178,23 @@ export function createLastWord(stage, input, touching = () => false) {
       st.word = null;
       sign.end();
     }
-    if (st.word) sign.update(dt, stage.size.W, stage.size.H, w?.phase === "paint" ? w.ask : null);
+    const dark = w?.phase === "dark" && !!st.at;
+    st.close = dark && w.t > 0.14 ? closeUp(w) : null;
+    if (st.word && st.at) sign.line = stage.project(st.at.x, st.at.y, 0, pt).y;
+    if (st.word)
+      sign.update(
+        dt,
+        stage.size.W,
+        stage.size.H,
+        w?.phase === "paint" ? w.ask : null,
+        dark
+          ? {
+              kit: onScreen(kitEye(), st.at.to.dir),
+              them: onScreen(theirEye(), -st.at.to.dir),
+              left: WORD.dark[w.grade] - w.t,
+            }
+          : undefined,
+      );
     if (!st.word || !st.at) return;
     const a = st.at,
       { H } = stage.size;
@@ -161,7 +214,7 @@ export function createLastWord(stage, input, touching = () => false) {
     sign.end();
     fingers.clear();
     document.body.classList.remove("wording");
-    Object.assign(st, { k: 0, push: 0, word: null, after: 0 });
+    Object.assign(st, { k: 0, push: 0, word: null, after: 0, close: null });
     stage.noir.k = stage.noir.turned = 0;
   }
   function dispose() {
@@ -172,6 +225,13 @@ export function createLastWord(stage, input, touching = () => false) {
     onEvent,
     update,
     dispose,
+    /**
+     * While it is dark the camera is somewhere else: { shot, x, y, half, wide }, which picture
+     * it is, its middle and what must be seen round that.
+     */
+    get close() {
+      return st.close;
+    },
     /** Where the camera looks meanwhile, and how much closer. */
     get push() {
       return st.push;
