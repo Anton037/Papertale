@@ -330,7 +330,7 @@ function crumblingDrifts() {
           .at(3, 6, "K")
           .tell("hare", 7, 6, ["The snow here won't carry two.", "Fight on firm ground, or make them fall."])
           .at(17, 6, "b");
-        p.ink(27, 30).ground(38, 48, 8).at(42, 8, "s").ground(48, 49, 5).ink(49, 52);
+        p.ink(27, 30).ground(38, 48, 8).at(42, 8, "s").clear(48, 5, 49, 6).ink(49, 52);
         p.ring(53, 75, 6, [
           [["f", 15]],
           [

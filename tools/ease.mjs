@@ -110,7 +110,12 @@ function rate(def, { G, states, tryMove }, tries) {
     if (!m.has(goal)) m.set(goal, []);
     m.get(goal).push(move);
   };
-  const finds = new Set([END]);
+  const finds = new Set([
+    END,
+    ...G.glimmers.map((g, i) => `star ${i} (${Math.floor(g.hx)},${Math.floor(g.hy)})`),
+    ...(G.page ? ["page"] : []),
+    ...(G.keepsake ? ["charm"] : []),
+  ]);
   for (const s of states) {
     s.place ??= place(s.x, s.y, s.on);
     for (const e of s.out) {

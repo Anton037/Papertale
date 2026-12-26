@@ -18,7 +18,7 @@ const rate = (draw) => {
 test("a star on a broad ledge comes easily, one on a lone post in the ink takes many tries", () => {
   const broad = rate((p) => p.ledge(12, 18, 6).at(15, 7, "g"));
   assert.ok(broad.star > 0.85 && broad.gate > 0.85 && broad.back > 0.85, JSON.stringify(broad));
-  const post = rate((p) => p.ink(12, 31).ground(21, 22, 7).at(21, 7, "g"));
+  const post = rate((p) => p.ink(15, 28).ground(21, 22, 7).at(21, 7, "g"));
   assert.ok(post.star < broad.star - 0.15, JSON.stringify(post));
 });
 
