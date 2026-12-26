@@ -6,10 +6,19 @@ with, and it paints you **ink wings**, a **great leap** and a **moon mallet** in
 back with a painted ring, slip into the page to let violet ink pass, and free the inked Guardians so their pages turn
 back to paper. It is a hard game, won by reading and parrying. Plays in the browser on desktop (keyboard, or mouse for strikes and parries) and on
 phones and tablets held sideways (held upright, it asks you to turn the device). On a phone the first tap goes full
-screen and locks to landscape, and on Android the book offers to install it as an app that opens full screen. Works
+screen and locks to landscape, and the book offers to put it on the home screen as an app that opens full screen. Works
 offline after the first load. Nothing is ever sent anywhere: progress stays on the device.
 
 [Play Papertale](https://anton037.github.io/Papertale/)
+
+## Version 20.43
+
+**On your home screen.** Papertale opens from its own icon, without the browser around it.
+
+- **Home screen app** in the book. Chrome and its relatives open their own install window. Firefox on Android and the iPhone only
+  allow it from their menu, so the book shows the steps there, and leaves full screen so the menu can be reached.
+- **Opened from the icon**, the game has the whole screen, sideways. If the phone's own bars are still up (Firefox may leave them),
+  the first tap clears them away.
 
 ## Version 20.42
 
@@ -19,20 +28,6 @@ offline after the first load. Nothing is ever sent anywhere: progress stays on t
   are in full colour from the start, like the levels themselves.
 - **Locked pages** lie in the shade under their seal, with their own colours still to be seen.
 - **Grey ink belongs to the Guardians.** Only the page a Guardian is fought on is drained, and its colour floods back as it is freed.
-
-## Version 20.41
-
-**The last word, never the same twice.** The finisher goes through everybody, works in the air, and ends in many ways.
-
-- **Through all of them.** Whoever stands near the one it is meant for is in it too, up to five. The sign gets longer and
-  quicker with each of them. A flawless one fells all the common fighters, one after the other. With a slip only the first
-  falls and the rest are hurt. Masters and wardens beside it always live on.
-- **In the air.** A leap is no longer in the way: the page stops with Kit hanging in it, and Kit lands behind them.
-- **Seven endings.** A storm of strokes, a thread of ink from one to the next, a fall out of the sky, a wheel, a red ring with
-  the day inside it, eyes that open all round, and a single stroke after a long silence. Where Kit is, how many there are, the
-  hour, the last heart and luck choose one, and it is never the one from last time.
-- **Each has its own pictures, camera and sounds.**
-- **Turned aside in the air** Kit drops straight down, so it doesn't end up in a pool as well.
 
 What came before is in the [change log](docs/CHANGELOG.md).
 

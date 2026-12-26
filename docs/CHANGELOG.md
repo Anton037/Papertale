@@ -2,6 +2,20 @@
 
 What each version of Papertale brought, the newest first. The newest two are in the [README](../README.md).
 
+## Version 20.41
+
+**The last word, never the same twice.** The finisher goes through everybody, works in the air, and ends in many ways.
+
+- **Through all of them.** Whoever stands near the one it is meant for is in it too, up to five. The sign gets longer and
+  quicker with each of them. A flawless one fells all the common fighters, one after the other. With a slip only the first
+  falls and the rest are hurt. Masters and wardens beside it always live on.
+- **In the air.** A leap is no longer in the way: the page stops with Kit hanging in it, and Kit lands behind them.
+- **Seven endings.** A storm of strokes, a thread of ink from one to the next, a fall out of the sky, a wheel, a red ring with
+  the day inside it, eyes that open all round, and a single stroke after a long silence. Where Kit is, how many there are, the
+  hour, the last heart and luck choose one, and it is never the one from last time.
+- **Each has its own pictures, camera and sounds.**
+- **Turned aside in the air** Kit drops straight down, so it doesn't end up in a pool as well.
+
 ## Version 20.40
 
 **The hare in the ink.** What Kit's tail paints on it is drawn anew.

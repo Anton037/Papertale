@@ -8,6 +8,12 @@ import { KANJI } from "./kanji.js";
  */
 export const HIGHLIGHTS = [
   {
+    v: "20.43",
+    sign: KANJI.title[0], // paper
+    head: "On your home screen",
+    text: "Papertale opens like an app, without the browser: tap Home screen app in the book.",
+  },
+  {
     v: "20.42",
     sign: KANJI.pages["1-6"][0], // lantern
     head: "One book, in colour",
@@ -48,12 +54,6 @@ export const HIGHLIGHTS = [
     sign: KANJI.shut, // shut
     head: "Nothing gets through",
     text: "A blow that does no harm is blocked for all to see: a raised blade, a spark, a ring.",
-  },
-  {
-    v: "20.33",
-    sign: KANJI.rest, // a rest
-    head: "Music that breathes",
-    text: "Battle music sinks as a fight ends, swells if it goes on, and never stops or starts over.",
   },
 ];
 

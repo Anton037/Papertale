@@ -439,8 +439,14 @@ async function boot() {
       const v = await picked;
       restored = null;
       if (v === "settings") await settings();
-      else if (v === "install") await device.install();
-      else if (v === "story") {
+      else if (v === "install") {
+        const by = device.byHand();
+        if (by) {
+          device.showBrowser(true);
+          await screens.homeScreen(by);
+          device.showBrowser(false);
+        } else await device.install();
+      } else if (v === "story") {
         await tell(toldSoFar(), { again: true });
         music.play("title");
       } else if (v === "papers") {

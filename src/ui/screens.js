@@ -322,7 +322,7 @@ export function createScreens(sfx) {
       const ft = featTally(save, all),
         tr = treasure(save, all);
       const el = mount(
-        `<div class="shelf"><div class="book">${html}</div><div class="btns"><button class="btn" data-v="settings">Settings</button><button class="btn" data-v="story" >Read the story</button>${fresh ? "" : `<button class="btn" data-v="papers">Kit's papers ${PAPERS.filter((p) => paperState(p, tr).open).length}/${PAPERS.length}</button><button class="btn" data-v="lost">Lost pages ${tr.pages}/${tr.pagesT}</button><button class="btn" data-v="feats">Feats ${ft.got}/${ft.all}</button><button class="btn${newSince(save.news).length ? " unread" : ""}" data-v="news">What's new</button>`}<button class="btn" data-v="install" hidden disabled>Install as an app</button></div></div><div class="version">Version ${__PT_VERSION__}</div>`,
+        `<div class="shelf"><div class="book">${html}</div><div class="btns"><button class="btn" data-v="settings">Settings</button><button class="btn" data-v="story" >Read the story</button>${fresh ? "" : `<button class="btn" data-v="papers">Kit's papers ${PAPERS.filter((p) => paperState(p, tr).open).length}/${PAPERS.length}</button><button class="btn" data-v="lost">Lost pages ${tr.pages}/${tr.pagesT}</button><button class="btn" data-v="feats">Feats ${ft.got}/${ft.all}</button><button class="btn${newSince(save.news).length ? " unread" : ""}" data-v="news">What's new</button>`}<button class="btn" data-v="install" hidden disabled>Home screen app</button></div></div><div class="version">Version ${__PT_VERSION__}</div>`,
       );
       // the browser offers installing when it likes, maybe after the book opened
       const inst = el.querySelector('[data-v="install"]');
@@ -580,6 +580,32 @@ export function createScreens(sfx) {
         tell.innerHTML = `<b>${esc(f.name)}</b>${b.classList.contains("on") ? " (earned)" : ""}: ${esc(f.hint)}.`;
         sfx?.play("ui", { on: true });
       });
+      return choose(el, sfx);
+    },
+
+    /** How to put the game on the home screen where only the browser's own menu can (`by`: "firefox" or "ios"). */
+    homeScreen(by) {
+      const [steps, after] = {
+        firefox: [
+          [
+            "Open Firefox's menu, the <b>three dots</b> by the address bar.",
+            "Tap <b>Add app to Home screen</b> or <b>Install</b>. It may sit under <b>More</b>.",
+            "Open Papertale from its new icon, like any other app.",
+          ],
+          "Your progress comes along.",
+        ],
+        ios: [
+          [
+            "Tap the browser's <b>Share</b> button. It may sit behind the <b>three dots</b>.",
+            "Choose <b>Add to Home Screen</b>.",
+            "Open Papertale from its new icon, like any other app.",
+          ],
+          "The app starts a book of its own. To take your progress along, copy your save code in Settings first.",
+        ],
+      }[by];
+      const el = mount(
+        `<div class="card homescreen"><img src="icon-192.png" alt="" width="84" height="84"><div><h2>On your home screen</h2><ol>${steps.map((s) => `<li>${s}</li>`).join("")}</ol><p>It opens without the browser around it, and works offline. ${after}</p></div><div class="btns"><button class="btn primary" data-v="back" data-esc>Back to the book</button></div></div>`,
+      );
       return choose(el, sfx);
     },
 
