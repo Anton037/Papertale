@@ -113,6 +113,16 @@ const MIX = {
   counterLost: -3,
   parryLate: -6,
   settle: -8,
+  guardianMoves: -7,
+  pail: -5,
+  hushHum: -6,
+  hushHello: -5,
+  hushGasp: -3,
+  hushSigh: -6,
+  pauseOn: -5,
+  pauseOff: -5,
+  skid: -6,
+  slideReeds: -7,
   yawn: 4,
   sneeze: -2,
   scratch: -4,
@@ -338,6 +348,10 @@ const DRY = new Set([
   "slip",
   "rustle",
   "settle",
+  "skid",
+  "slideReeds",
+  "pauseOn",
+  "pauseOff",
   "yawn",
   "scratch",
   "snap",
@@ -390,6 +404,63 @@ export function createSfx(A) {
       });
   };
   let lastStep = 0;
+  /** A weapon, by what it is made of. `swing`: through the air; `knock`: against Kit's tail; `drop`: on the ground. */
+  const swing = (arm, k = 1) => {
+    if (arm === "wood") A.noise({ dur: 0.13, freq: 900, sweep: 0.6, q: 1.4, gain: 0.13 * k });
+    else if (arm === "sword") rec("blade", 0.1 * k, { rate: 1.25, at: 0.02 });
+    else if (arm === "knife") rec("cut", 0.2 * k, { rate: 1.65 });
+    else if (arm === "spear") {
+      rec("cut", 0.16 * k, { rate: 1.35, at: 0.03 });
+      A.foley("wooden_resonator", { gain: 0.09 * k, rate: r(1.9, 0.1) });
+    } else if (arm === "staff")
+      for (let i = 0; i < 3; i++)
+        A.drum("suzu", { gain: (0.13 - i * 0.03) * k, rate: r(1.3 + i * 0.12, 0.06), when: A.now + 0.03 + i * 0.07 });
+    else if (arm === "club") {
+      A.noise({ dur: 0.3, freq: 420, sweep: 2.2, q: 0.9, gain: 0.3 * k, attack: 0.08 });
+      rec("sheet", 0.3 * k, { rate: 0.6 });
+    } else if (arm === "shield") {
+      rec("sheet", 0.26 * k, { rate: 0.75 });
+      A.foley("wooden_resonator", { gain: 0.12 * k, rate: r(0.95, 0.08) });
+    }
+  };
+  const knock = (arm, k = 1, at = 0) => {
+    const when = A.now + at;
+    if (arm === "wood") A.drum("hyoshigi", { gain: 0.8 * k, rate: r(0.8, 0.06), when });
+    else if (arm === "spear") {
+      A.drum("hyoshigi", { gain: 0.6 * k, rate: r(1.15, 0.06), when });
+      rec("blade", 0.08 * k, { rate: 1.4, at });
+    } else if (arm === "staff") {
+      A.drum("hyoshigi", { gain: 0.6 * k, rate: r(0.68, 0.05), when });
+      A.drum("suzu", { gain: 0.24 * k, rate: r(1.35, 0.06), when: when + 0.02 });
+    } else if (arm === "shield") {
+      rec("foot_wood", 0.7 * k, { rate: 0.7, at });
+      A.drum("taikoHand", { gain: 0.44 * k, rate: r(0.8, 0.05), when });
+    } else if (arm === "club") {
+      A.drum("anvil", { gain: 0.24 * k, rate: r(0.6, 0.04), when });
+      A.drum("taikoHand", { gain: 0.5 * k, rate: 0.7, when });
+    } else if (arm) rec("clash", 0.3 * k, { rate: arm === "knife" ? 1.4 : 1.05, at });
+  };
+  const drop = (arm, at) => {
+    const twice = (f) => [0, 0.11].forEach((d, i) => f(at + d, 1 - 0.5 * i, 1 + 0.12 * i));
+    if (arm === "wood" || arm === "spear" || arm === "staff")
+      twice((t, k, up) => A.drum("hyoshigi", { gain: 0.3 * k, rate: r(0.75, 0.06) * up, when: A.now + t }));
+    if (arm === "staff") A.drum("suzu", { gain: 0.14, rate: 1.1, when: A.now + at + 0.03 });
+    if (arm === "sword" || arm === "knife" || arm === "spear")
+      twice((t, k, up) => A.foley("brass_plate", { gain: 0.1 * k, rate: r(arm === "knife" ? 2.1 : 1.6, 0.08) * up, when: A.now + t })); // prettier-ignore
+    if (arm === "shield") twice((t, k, up) => rec("foot_wood", 0.4 * k, { rate: 0.6 * up, at: t }));
+    if (arm === "club") {
+      A.foley("clay_thump", { gain: 0.4, rate: 0.6, when: A.now + at });
+      A.drum("taiko", { gain: 0.34, rate: 0.75, when: A.now + at });
+    }
+  };
+  /** A voice with no words in it: a soft reed of a throat, with breath on it. */
+  const hum = (midi, { at = 0, dur = 0.3, to = 1, gain = 1, breath = 0.5 } = {}) => {
+    const freq = 440 * 2 ** ((midi - 69) / 12),
+      when = A.now + at;
+    A.tone({ freq, glide: to, dur, gain: 0.07 * gain, type: "triangle", attack: dur * 0.25, when });
+    A.tone({ freq: freq * 2.005, glide: to, dur: dur * 0.8, gain: 0.018 * gain, attack: dur * 0.3, when });
+    A.noise({ dur, freq: freq * 2.4, sweep: to, q: 3, gain: 0.06 * gain * breath, attack: dur * 0.3, when });
+  };
   /** Feet on whatever is underfoot: each ground is one or two layers (see GROUND). */
   const feet = (kind, k = 1, rate = 1) => {
     for (const [take, g, up = 1] of GROUND[kind] || PAPER_GROUND) rec(take, g * k, { rate: rate * up });
@@ -409,6 +480,28 @@ export function createSfx(A) {
       if (weight > 0.3)
         A.foley("wooden_resonator", { gain: 0.05 * weight, rate: r(2.1 - weight, 0.2), when: A.now + 0.03 });
       if (weight > 0.7) A.drum("taikoHand", { gain: 0.2 * weight, rate: r(0.8, 0.08) });
+    },
+    // a Guardian on the move: long legs through shallow ink, or slow wings that push the air down
+    guardianMoves: ({ how }) => {
+      if (how === "row") {
+        rec("wings", 0.3, { rate: 0.62 });
+        A.noise({ dur: 0.32, freq: 380, sweep: 1.8, q: 0.8, gain: 0.16, attack: 0.1 });
+        return;
+      }
+      if (how === "waddle") return rec("foot_snow", 0.4, { rate: 0.95 });
+      rec("foot_water", 0.4, { rate: 0.72 });
+      rec("plop", 0.2, { rate: 0.6, at: 0.09 });
+    },
+    // turned round at a run: the paws scrape before they catch
+    skid: ({ kind }) => {
+      feet(kind, 0.9, 1.15);
+      rec("slide", 0.26, { rate: 1.25 });
+      if (kind === "snow") rec("crunch", 0.16, { rate: 1.3, at: 0.03 });
+    },
+    // down a wall of reeds with the claws in: stalk after stalk springs back
+    slideReeds: () => {
+      rec("leaves", 0.14, { rate: 1.35 });
+      if (Math.random() < 0.35) rec("twig", 0.06, { rate: 1.5 });
     },
     // up off the page: the sheet snaps after the feet, and a breath of air
     jump: () => {
@@ -478,6 +571,7 @@ export function createSfx(A) {
       rec("drip", 0.1, { rate: 0.8 });
       rec("foot_wood", 0.2, { rate: 1.1, at: 0.12 });
       A.foley("wooden_resonator", { gain: 0.3, rate: 0.62, when: A.now + 0.12 });
+      A.drum("hyoshigi", { gain: 0.7, rate: 0.62, when: A.now + 0.12 });
       A.foley("wooden_resonator", { gain: 0.09, rate: 0.7, when: A.now + 0.34 });
     },
     dash: () => {
@@ -562,7 +656,7 @@ export function createSfx(A) {
       rec("foot_snow", 0.45, { rate: 0.7 });
       flurry("crunch", 3, 0.1, 0.18, { at: 0.1, rate: 1.1 });
     },
-    regrow: () => rec("foot_snow", 0.2, { rate: 0.9 }),
+    regrow: () => flurry("foot_snow", 3, 0.09, 0.26, { rate: 1.15 }),
     // shinobi: cloth drawn tight, a leap, two light feet
     shinobiCrouch: () => {
       rec("crinkle", 0.3, { rate: 0.8 });
@@ -601,13 +695,15 @@ export function createSfx(A) {
       rec("plop", 0.1, { rate: 1.6, at: 0.05 });
       A.foley("stylus_tap_001", { gain: 0.08, rate: r(1.2, 0.2) }); // (the brush set down)
     },
-    parry: ({ chain = 1 }) => {
+    parry: ({ chain = 1, arm }) => {
       const k = Math.min(9, chain - 1);
       const m = ladder(A, 84, k);
       A.note("rin", m, { dur: 0.8, gain: 0.22 });
       A.note("koto", m - 12, { dur: 0.6, gain: 0.14 });
       A.foley("brass_plate", { gain: 0.3, rate: r(1.1, 0.1) });
-      rec("clash", 0.1, { rate: 1.12 }); // their steel, on wet ink
+      // their weapon, on wet ink (a Guardian's beak and claws are as hard as steel)
+      if (arm && arm !== "sword") knock(arm, 0.5);
+      else rec("clash", 0.1, { rate: 1.12 });
       rec("plop", 0.3, { rate: 1.2 });
       rec("sheet", 0.24, { rate: 1.4 });
       A.drum("suzu", { gain: 0.14 });
@@ -633,7 +729,10 @@ export function createSfx(A) {
       A.note("koto", 71, { when: A.now + 0.09, dur: 0.4, gain: 0.08 });
     },
     // a parry just behind the blow: one dull, low string
-    parryLate: () => A.note("koto", 59, { dur: 0.25, gain: 0.1 }),
+    parryLate: () => {
+      A.note("koto", 59, { dur: 0.25, gain: 0.16 });
+      A.note("shamisen", 71, { dur: 0.12, gain: 0.08 });
+    },
     // the hero settles down to rest: the paper folds in on itself, softly
     settle: () => {
       rec("slide", 0.22, { rate: 0.75 });
@@ -877,7 +976,11 @@ export function createSfx(A) {
     },
     lootDrop: () => A.note("rin", 86, { dur: 0.35, gain: 0.09 }),
     // a creature throws itself at Kit: paper ripping through the air (the big ones with a thump off the ground)
-    lunge: ({ big }) => {
+    lunge: ({ big, who, arm }) => {
+      if (who === "heron" || who === "owl") {
+        rec("wing", 0.4, { rate: 0.7 });
+        rec(who === "heron" ? "splash" : "foot_snow", 0.3, { rate: 0.85 });
+      } else swing(arm, big ? 1.1 : 0.8);
       rec("cut", big ? 0.4 : 0.28, { rate: big ? 0.65 : 0.95 });
       rec("sheet", 0.24, { rate: big ? 0.8 : 1.2 });
       if (big) A.drum("tumba", { gain: 0.24, rate: 0.7 });
@@ -928,7 +1031,10 @@ export function createSfx(A) {
       rec("flutter", 0.24, { rate: 0.8 });
       rec("sheet", 0.14, { rate: 0.8, at: 0.06 });
     },
-    wave: ({ n = 1 }) => A.drum("taiko", { gain: n > 1 ? 0.4 : 0.2, rate: 0.9 }),
+    wave: ({ n = 1 }) => {
+      A.drum("taiko", { gain: n > 1 ? 0.4 : 0.2, rate: 0.9 });
+      A.drum("shime", { gain: n > 1 ? 0.2 : 0.1, rate: 0.8 });
+    },
     ringWon: () => {
       [0, 0.16, 0.44].forEach((at, i) => A.drum("taiko", { when: A.now + at, gain: 0.34, rate: 1 + i * 0.12 }));
       [74, 81, 86].forEach((m, i) => A.note("rin", m, { when: A.now + 0.44 + i * 0.07, dur: 1, gain: 0.07 }));
@@ -1131,6 +1237,52 @@ export function createSfx(A) {
       flurry("crinkle", 3, 0.06, 0.14, { at: 0.03, rate: 1.5 });
       A.foley("reed_release", { gain: 0.07, rate: r(1.5, 0.2) });
     },
+    // candles: a soft lump of wax, and the flames duck
+    wax: () => {
+      rec("pat", 0.3, { rate: 1.35 });
+      A.foley("felt_tap", { gain: 0.16, rate: r(1.7, 0.2) });
+      rec("flare", 0.14, { rate: 1.7, at: 0.03 });
+    },
+    // a pail of water: the staves knock, and it slops over
+    pail: () => {
+      rec("foot_wood", 0.34, { rate: 0.95 });
+      A.foley("wooden_resonator", { gain: 0.14, rate: r(1, 0.1) });
+      rec("foot_water", 0.34, { rate: 1.1, at: 0.05 });
+      rec("drip", 0.12, { rate: 1.2, at: 0.3 });
+    },
+    // a full cask of rice wine: round and deep, and it goes on a moment inside
+    cask: () => {
+      rec("foot_wood", 0.36, { rate: 0.72 });
+      A.drum("taikoHand", { gain: 0.36, rate: r(1, 0.06) });
+      rec("bubbles", 0.12, { rate: 1.2, at: 0.08 });
+    },
+    // a cane of bamboo: hollow, with a note in it, and the drops off its end
+    cane: () => {
+      A.drum("tumba", { gain: 0.2, rate: r(1.7, 0.15) });
+      A.foley("wooden_resonator", { gain: 0.2, rate: r(1.7, 0.15) });
+      rec("drip", 0.12, { rate: 1.1, at: 0.14 });
+    },
+    // a stall: a post, the cloth of its roof, and the small things on its board
+    stall: () => {
+      rec("foot_wood", 0.32, { rate: 1.1 });
+      rec("sheet", 0.2, { rate: 1.1, at: 0.04 });
+      flurry("foot_stone", 3, 0.06, 0.14, { at: 0.08, rate: 1.9 });
+    },
+    // --- the creature that knows one word (the last page): a voice too shy for it ---
+    hushHum: ({ n = 0 }) => hum(ladder(A, 74, [0, 2, 1, 3, 2, 0][n % 6]), { dur: 0.5, to: 0.985 }),
+    hushHello: () => {
+      hum(ladder(A, 74, 0), { dur: 0.22 });
+      hum(ladder(A, 74, 1), { at: 0.24, dur: 0.42, to: 1.09, gain: 1.1 });
+    },
+    hushGasp: () => {
+      A.noise({ dur: 0.2, freq: 1300, sweep: 2, q: 2, gain: 0.14, attack: 0.12 });
+      hum(83, { at: 0.12, dur: 0.16, to: 1.14, breath: 1 });
+      rec("crinkle", 0.14, { rate: 1.5, at: 0.1 });
+    },
+    hushSigh: () => {
+      hum(ladder(A, 76, 0), { dur: 0.9, to: 0.72, breath: 1.4 });
+      A.noise({ dur: 1, freq: 1500, sweep: 0.5, q: 1.4, gain: 0.05, attack: 0.3, when: A.now + 0.25 });
+    },
     // a post of wood
     knock: () => {
       rec("foot_wood", 0.42, { rate: 1.15 });
@@ -1208,7 +1360,7 @@ export function createSfx(A) {
       rec("drip", 0.2, { rate: 1.2, at: 0.15 });
     },
     // the snow that lay on Kit slides off
-    shed: () => rec("foot_snow", 0.24, { rate: 0.75 }),
+    shed: () => rec("foot_snow", 0.36, { rate: 0.85 }),
     // bouncing from head to head: up the chord a step a time
     chain: ({ n = 2 }) => {
       [0, 1].forEach((i) =>
@@ -1221,7 +1373,8 @@ export function createSfx(A) {
       if (n > 2) A.drum("suzu", { gain: 0.08 });
     },
     // a creature comes apart into scraps, on three rising notes
-    foeDown: ({ kind }) => {
+    foeDown: ({ kind, arm }) => {
+      drop(arm, 0.26);
       const run = [72, 76, 79];
       if (kind === "icicle") {
         rec("shards", 0.36, { rate: 1.25 });
@@ -1365,7 +1518,19 @@ export function createSfx(A) {
       });
     },
     // the menu: a pencil touched to paper for a press, a softer, lower tick as focus moves or a tally counts
-    ui: ({ press = false }) => {
+    ui: ({ press = false, back = false, on }) => {
+      if (on !== undefined) {
+        // a box ticked, or rubbed out again
+        rec(on ? "pencil" : "slide", on ? 0.24 : 0.16, { rate: on ? 1.3 : 1.7 });
+        A.foley(on ? "tick" : "tick_low", { gain: 0.24, rate: on ? 1.15 : 0.85 });
+        return;
+      }
+      if (back) {
+        // back a leaf: the corner lifts and falls to
+        rec("leaf", 0.3, { rate: 1.15, vary: 0.08 });
+        A.foley("tick_low", { gain: 0.3, rate: 0.8 });
+        return;
+      }
       if (press) {
         rec("foot_paper", 0.4, { rate: 1.3, vary: 0.08 });
         A.foley("tick", { gain: 0.2, rate: r(0.97, 0.06) });
@@ -1373,6 +1538,16 @@ export function createSfx(A) {
         rec("pencil", 0.1, { rate: 1.5 });
         A.foley("tick_low", { gain: 0.3, rate: r(0.95, 0.1) });
       }
+    },
+    // a sheet of paper is laid over the game, and taken off again
+    pauseOn: () => {
+      rec("page", 0.32, { rate: 0.85, vary: 0.06 });
+      rec("pat", 0.22, { rate: 0.7, at: 0.24 });
+      A.note("rin", 76, { when: A.now + 0.22, dur: 0.9, gain: 0.05 });
+    },
+    pauseOff: () => {
+      rec("page", 0.3, { rate: 1.3, vary: 0.06 });
+      A.drum("hyoshigi", { gain: 0.4, rate: 1.1, when: A.now + 0.12 });
     },
     // a page of the book turns over and settles on the pile
     page: () => {
@@ -1407,15 +1582,16 @@ export function createSfx(A) {
     },
     // --- the inkfolk ---
     // Kit's fan glances off a raised blade: a hard, dry knock with no ring to it
-    clash: () => {
-      rec("clash", 0.3, { rate: 0.98 });
+    clash: ({ arm = "sword" }) => {
+      knock(arm);
       A.foley("ceramic_knock_000", { gain: 0.26, rate: r(1.5, 0.12) });
       rec("sheet", 0.3, { rate: 1.3 });
       A.foley("clay_thump", { gain: 0.2, rate: r(1.2, 0.1) });
     },
     // Kit's own blow parried: the parry's knock turned round, low and falling
-    foeParry: () => {
-      rec("clash", 0.34, { rate: 0.8 });
+    foeParry: ({ arm }) => {
+      rec("clash", arm === "wood" || arm === "staff" ? 0.12 : 0.34, { rate: 0.8 });
+      if (arm && arm !== "sword") knock(arm, 0.7);
       A.foley("brass_plate", { gain: 0.2, rate: r(0.8, 0.06) });
       A.foley("ceramic_knock_000", { gain: 0.3, rate: 0.75 });
       rec("cut", 0.3, { rate: 0.7 });
@@ -1426,13 +1602,34 @@ export function createSfx(A) {
       rec("crumple", 0.3, { rate: 0.8, at: 0.04 });
       flurry("flutter", 3, 0.11, 0.16, { at: 0.1, rate: 1.2 });
     },
-    slashFoe: ({ low }) => {
-      rec("whisk", 0.34, { rate: low ? 0.7 : 0.9 });
-      rec("cut", 0.18, { rate: low ? 0.75 : 0.95 });
+    slashFoe: ({ low, arm }) => {
+      const heft = { club: 0.62, staff: 0.85, shield: 0.8, knife: 1.35, spear: 1.15 }[arm] || 1;
+      rec("whisk", 0.34, { rate: (low ? 0.7 : 0.9) * heft });
+      if (arm !== "wood" && arm !== "club") rec("cut", 0.18, { rate: (low ? 0.75 : 0.95) * heft });
+      swing(arm);
       rec("slide", 0.2, { rate: low ? 1 : 1.4 });
     },
     // it has seen Kit: the blade comes out
-    duelSpot: () => {
+    duelSpot: ({ who, arm }) => {
+      if (who === "oni") {
+        // it doesn't draw anything: it growls
+        A.tone({ freq: 92, glide: 0.7, dur: 0.6, gain: 0.1, type: "sawtooth", attack: 0.12 });
+        A.noise({ dur: 0.6, freq: 760, sweep: 0.6, q: 3, gain: 0.62, attack: 0.12 });
+        A.drum("taikoHand", { gain: 0.4, rate: 0.7, when: A.now + 0.5 });
+        return;
+      }
+      if (who === "shade") {
+        // a breath out of nowhere, and one thin edge
+        A.noise({ dur: 0.7, freq: 2600, sweep: 0.45, q: 1.8, gain: 0.14, attack: 0.35 });
+        rec("blade", 0.12, { rate: 1.5, at: 0.55 });
+        return;
+      }
+      if (who === "master" || who === "still") A.drum("hyoshigi", { gain: 0.6, rate: 0.95, when: A.now + 0.3 });
+      if (arm && arm !== "sword") {
+        rec("sheet", 0.2, { rate: 1.1 });
+        knock(arm, 0.4, 0.12);
+        return;
+      }
       rec("slide", 0.2, { rate: 0.8 });
       rec("draw", 0.13, { rate: 0.95, at: 0.05 });
       A.foley("ceramic_knock_000", { gain: 0.1, rate: 1.8, when: A.now + 0.14 });
@@ -1609,7 +1806,10 @@ export function createSfx(A) {
       [81, 74, 69].forEach((m, i) => A.note("koto", m, { when: A.now + i * 0.07, dur: 0.35, gain: 0.1 }));
       rec("crinkle", 0.2, { rate: 0.8 });
     },
-    lampCold: () => rec("foot_wood", 0.26, { rate: 1.3 }),
+    lampCold: () => {
+      rec("foot_wood", 0.5, { rate: 1.3 });
+      A.drum("hyoshigi", { gain: 0.22, rate: 0.8 });
+    },
     // each lantern a step higher
     lampLit: ({ n = 1 }) => {
       rec("flare", 0.4, { rate: 0.95 + n * 0.08 });
@@ -1618,7 +1818,8 @@ export function createSfx(A) {
       );
     },
     lampOut: () => {
-      A.noise({ dur: 0.4, freq: 1600, sweep: 0.3, q: 0.8, gain: 0.08, type: "bandpass" });
+      A.noise({ dur: 0.4, freq: 1600, sweep: 0.3, q: 0.8, gain: 0.14, type: "bandpass" });
+      A.note("koto", 64, { dur: 0.5, gain: 0.1 });
       A.note("koto", 52, { dur: 0.5, gain: 0.08 });
     },
     lightBack: () => {
@@ -1628,7 +1829,7 @@ export function createSfx(A) {
       [69, 76, 81, 88, 93].forEach((m, i) => A.note("rin", m, { when: A.now + 0.04 + i * 0.05, dur: 1.4, gain: 0.14 }));
     },
     lightDrifts: () =>
-      [64, 69, 76].forEach((m, i) => A.note("rin", m, { when: A.now + i * 0.2, dur: 0.9, gain: 0.08 })),
+      [64, 69, 76].forEach((m, i) => A.note("rin", m, { when: A.now + i * 0.2, dur: 0.9, gain: 0.12 })),
     // three long beats of the wings, and the wind answers
     stormCall: () => {
       rec("hoot", 0.4, { rate: 0.62 });
@@ -1639,12 +1840,13 @@ export function createSfx(A) {
     },
     stormRise: () => {
       A.noise({ dur: 1.8, freq: 220, sweep: 3.4, q: 0.7, gain: 0.26, type: "lowpass", attack: 0.8 });
+      A.noise({ dur: 1.8, freq: 700, sweep: 2.6, q: 1.6, gain: 0.16, attack: 0.9 });
       A.drum("taiko", { gain: 0.5, rate: 0.7 });
-      flurry("foot_snow", 6, 0.14, 0.34, { at: 0.1, rate: 0.6 });
+      flurry("foot_snow", 6, 0.14, 0.42, { at: 0.1, rate: 0.85 });
     },
     stormThrow: () => {
-      rec("foot_snow", 0.45, { rate: 0.7 });
-      A.noise({ dur: 0.3, freq: 500, sweep: 2.4, q: 0.7, gain: 0.12, type: "lowpass" });
+      rec("foot_snow", 0.5, { rate: 0.85 });
+      A.noise({ dur: 0.3, freq: 700, sweep: 2.4, q: 1.2, gain: 0.22 });
     },
     // each one sent back a step higher
     stormParry: ({ n = 1 }) => A.note("koto", 69 + n * 3, { dur: 0.6, gain: 0.14 }),
@@ -1665,9 +1867,14 @@ export function createSfx(A) {
       A.drum("taiko", { gain: 0.6, rate: 0.6 });
       A.drum("gong", { gain: 0.3, rate: 0.9 });
       rec("rubble", 0.4, { rate: 0.7 });
-      flurry("foot_snow", 5, 0.1, 0.4, { at: 0.1, rate: 0.6 });
+      A.drum("hyoshigi", { gain: 0.6, rate: 0.6 });
+      flurry("foot_snow", 5, 0.1, 0.45, { at: 0.1, rate: 0.85 });
     },
-    stormOver: () => A.noise({ dur: 1.4, freq: 500, sweep: 0.3, q: 0.6, gain: 0.1, type: "lowpass" }),
+    // the wind lets go, and the last of the snow comes down like bells
+    stormOver: () => {
+      A.noise({ dur: 1.4, freq: 1500, sweep: 0.25, q: 0.8, gain: 0.16 });
+      [88, 81, 76].forEach((m, i) => A.note("rin", m, { when: A.now + 0.35 + i * 0.22, dur: 0.9, gain: 0.07 }));
+    },
     // everything goes quiet but one drum
     lastStroke: () => {
       A.drum("gong", { gain: 0.3, rate: 0.8 });
@@ -1760,8 +1967,8 @@ export function createSfx(A) {
     },
     // nobody there to say it to: a dry knock of the seal
     wordNone: () => {
-      A.drum("hyoshigi", { gain: 0.14, rate: 1.3 });
-      A.drum("hyoshigi", { gain: 0.1, rate: 1.1, when: A.now + 0.09 });
+      A.drum("hyoshigi", { gain: 0.26, rate: 1.3 });
+      A.drum("hyoshigi", { gain: 0.2, rate: 1.1, when: A.now + 0.09 });
     },
     // the page holds its breath: the wooden clappers that stop a play for its pose, one low drum, and then nothing but
     // the brush being lifted
@@ -1917,7 +2124,7 @@ export function createSfx(A) {
   };
 
   // ---------- cues read from the game's state each frame (the moments that have no event of their own) ----------
-  const w = { glint: null, mode: null, charge: 0, full: false, glide: false, beat: 0, low: false };
+  const w = { glint: null, mode: null, charge: 0, full: false, glide: false, beat: 0, low: false, tone: 18000 };
   const holdGain = (g) => g * dB(MIX.held);
   function watch(G, dt = 0, panAt = () => 0) {
     if (!A.ctx) return;
@@ -1926,7 +2133,7 @@ export function createSfx(A) {
       A.release("glide");
       A.release("charge");
       A.setTone(18000);
-      Object.assign(w, { glint: null, mode: null, charge: 0, full: false, glide: false, low: false });
+      Object.assign(w, { glint: null, mode: null, charge: 0, full: false, glide: false, low: false, tone: 18000 });
       return;
     }
     if (A.ctx.state !== "running") return;
@@ -1972,8 +2179,10 @@ export function createSfx(A) {
         play("heartbeat");
       }
     } else w.beat = 0;
-    if (low !== w.low) A.setTone(low ? 4200 : 18000);
     w.low = low;
+    // (and when the Heron has drunk the light, it sinks into the dark with everything else)
+    const tone = live && b && !b.dead && b.night > 0.4 ? 900 : low ? 4200 : 18000;
+    if (tone !== w.tone) A.setTone((w.tone = tone));
   }
 
   return {
