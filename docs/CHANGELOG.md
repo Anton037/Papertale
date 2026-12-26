@@ -2,6 +2,20 @@
 
 What each version of Papertale brought, the newest first. The newest two are in the [README](../README.md).
 
+## Version 20.29
+
+**Every level one painting.** One long look at everything behind the path, on all pages, still, in motion and while a page builds.
+
+- **What looked weird is gone.** Trees and bamboo stand behind the edge of their hill, where their cut-off feet used to show in
+  front of it. The scribbles on cave walls, threads hanging out of the sky, balls and little doors in the earth, stone tents in
+  the grass and lamps like black boxes are gone too.
+- **The cranes look like cranes,** with necks, legs and wings that bend, and the kite no longer follows Kit about: a child on a
+  hill flies it.
+- **Every page keeps to its colours.** The stone inside a hill belongs to the hill (warm in Maple Hollow, violet in the last
+  light), dry pages have dry bamboo, and the hills by the lantern tower and behind the Heron lie in dusk.
+- **Quieter ground.** Fewer things are buried in the earth, in the earth's own tones.
+- **As a page builds,** no block of ground falls out of the sky any more.
+
 ## Version 20.28
 
 **A finisher that finishes.** The last word is harder to have now, and worth it every time.

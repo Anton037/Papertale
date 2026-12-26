@@ -368,7 +368,7 @@ export function createTellers(root, level, G, { z, touch, snow, dusk, speak, puf
     }
   }
 
-  function talk(o, dt, near, live) {
+  function talk(o, dt, near, live, hushed) {
     const h = G.hero,
       d = Math.abs(o.x - h.x);
     if (o.say && !near) {
@@ -389,7 +389,7 @@ export function createTellers(root, level, G, { z, touch, snow, dusk, speak, puf
       }
     }
     const s = o.say;
-    if (!s) return;
+    if (!s || hushed) return; // (it goes on once the blades are down)
     s.n += dt * WRITE;
     if (s.left && s.n > s.total && (s.left -= dt) <= 0) say(o, o.tip());
     // (whoever stands about for a while is told something that isn't of any use at all)
@@ -517,15 +517,15 @@ export function createTellers(root, level, G, { z, touch, snow, dusk, speak, puf
     }
   }
 
-  function bubble(o, dt, t) {
-    const s = o.say,
+  function bubble(o, dt, t, hushed) {
+    const s = hushed ? null : o.say,
       m = o.bub.m;
-    if (s) o.last = s;
+    o.last = o.say || o.last;
     // (Kit's last word is the only thing to be read while it is had)
     if (G.word) o.open.a = o.open.v = 0;
     else o.open.to(s ? 1 : 0, s ? 19 : 26, s ? 0.55 : 1, dt);
     const k = o.open.a;
-    m.visible = o.g.visible && k > 0.02;
+    m.visible = o.g.visible && k > 0.02 && !!o.last;
     if (!m.visible) return;
     const l = o.last,
       n = Math.min(l.total, Math.floor(l.n));
@@ -538,7 +538,8 @@ export function createTellers(root, level, G, { z, touch, snow, dusk, speak, puf
     o.bub.mat.opacity = clamp(k * 1.6, 0, 1);
   }
 
-  function update(dt, t, view, halfW) {
+  /** `hushed`: Kit has its paws full, and the words wait. */
+  function update(dt, t, view, halfW, hushed = false) {
     const live = G.state === "play",
       h = G.hero;
     let gaze = null;
@@ -560,9 +561,9 @@ export function createTellers(root, level, G, { z, touch, snow, dusk, speak, puf
       const near = live && !G.word && o.seen && dx < reach && dy > -2.5 && dy < 5;
       o.duck = Math.max(0, o.duck - dt);
       o.scared = G.foes.find((f) => !f.dead && Math.abs(f.x - o.x) < 3 && Math.abs(f.y - o.y) < 2) || null;
-      if (live || !o.say) talk(o, dt, near, live);
+      if (live || !o.say) talk(o, dt, near, live, hushed);
       draw(o, dt, t);
-      bubble(o, dt, t);
+      bubble(o, dt, t, hushed);
       if (o.say && (!gaze || dx < Math.abs(gaze.x - h.x))) gaze = { x: o.x, y: o.y + o.top * 0.8 };
     }
     G.gaze = gaze; // (Kit looks at whoever speaks)

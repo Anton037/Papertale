@@ -119,7 +119,7 @@ test("struck by gold ink three times without a parry, Old Moth's lesson is shown
   assert.match(c2({ type: "hurt", ink: "violet" }), /tap Slip/);
 });
 
-test("three falls at the same place repeat the sign before it; a pit fall that ends the run counts once", () => {
+test("three falls at the same place are told what the page knows about it; a pit fall that ends the run counts once", () => {
   const signs = [
     { x: 10, text: ["far back"] },
     { x: 40, text: ["Hold Jump", "to glide."], touch: ["Hold the big button", "to glide."] },
@@ -130,7 +130,7 @@ test("three falls at the same place repeat the sign before it; a pit fall that e
   assert.equal(coach({ type: "hurt", pit: true, x: 70 }), null, "somewhere else");
   assert.equal(coach({ type: "hurt", pit: true, x: 52 }), null);
   coach({ type: "respawn" });
-  assert.equal(coach({ type: "die", x: 49 }), "Old Moth's sign said: Hold Jump to glide.");
+  assert.equal(coach({ type: "die", x: 49 }), "Old Moth whispers: Hold Jump to glide.");
 });
 
 test("the gold a hero is struck by is named on the hurt event (shots, crows, the Heron's beak)", () => {

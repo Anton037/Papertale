@@ -14,7 +14,7 @@ import { BOSSES } from "./bosses.js";
 import { curtainFor } from "./warden.js";
 import { countLeft } from "./gate.js";
 import { makeGames, updateGames } from "./games.js";
-import { makeTrials, resetTrials, beforeHero, updateTrials, keepIn, sunk } from "./trials.js";
+import { makeTrials, resetTrials, beforeHero, updateTrials, keepIn } from "./trials.js";
 import { makeHush } from "./hush.js";
 import { makeWonders, strikeBell, resetWonders, moveFerries, updateWonders } from "./wonders.js";
 
@@ -77,7 +77,8 @@ export function createGame(
     glimmers: [],
     marks: [],
     platforms: [],
-    signs: [],
+    signs: [], // the animals with a tip
+    hints: def.hints || [], // what is only said to somebody who is stuck (coach.js)
     finish: null,
     page: null,
     checkpoint: null,
@@ -281,6 +282,7 @@ export function createGame(
   let sight = null; // (what the others could see before)
   G.die = ({ pit = false, from = null } = {}) => {
     if (G.state !== "play") return;
+    G.word = null; // (a fall ends whatever was being painted)
     goDown(G, from, { pit });
     // nobody else begins anything: they stand and look on
     sight = { canSee: G.canSee };
@@ -344,19 +346,13 @@ export function createGame(
     G.state = "play";
     G.emit("respawn", { x: cp.x, y: cp.y });
   };
-  /** Into the ink. `by`: what took Kit there, if it didn't fall. */
-  G.pit = (by) => {
+  /** Into the ink. */
+  G.pit = () => {
     const h = G.hero;
     if (G.state !== "play") return;
     G.emit("pit", { x: h.x, y: Math.max(0, h.y) });
-    if (!hurtHero(G, 1, by ? { by } : null, { pit: true })) return;
+    if (!hurtHero(G, 1, null, { pit: true })) return;
     if (G.state !== "play") return;
-    // (into the ink with an avalanche behind: the run begins again, or it would roll over whoever is put back)
-    if (G.slide && G.slide.x !== null && !G.slide.over) {
-      h.safe = { ...G.slide.back };
-      G.slide.x = null;
-    }
-    sunk(G);
     // back on firm ground, a step further from the ink than where it last stood if there is room, and the held
     // direction only counts again after a moment: a thumb still on the stick doesn't walk straight back in
     h.x = roomy(h.safe.x, h.safe.y, h.w);

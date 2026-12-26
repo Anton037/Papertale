@@ -62,7 +62,7 @@ const THROWS = {
   shroom: {
     h: 0.6,
     n: 9,
-    colors: ["#8fe0d0", "#c8fff2"],
+    colors: ["#dcecac", "#f4f0d0"],
     size: 0.06,
     how: { ...drift, speed: 1.4, grav: -0.25, life: 2.2 },
     sound: "ring",

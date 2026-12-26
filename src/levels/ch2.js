@@ -1,8 +1,8 @@
 // Chapter two: Snow Ridge. The Moon Hare's arts, and again one idea to a page: a wind that is an enemy one way and a
 // carriage the other (2-1), a brook crossed from dash to dash through ice that grows back (2-2), a page that only falls
-// (2-3), a slope that lets go three times (2-4), caves that breathe (2-5) and a stair with a master on every landing (2-6),
+// (2-3), drifts that fall away under a fight (2-4), caves that breathe (2-5) and a stair with a master on every landing (2-6),
 // ending on the Frost Owl's summit. (More map letters: C cracked paper, X ice, k frost bloom, S snow bridge, I slick ice,
-// i icicle, R rock, n snow roller, q and Q where the slope lets go and where it is spent, z and Z breathing steam.)
+// i icicle, R rock, n snow roller, z and Z breathing steam.)
 import { book, page } from "./build.js";
 
 const ARTS = ["wings", "moon"];
@@ -27,11 +27,11 @@ function windySteps() {
     [
       34,
       (p) => {
-        p.ground(0, 34, 9).sign(
+        p.ground(0, 34, 9).hint(
           5,
           9,
-          ["The mallet: hold Down, Strike in the air.", "Cracked paper gives way."],
-          ["The mallet: pull down, Strike in the air.", "Cracked paper gives way."],
+          ["Cracks! Take the mallet to them:", "in the air, hold Down and Strike."],
+          ["Cracks! Take the mallet to them:", "in the air, pull down and Strike."],
         );
         p.at(13, 9, "b").clear(20, 4, 28, 9).block(20, 7, 28, 9, "C");
         // (the lost page: the cellar has a second room)
@@ -44,7 +44,7 @@ function windySteps() {
     [
       48,
       (p) => {
-        p.ground(0, 6, 9).sign(
+        p.ground(0, 6, 9).hint(
           2,
           9,
           ["Gusts! Hold Down to dig in.", "Open wings get blown back."],
@@ -62,7 +62,7 @@ function windySteps() {
       (p) => {
         p.ground(0, 14, 9)
           .at(3, 9, "K")
-          .tell("ermine", 7, 9, ["It blows your way now. Wait for a gust,", "then jump, and open your wings."]);
+          .hint(7, 9, ["It blows your way now. Wait for a gust,", "then jump, and open your wings."]);
         p.wind(10, 56, { power: 30, calm: 1.1, len: 2.2, ph: 0.4 }).ink(14, 50, 6);
         p.ground(31, 34, 9);
         p.ground(50, 58, 9);
@@ -74,7 +74,7 @@ function windySteps() {
       (p) => {
         p.ground(0, 38, 9)
           .at(2, 9, "K")
-          .sign(6, 9, ["An oni swings high and swings low.", "Jump its club, parry its fists."]);
+          .hint(6, 9, ["An oni swings high and swings low.", "Jump its club, parry its fists."]);
         p.ring(11, 36, 9, [
           [["O", 16]],
           [
@@ -126,11 +126,12 @@ function frozenBrook() {
       36,
       (p) => {
         p.ground(0, 36, 6).at(3, 6, "P").game("fortune", 17);
-        p.sign(
+        p.tell(
+          "ermine",
           8,
           6,
-          ["Ice blocks: hop, then dash into them.", "Strike in the air to dash."],
-          ["Ice blocks: hop, then dash into them.", "Tap Strike in the air to dash."],
+          ["That ice won't melt for you. Hop,", "then Strike in the air: dash through."],
+          ["That ice won't melt for you. Hop,", "then tap Strike in the air: a dash."],
         );
         p.crag(18, 11, 34, 27).block(24, 6, 26, 11, "X").at(31, 6, "b");
         p.clear(28, 11, 31, 14).stars([29, 12]);
@@ -141,7 +142,7 @@ function frozenBrook() {
       (p) => {
         p.ground(0, 14, 6)
           .at(3, 6, "K")
-          .tell("ermine", 7, 6, ["Dash through a frost bloom,", "and you may dash again. They grow back."]);
+          .hint(7, 6, ["Dash through a frost bloom,", "and you may dash again. They grow back."]);
         tunnel(p, 14, 32, 6, [19, 26]);
         p.ground(32, 42, 6);
         p.clear(28, 11, 31, 14).stars([29, 12]);
@@ -168,7 +169,7 @@ function frozenBrook() {
       (p) => {
         p.ground(0, 36, 10)
           .at(8, 10, "n")
-          .sign(
+          .hint(
             13,
             10,
             ["Ice cracks under the mallet too:", "Down and Strike in the air."],
@@ -253,7 +254,7 @@ function icicleCliffs() {
       14,
       (p) => {
         p.ground(0, 14, 24).block(0, 28, 14, 60).at(3, 24, "K").at(9, 24, "b");
-        p.sign(6, 24, ["Below here the cliff breathes.", "Ride it up, or fall between."]);
+        p.hint(6, 24, ["Below here the cliff breathes.", "Ride it up, or fall between."]);
       },
     ],
     // the second chimney, twice as wide, crows and archers in its walls
@@ -287,7 +288,7 @@ function icicleCliffs() {
       (p) => {
         p.ground(0, 9, 5)
           .at(2, 5, "K")
-          .sign(5, 5, ["The floe drifts under the ice.", "Watch the roof, and keep moving on it."]);
+          .hint(5, 5, ["The floe drifts under the ice.", "Watch the roof, and keep moving on it."]);
         p.ink(9, 41, 4).at(10, 5, "m").block(13, 9, 38, 60, "R");
         for (const x of [16, 22, 27, 33]) p.at(x, 8, "i");
         p.ground(41, 50, 5);
@@ -303,7 +304,7 @@ function icicleCliffs() {
   return { id: "2-3", warden: "archer", chapter: 2, name: "Icicle Cliffs", arts: ARTS, theme: "snow", ...b };
 }
 
-/** 2-4, the slope: it lets go three times, further and faster each time, with a camp between to breathe in. */
+/** 2-4, the slope: bridges of snow that hold for a breath, and on every shelf between them somebody who holds it. */
 function crumblingDrifts() {
   const b = book(28, [
     [
@@ -311,20 +312,27 @@ function crumblingDrifts() {
       (p) => {
         p.ground(0, 16, 6)
           .at(3, 6, "P")
-          .sign(7, 6, ["Snow bridges crumble under you.", "Keep moving! They pack back after a while."]);
+          .hint(7, 6, ["Snow bridges crumble under you.", "Keep moving! They pack back after a while."]);
         p.ink(16, 32).row(16, 32, 5, "S").ground(32, 44, 6).at(38, 6, "f");
         p.row(20, 24, 8, "S").stars([22, 10]);
       },
     ],
-    // the first: short, and flat
+    // the lower slope: a few who came up after them, and the ground they mean to hold
     [
-      70,
+      76,
       (p) => {
-        p.ground(0, 70, 6)
+        p.ground(0, 76, 6)
           .at(3, 6, "K")
-          .tell("hare", 7, 6, ["Hear that? The slope won't hold.", "When it goes: run! Don't look back!"])
-          .at(13, 6, "q");
-        p.ink(27, 30).ground(38, 48, 8).ink(48, 52).at(62, 6, "Q");
+          .tell("hare", 7, 6, ["The snow here won't carry two.", "Fight on firm ground, or make them fall."])
+          .at(17, 6, "b");
+        p.ink(27, 30).ground(38, 48, 8).at(42, 8, "s").ink(48, 52);
+        p.ring(53, 75, 6, [
+          [["f", 15]],
+          [
+            ["j", 5],
+            ["T", 17],
+          ],
+        ]);
         p.clear(45, 5, 48, 7).stars([45, 5]);
       },
     ],
@@ -332,18 +340,18 @@ function crumblingDrifts() {
     [
       34,
       (p) => {
-        p.ground(0, 34, 6).sign(4, 6, ["Somebody lived under this snow.", "Let it drop you."]);
+        p.ground(0, 34, 6).hint(4, 6, ["Somebody lived under this snow.", "Let it drop you."]);
         p.clear(10, 3, 24, 6).row(10, 19, 5, "S").ledge(21, 24, 5).at(29, 6, "K");
         p.stars([23, 3]);
       },
     ],
-    // the second: over snow that is falling already
+    // over snow that is falling already, with an archer who knows it
     [
       92,
       (p) => {
-        p.ground(0, 92, 6).at(5, 6, "q").ink(18, 34).row(18, 34, 5, "S");
+        p.ground(0, 92, 6).at(9, 6, "n").ink(18, 34).row(18, 34, 5, "S");
         p.block(42, 6, 43, 8, "X").ground(48, 58, 8).at(53, 8, "b").ink(58, 74).row(58, 63, 7, "S").row(66, 71, 6, "S");
-        p.at(86, 6, "Q");
+        p.at(37, 6, "s").at(84, 6, "B");
         p.stars([42, 10]);
       },
     ],
@@ -363,7 +371,7 @@ function crumblingDrifts() {
         p.ground(18, 36, 14).at(24, 14, "K");
         // (a charm: in the cliff, under the last plank of snow)
         p.den([18, 8, 24, 10]).at(23, 8, "c");
-        p.sign(29, 14, ["When the snow comes,", "hares go to ground."]);
+        p.hint(29, 14, ["Where the slope steps down,", "hares sleep out of the wind."]);
         p.stars([17, 6]);
         p.way(2, 6, "up");
       },
@@ -381,16 +389,16 @@ function crumblingDrifts() {
         ]);
       },
     ],
-    // the third: all the way down
+    // all the way down, from one post to the next
     [
       134,
       (p) => {
-        p.ground(0, 24, 14).at(1, 14, "q").ground(24, 44, 11).ink(18, 21);
-        // (the lost page: under the step, facing away from the snow. It goes over whoever sits there)
+        p.ground(0, 24, 14).at(14, 14, "b").ground(24, 44, 11).ink(18, 21);
+        // (the lost page: under the step, facing away from the wind)
         p.den([37, 8, 44, 10]).at(38, 8, "L");
         p.block(34, 11, 35, 13, "X").ground(44, 60, 8).ink(52, 62).row(52, 62, 7, "S");
         p.ground(62, 78, 6).ground(74, 78, 8).ink(78, 82).ground(82, 134, 6).ground(88, 92, 8);
-        p.at(98, 6, "Q").at(126, 6, "F").game("chimes", 118);
+        p.at(29, 11, "f").at(70, 6, "j").at(101, 6, "T").at(126, 6, "F").game("chimes", 118);
         p.clear(22, 11, 24, 13).row(66, 69, 9, "S").clear(75, 5, 78, 7).stars([22, 11], [67, 10], [75, 5]);
       },
     ],
@@ -424,7 +432,7 @@ function steamCaves() {
     [
       64,
       (p) => {
-        p.ground(0, 8, 17).sign(3, 17, ["These vents breathe by turns.", "Wait for the hiss, then go."]);
+        p.ground(0, 8, 17).hint(3, 17, ["These vents breathe by turns.", "Wait for the hiss, then go."]);
         p.ink(8, 56, 14);
         p.block(0, 29, 64, 44, "R");
         p.block(15, 14, 19, 25, "z").block(26, 14, 29, 25, "Z").ground(34, 38, 19).block(44, 14, 48, 26, "Z");
@@ -439,7 +447,7 @@ function steamCaves() {
           .block(0, 25, 44, 44, "R")
           .block(31, 22, 43, 25, "R")
           .at(2, 17, "K")
-          .sign(6, 17, ["Twins strike by turns,", "and like to have you between them."]);
+          .hint(6, 17, ["Twins strike by turns,", "and like to have you between them."]);
         p.at(15, 17, "W").at(23, 17, "W").at(30, 17, "|").at(35, 21, "i").at(40, 21, "i");
       },
     ],
@@ -614,7 +622,7 @@ function summitNight() {
       (p) => {
         p.ground(0, 78, 28)
           .at(2, 28, "K")
-          .sign(6, 28, ["The old general carries two weapons.", "Save some hearts for the second."]);
+          .hint(6, 28, ["The old general carries two weapons.", "Save some hearts for the second."]);
         p.at(17, 28, "W")
           .at(27, 28, "|")
           .crag(33, 33, 43, 46)

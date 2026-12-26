@@ -1,12 +1,12 @@
 // What the hero can set going on a page, as paper: rolled straw walls that fall in two, temple bells and the bridges
-// of paint they wake, the ferry (a boat on the pond, a floe on the ridge), the avalanche, and the hidden fox shrines.
+// of paint they wake, the ferry (a boat on the pond, a floe on the ridge), and the hidden fox shrines.
 // (Their rules are in game/wonders.js, their effects in wonderFx.js.)
 import * as GFX from "../engine/index.js";
 import { card, ellipsePts, glow, paperMat, rectPts, rng } from "./paper.js";
 import { hinge, vivid } from "./batch.js";
 import { into } from "./props.js";
 import { KIN, SHU, SHU_D, SUMI, WASHI, roof, shide, torii } from "./motifs.js";
-import { Snip, lobes, shade } from "./snip.js";
+import { Snip, shade } from "./snip.js";
 import { cellAt } from "../game/world.js";
 import { clamp } from "./origami.js";
 
@@ -19,7 +19,6 @@ export function createWonders({ G, L, snow, still, root, anims }) {
   strawWalls();
   G.bells.forEach(bell);
   for (const p of G.platforms) if (p.ferry) (snow ? floe : boat)(p);
-  G.slides.forEach(avalanche);
   G.shrines.forEach(shrine);
 
   // ---------- straw: a mat rolled tight, as swordsmen stand up to cut ----------
@@ -377,119 +376,6 @@ export function createWonders({ G, L, snow, still, root, anims }) {
       );
     g.add(s.mesh());
     sail(p, g, 0.03);
-  }
-
-  // ---------- the avalanche: three rolling waves of torn snow, one behind the other ----------
-  function avalanche(sl) {
-    const q = rng(77),
-      W = 22,
-      reach = [sl.from - 36, sl.to + 4],
-      layers = [];
-    const cols = ["#e6eefa", "#c4d4ec", "#9db4d8"];
-    for (let i = 0; i < 3; i++) {
-      const g = new GFX.Group(),
-        H = 5.2 + i * 1.1;
-      // its crest runs in lobes and curls over at the front (x = 0)
-      const pts = [
-        [-W, -4],
-        [-0.8 - i * 0.7, -4],
-        [-0.3 - i * 0.6, 0.4],
-        [0.25 - i * 0.6, H * 0.35],
-        [0.1 - i * 0.7, H * 0.62],
-        [-0.7 - i * 0.8, H * 0.8],
-      ];
-      for (let k = 0; k <= 16; k++) {
-        const u = k / 16;
-        pts.push([
-          -1.2 - i * 0.8 - u * (W - 1.5 - i * 0.8),
-          H * (0.86 - u * 0.12) + Math.abs(Math.sin(k * 1.35 + i)) * 0.75,
-        ]);
-      }
-      g.add(
-        card(pts, cols[i], {
-          depth: 0.3,
-          amp: 0.05,
-          seed: i + 3,
-          cast: false,
-          mat: paperMat(cols[i], { emissive: "#8fb0e8", emissiveIntensity: 0.4 }),
-        }),
-      );
-      const s = new Snip();
-      // blue lines sweep up its face, as a wave is drawn in a print, and foam breaks off its front in claws
-      const fx = -0.3 - i * 0.65;
-      for (let k = 0; k < 7; k++) {
-        const at = (u) => [fx - 0.5 - k * 1.15 - u * u * 3.2 + u * 1.5, H * (0.02 + u * (0.84 - k * 0.03))];
-        for (let j = 0; j < 7; j++) {
-          const [x0, y0] = at(j / 7),
-            [x1, y1] = at((j + 1) / 7);
-          s.strip(x0, y0, x1, y1, 0.2 - j * 0.02, shade(cols[i], k % 2 ? 0.78 : 0.62), 0.305, 0.18 - j * 0.02);
-        }
-      }
-      for (let k = 0; k < 16; k++) {
-        const u = k / 15,
-          r0 = 0.3 + q() * 0.38,
-          cx = u < 0.5 ? fx + 0.35 - Math.pow(u * 2 - 0.4, 2) * 1.1 : fx - 0.7 - (u - 0.5) * 15,
-          cy = u < 0.5 ? 0.2 + u * 1.7 * H : H * 0.9 + q() * 0.4;
-        s.cut(lobes(cx, cy, r0 * 1.2, r0 * 1.1, 6, 0.24, q), shade(cols[i], 0.8), 0.31);
-        s.cut(lobes(cx - 0.05, cy + 0.1, r0 * 1.05, r0 * 0.9, 6, 0.24, q), "#ffffff", 0.315);
-      }
-      g.add(s.mesh());
-      root.add(hinge(g, reach));
-      layers.push(g);
-    }
-    const balls = [];
-    for (let i = 0; i < 4; i++) {
-      const g = new GFX.Group(),
-        r0 = 0.45 + i * 0.13,
-        s = new Snip();
-      const pts = [];
-      for (let k = 0; k < 8; k++) {
-        const a = (k / 8) * Math.PI * 2;
-        pts.push([Math.cos(a) * r0 * (0.9 + q() * 0.2), Math.sin(a) * r0 * (0.9 + q() * 0.2)]);
-      }
-      lay(g, card(pts, "#eef4fb", { depth: 0.4, amp: 0, cast: false }), -0.2);
-      s.lump(pts, "#eef4fb", 0.205, 0.25, q, 0.05, 0.08);
-      g.add(s.mesh());
-      root.add(hinge(g, reach));
-      balls.push({ g, r0 });
-    }
-    let y = sl.y,
-      sunk = 0;
-    const floorAt = (x) => {
-      // (it rolls over pools and snow bridges, and down with the slope)
-      let cy = Math.min(L.h - 1, Math.floor(sl.y) + 4);
-      while (cy > 0 && !"#RwS".includes(cellAt(L, Math.floor(x), cy))) cy--;
-      return cy + 1;
-    };
-    anims.push((t, dt) => {
-      const on = sl.x !== null && !(sl.over && sunk >= 1);
-      // spent, it settles where it stopped
-      sunk = sl.over ? Math.min(1, sunk + dt * 0.7) : 0;
-      for (const o of [...layers, ...balls.map((b) => b.g)]) o.visible = on;
-      if (!on) return void (y = sl.y);
-      const up = floorAt(sl.x - 0.5);
-      y += (up - y) * Math.min(1, dt * 5);
-      sl.foot = y;
-      const wake = smooth(clamp(sl.t / 1.1, 0.02, 1)) * (1 - smooth(sunk) * 0.98);
-      layers.forEach((g, i) => {
-        g.position.set(
-          sl.x + Math.sin(t * 5 + i * 2) * 0.16,
-          y + Math.abs(Math.sin(t * 7 + i * 1.4)) * 0.22,
-          0.5 - i * 0.7,
-        );
-        g.scale.y = Math.max(0.01, wake * (1 + Math.sin(t * 6 + i) * 0.03));
-      });
-      balls.forEach((b, i) => {
-        const k = (t * 1.5 + i * 0.27) % 1;
-        b.g.position.set(
-          sl.x + 0.1 + k * 1.3,
-          y + b.r0 + Math.sin(k * Math.PI) * (1.2 + i * 0.4) * wake,
-          0.55 - i * 0.35,
-        );
-        b.g.rotation.z = -t * 7 - i;
-        b.g.scale.setScalar(Math.max(0.01, wake * Math.sin(k * Math.PI)));
-      });
-    });
   }
 
   // ---------- a fox shrine: a little torii, a stone fox with a red bib, a lamp that is lit once it is found ----------

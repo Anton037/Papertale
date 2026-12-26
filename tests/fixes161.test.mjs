@@ -1,4 +1,4 @@
-// 16.1, after the outside review: one move repeated never wins a fight, a loaded blade never costs a jump, the avalanche, the ferry's archer and the page marks are where a player needs them.
+// 16.1, after the outside review: one move repeated never wins a fight, a loaded blade never costs a jump, the ferry's archer and the page marks are where a player needs them.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createGame, STEP } from "../src/game/game.js";
@@ -133,24 +133,6 @@ test("a loaded blade waits for the ground: the dash, the plunge and the mallet s
       assert.ok(does(G.hero), `${art} with ${load}`);
       assert.ok(G.hero[load] > 0, `${art}: the ${load} is kept`);
     }
-});
-
-test("the avalanche stays close behind a runner, near enough to be seen on a phone", () => {
-  const G = createGame(level("2-4"), {});
-  G.foes.length = 0;
-  const s = G.slide,
-    h = G.hero;
-  Object.assign(h, { x: s.from + 0.5, y: s.y });
-  // (the chase alone: Kit is carried along at a run, whatever the ground does)
-  const gaps = [];
-  for (let t = 0; h.x < s.to - 1; t += STEP) {
-    h.x = s.from + 0.5 + 8.6 * t;
-    Object.assign(h, { y: s.y, vy: 0, inv: 9 });
-    G.step(STEP, IDLE);
-    if (t > 3) gaps.push(h.x - s.x);
-  }
-  assert.ok(gaps.length > 60);
-  assert.ok(Math.max(...gaps) < 9 && Math.min(...gaps) > 4, `${Math.min(...gaps)} to ${Math.max(...gaps)} cells`);
 });
 
 test("the ferry's archer shoots at whoever sails by", () => {

@@ -29,13 +29,14 @@ The code is layered so the game can be played without a browser:
   `s` / `v` archer with gold / violet arrows, `j` shinobi, `n` snowball roller, `B` samurai, `T` spearman, `W` warden, the
   elites `M` storm master, `A` still master, `N` shade and `O` oni, `r` crow and `i` icicle. A level def also carries its `arts` (`wings`, `moon`: what Kit can paint there), `theme` (`pond` or `snow`), `dusk`,
   signs, wind gusts and, for a boss page, the `arena`. A page is written as a `book(h, parts)`: stretches laid side by side, each drawn in columns of its own, with
-  `sign`, `wind`, `ring` (a duel ground and its waves) and `tide` (the rising ink) next to the drawing calls. The other
-  letters are listed at the top of `src/game/wonders.js` (bells, painted bridges, straw, the ferry, avalanches, shrines) and
-  of `src/game/trials.js` (the drum's paints, breathing vents, frost blooms, duel grounds, the tide). `locks: true` gives
+  `tell` (an animal with a tip), `hint` (said only to somebody who is stuck there, see `coach.js`), `wind`, `ring` (a duel
+  ground and its waves) and `tower` (a house climbed from inside) next to the drawing calls. The other
+  letters are listed at the top of `src/game/wonders.js` (bells, painted bridges, straw, the ferry, shrines) and
+  of `src/game/trials.js` (the drum's paints, breathing vents, frost blooms, duel grounds). `locks: true` gives
   every lantern of a page a row of its own in one great gate. Each page has one idea no other page has: keep it so.
   `den([x0, y0, x1, y1], …)` cuts a hidden hollow out of earth or rock already drawn (rules in `src/game/secrets.js`, picture in
   `src/render/secrets.js`): put the page inside, give it a line in `WHISPERS` (`src/story.js`), and make sure there is a way out
-  again. `crag(a, y0, b, top)` draws a rock that isn't a box. Nothing may hang in the air: ledges get posts by themselves
+  again. Nothing chases Kit: avalanche and rising ink were taken out in favour of fights. `crag(a, y0, b, top)` draws a rock that isn't a box. Nothing may hang in the air: ledges get posts by themselves
   (`stilts` in `levelView.js`), but a wall of bamboo or stone has to start on the ground or in a cliff.
 - **`src/engine/`**: the engine. `renderer.js` keeps every piece of paper's matrix, colour and glow in a slot of one
   texture, and the corners of all pieces in two buckets (`bucket.js`): the page's, and one for puppets and everything
@@ -75,7 +76,7 @@ The code is layered so the game can be played without a browser:
   one shared paper that throws no shadow, so detail costs corners but no draw calls. Give looks a random of their own, so
   that where things stand doesn't change with them. `wares.js` holds what people left along the path and where it may stand
   (`ALONG` lists the kinds for each page; a new page needs a line there), and `skyfolk.js` what crosses the sky now and then. `paper.js`
-  holds the paper materials and helpers (`card`, `sheet`, cut-paper outlines, glow sprites, sign text);
+  holds the paper materials and helpers (`card`, `sheet`, cut-paper outlines, glow sprites);
   `levelView.js` builds a page: card ground extruded from the grid with grass or snow folded over its edges, marbled
   ink pools with floating lanterns or ice, ledges, hills, clouds on threads, the sky orb and stars, props that fold up
   as you near them, the Heron's shallows and the Owl's pine perches. `origami.js` merges folded facets into one mesh
@@ -85,7 +86,7 @@ The code is layered so the game can be played without a browser:
   class does with nothing to do); `bosses.js` the two Guardians (their tells, creases, telegraphs and the ink draining back to paper), dressed with `plumage.js` (feathers, fans of them on springs, dripping ink); `brushwork.js` the brush everything is painted with (its picture, and the shapes of swings, thrusts, rings and runs); `breakables.js` what gives way (cracked floors that tear, ice and what is frozen in it, the warden's seal) and the bamboo walls; `surfaces.js` what isn't earth: ice, the ink of the pools, warm air, and the ink and bamboo that shut a fight in; `caveLife.js` lays out and builds what is in the snow caves (paintings, stone foxes, lanterns, hot springs); `house.js` what is under a roof (paper screens, strings of cranes, the tower's boards, tiled roof and the people behind its windows): `level.strike` and `house.onEvent` tell it of blows, `house.ground` says what is underfoot there, and where its furniture stands is listed at the top (checked by `tests/house197.test.mjs`);
   `fx.js` instanced paper scraps, rings, bursts, the marks the strokes leave (both follow the lines in `strokes.js`) and word pops; `life.js` the page's small life
   (fireflies or frost motes on the dusk pages, breath in the cold, paw prints in the snow, company for a resting hero);
-  `wonders.js` the bells, boats, straw, avalanche and shrines, `wonderFx.js` their effects and words, `moments.js` what
+  `wonders.js` the bells, boats, straw and shrines, `wonderFx.js` their effects and words, `moments.js` what
   a Guardian does to the whole page (shadow, tide, whiteout, last stroke), `lateStrokes.js` the strokes the Heron writes and the waves of a heavy landing, `greatStrokes.js` the moon, lanterns and eye in the Heron's dark and the banks of cloud in the Owl's storm;
   `games.js` the small games by the path and `gameFx.js` their words and scraps (rules in `src/game/games.js`, slips in
   `src/fortunes.js`; a page places its one game with `q.game(kind, a)` in `src/levels`, on open ground nobody fights on, and
@@ -104,7 +105,7 @@ The code is layered so the game can be played without a browser:
   land's air: single sounds with quiet between, never a running loop), `music.js` (plays the recordings `songs.js` names,
   the last two kept decoded, with crossfades, a second recording for a Guardian's second half, and the chord of each second
   from `tracks.js` for the jingles), `places.js` (which music the place Kit is in asks for: a cave, a duel, a warden,
-  the climbing ink, an avalanche; and where the music holds its breath) and `sfx.js` (a recipe per game event,
+  the last stand before a gate; and where the music holds its breath) and `sfx.js` (a recipe per game event,
   layered from recorded paper and nature, instrument notes and a little synthesized air, plus footsteps). The `*-bank.js` modules are generated region tables.
 - **`src/colour.js`**: which parts of the story, the book and the picture behind the title have their colour back. It is
   worked out from the Guardians beaten in the save; nothing turns colourful by itself.
@@ -167,8 +168,7 @@ returning player. The README describes the newest two versions: write the new on
 the older of the two to the top of [the change log](CHANGELOG.md).
 
 What may stand on the screen in a fight: the signs over the enemies come first. A toast goes to the foot of the screen by itself
-while somebody is after Kit (`engaged()` in `src/play.js`), notice boards behind a fighter fold away (`clearBoards` in
-`levelView.js`), and a new thing over an enemy's head has to wait for the others there.
+while somebody is after Kit (`engaged()` in `src/play.js`), an animal's words wait while blades are crossed (`crossed()` there), and a new thing over an enemy's head has to wait for the others there.
 
 ## Deployment
 

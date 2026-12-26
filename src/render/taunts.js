@@ -49,11 +49,48 @@ export function createTaunts(G, stage, layer, { speak, rand, quiet = () => false
   const who = (e) => (isBoss(e) ? e.id : voiceOf(e));
   const at = (e) =>
     isBoss(e)
-      ? // (beside its shoulder, on the side where Kit isn't: its head is up where the page's notes are)
-        { x: e.x - (e.face || 1) * 3.2, y: e.y + e.aimH * 0.72 }
+      ? // (from its beak)
+        { x: e.head?.x ?? e.x, y: e.head ? e.head.y + 0.9 : (e.ry ?? e.y) + 3.3 }
       : { x: e.rx ?? e.x, y: (e.ry ?? e.y) + e.h + (e.kind === "warden" || e.kind === "oni" ? 1.15 : 0.85) };
   const alive = (e) => !e.dead && !QUIET_KINDS.has(e.kind);
   const seen = (e) => Math.abs(e.x - stage.view.x) < stage.halfW() - 0.5;
+  /**
+   * Where a Guardian's words go, as { x, y } in points (the middle of the scrap's lower edge): beside its head or over it, wherever
+   * they hide least of it and of Kit, all on the screen. It stays on the side it began on.
+   */
+  function placed(b, side) {
+    const h = G.hero,
+      q = b.box || { x0: b.x - 1.3, x1: b.x + 1.3, y0: b.y, y1: b.y + 3 },
+      tall = 44;
+    const rect = (x0, y0, x1, y1) => {
+      const a = { ...stage.project(x0, y1) },
+        c = stage.project(x1, y0);
+      return [a.x, a.y, c.x, c.y];
+    };
+    const body = rect(q.x0, q.y0, q.x1, q.y1),
+      // (where the Heron holds its head between blows: the words don't go down with every jab)
+      hx = b.x + (b.face || 1) * 2,
+      head = b.head ? rect(hx - 1.1, b.y + 5.8, hx + 1.1, b.y + 7.4) : body,
+      kit = rect(h.x - 0.8, h.y - 0.1, h.x + 0.8, h.y + 1.6);
+    const over = (x, y, r) =>
+      Math.max(0, Math.min(x + half, r[2]) - Math.max(x - half, r[0])) *
+      Math.max(0, Math.min(y, r[3]) - Math.max(y - tall, r[1]));
+    const mid = (head[0] + head[2]) / 2,
+      level = b.head ? head[3] : head[1] + 40;
+    const spots = {
+      left: [head[0] - half - (b.head && b.face > 0 ? 62 : 14), level], // (behind the Heron's head hangs its sign)
+      right: [head[2] + half + (b.head && b.face < 0 ? 62 : 14), level],
+      over: [mid, head[1] - 12],
+    };
+    let best = null;
+    for (const k in spots) {
+      const x = clamp(spots[k][0], half + 10, innerWidth - half - 10),
+        y = Math.max(spots[k][1], 92);
+      const cost = over(x, y, body) + over(x, y, head) * 2 + over(x, y, kit) * 3 - (k === side ? 900 : 0);
+      if (!best || cost < best.cost) best = { k, x, y, cost };
+    }
+    return best;
+  }
   /** The living fighter nearest to (x, y), within `r`. */
   function nearest(x, y, r, not = null) {
     let best = null,
@@ -257,10 +294,18 @@ export function createTaunts(G, stage, layer, { speak, rand, quiet = () => false
       now = { ...now, e: null };
     }
     // (near the edge of the screen it slides in, and its tail still points at the speaker)
-    const x = clamp(p.x, half + 10, innerWidth - half - 10),
+    const spot = e && isBoss(e) ? placed(e, now.side) : null;
+    if (spot) {
+      now.side = spot.k;
+      // (it glides there when it has to change sides)
+      const ease = now.sx === undefined ? 1 : 1 - Math.exp(-9 * dt);
+      now.sx = (now.sx ?? spot.x) + (spot.x - (now.sx ?? spot.x)) * ease;
+      now.sy = (now.sy ?? spot.y) + (spot.y - (now.sy ?? spot.y)) * ease;
+    }
+    const x = now.sx ?? clamp(p.x, half + 10, innerWidth - half - 10),
       under = !e?.aimH && !isBoss(e) && (e ? p.y < (now.under ? 92 : 74) : now.under); // (a crow high up: no room over it, so below it)
     now.under = under;
-    const y = under ? Math.max(stage.project(now.last.x, now.last.y - 1.5).y, 70) : Math.max(p.y, 92);
+    const y = under ? Math.max(stage.project(now.last.x, now.last.y - 1.5).y, 70) : (now.sy ?? Math.max(p.y, 92));
     el.classList.toggle("under", under);
     // (only when it moves: it lays the bubble out again)
     const tail = Math.round(clamp(p.x - x, -half + 14, half - 14));

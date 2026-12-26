@@ -258,13 +258,13 @@ function buildString({ x, y, z, n }) {
 export const STOREY = 7,
   WALL = -4.4; // how far behind the play its back wall stands
 /** Its windows, one to a bay on every full storey: is it lit, and where does somebody stand behind it (or null)? */
-export function windowsOf(tide) {
+export function windowsOf(tower) {
   const q = rng(57),
-    bay = (tide.x1 - tide.x0) / 5,
+    bay = (tower.x1 - tower.x0) / 5,
     out = [];
-  for (let y = Math.floor(tide.start.y), n = 0; y + STOREY <= tide.to + 1; y += STOREY, n++)
+  for (let y = Math.floor(tower.start.y), n = 0; y + STOREY <= tower.to + 1; y += STOREY, n++)
     for (let i = 0; i < 5; i++) {
-      const x = tide.x0 + i * bay,
+      const x = tower.x0 + i * bay,
         lit = q() < 0.45;
       out.push({
         x0: x + 1.5,
@@ -306,11 +306,11 @@ export const TOWER_STRINGS = [
 ];
 
 /** Is this top surface the tower's tiled roof? */
-export const isRoof = (tide, t) => !!tide && t.y === tide.to + 1 && t.x0 === tide.x1;
+export const isRoof = (tower, t) => !!tower && t.y === tower.to + 1 && t.x0 === tower.x1;
 
 export function createHouse({ G, still, root, anims, front, roof, temples, dens = G.dens || [] }) {
   const shutters = [];
-  const T = G.tide;
+  const T = G.tower;
   let out = null; // { fx, sfx, panAt }, see wire()
   const say = (name, x, data) => out?.sfx.play(name, { ...data, pan: out.panAt(x) });
   const add = (o) => (root.add(o), o);

@@ -100,7 +100,7 @@ test("who has been beaten before a page mark stays beaten after a fall and on an
   assert.deepEqual(H.foes.map((e) => e.dead), [true, false, false]); // prettier-ignore
 });
 
-test("the avalanche and the ink only carry somebody off: that is not beaten", () => {
+test("whoever is gone from the page without having been beaten comes back before the gate", () => {
   const G = field([["b", 30]]);
   Object.assign(G.foes[0], { dead: true, deadT: 0 });
   run(G, 0.1);

@@ -173,10 +173,10 @@ test("landing on an outstretched spear pins it", () => {
   assert.ok(h.vy > 0, "and Kit springs off it");
 });
 
-test("every kind of elite is met on the pages, with a sign before the first of each", () => {
+test("every kind of elite is met on the pages, and there is something to know before the first of each", () => {
   const met = {};
   for (const L of LEVELS) {
-    // (the fighters of a duel ground stand in no map: the sign is read before it shuts)
+    // (the fighters of a duel ground stand in no map)
     for (const r of L.rings || [])
       for (const [c] of r.waves.flat()) if ("MANO".includes(c)) (met[c] ||= []).push({ L, x: r.x0 + 4, r });
     L.map.forEach((row) =>
@@ -188,8 +188,10 @@ test("every kind of elite is met on the pages, with a sign before the first of e
   for (const c of "MANO") {
     assert.ok(met[c]?.length, `${c} is on a page`);
     const { L, x } = met[c].filter((m) => m.L === met[c][0].L).sort((a, b) => a.x - b.x)[0];
-    const near = L.map.some((row) => [...row].some((d, i) => /[1-9]/.test(d) && x - i > 4 && x - i < 14));
-    assert.ok(near, `a sign before the ${c} on ${L.id}`);
+    // (an animal's tip, or what the coach keeps for whoever falls there)
+    const near = (i) => x - i > 4 && x - i < 14.5;
+    const told = L.map.some((row) => [...row].some((d, i) => /[1-9]/.test(d) && near(i)));
+    assert.ok(told || L.hints.some((n) => near(n.x)), `a tip before the ${c} on ${L.id}`);
   }
 });
 

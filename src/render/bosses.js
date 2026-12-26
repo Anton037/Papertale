@@ -1333,9 +1333,10 @@ export function createBossView(stage, fx) {
     const heron = b?.id === "heron";
     let x = b ? (b.rx ?? b.x) : 0,
       y = b ? (b.ry ?? b.y) : 0;
-    // over the Heron's head (or its shadow), and beside the Owl's, on the side it looks to
+    // behind the Heron's head, against the sky (over it there is no room, and before it is the bill), or over its shadow;
+    // and beside the Owl's, on the side it looks to
     if (heron && b.mode === "sink") y += 1.9;
-    else if (heron) ((x = b.head.x), (y = b.head.y + 2.3));
+    else if (heron) ((x = b.head.x - b.face * 2.3), (y = b.head.y + 0.35));
     else if (b) ((x += b.face * 2.9), (y += 3));
     // (never out of the picture)
     const hw = stage.halfW() - 1.6;

@@ -6,9 +6,9 @@ import { CHAPTER1 } from "../src/levels/ch1.js";
 import { cellAt, parseLevel } from "../src/game/world.js";
 import { SCREEN, STOREY, TOWER_SCREENS, TOWER_STRINGS, clip, cutAt, isRoof, windowsOf } from "../src/render/house.js";
 
-const def = CHAPTER1.levels.find((d) => d.tide),
+const def = CHAPTER1.levels.find((d) => d.tower),
   L = parseLevel(def),
-  T = def.tide;
+  T = def.tower;
 
 test("every paper screen in the tower stands on a floor, under open air, clear of what matters", () => {
   for (const [c, y] of TOWER_SCREENS) {

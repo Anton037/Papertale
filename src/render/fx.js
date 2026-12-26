@@ -258,7 +258,9 @@ export function createFx(stage, layer) {
 
   // ---------- rings and bursts ----------
   // (each drawn in one turn of the brush, begun at its own place)
-  const ringGeo = ensoGeo(0.8, 1.02);
+  // (a wide one is a thin line: the brush's hairs, drawn that large, would be stripes over half the page)
+  const ringGeo = ensoGeo(0.8, 1.02),
+    wideGeo = ensoGeo(0.955, 1.01, 72);
   const rings = [];
   for (let i = 0; i < 16; i++) {
     const m = new GFX.Mesh(ringGeo, strokeMat("#ffffff", { additive: true }));
@@ -308,6 +310,7 @@ export function createFx(stage, layer) {
     mat.color.set(color);
     mat.additive = blend !== "normal";
     mat.onGround = flat;
+    r.m.geometry = r1 > 4 && !flat ? wideGeo : ringGeo;
     r.m.position.set(x, flat ? y + 0.12 : y, flat ? -0.55 : z);
     r.m.rotation.set(flat ? -Math.PI / 2 : 0, 0, flat ? 0 : turn);
     r.m.renderOrder = flat ? 3 : 0;

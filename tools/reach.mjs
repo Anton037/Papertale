@@ -168,7 +168,7 @@ export function check(def, { spots = false, marks = true, routes = null, foes = 
   let G = null;
   const back = (def.winds || []).filter((z) => z.power > 0);
   const tail = (t, x) => (G && !G.hero.ground && back.find((z) => x > z.x0 && x < z.x1)?.power) || 0;
-  const flat = { ...def, wind: back.length ? tail : null, rings: null, tide: null };
+  const flat = { ...def, wind: back.length ? tail : null, rings: null };
   const dash = def.chapter >= 2;
   G = createGame(flat, { unlocks: { dash } });
   G.steady = true; // (whoever waits a beat has either paint underfoot, and any vent blowing)
@@ -177,10 +177,8 @@ export function check(def, { spots = false, marks = true, routes = null, foes = 
     ? G.foes.filter((e) => e.ring === undefined && !["warden", "icicle"].includes(e.kind)).map((e) => zoneOf(G, e))
     : [];
   G.foes = [];
-  // a bell can be struck again and again, a ferry comes back for whoever waits, and nothing chases anybody here
+  // a bell can be struck again and again, a ferry comes back for whoever waits
   G.ringFor = Infinity;
-  G.slide = null;
-  G.slides = [];
   for (const p of G.platforms) if (p.ferry) Object.assign(p, { x0: p.lo, x1: p.hi, moored: true });
   for (const c of G.curtains) c.open = true; // (the wardens are taken as beaten)
   const glimmers = G.glimmers; // (one that has been reached is taken off the page: every step asks after each that is left)

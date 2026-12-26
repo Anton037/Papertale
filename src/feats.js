@@ -5,9 +5,9 @@
 const PAGE = [
   {
     id: "glimmers",
-    name: "Every glimmer",
+    name: "Every star",
     mark: "star",
-    hint: "Find every glimmer hidden on the page",
+    hint: "Find every star hidden on the page",
     test: (r) => r.total > 0 && r.glimmers >= r.total,
     now: (s) => ({
       open: true,

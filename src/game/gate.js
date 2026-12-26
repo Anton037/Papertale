@@ -1,6 +1,5 @@
 // The way out of a page: its gate stays shut behind a curtain of ink until everybody who was to be beaten here has been.
-// Nobody can be run past for good: whoever is still standing when Kit comes to the gate (or was carried off by the
-// avalanche or the ink) steps out of the page on the ground before it, a few at a time. That ground is a duel ground like
+// Nobody can be run past for good: whoever is still standing when Kit comes to the gate steps out of the page on the ground before it, a few at a time. That ground is a duel ground like
 // any other (trials.js), only that its waves are written on the spot.
 import { cellAt, isSolid } from "./world.js";
 

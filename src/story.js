@@ -246,7 +246,7 @@ export const WHISPERS = {
   "2-1": "The cellar under the cracked paper has a second room.",
   "2-2": "In the longest tunnel there is one dry spot. Look up from it.",
   "2-3": "The archer in the cliff stands in front of something.",
-  "2-4": "When the snow comes, hares go to ground.",
+  "2-4": "Where the slope steps down, hares sleep out of the wind.",
   "2-5": "The last breath of steam blows past a wall that is hardly a wall.",
   "2-6": "Fall from the last landing, and let the wind have you.",
 };

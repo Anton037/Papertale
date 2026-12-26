@@ -10,7 +10,11 @@ import { Snip, lobes, shade } from "./snip.js";
 import { LEAVES, SUMI, chochin, chochinPts } from "./motifs.js";
 
 const TAU = Math.PI * 2;
-const GLOWCAP = () => paperMat("#8fe0d0", { emissive: "#3fc9b0", emissiveIntensity: 0.9 });
+/** Mushrooms by page (`T.caps`): cap, its light side, stalk and glow. Only those of the firefly night shine, in its green. */
+const CAPS = {
+  night: { cap: "#b9cf8a", top: "#dcecac", stalk: "#dfe0c4", back: "#a7ad8a", under: "#7f9a58", glow: "#a9d36a" },
+  autumn: { cap: "#a8653a", top: "#c98a52", stalk: "#ead9bb", back: "#bfa27c", under: "#6f3f26", glow: null },
+};
 const SNOW = "#f6f8fc";
 
 /** Bark and a crease down a post `w` wide from y0 to y1, drawn at depth z. */
@@ -336,7 +340,7 @@ export function makeProp(kind, T, r, s = 1, seed = 1) {
     }
     case "lantern": {
       const h = 2.4 * s,
-        stone = q() < 0.45;
+        stone = q() < 0.45 && !T.roof; // (nobody carries one up onto the tiles)
       let lamp,
         lx = 0.42,
         ly = h - 0.55;
@@ -422,15 +426,16 @@ export function makeProp(kind, T, r, s = 1, seed = 1) {
       break;
     }
     case "shroom": {
-      // cave mushrooms with caps that glow a little
+      // mushrooms on a cave's floor
+      const M = CAPS[T.caps] || CAPS.night;
       const n = 2 + Math.floor(r() * 3);
       for (let i = 0; i < n; i++) {
         const x = (i - (n - 1) / 2) * 0.34 + (r() - 0.5) * 0.1,
           h = (0.35 + r() * 0.55) * s,
           w = (0.17 + r() * 0.13) * s,
           z = 0.02 + i * 0.03;
-        add(sheet(rectPts(x - 0.035, 0, 0.07, h), "#d9d2e6", { amp: 0 }));
-        fine.strip(x + 0.018, 0, x + 0.018, h, 0.032, "#a99fc0", 0.004);
+        add(sheet(rectPts(x - 0.035, 0, 0.07, h), M.stalk, { amp: 0 }));
+        fine.strip(x + 0.018, 0, x + 0.018, h, 0.032, M.back, 0.004);
         fine.flat(
           [
             [x - 0.07, h * 0.62],
@@ -438,27 +443,40 @@ export function makeProp(kind, T, r, s = 1, seed = 1) {
             [x + 0.035, h * 0.76],
             [x - 0.035, h * 0.76],
           ],
-          "#efe9f8",
+          shade(M.stalk, 1.08),
           0.006,
         );
         const pts = [];
         for (let k = 0; k <= 12; k++)
           pts.push([x + Math.cos((k / 12) * Math.PI) * w, h + Math.sin((k / 12) * Math.PI) * w * 0.9]);
-        const cap = add(card(pts, "#8fe0d0", { depth: 0.05, amp: 0, mat: GLOWCAP() }));
+        const cap = add(
+          card(pts, M.cap, {
+            depth: 0.05,
+            amp: 0,
+            ...(M.glow ? { mat: paperMat(M.cap, { emissive: M.glow, emissiveIntensity: 0.45 }) } : null),
+          }),
+        );
         cap.position.z = z;
         cap.castShadow = false;
-        for (const [u, v, k] of [
-          [-0.45, 0.3, 0.13],
-          [0.08, 0.58, 0.16],
-          [0.5, 0.26, 0.1],
-        ])
-          fine.dot(x + u * w, h + v * w, k * w, "#3f9c90", z + 0.052, k * w * 0.8, 7);
-        fine.strip(x - w * 0.94, h + 0.012, x + w * 0.94, h + 0.012, 0.024, "#2f7f78", z + 0.053);
+        // (its crown catches the light, folded once down the side)
+        fine.flat(
+          [
+            [x - 0.78 * w, h + 0.4 * w],
+            [x - 0.1 * w, h + 0.42 * w],
+            [x + 0.12 * w, h + 0.86 * w],
+            [x - 0.42 * w, h + 0.76 * w],
+          ],
+          M.top,
+          z + 0.052,
+        );
+        fine.strip(x - w * 0.94, h + 0.012, x + w * 0.94, h + 0.012, 0.024, M.under, z + 0.053);
       }
-      const gl = glow("#66e0c8", 1.7 * s, 0.35);
-      gl.position.set(0, 0.5 * s, 0.2);
-      g.add(gl);
-      g.userData.glow = gl;
+      if (M.glow) {
+        const gl = glow(M.glow, 1.5 * s, 0.26);
+        gl.position.set(0, 0.5 * s, 0.2);
+        g.add(gl);
+        g.userData.glow = gl;
+      }
       break;
     }
     case "tuft": {

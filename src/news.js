@@ -8,6 +8,12 @@ import { KANJI } from "./kanji.js";
  */
 export const HIGHLIGHTS = [
   {
+    v: "20.31",
+    sign: KANJI.won[0], // to win
+    head: "Only the fight",
+    text: "No more avalanche or rising ink: more fights instead. Tips come only from animals.",
+  },
+  {
     v: "20.30",
     sign: KANJI.luck.bad, // bad luck
     head: "How Kit falls",
@@ -48,12 +54,6 @@ export const HIGHLIGHTS = [
     sign: KANJI.pages["1-4"][0], // ink
     head: "Inks for the tail",
     text: "Feats give Kit's tail new colours. And what you find now stays found.",
-  },
-  {
-    v: "20.23",
-    sign: KANJI.cut, // cut down
-    head: "Eyes in the dark",
-    text: "Before the finisher lands all goes dark, but for two eyes. If red ones open too, beware.",
   },
 ];
 

@@ -1,15 +1,13 @@
 // What gives a page a rule of its own: the festival drum whose two paints hold by turns, steam vents that breathe, frost
-// blooms that grow back, duel grounds that shut until it is settled, and ink that climbs a tower after Kit.
-// (Map letters: p and d the drum's red and gold paint, z and Z breathing vents, k frost bloom. Duel grounds and the
-// tide are written down with the page: see `ring` and `tide` in levels/build.js. The ground before every gate is one, too:
+// blooms that grow back, and duel grounds that shut until it is settled.
+// (Map letters: p and d the drum's red and gold paint, z and Z breathing vents, k frost bloom. Duel grounds
+// are written down with the page: see `ring` in levels/build.js. The ground before every gate is one, too:
 // see gate.js.)
-import { isSolid } from "./world.js";
 import { gateRing, gateWaves } from "./gate.js";
 
 export const DRUM = { beat: 1.7, lap: 0.55, knock: 0.45 }; // each paint's turn, how long both hold, the warning before
 export const VENT = { period: 3.8, blow: 2.3, hiss: 0.5 }; // Z breathes half a period after z
 export const FROST = 2.6; // a broken bloom is whole again after this long
-export const TIDE = { speed: 1.15, chase: 5, near: 4.5, far: 8, warn: 1, drop: 4.5, calm: 2 };
 const RING = { open: 0.7, between: 0.9, tall: 7, gate: 7 }; // (gate: how near the gate Kit has to come)
 const NEAR = 16; // what beats and breathes is only heard from this close
 
@@ -25,7 +23,7 @@ export function makeTrials(G, def) {
   G.frost = [];
   G.rings = (def.rings || []).map((r) => ({ ...r, state: "wait", wave: -1, t: 0 }));
   if (G.finish) G.rings.push(gateRing(L, G.finish));
-  G.tide = def.tide ? { ...def.tide, y: null, t: 0, calm: 0, back: null, over: false } : null;
+  G.tower = def.tower || null; // (the house the page climbs: drawn by render/trials.js)
   breathe(G);
 }
 
@@ -73,22 +71,12 @@ export function ventForce(G, k) {
 
 export const beforeHero = breathe;
 
-/** A try after a fall: an unsettled duel ground stands open again, the ink is back in its well. */
+/** A try after a fall: an unsettled duel ground stands open again. */
 export function resetTrials(G) {
   for (const r of G.rings) if (r.state !== "won") Object.assign(r, { state: "wait", wave: -1, t: 0 });
   for (const r of G.rings) if (r.gate) r.waves = [];
   for (const f of G.frost) G.L.broken.delete(f.k);
   G.frost.length = 0;
-  if (G.tide && !G.tide.over) Object.assign(G.tide, { y: null, t: 0, calm: 0, back: null });
-}
-
-/** Taken by the ink while the tide is up: back to the last lantern lit, and the ink waits a little below it. */
-export function sunk(G) {
-  const s = G.tide;
-  if (!s || s.y === null || s.over) return;
-  G.hero.safe = { ...s.back };
-  s.y = Math.max(s.y0, s.back.y - TIDE.drop);
-  s.calm = TIDE.calm;
 }
 
 function frost(G, dt) {
@@ -166,51 +154,7 @@ export function keepIn(G) {
   });
 }
 
-/**
- * The tide in the tower: it wakes once Kit is on the way up, climbs a little slower than Kit can, faster the further it
- * is left behind. Every lantern lit in the tower drives it back down and is where a fall into it leads back to.
- */
-function tide(G, dt) {
-  const s = G.tide,
-    h = G.hero;
-  if (!s || s.over) return;
-  const inside = h.x > s.x0 && h.x < s.x1;
-  if (s.y === null) {
-    if (!inside || h.y < s.from || h.y > s.to) return;
-    // (carrying on from a page mark further up, it comes from below that mark)
-    const cp = G.checkpoint;
-    s.back = cp.x > s.x0 && cp.x < s.x1 && cp.y > s.y0 ? { ...cp } : { ...s.start };
-    s.y = Math.max(s.y0, s.back.y - TIDE.drop);
-    s.t = s.calm = 0;
-    G.emit("tideRise", { x: h.x, y: h.y });
-  }
-  s.t += dt;
-  for (const l of G.lanterns)
-    if (l.lit && l.y > s.back.y + 1 && l.x > s.x0 && l.x < s.x1) {
-      s.back = { x: l.x, y: l.y };
-      s.y = Math.min(s.y, Math.max(s.y0, l.y - TIDE.drop - 3));
-      s.calm = TIDE.calm;
-      G.emit("tideFalls", { x: l.x, y: l.y });
-    }
-  if (!inside || h.y > s.to) {
-    if (h.y > s.to - 2 || h.x >= s.x1) {
-      s.over = true;
-      G.emit("tideOver", { x: h.x, y: h.y });
-      return;
-    }
-  }
-  if (s.calm > 0) s.calm -= dt;
-  else if (s.t > TIDE.warn) {
-    const k = Math.min(1, Math.max(0, (h.y - s.y - TIDE.near) / (TIDE.far - TIDE.near)));
-    s.y = Math.min(s.to, s.y + (TIDE.speed + (TIDE.chase - TIDE.speed) * k) * dt);
-  }
-  for (const e of G.foes)
-    if (!e.dead && e.x > s.x0 && e.x < s.x1 && e.y + e.h < s.y) Object.assign(e, { dead: true, deadT: G.t });
-  if (h.y + 0.35 < s.y && inside && !isSolid(G.L, Math.floor(h.x), Math.floor(h.y + 0.5))) G.pit("tide");
-}
-
 export function updateTrials(G, dt) {
   if (G.frost.length) frost(G, dt);
   if (G.rings.length) rings(G, dt);
-  tide(G, dt);
 }

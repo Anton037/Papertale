@@ -134,7 +134,7 @@ export function poseFall(e, v, R, { x, y, age, dt, L, root, fx, pose, spill, nea
   if (!v.fallen) v.fallen = { thud: false, split: false };
   const s = v.fallen;
   if (!v.loose && age >= waits && age < len) letGo(e, v, root, dir, way);
-  if (v.loose) flyLoose(v, L, dt, near && landed);
+  if (v.loose) flyLoose(v, L, dt, near ? landed : null);
   const shows = age < len && !f.gone;
   R.visible = shows;
   if (!shows) return;

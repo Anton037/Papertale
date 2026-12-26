@@ -13,7 +13,7 @@
  * `rim`: the bright line along it. `litter`: leaves lying on it. `back`, `front`, `cave`: what stands behind the path,
  * before it (low things only) and under a roof. `petals`: the colours of its wild flowers. `fliers`: butterflies,
  * dragonflies of these colours, or nobody. `hills`: the paper of the four rows of hills, near to far. `wall`: the back
- * wall of its caves.
+ * wall of its caves. `caps`: which mushrooms grow there (props.js).
  */
 const GREEN = {
   cap: "#7fae58",
@@ -56,6 +56,7 @@ const PAGES = {
     fliers: null,
   },
   "1-3": {
+    cave: ["rock", "candles", "rock", "rock", "candles"],
     cap: "#b3a05c",
     capDark: "#8d7a42",
     blades: ["#cdb970", "#bda662", "#98834a"],
@@ -82,6 +83,7 @@ const PAGES = {
     fliers: ["#5f9fd0", "#4f8fb8", "#78b8c8"],
   },
   "1-5": {
+    caps: "autumn",
     cap: "#a3a04e",
     capDark: "#7d7838",
     blades: ["#bfb762", "#aea656", "#8a843e"],

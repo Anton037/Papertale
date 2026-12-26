@@ -1,11 +1,11 @@
 // Chapter one: Lantern Pond. Every page is built round one idea of its own, and no two are walked the same way: a road
 // in two storeys (1-1), a square with three errands (1-2), a marsh with no road at all (1-3), a page crossed on the wing (1-4), a
-// hollow that moves to a drum (1-5), and a tower with the ink climbing after Kit (1-6), up to the Ink Heron's pond.
+// hollow that moves to a drum (1-5), and a tower with a fight on every floor (1-6), up to the Ink Heron's pond.
 //
 // Map characters (see world.js, wonders.js, trials.js and game.js): # ground, = one-way ledge, w ink (from p.ink), x thorns,
 // ^ warm air, Y reed wall (Kit clings to it), H lantern gate (open once its lantern "l" is struck), * spring reed, u straw,
 // o lily pad, t bell and e its painted bridges, p and d the drum's paints, m ferry, h shrine, P start, F finish lantern,
-// K page mark, L lost page, g glimmer, 1-9 signs, the inkfolk, from weak to strong: b footman, f shield bearer, s archer,
+// K page mark, L lost page, g star, 1-9 the animals with a tip, the inkfolk, from weak to strong: b footman, f shield bearer, s archer,
 // v archer with violet ink, j shinobi, T spearman, B samurai, W warden; the elite: M storm master, A still master, N shade,
 // O oni; and r crow.
 import { book, page } from "./build.js";
@@ -24,11 +24,12 @@ function reedPath() {
           ["New here? A D or arrows to walk.", "Jump with W, Space or Up."],
           ["New here? Walk with the left pad.", "Jump with the big button."],
         );
-        p.sign(
+        p.tell(
+          "mouse",
           19,
           5,
-          ["Strike with your tail: J or click.", "The third in a row is a whole ring."],
-          ["Strike: a blow with your ink tail.", "The third in a row is a whole ring."],
+          ["Somebody up ahead. Your tail is a brush:", "strike with J, or a click."],
+          ["Somebody up ahead. Your tail is a brush:", "tap Strike and paint."],
         );
         p.clear(31, 2, 34, 4).stars([31, 2]);
       },
@@ -36,19 +37,18 @@ function reedPath() {
     [
       32,
       (p) => {
-        p.ink(0, 4)
-          .ground(4, 18, 3)
-          .tell("frog", 7, 3, ["See that reed? Land on it", "and up you go. Best thing here."]);
+        p.ink(0, 4).ground(4, 18, 3).hint(7, 3, ["See that reed? Land on it", "and up you go. Best thing here."]);
         p.at(12, 3, "*").ledge(10, 17, 7).ledge(4, 7, 10).stars([4, 11], [10, 8]);
         p.ground(18, 32, 6).at(28, 6, "b");
         // (the lost page: whoever drops off this bank and looks back)
         p.den([26, 3, 32, 5]).at(27, 3, "L");
         p.clear(18, 3, 20, 5).stars([19, 3]);
-        p.sign(
+        p.tell(
+          "frog",
           21,
           6,
-          ["A sign lights up over its head:", "gold. Parry just then: K or right click."],
-          ["A sign lights up over its head:", "gold. Tap Parry just then."],
+          ["Watch for the gold over its head.", "Parry just then: K or right click."],
+          ["Watch for the gold over its head.", "Tap Parry just then."],
         );
       },
     ],
@@ -57,7 +57,7 @@ function reedPath() {
       72,
       (p) => {
         p.ground(0, 72, 3).at(2, 3, "K");
-        p.sign(7, 3, ["The gate opens when all have fallen.", "Who you run past waits for you there."]);
+        p.hint(7, 3, ["The gate opens when all have fallen.", "Who you run past waits for you there."]);
         p.at(13, 3, "*").ledge(15, 19, 7).ledge(21, 32, 9).ledge(35, 39, 8).ledge(41, 53, 10).ledge(56, 60, 7);
         p.at(27, 10, "b").at(47, 11, "b").at(24, 3, "b").at(50, 3, "b");
         p.row(31, 33, 3, "x").row(41, 43, 3, "x").ledge(35, 38, 13).stars([37, 3], [36, 14]);
@@ -68,7 +68,7 @@ function reedPath() {
     [
       28,
       (p) => {
-        p.ground(0, 8, 3).tell("turtle", 3, 3, ["Lily pads sink under your feet.", "Don't doze off on one. I did."]);
+        p.ground(0, 8, 3).hint(3, 3, ["Lily pads sink under your feet.", "Don't doze off on one. I did."]);
         p.ink(8, 28).at(10, 2, "o").at(15, 2, "o").at(20, 2, "o").at(25, 2, "o").stars([17, 6]);
       },
     ],
@@ -76,7 +76,7 @@ function reedPath() {
       53,
       (p) => {
         p.ground(0, 4, 3).ground(4, 8, 4).ground(8, 53, 5).at(10, 5, "K");
-        p.sign(14, 5, ["A duel ground shuts behind you", "until the matter is settled."]);
+        p.hint(14, 5, ["A duel ground shuts behind you", "until the matter is settled."]);
         p.ring(27, 49, 5, [
           [["b", 15]],
           [
@@ -85,7 +85,7 @@ function reedPath() {
           ],
           [["B", 15]],
         ]);
-        p.sign(21, 5, ["Hacking away only makes them quicker.", "Parry its strike, then hit back."]);
+        p.hint(21, 5, ["Hacking away only makes them quicker.", "Parry its strike, then hit back."]);
         p.clear(50, 2, 53, 4).stars([50, 2]);
       },
     ],
@@ -108,11 +108,12 @@ function fireflyBanks() {
       (p) => {
         p.ground(0, 25, 8).at(4, 8, "l").at(9, 8, "T");
         for (const x of [14, 16, 18]) p.block(x, 8, x + 1, 13, "u");
-        p.sign(
+        p.tell(
+          "mouse",
           22,
           8,
-          ["The great stroke: stand still,", "hold Strike (J or click), let go."],
-          ["The great stroke: stand still,", "hold Strike, then let go."],
+          ["This straw is thick. Stand still,", "hold Strike (J or click), let go."],
+          ["This straw is thick. Stand still,", "hold Strike, then let go."],
         );
         p.ink(25, 36).at(27, 7, "o").at(32, 7, "o");
         p.stars([1, 8], [29, 11]);
@@ -130,7 +131,7 @@ function fireflyBanks() {
         // (a charm: over the ledge behind the lamp)
         p.den([42, 4, 48, 6]).at(47, 4, "c");
         p.at(27, 3, "f").at(35, 3, "b").at(39, 3, "l");
-        p.sign(
+        p.hint(
           23,
           3,
           ["A shield stops blows, but not at its feet.", "Hold Down and strike, or parry it."],
@@ -149,7 +150,10 @@ function fireflyBanks() {
       (p) => {
         p.ground(0, 46, 8);
         for (const x of [2, 4, 6]) p.block(x, 8, x + 1, 28, "H");
-        p.at(11, 8, "K").sign(15, 8, ["A warden! Parry its gold lunges.", "Violet can't be parried: jump it."]);
+        p.at(11, 8, "K").tell("frog", 15, 8, [
+          "Behind there stands a warden. Parry gold.",
+          "Violet can't be parried: jump it.",
+        ]);
         p.at(23, 8, "W").at(31, 8, "|");
         p.clear(43, 5, 46, 7).stars([43, 5]);
       },
@@ -160,7 +164,7 @@ function fireflyBanks() {
       (p) => {
         p.ink(0, 18).at(3, 7, "o").at(8, 7, "o").at(13, 7, "o");
         p.ground(18, 42, 6).at(20, 6, "K").at(29, 6, "s").at(33, 6, "*").ledge(35, 41, 11).at(39, 12, "s");
-        p.sign(
+        p.hint(
           23,
           6,
           ["Gold ink? Parry it back!", "K or right click, just before it hits."],
@@ -199,7 +203,7 @@ function crowMarsh() {
       24,
       (p) => {
         p.ground(0, 24, 4).at(3, 4, "P").at(18, 8, "r");
-        p.tell("mouse", 7, 4, ["The crows here glint gold and swoop.", "Parry them out of the air."]);
+        p.hint(7, 4, ["The crows here glint gold and swoop.", "Parry them out of the air."]);
       },
     ],
     // old posts in the marsh, none of them wide
@@ -225,7 +229,7 @@ function crowMarsh() {
       28,
       (p) => {
         p.ground(0, 28, 4).at(2, 4, "K").at(19, 4, "v");
-        p.sign(
+        p.hint(
           6,
           4,
           ["Violet ink can't be parried.", "Jump it, or Slip: L or Shift."],
@@ -238,7 +242,10 @@ function crowMarsh() {
     [
       24,
       (p) => {
-        p.ground(0, 13, 4).sign(2, 4, ["Bamboo walls! Hold toward one to cling,", "then Jump to kick off it."]);
+        p.ground(0, 13, 4).tell("frog", 2, 4, [
+          "No ladder? Hold toward the bamboo",
+          "to cling, then Jump to kick off it.",
+        ]);
         p.block(7, 8, 8, 19, "Y").ground(12, 24, 15).block(11, 4, 12, 15, "Y");
         p.at(15, 15, "K").at(20, 15, "T");
         p.clear(21, 12, 24, 14).stars([7, 20], [21, 12]);
@@ -259,7 +266,7 @@ function crowMarsh() {
       (p) => {
         p.ground(0, 19, 4)
           .at(3, 4, "K")
-          .sign(7, 4, ["Strike the temple bell:", "painted bridges wake while it rings."])
+          .hint(7, 4, ["Strike the temple bell:", "painted bridges wake while it rings."])
           .at(16, 4, "t");
         p.ink(19, 52, 3);
         p.row(20, 23, 4, "e").row(26, 29, 6, "e").row(32, 35, 8, "e").row(38, 41, 6, "e").row(44, 49, 4, "e");
@@ -272,7 +279,7 @@ function crowMarsh() {
     [
       35,
       (p) => {
-        p.ground(0, 25, 4).tell("frog", 3, 4, ["No ladder. Kick from wall to wall", "and you'll climb right up."]);
+        p.ground(0, 25, 4).hint(3, 4, ["No ladder. Kick from wall to wall", "and you'll climb right up."]);
         p.block(7, 8, 16, 14).block(20, 4, 25, 12);
         p.block(16, 8, 17, 14, "Y").block(20, 4, 21, 12, "Y");
         p.ink(25, 35, 3).ground(29, 31, 6);
@@ -286,7 +293,7 @@ function crowMarsh() {
       (p) => {
         p.ground(0, 31, 5)
           .at(2, 5, "K")
-          .sign(6, 5, ["The monk's staff comes low, then high.", "Jump the violet, parry the gold."]);
+          .hint(6, 5, ["The monk's staff comes low, then high.", "Jump the violet, parry the gold."]);
         p.at(16, 5, "W").at(25, 5, "|").ink(31, 35, 3).ground(35, 68, 4).at(60, 4, "F").game("fortune", 54);
       },
     ],
@@ -314,7 +321,7 @@ function inkPond() {
       (p) => {
         p.ink(0, 24, 4).draft(1, 3, 4, 15);
         p.ground(24, 42, 6).at(26, 6, "K").at(35, 6, "b").at(38, 10, "r");
-        p.sign(
+        p.hint(
           30,
           6,
           ["Plunge: hold Down, Strike in the air.", "You bounce off what you hit."],
@@ -360,14 +367,14 @@ function inkPond() {
       (p) => {
         p.ground(0, 34, 6)
           .at(3, 6, "K")
-          .sign(7, 6, ["An archer captain keeps its distance.", "Send its arrows back to break its guard."]);
+          .hint(7, 6, ["An archer captain keeps its distance.", "Send its arrows back to break its guard."]);
         p.at(18, 6, "W").at(28, 6, "|");
       },
     ],
     [
       62,
       (p) => {
-        p.ground(0, 9, 6).sign(4, 6, ["The ferry of the Lanternfolk.", "Step aboard, and keep your ink ready."]);
+        p.ground(0, 9, 6).hint(4, 6, ["The ferry of the Lanternfolk.", "Step aboard, and keep your ink ready."]);
         p.ink(9, 53).at(10, 6, "m");
         p.at(21, 10, "r").at(45, 10, "r").ledge(31, 38, 8).at(36, 9, "s");
         p.ground(53, 62, 6);
@@ -380,7 +387,7 @@ function inkPond() {
       (p) => {
         p.ground(0, 26, 6)
           .at(2, 6, "K")
-          .sign(6, 6, ["A storm master never strikes just once.", "Parry to the last blow, then strike."]);
+          .hint(6, 6, ["A storm master never strikes just once.", "Parry to the last blow, then strike."]);
         p.at(17, 6, "M");
       },
     ],
@@ -409,14 +416,14 @@ function mapleHollow() {
       26,
       (p) => {
         p.ground(0, 26, 4).at(3, 4, "P").at(20, 4, "j");
-        p.tell("squirrel", 8, 4, ["Shinobi! In the leaves! They leap!", "Parry them out of the air."]);
+        p.hint(8, 4, ["Shinobi! In the leaves! They leap!", "Parry them out of the air."]);
         p.ledge(13, 16, 6).ledge(17, 20, 9).stars([19, 10]);
       },
     ],
     [
       40,
       (p) => {
-        p.ground(0, 12, 4).sign(5, 4, ["The hollow's drum: red paint holds", "on one beat, gold on the next."]);
+        p.ground(0, 12, 4).tell("squirrel", 5, 4, ["Hear the drum? Red planks hold", "on one beat, gold on the next."]);
         p.ink(12, 40).row(14, 18, 4, "p").row(21, 25, 5, "d").row(28, 32, 5, "p").row(35, 38, 4, "d");
         p.at(26, 10, "r");
       },
@@ -449,7 +456,7 @@ function mapleHollow() {
       22,
       (p) => {
         p.ground(0, 22, 17)
-          .sign(3, 17, ["A shade steps through smoke.", "Turn round: its blow comes from behind."])
+          .hint(3, 17, ["A shade steps through smoke.", "Turn round: its blow comes from behind."])
           .at(13, 17, "N");
         p.clear(18, 13, 22, 15).stars([18, 13]);
       },
@@ -473,7 +480,7 @@ function mapleHollow() {
       (p) => {
         p.ground(0, 34, 5)
           .at(3, 5, "K")
-          .sign(7, 5, ["Every drum beat rolls out to you.", "Parry the gold ones, jump the violet."]);
+          .hint(7, 5, ["Every drum beat rolls out to you.", "Parry the gold ones, jump the violet."]);
         p.at(17, 5, "W").at(27, 5, "|");
       },
     ],
@@ -508,7 +515,7 @@ function mapleHollow() {
   return { id: "1-5", warden: "drummer", chapter: 1, name: "Maple Hollow", arts: ["wings"], theme: "pond", ...b };
 }
 
-/** 1-6, the tower: the ink climbs after Kit, every lantern drives it back, and the warden waits on the roof. */
+/** 1-6, the tower: somebody to beat on every floor of it, and the warden waits on the roof. */
 function lanternNight() {
   const W = 40; // the tower's inside
   const b = book(66, [
@@ -516,8 +523,8 @@ function lanternNight() {
       58,
       (p) => {
         p.ground(0, 58, 4).at(3, 4, "P").at(23, 4, "j");
-        p.sign(8, 4, ["How you move is how you paint.", "Strike on the run, or out of a slip."]);
-        p.at(31, 4, "K").sign(35, 4, [
+        p.hint(8, 4, ["How you move is how you paint.", "Strike on the run, or out of a slip."]);
+        p.at(31, 4, "K").hint(35, 4, [
           "A still master may hold its draw for long.",
           "Wait for the gold, not for the click.",
         ]);
@@ -532,20 +539,17 @@ function lanternNight() {
         p.ground(0, W + 6, 4)
           .block(0, 11, 3, 64)
           .block(W + 3, 4, W + 6, 49);
-        p.at(5, 4, "K").tell("cat", 9, 4, [
-          "The ink climbs after you up there.",
-          "Each lantern drives it back. Hurry.",
-        ]);
-        p.tide(3, W + 3, { y0: 1, from: 7.5, to: 48, start: [6, 4] });
-        // the first floor: stairs
-        p.ledge(14, 20, 6).ledge(23, 28, 9).ledge(31, 38, 12).ledge(23, 28, 15).ledge(11, 20, 18);
-        p.at(13, 19, "l").at(18, 19, "b");
-        // the second: a reed, and bamboo
-        p.at(16, 19, "*").ledge(20, 33, 24).block(28, 30, 29, 36, "Y").block(32, 25, 33, 36, "Y");
-        p.ledge(33, 41, 35).at(39, 36, "l");
+        p.at(5, 4, "K").tell("cat", 8, 4, ["Somebody waits on every floor.", "The roof belongs to the chain."]);
+        p.tower(3, W + 3, 48, [6, 4]);
+        // the first floor: a samurai at the foot of the stairs, a shield on them
+        p.at(33, 4, "B").ledge(14, 20, 6).ledge(23, 28, 9).ledge(31, 38, 12).ledge(23, 28, 15).ledge(11, 20, 18);
+        p.at(35, 13, "f").at(12, 19, "K").at(18, 19, "b");
+        // the second: a reed, a spear at the top of it, and bamboo
+        p.at(16, 19, "*").ledge(20, 33, 24).block(28, 30, 29, 36, "Y").block(32, 25, 33, 36, "Y").at(26, 25, "T");
+        p.ledge(33, 41, 35).at(39, 36, "K");
         // the third: warm air up the well, with somebody on every landing
-        p.draft(18, 21, 33, 45).ledge(24, 30, 36).ledge(8, 15, 40).at(11, 41, "j").ledge(24, 31, 43).at(28, 44, "b");
-        p.ledge(34, 44, 46).at(36, 47, "l");
+        p.draft(18, 21, 33, 45).ledge(24, 30, 36).ledge(8, 15, 40).at(11, 41, "j").ledge(24, 31, 43).at(28, 44, "v");
+        p.ledge(34, 44, 46);
         p.ledge(3, 7, 21).stars([41, 4], [37, 13], [4, 22], [8, 41]);
         p.way(12, 4, "up");
       },
@@ -559,7 +563,7 @@ function lanternNight() {
           .den([29, 43, 36, 46])
           .at(30, 43, "L")
           .at(3, 49, "K")
-          .sign(7, 49, ["Jump the chain when it whirls low.", "Parry its throw to reel the warden in."]);
+          .hint(7, 49, ["Jump the chain when it whirls low.", "Parry its throw to reel the warden in."]);
         p.at(18, 49, "W").at(27, 49, "|");
         p.way(33, 49, "down");
       },
@@ -595,7 +599,7 @@ function lanternNight() {
 
 function heronArena() {
   const p = page(46, 18);
-  p.ground(0, 46, 3).at(3, 3, "P").at(8, 3, "1").at(12, 3, "D");
+  p.ground(0, 46, 3).at(3, 3, "P").at(12, 3, "D");
   return {
     id: "1-B",
     chapter: 1,
@@ -605,11 +609,8 @@ function heronArena() {
     boss: "heron",
     dusk: true,
     map: p.rows(),
-    signs: {
-      1: {
-        text: ["Three perfect parries in a row", "leave you a gold ring: Strike throws it."],
-      },
-    },
+    signs: {},
+    hints: [{ x: 8.5, y: 3, text: ["Three perfect parries in a row", "leave you a gold ring: Strike throws it."] }],
     arena: {
       x0: 13,
       x1: 45,
