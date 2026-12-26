@@ -378,7 +378,8 @@ void main() {
   vec4 t = texture(uMap, vUv) * vColor;
   // (light has no place in black and white; what covers, does)
   t.a *= 1.0 - uWashInk.w * (1.0 - vAir.y);
-  color = vec4(noir(mix(screen(t.rgb), uFog.rgb, vAir.x), 0.0) * t.a, t.a * vAir.y);
+  // (light covers a little, too: gold over a bright page stays gold and doesn't burn out to white)
+  color = vec4(noir(mix(screen(t.rgb), uFog.rgb, vAir.x), 0.0) * t.a, t.a * max(vAir.y, 0.5));
 }`;
 
 /** The lamp map's ground: clouds passing over the sun, as wide soft patches of shade. */
