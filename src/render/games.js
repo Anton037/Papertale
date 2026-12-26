@@ -470,7 +470,7 @@ export function createGamesView({ G, snow, still, root, anims }) {
 
   // ---------- the box of fortunes, and the rack where bad ones are left ----------
   function fortune(g) {
-    const RACK = 1.75;
+    const RACK = 1.6;
     {
       const o = new GFX.Group(),
         s = new Snip(),

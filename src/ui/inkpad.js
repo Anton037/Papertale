@@ -61,7 +61,8 @@ export function createInkpad(el, { onTap, onStroke, onCircle }) {
     g.lineCap = "round";
     for (const s of strokes) {
       s.gold = s.round ? Math.min(1, s.gold + dt * 3.5) : 0;
-      for (const p of s.pts) p.age += dt / (s.round ? GOLD : 1);
+      // (what is still being drawn stays wet much longer)
+      for (const p of s.pts) p.age += (s === now ? 0.2 : 1 / (s.round ? GOLD : 1)) * dt;
       while (s.pts.length && s.pts[0].age > LIFE) s.pts.shift();
       // the whole stroke in one colour, thinner where the brush was quick and where the paper has drunk most of it
       const lay = (color, grow, dx) => {
@@ -79,7 +80,7 @@ export function createInkpad(el, { onTap, onStroke, onCircle }) {
           g.stroke();
         }
       };
-      lay("rgba(255,244,220,.28)", 1.35, 0);
+      lay("rgba(255,244,220,.42)", 1.35, 0);
       lay("#1b1424", 1, 0);
       if (s.gold) {
         g.globalAlpha = s.gold;

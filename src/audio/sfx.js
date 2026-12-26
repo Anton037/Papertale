@@ -53,8 +53,8 @@ const PAPER_GROUND = [["foot_paper", 0.42]];
 // -15 to -12, with the music near -19 integrated. Re-measure with tools/loudness.mjs after changing a recipe.
 const MIX = {
   gameTap: -3,
-  gameDrop: -4,
-  gameSet: -6,
+  gameDrop: -7,
+  gameSet: -1.5,
   gameKnock: -3,
   gameFall: -3,
   gameChime: 0,
@@ -62,11 +62,11 @@ const MIX = {
   gameMiss: -4,
   gameRight: -3,
   gameShake: -3,
-  gameDraw: -3,
+  gameDraw: -6,
   gameTie: -5,
-  gameWon: -3,
-  pet: -4,
-  brushMenu: -8,
+  gameWon: -4,
+  pet: 1.5,
+  brushMenu: 0,
   vault: -4.5,
   scrollWake: 0,
   drumSoon: 0,
@@ -2068,8 +2068,8 @@ export function createSfx(A) {
       else for (const i of [1, 0]) A.note("shamisen", ladder(A, 52, i), { when: A.now + 0.78 - i * 0.16, dur: 0.8, gain: 0.13 }); // prettier-ignore
     },
     gameTie: () => {
-      rec("crease", 0.24, { rate: 1.2 });
-      rec("crease", 0.2, { rate: 1.5, at: 0.12 });
+      rec("crumple", 0.24, { rate: 1.7 });
+      rec("page", 0.2, { rate: 1.6, at: 0.12 });
     },
     // the whole street claps: drums, a run up the koto, and shrine bells
     gameWon: () => {
