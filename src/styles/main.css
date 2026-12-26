@@ -447,6 +447,7 @@ body.touch-play #pageTitle.guardian { top: 63%; bottom: auto; }
 /* Kit's papers */
 .papers { max-width: min(860px, 94vw); text-align: center; }
 .papers p { font-size: 16px; margin: 0 0 10px; }
+.card.inks .plist { grid-template-columns: repeat(4, 1fr); }
 .plist { display: grid; grid-template-columns: repeat(auto-fit, minmax(138px, 1fr)); gap: 10px; }
 .paper { display: flex; flex-direction: column; align-items: center; padding: 10px 8px; font-size: 15px; }
 .paper .kit { width: 86px; height: 74px; filter: drop-shadow(0 3px 3px rgba(70,40,25,.35)); }

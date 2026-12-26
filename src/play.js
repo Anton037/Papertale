@@ -23,11 +23,12 @@ import { createBirds } from "./render/birds.js";
 import { createStirrings } from "./render/stirrings.js";
 import { createTellers } from "./render/tellers.js";
 import { createTaunts } from "./render/taunts.js";
-import { INK } from "./render/heroInk.js";
+import { INK, LIGHT } from "./render/heroInk.js";
 import { GREAT } from "./game/greatActs.js";
 import { charmFx } from "./render/charms.js";
 import { createWonderFx } from "./render/wonderFx.js";
 import { createGameFx } from "./render/gameFx.js";
+import { createGuide } from "./render/guide.js";
 import { damp, clamp } from "./render/origami.js";
 import { createCoach } from "./coach.js";
 import { createWash } from "./render/wash.js";
@@ -114,11 +115,12 @@ export function createPlay(
     shrines = {},
     charm = null,
     charms = {},
+    kept = null,
     won = false,
   } = {},
 ) {
   const { stage, views, fx, sfx, hud } = app;
-  const G = createGame(def, { unlocks, practice, shrines, charm, charms });
+  const G = createGame(def, { unlocks, practice, shrines, charm, charms, kept });
   const resumed = !!resume && G.resume(resume);
   // behind the title and the book the page is scenery: no tutorial signs over the logo, no ink creatures wandering by
   if (backdrop) {
@@ -549,9 +551,32 @@ export function createPlay(
         poem: VERSES[def.id],
         onShrine: () => app.onShrine?.(G),
       });
+  // whoever wins a small game is shown to a glimmer
+  const guide = backdrop
+    ? null
+    : createGuide(level.root, {
+        G,
+        fx,
+        sfx,
+        panAt: (x) => panAt(x),
+        onSet() {
+          if (app.save.seen.guide) return;
+          app.save.seen.guide = true;
+          hud.toast("The paper crane knows where a glimmer is hidden. Follow it.", 5);
+        },
+      });
   const gameFx = backdrop
     ? null
-    : createGameFx({ G, fx, hud, level, shake, vibrate, keep: (n) => app.onGame?.(G, n) ?? 0 });
+    : createGameFx({
+        G,
+        onWon: (x, y) => guide?.set(x, y),
+        fx,
+        hud,
+        level,
+        shake,
+        vibrate,
+        keep: (n) => app.onGame?.(G, n) ?? 0,
+      });
   const charmed = backdrop
     ? null
     : charmFx({
@@ -683,7 +708,7 @@ export function createPlay(
           up: 0,
           wait: e.move === "blot" ? 0.13 : 0.06,
           life: e.heavy ? 0.24 : 0.18,
-          color: e.heavy ? "#e8f3ff" : "#a9c8ff",
+          color: e.heavy ? LIGHT.heavy : LIGHT.plain,
           ink: true,
         });
         kick(h.face * (e.heavy ? 0.12 : 0.08), 0);
@@ -712,7 +737,7 @@ export function createPlay(
         }
         break;
       case "dash":
-        fx.slash("dash", h.x, h.y + 0.55, h.face, { follow: h, scale: 2.4, life: 0.22, color: "#a9c8ff", ink: true });
+        fx.slash("dash", h.x, h.y + 0.55, h.face, { follow: h, scale: 2.4, life: 0.22, color: LIGHT.plain, ink: true });
         if (!backdrop) sweep(3.2);
         fx.scraps(h.x, h.y + 0.5, {
           n: 8,
@@ -1625,6 +1650,7 @@ export function createPlay(
         }
         break;
       case "glimmer": {
+        app.onFound?.(G);
         // the star itself swells, spins and shrinks away instead of vanishing on the spot
         const gi = G.glimmers.findIndex((g) => g.x === e.x && g.y === e.y);
         if (level.glimmers?.[gi]) fx.pop(level.glimmers[gi]);
@@ -1662,6 +1688,7 @@ export function createPlay(
         fx.burst(e.x, e.y, { color: "#fff6dc", size: 5, life: 0.6 });
         fx.scraps(e.x, e.y, { n: 24, colors: ["#fff6dc", "#ffd25e"], speed: 5, up: 3, size: 0.14, life: 1.4, grav: 4 });
         fx.word(e.x, e.y + 1, "A lost page!", "big");
+        app.onFound?.(G);
         hud.page(G);
         vibrate(40);
         break;
@@ -2063,10 +2090,12 @@ export function createPlay(
     snapCam = false;
   function fade(dt) {
     let k = 0;
-    if (G.state === "dead") k = clamp((G.stateT - 0.3) / 0.5, 0, 1);
+    if (G.state === "dead")
+      k = clamp((G.stateT - 0.45) / 0.5, 0, 1); // (once Kit has come down)
     else if (fadeOut > 0) k = Math.max(0, (fadeOut -= dt) / 0.5);
     if (Math.abs(k - fadeK) < 0.002) return;
-    if (fadeK === 0 && k > 0 && G.state === "dead") {
+    if (k > 0 && k < 0.6 && G.state === "dead") {
+      // (it follows whoever is still falling)
       const p = stage.project(G.hero.x, G.hero.y + 0.6);
       inkFade.style.setProperty("--fx", `${(p.x / stage.size.W) * 100}%`);
       inkFade.style.setProperty("--fy", `${(p.y / stage.size.H) * 100}%`);
@@ -2198,6 +2227,7 @@ export function createPlay(
     drew("touches", touches, pdt);
     drew("wonders", wonders, pdt);
     drew("games", gameFx, pdt);
+    drew("guide", guide, pdt, G.state !== "play" || engaged());
     drew("birds", birds, pdt, pt, G, v, hw, !unfolding());
     drew("tellers", tellers, pdt, pt, v, hw);
     drew("taunts", taunts, pdt);
@@ -2300,7 +2330,7 @@ export function createPlay(
     if (blotT > 0 && (blotT -= dt) <= 0 && h.atk?.move === "blot") {
       const x = h.x + h.face * 1.45;
       if (h.ground) {
-        fx.blot(x, h.y, { n: 2, size: 0.7, color: "#1b2a63" });
+        fx.blot(x, h.y, { n: 2, size: 0.7, color: INK[0] });
         level.nudge(x, h.y, 2.4, 1);
         ripple(x, 1.5, 1.2, 0.4);
       }

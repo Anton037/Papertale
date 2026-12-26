@@ -8,7 +8,8 @@ import { C } from "../game/hero.js";
 import { CHARM } from "../game/charms.js";
 import { cellAt } from "../game/world.js";
 import { makeDizzy } from "./bosses.js";
-import { createHeroInk } from "./heroInk.js";
+import { INK, createHeroInk, dipIn } from "./heroInk.js";
+import { INKS, TURNS } from "../inks.js";
 import { createHeroPose } from "./heroPose.js";
 import { createIdle, REST } from "./idle.js";
 import { CHARM_LOOK, charmPieces } from "../charmArt.js";
@@ -30,6 +31,7 @@ const INK_AT = {
   caught: 0,
 };
 const PLAIN = {
+  wet: ["#1f3074", "#3a5cb0"], // the tip of the tail, dipped in its ink
   l: "#f39a4a",
   m: "#de7430",
   d: "#b65622",
@@ -54,6 +56,10 @@ const LOOKS = {
   },
 };
 let PAL = PLAIN;
+// on a festival night: which of the inks is next (-1: it is always the same one)
+let turning = -1;
+/** What the tail paints with a colour of its own. */
+const STROKES_OF = new Set(["slash", "drawCut", "dash", "dive", "stompStart", "wings", "bigJump"]);
 
 /** The scarf knotted at a puppet's neck (only in a look that has one): a band and a flap that streams behind. */
 function scarf(P, mat, parent, x, y, s = 1) {
@@ -352,7 +358,7 @@ function buildFox(mat) {
           [-0.27, 0.05],
           [-0.12, 0.13],
         ],
-        c: "#3a5cb0",
+        c: P.wet[1],
       },
       {
         p: [
@@ -362,7 +368,7 @@ function buildFox(mat) {
           [-0.1, 0.17],
           [-0.21, 0.12],
         ],
-        c: "#1f3074",
+        c: P.wet[0],
       },
     ],
     mat,
@@ -1082,7 +1088,7 @@ export function createHeroView(stage) {
     if ((h.dodge || h.dash || h.draw || (h.dive && h.dive.t < 0.3)) && ghostT <= 0) {
       ghostT = h.draw ? 0.025 : h.dive && !h.dodge && !h.dash ? 0.06 : 0.04;
       // the slip's pale blue would vanish on snow; the plunge leaves a streak of ink
-      const col = h.dash || h.draw ? "#5f86d8" : h.dodge ? (st.snow ? "#7fa3d6" : "#dcecff") : "#3a5cb0";
+      const col = h.dash || h.draw ? "#5f86d8" : h.dodge ? (st.snow ? "#7fa3d6" : "#dcecff") : INK[1];
       ghost(root.position.x, root.position.y, -0.08, col);
     }
     for (const g of ghosts) {
@@ -1171,6 +1177,7 @@ export function createHeroView(stage) {
   let lastHero = null;
   function onEvent(e) {
     if (e.type === "foeDown") idle.won();
+    if (turning >= 0 && STROKES_OF.has(e.type)) dipIn(TURNS[turning++ % TURNS.length]);
     if ((e.type === "bigJump" && e.k > 0.45) || e.type === "wallJump") {
       st.flip = 0;
       // (forward over the top of a leap; off a wall at once, and backwards)
@@ -1209,13 +1216,16 @@ export function createHeroView(stage) {
 
   let lookKey = "plain|";
   /** Dress the hero in a look ("plain", or "lantern" once the Heron is freed): the puppet is folded again in it. */
-  function setLook(name, paper = null) {
-    const key = name + "|" + (paper?.id || "");
+  function setLook(name, paper = null, dip = INKS[0]) {
+    const key = `${name}|${paper?.id || ""}|${dip.id}`;
     if (key === lookKey) return PAL;
     lookKey = key;
     PAL = LOOKS[name] || PLAIN;
     // a paper of the player's choosing, with the scarf over it once Kit has one
     if (paper?.look) PAL = { ...paper.look, ...(PAL.scarf ? SCARF : {}) };
+    turning = dip.turns ? 0 : -1;
+    dipIn(dip);
+    PAL = { ...PAL, wet: [INK[0], INK[1]] };
     fold();
     return PAL;
   }

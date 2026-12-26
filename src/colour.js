@@ -2,12 +2,14 @@
 // story is told in grey ink, and beating a Guardian wins a part of it back: its chapter in the book, the lost pages
 // found there, the cards that tell of it, and the picture behind the title. Nothing turns colourful by itself.
 
+import { pageKept } from "./save.js";
+
 /** The page nobody ever wrote on (levels/last.js). It holds its own colour. */
 export const LAST = "3-1";
 /** It opens once every lost page is found and both Guardians are free. */
 export const lastOpen = (save, chapters) =>
   chapters.every((c) => isWon(save, c.levels[0].id)) &&
-  chapters.every((c) => c.levels.every((l) => !l.map.some((r) => r.includes("L")) || save.best[l.id]?.page));
+  chapters.every((c) => c.levels.every((l) => !l.map.some((r) => r.includes("L")) || pageKept(save, l.id)));
 
 /** The page a chapter's colour is held on: its Guardian's ("1-3" -> "1-B"), or the last page itself. */
 const heldBy = (id) => (id === LAST ? LAST : `${String(id).split("-")[0]}-B`);
