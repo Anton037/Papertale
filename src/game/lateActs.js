@@ -305,13 +305,19 @@ export function ring(G, b, { dt, hc, fast }) {
 /** What still hangs in the air falls with the Owl. */
 export const dropRing = (G) => (G.shots = G.shots.filter((s) => !(s.ring && s.hold)));
 
-// its strings on foot: g a cut with one wing, v both wings into the snow; the number holds that blow back
-const BOUTS = [
-  [["g", 0], ["g", 0], ["v", 0], ["g", 0.1], ["g", 0]],
-  [["g", 0], ["v", 0], ["g", 0], ["g", 0.35], ["g", 0]],
-  [["g", 0.3], ["g", 0], ["g", 0], ["v", 0], ["g", 0]],
-  [["v", 0], ["g", 0], ["g", 0.4], ["g", 0], ["v", 0], ["g", 0]],
-]; // prettier-ignore
+/**
+ * Its attack on foot, a new one each time: "g" a cut with one wing, "v" both wings into the snow; the number holds that
+ * blow back. It ends on a cut, and Kit never has to jump twice running.
+ */
+function bout() {
+  const n = 5 + Math.floor(Math.random() * 2),
+    str = [];
+  for (let i = 0; i < n; i++) {
+    const v = i < n - 1 && str.at(-1)?.[0] !== "v" && Math.random() < 0.3;
+    str.push([v ? "v" : "g", Math.random() < 0.6 ? 0 : 0.1 + Math.random() * 0.35]);
+  }
+  return str;
+}
 /**
  * On foot. It lands before Kit and fights like a warden: cuts with either wing (gold), and both at once into the snow
  * (violet, a wave to each side). Send every cut back and it lies there open; let one through and it is off to its perch.
@@ -333,7 +339,7 @@ export function onFoot(G, b, { dt, H, hc, fast }) {
     b.y = lerp(s.path.fy, A.floor, k * k);
     b.flying = k < 1;
     if (k >= 1) {
-      Object.assign(s, { str: oneOf(BOUTS), t: 0 });
+      Object.assign(s, { str: bout(), t: 0 });
       b.y = A.floor;
       G.emit("bossLand", { x: b.x, y: b.y, snow: true });
       G.emit("owlStands", { x: b.x, y: b.y });

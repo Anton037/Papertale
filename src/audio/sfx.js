@@ -4,6 +4,7 @@
 // instrument bank, tools/build-instruments.py): koto and shamisen, a shakuhachi, a temple's bowl bell (rin) and
 // shrine bells (suzu), taiko, wooden clappers (hyoshigi) and the war conch (horagai). A chain of parries climbs the
 // music's chord. The tuned notes follow the song's key (see Audio.setKey), so a jingle never rubs against the music.
+import { guardianTell } from "../game/moves.js";
 import { C as HERO } from "../game/hero.js";
 
 // the scale of old koto tunes (hirajoshi): what sounds where no melody is playing, over a fight's drums
@@ -494,6 +495,49 @@ export function createSfx(A) {
   const feet = (kind, k = 1, rate = 1) => {
     for (const [take, g, up = 1] of GROUND[kind] || PAPER_GROUND) rec(take, g * k, { rate: rate * up });
   };
+  /** What a raised weapon is about to do, one figure for each kind of blow (`tell` of the "windup" event). */
+  const SIGNS = {
+    // a plain blow: one dry tick
+    cut() {
+      A.drum("hyoshigi", { gain: 0.5, rate: 1.5, when: A.now + 0.05 });
+    },
+    // two hearts: two heavy strings, one for each
+    heavy() {
+      [0.04, 0.17].forEach((at) => {
+        A.note("shamisen", 57, { when: A.now + at, dur: 0.14, gain: 0.13 });
+        A.drum("hyoshigi", { gain: 0.32, rate: 0.6, when: A.now + at });
+      });
+    },
+    // it runs in: quick feet, coming nearer
+    dash() {
+      [0.03, 0.09, 0.15, 0.21].forEach((at, i) =>
+        A.drum("shime", { gain: 0.16 + i * 0.07, rate: 1.3 + i * 0.12, when: A.now + at }),
+      );
+    },
+    // up it goes: a whistle that climbs
+    leap() {
+      A.tone({ freq: 620, glide: 2.4, dur: 0.24, gain: 0.09, type: "triangle", attack: 0.03, when: A.now + 0.04 });
+      A.noise({ dur: 0.24, freq: 1200, sweep: 2.4, q: 3, gain: 0.1, attack: 0.05, when: A.now + 0.04 });
+    },
+    // something will fly: a string drawn tight, and plucked
+    throw() {
+      A.note("shamisen", 76, { when: A.now + 0.04, dur: 0.08, gain: 0.16 });
+      A.note("shamisen", 83, { when: A.now + 0.13, dur: 0.14, gain: 0.18 });
+    },
+    // along the ground: a scrape that sinks
+    low() {
+      A.noise({ dur: 0.26, freq: 2600, sweep: 0.25, q: 2.2, gain: 0.3, attack: 0.02, when: A.now + 0.03 });
+      A.note("koto", 69, { when: A.now + 0.03, dur: 0.12, gain: 0.14 });
+      A.note("koto", 62, { when: A.now + 0.14, dur: 0.16, gain: 0.16 });
+    },
+    // a club or a foot comes down: a roll on the big drum's rim that ends in a thud
+    slam() {
+      for (const at of [0.03, 0.08, 0.13]) A.drum("hyoshigi", { gain: 0.3, rate: 0.72, when: A.now + at });
+      A.drum("taikoHand", { gain: 0.6, rate: 0.9, when: A.now + 0.2 });
+      A.drum("hyoshigi", { gain: 0.45, rate: 0.55, when: A.now + 0.2 });
+    },
+  };
+
   const S = {
     step(kind) {
       const t = A.now;
@@ -855,7 +899,15 @@ export function createSfx(A) {
         A.drum("horagai", { gain: 0.24, rate: long ? 1 : 1.35, dur: long ? 0.75 : 0.5 });
       }
     },
-    windup: ({ kind }) => S.glint({ kind: kind === "gold" ? "gold" : "violet", long: true }),
+    // a fighter's: the colour first (a bell to parry, a horn to get away), then what kind of blow it is, always the same
+    // little figure whoever strikes it. All of it is said within 0.3 s, and high enough for a phone's speaker.
+    windup: ({ kind, tell }) => {
+      const sign = SIGNS[tell];
+      if (!sign) return S.glint({ kind: kind === "gold" ? "gold" : "violet", long: true });
+      if (kind === "gold") A.note("rin", 91, { dur: 0.25, gain: 0.1 });
+      else A.drum("horagai", { gain: 0.2, rate: 1.35, dur: 0.3 });
+      sign();
+    },
     // a folded Guardian shakes itself open again: a big sheet uncrumpling and a low horn, the fight is back on
     // a broad brush across the whole page, wet at first and dry at the end
     brush: () => {
@@ -2305,7 +2357,7 @@ export function createSfx(A) {
     // (longer) a sweep, and the moment it unfolds from a fold-over
     if (b && !b.dead) {
       const pan = panAt(b.x);
-      if (b.glint && b.glint !== w.glint) play("glint", { kind: b.glint, long: b.mode === "sweep", pan });
+      if (b.glint && b.glint !== w.glint) play("windup", { kind: b.glint, tell: guardianTell(b), pan });
       if (w.mode === "folded" && b.mode !== "folded") play("unfold", { pan });
       w.mode = b.mode;
     } else w.mode = null;

@@ -54,13 +54,17 @@ const answerAll = ({ G, e, h }, secs = 6) =>
     return { ...idle, jump: !!up && !!h.ground, jumpHeld: !!up };
   });
 
-test("every elite is fought like a samurai: the second blow into its guard is parried, a parried string opens it", () => {
+test("every elite is fought like a samurai: a blow into its guard is answered, a parried string opens it", () => {
   for (const char of "MANO") {
     const a = duel(char, 1.4);
     hurtFoe(a.G, a.e, 3, "slash");
     hurtFoe(a.G, a.e, 3, "slash");
     const seen = names(a.G.events);
-    assert.ok(seen.includes("clash") && seen.includes("foeParry"), `${char}: ${[...new Set(seen)]}`);
+    // (parried, stepped out of, leapt over, or it is smoke: what matters is that nothing lands and something comes back)
+    assert.ok(
+      ["foeParry", "dart", "vault", "vanish", "bladeLock"].some((k) => seen.includes(k)),
+      `${char}: ${[...new Set(seen)]}`,
+    );
     assert.equal(a.e.hp, a.e.maxHp, char);
 
     const b = duel(char, 1.6);
@@ -201,21 +205,26 @@ const hammer = (G, secs, every = 0.17) => {
   );
 };
 
-const toLock = ({ G, e }) => {
-  for (let i = 0; i < 12 && e.mode !== "lock"; i++) hammer(G, 0.1, 0.1);
+/** Kit in front of one that has just caught the tail on its weapon. */
+const toLock = (char) => {
+  const real = Math.random;
+  // (how it answers a second blow is settled by dice: this is the roll for blade to blade)
+  Math.random = () => 0.3;
+  const d = duel(char, 1.3);
+  for (let i = 0; i < 12 && d.e.mode !== "lock"; i++) hammer(d.G, 0.1, 0.1);
+  Math.random = real;
+  assert.equal(d.e.mode, "lock", `${char} locks`);
+  return d;
 };
 
-test("a second quick blow locks blades: a parry wins it, a slip leaves it, and hammering on costs a heart", () => {
+test("a second quick blow can lock blades: a parry wins it, a slip leaves it, and hammering on costs a heart", () => {
   for (const char of "bf") {
-    const lost = duel(char, 1.3);
-    const seen = hammer(lost.G, 1);
-    assert.ok(seen.includes("bladeLock"), `${char} locks`);
-    assert.equal(lost.G.stats.hits, 1);
+    const lost = toLock(char);
+    hammer(lost.G, 1);
+    assert.ok(lost.G.stats.hits >= 1);
     assert.ok(!lost.e.dead);
 
-    const won = duel(char, 1.3);
-    toLock(won);
-    assert.equal(won.e.mode, "lock");
+    const won = toLock(char);
     const at = won.h.x;
     run(won.G, 0.1, () => ({ ...idle, x: -1, act: true }));
     assert.ok(Math.abs(won.h.x - at) < 0.1, "Kit's feet are held");
@@ -223,8 +232,7 @@ test("a second quick blow locks blades: a parry wins it, a slip leaves it, and h
     assert.ok(won.e.dead || won.e.mode === "open", "thrown back");
     assert.equal(won.G.stats.hits, 0);
 
-    const left = duel(char, 1.3);
-    toLock(left);
+    const left = toLock(char);
     run(left.G, 0.6, (t) => ({ ...idle, x: 1, dodge: t === 0 }));
     assert.equal(left.G.stats.hits, 0, "slipped out of it");
   }
@@ -233,9 +241,11 @@ test("a second quick blow locks blades: a parry wins it, a slip leaves it, and h
 test("a footman taken by surprise is on guard before the second blow", () => {
   const { G, e } = duel("b", 1.3);
   Object.assign(e, { mode: "idle" });
-  toLock({ G, e });
-  assert.ok(!e.dead);
-  assert.equal(e.mode, "lock");
+  hurtFoe(G, e, 3, "slash");
+  assert.equal(e.hp, e.maxHp - 3);
+  hurtFoe(G, e, 3, "slash");
+  hurtFoe(G, e, 3, "slash");
+  assert.ok(e.hp >= e.maxHp - 6, "one more at most finds its way through");
 });
 
 test("throwers spring back from a blow and answer it; a slip still finds them", () => {

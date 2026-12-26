@@ -10,6 +10,12 @@ const { pages } = KANJI;
  */
 export const HIGHLIGHTS = [
   {
+    v: "20.21",
+    sign: KANJI.fine[0], // to see
+    head: "Read every blow",
+    text: "Attacks are never the same twice. A sign shows each blow, and hammering gets you nowhere.",
+  },
+  {
     v: "20.20",
     sign: KANJI.play, // play
     head: "Games by the path",
@@ -51,12 +57,6 @@ export const HIGHLIGHTS = [
     head: "New blows, no tricks",
     text: "Wardens and masters fight fair and harder: low sweeps, spinning cuts, thrown stones.",
   },
-  {
-    v: "20.11",
-    sign: pages["1-6"][0], // lantern
-    head: "Bigger Guardian fights",
-    text: "The Heron steals the light. The Owl lifts the fight above the clouds. Bring wings.",
-  },
 ];
 
 /** Is version `a` newer than `b`? ("19.10" is newer than "19.9"; a patch counts too.) */
@@ -70,6 +70,8 @@ export function newer(a, b) {
 export const newSince = (since) => (since ? HIGHLIGHTS.filter((h) => newer(h.v, since)) : []);
 
 export const NEWS = {
+  20.21:
+    "Papertale 20.21: no two attacks are alike any more, so read the sign over an enemy's head. It lights up gold to parry or violet to jump, always a moment before the blow. Whoever hammers Attack is parried, dodged and leapt over. The pause menu lists all seven signs",
   "20.20":
     "Papertale 20.20: every page has a small game by the path: keep a paper balloon in the air, strike the rings from under a daruma, answer the wind chimes or shake a fortune out of its box. Crouch beside an animal to pet it, and draw on the title page with a finger",
   20.19:

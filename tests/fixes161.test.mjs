@@ -99,7 +99,7 @@ test("a stomp opens a guard once; a second one soon after meets the blade, a lat
   assert.equal(e.hp, hp);
   assert.notEqual(e.mode, "open", "braced");
   guard();
-  G.t += DUEL.braced + 0.1;
+  G.t += Math.max(DUEL.braced, DUEL.recall) + 0.1;
   hurtFoe(G, e, 5, "stomp");
   assert.equal(e.mode, "open", "and off its guard again later");
   const left = e.hp;

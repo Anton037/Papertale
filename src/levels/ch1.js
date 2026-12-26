@@ -44,8 +44,8 @@ function reedPath() {
         p.sign(
           20,
           6,
-          ["A blade flashes gold, then falls.", "Parry just then: K or right click."],
-          ["A blade flashes gold, then falls.", "Tap Parry just then."],
+          ["A sign lights up over its head:", "gold. Parry just then: K or right click."],
+          ["A sign lights up over its head:", "gold. Tap Parry just then."],
         );
       },
     ],
@@ -81,7 +81,7 @@ function reedPath() {
           ],
           [["B", 15]],
         ]).arc(31, 8, 45, 8, 5, 1);
-        p.sign(21, 5, ["Hacking at a raised guard fails.", "Parry its strike, then hit back."]);
+        p.sign(21, 5, ["Hacking away only makes them quicker.", "Parry its strike, then hit back."]);
       },
     ],
     [

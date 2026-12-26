@@ -7,6 +7,7 @@ import { paperMat, glow, ellipsePts, keep, shapeOf } from "./paper.js";
 import { dash, strokeMat, swingGeo, thrustGeo } from "./brushwork.js";
 import { SUMI } from "./motifs.js";
 import { DUEL, flashOf } from "../game/duelist.js";
+import { signOf } from "../game/moves.js";
 import { WHIRL } from "../game/kits.js";
 
 const GOLD = "#ffc94d",
@@ -1798,6 +1799,7 @@ function modePose(e, v, look, t) {
     case "dart":
       return e.dartV * (e.face || 1) > 0 ? DART_IN : DART_OUT;
     case "skip":
+    case "over":
       return SKIP;
     case "fake":
       // everything but the flash
@@ -1835,8 +1837,7 @@ function modePose(e, v, look, t) {
     case "sweep":
       return SWEEP;
     case "stamp":
-      // (and the first of two comes down before the staff goes up again)
-      return e.quick && e.mt < 0.17 ? S.stamped || STAMP : S.stamp || STAMP;
+      return S.stamp || STAMP;
     case "brace":
       return S.brace || BRACE;
     case "charge":
@@ -1913,7 +1914,7 @@ const springTo = (o, to, k, z, dt) => ((o.a = spring(step, o.a, o.v, to, k, z, d
 function turning(e) {
   const m = e.str?.[e.n];
   let u = 0;
-  if (e.mode === "reap") u = (e.mt - (e.quick ? 0.28 : 0.42)) / 0.24;
+  if (e.mode === "reap") u = (e.mt - e.windFor + 0.18) / 0.24;
   else if (e.mode === "reaped") u = (e.mt + 0.18) / 0.24;
   else if (m?.spin || m?.wide) {
     const lead = 0.2,
@@ -2075,15 +2076,19 @@ export function poseFighter(e, v, R, dt, t, look, fx = null) {
     v.weapon.rotation.z = 0;
   }
   // the flash at the weapon's tip, and the same colour behind the mask
+  // (only once the blow is really on its way: the same moment as the sign over its head, see game/moves.js)
+  const sign = signOf(e);
   const tell = e.dead
     ? null
     : e.mode
-      ? e.glint || null
+      ? v.warden
+        ? (sign?.lit && e.glint) || null
+        : e.glint || null
       : e.butt > 0
         ? v.type === "roller"
           ? "violet"
           : "gold"
-        : drawn > 0
+        : drawn > 0 && sign?.lit
           ? v.type === "archer"
             ? "gold"
             : "violet"

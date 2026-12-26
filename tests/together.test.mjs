@@ -72,9 +72,12 @@ test("scratching a warden's guard fills the stroke no faster than glancing off a
   const { G, e } = meet("W", { warden: "sword" });
   set(e, "stalk");
   hurtFoe(G, e, 2, "slash");
+  assert.equal(G.brush.ink, 0, "a blow that only rings is worth nothing");
+  G.greed = null;
+  hurtFoe(G, e, 2, "stomp");
   assert.equal(G.brush.ink, WORD.scratch);
   set(e, "open");
-  hurtFoe(G, e, 4, "stomp");
+  hurtFoe(G, e, 4, "slash");
   assert.equal(G.brush.ink, WORD.scratch + WORD.blow);
 });
 

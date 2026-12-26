@@ -103,7 +103,7 @@ export const maySpring = (G, e, dx) =>
 export function springs(G, e) {
   e.spring = { t: 0, y: e.y, vy: TRICKS.spring.up, n: 0, up: false };
   e.sprang = G.t;
-  G.emit("windup", { x: e.x, y: e.y + 1.1, kind: e.violet ? "violet" : "gold" });
+  G.emit("windup", { x: e.x, y: e.y + 1.1, kind: e.violet ? "violet" : "gold", tell: "throw", by: e.kind });
 }
 
 /** Returns true while it is in the air (or bent to leave the ground). */
