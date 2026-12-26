@@ -188,7 +188,7 @@ test("a Guardian that has had enough of the hammering beats Kit off, and that co
     let blows = 0;
     for (let t = 0; t < 6 && h.hp === hp; t += STEP) {
       if (b.mode !== "idle") Object.assign(b, { mode: "idle", mt: 0 });
-      Object.assign(h, { x: b.x - 1.2, y: Math.max(h.y, def.arena.floor), face: 1 });
+      Object.assign(h, { x: b.x - 1.2, y: Math.max(h.y, b.y), face: 1 });
       h.inv = 0.1; // (out of harm's way of everything but that)
       b.mt = 0;
       G.step(STEP, { ...idle, act: Math.floor(t * 120) % 20 === 0, jumpHeld: true, jump: h.ground });
