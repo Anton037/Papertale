@@ -52,7 +52,7 @@ async function press(page, value, timeout = 30000) {
   await button.waitFor({ timeout });
   // buttons fold in with an animation: click where they end up
   await page.waitForTimeout(450);
-  const box = await button.boundingBox();
+  const box = await button.boundingBox({ timeout });
   await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
 }
 /** Turn story cards until the book (or play) shows. */
@@ -1314,7 +1314,7 @@ test("on a phone the first tap goes full screen, leaving it pauses, and the book
     const button = page.locator(`#screens button[data-v="${value}"]`).last();
     await button.waitFor({ timeout: 30000 });
     await page.waitForTimeout(450);
-    const box = await button.boundingBox();
+    const box = await button.boundingBox({ timeout });
     await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
   };
   await page.locator(".title h1").waitFor({ timeout: 60000 });
