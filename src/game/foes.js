@@ -17,6 +17,7 @@ import {
   duelWorded,
 } from "./duelist.js";
 import { wordBlow, wordParry } from "./lastWord.js";
+import { patient } from "./greed.js";
 
 const KINDS = {
   b: "footman",
@@ -391,6 +392,7 @@ export function tryParry(G, x, y, reach = 1.45) {
   h.inv = Math.max(h.inv, 0.22);
   G.stats.parries++;
   G.stats.chain++;
+  patient(G);
   wordParry(G);
   G.stats.best = Math.max(G.stats.best, G.stats.chain);
   G.hitstop = Math.max(G.hitstop, 0.085);

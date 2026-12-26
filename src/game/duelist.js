@@ -19,10 +19,30 @@
 // and come back into the gap it leaves, the sly pretend, and dash past to strike from behind.
 // Every strike flashes its colour (gold: parry, violet: jump or slip) the same moment before it lands. What varies is
 // how long the weapon is held before that: the flash is to be trusted, the pose is not.
-import { move, overlap } from "./world.js";
+import { move, overlap, isSolid } from "./world.js";
 import { hurtHero, stunHero, C } from "./hero.js";
 import { tryParry, shoot } from "./foes.js";
 import { crowBusy } from "./crow.js";
+import {
+  cut,
+  low,
+  LEAPCUT,
+  PASS,
+  BASH,
+  UPCUT,
+  DASH,
+  CHARGE,
+  KNIFE,
+  drawCut,
+  IAI,
+  CRESCENT,
+  CRASH,
+  STONE,
+  tellOf,
+  lengthOf,
+  nextBlow,
+} from "./moves.js";
+import { greed, spam } from "./greed.js";
 
 export const DUEL = {
   flash: 0.36, // from the flash to the strike, always
@@ -52,6 +72,7 @@ export const DUEL = {
   gather: 0.6, // how long the smoke swirls before the shade is there
   form: 0.28, // ...and from when on there is something in it to strike
   stuck: 0.75, // how long the oni's club stays in the ground when it has hit nothing
+  overVy: 15.5, // how hard it jumps to clear Kit's ears
   pinned: 0.8, // how long a spear that was landed on stays down
 };
 /**
@@ -67,6 +88,21 @@ const TEMPERS = {
 const temperOf = (e) => TEMPERS[(e.temper ||= Object.keys(TEMPERS)[(e.id * 7 + Math.floor(e.home.x)) % 3])];
 // who is light enough on its feet for that (a shield and an oni are not; a shade is gone in smoke instead)
 const LIGHT = { footman: 0.7, blade: 1, lancer: 1, master: 0.6, still: 0.4, shade: 0.8 };
+/**
+ * How it answers a blow it had left no opening for: how often it leaps over Kit and strikes from behind (`over`), or is
+ * a step `away` and back again; what is left is parried or caught. `first`: how often the very first such blow is
+ * answered at all (it glances off otherwise). `most`: how many blows may follow the answer's first.
+ */
+const SKILL = {
+  footman: { first: 0.5, over: 0, away: 0.55, most: 1, locks: true },
+  shield: { first: 0.4, over: 0, away: 0, most: 1, locks: true },
+  lancer: { first: 0.6, over: 0.35, away: 0.35, most: 2 },
+  blade: { first: 0.6, over: 0.4, away: 0.2, most: 2 },
+  shade: { first: 1, over: 0, away: 0, most: 0 },
+  still: { first: 0.9, over: 0.3, away: 0.2, most: 2 },
+  oni: { first: 0.8, over: 0, away: 0, most: 2 },
+  master: { first: 0.9, over: 0.45, away: 0.15, most: 3 },
+};
 const ELITE = new Set(["master", "still", "shade", "oni"]);
 const DART = 17; // how fast a dodge or a quick step is
 const DODGE_CD = 1.9; // whoever has just dodged can't do it again for this long
@@ -88,111 +124,7 @@ export const flashOf = (e, m) =>
   // (what comes down out of a leap flashes on the ground and lands when any other blow would)
   (m.leap ? -m.leap : 0) +
   (m.kind === "violet" ? DUEL.flashViolet : TYPES[e.kind].flash || (e.fierce ? DUEL.flashFierce : DUEL.flash));
-// the strings: `hold` is how long each strike is held back before its flash
-const cut = (hold) => ({ kind: "gold", hold });
-const low = { kind: "violet", hold: 0.1, low: true };
-// a leap that comes down with the blade, a dash right past Kit, a thrust while stepping back, a ram with the board
-const LEAPCUT = { kind: "gold", hold: 0.12, leap: 0.24 };
-const PASS = { kind: "gold", hold: 0.15, dash: true, through: true };
-const BACKCUT = { kind: "gold", hold: 0, back: true };
-const BASH = { kind: "gold", hold: 0.2, dash: true, bash: true };
-// a cut out of a whole turn of the body, and the one that the turn runs on into
-const SPIN = { kind: "gold", hold: 0.22, spin: true };
-const spun = { kind: "gold", hold: 0, spin: true };
-// up with the blade, and down again with all its weight
-const RISE = { kind: "gold", hold: 0.05, up: true };
-const PLUNGE = { kind: "gold", hold: 0.05, leap: 0.24 };
-const MOVES = {
-  footman: [[cut(0.2)], [cut(0.45)]],
-  footmanFierce: [[cut(0.2)], [cut(0.4)], [cut(0.2), cut(0.15)], [low], [cut(0.1), BACKCUT], [LEAPCUT]],
-  shield: [[cut(0.15)], [cut(0.4)]],
-  shieldFierce: [[cut(0.15)], [cut(0.4)], [cut(0.1), cut(0.2)], [low], [BASH, cut(0.05)], [BASH, low]],
-  master: [
-    [cut(0.1), cut(0), cut(0)],
-    [cut(0.1), cut(0), cut(0.25), cut(0)],
-    [cut(0.35), cut(0), cut(0)],
-    [SPIN, spun],
-    [cut(0.1), RISE, PLUNGE],
-  ],
-  masterFierce: [
-    [cut(0.1), cut(0), cut(0)],
-    [cut(0.05), cut(0.25), cut(0), cut(0)],
-    [cut(0.4), cut(0), cut(0)],
-    [cut(0.1), cut(0), low, cut(0), cut(0)],
-    [cut(0.1), low, cut(0.2), cut(0)],
-    [SPIN, spun, low],
-    [cut(0.1), SPIN, spun, cut(0.25)],
-    [cut(0.1), RISE, PLUNGE],
-    [low, RISE, PLUNGE],
-  ],
-  blade: [[cut(0.1)], [cut(0.1), cut(0.02)], [cut(0.45)], [cut(0.1), BACKCUT]],
-  bladeFierce: [
-    [cut(0.1), cut(0.02)],
-    [cut(0.1), cut(0.35)],
-    [cut(0.05), cut(0), cut(0.3)],
-    [cut(0.5)],
-    [low],
-    [cut(0.1), low],
-    [low, cut(0)],
-    [LEAPCUT, low],
-    [LEAPCUT, cut(0.2)],
-    [cut(0.1), cut(0), BACKCUT],
-  ],
-  lancer: [[cut(0.12)], [cut(0.12), cut(0.05)], [low], [cut(0.12), BACKCUT]],
-  lancerFierce: [
-    [cut(0.12), cut(0.05)],
-    [cut(0.05), cut(0.4)],
-    [low, cut(0.1)],
-    [cut(0.45)],
-    [cut(0.12), cut(0), cut(0)],
-    [low, BACKCUT],
-    [LEAPCUT],
-  ],
-};
-// one draw, held back for any length of time; now and then the sword clicks loose first and nothing follows
-const drawCut = (hold, feint = 0) => ({ kind: "gold", hold, feint, heavy: true, long: true });
-const slowCut = { ...cut(0.25), heavy: true };
-const IAI = { kind: "gold", hold: 0.45, dash: true, through: true }; // the draw as it goes past
-const CRESCENT = { kind: "gold", hold: 0.3, knife: true, crescent: true }; // ...and the draw that flies
-MOVES.still = [[drawCut(0.5)], [drawCut(0.9)], [drawCut(1.1, 0.45)], [drawCut(0.4), cut(0.1)], [IAI, cut(0.1)]];
-MOVES.stillFierce = [
-  [drawCut(0.35)],
-  [drawCut(1.2)],
-  [drawCut(1.4, 0.5)],
-  [drawCut(0.4), cut(0), cut(0.3)],
-  [drawCut(0.5), low],
-  [low, slowCut],
-  [IAI, cut(0)],
-  [IAI, IAI],
-];
 const THREE = [0.12, 0, 0.18].map((hold) => ({ kind: "gold", hold, knife: true }));
-MOVES.shade = [[cut(0.12)], [cut(0.12), cut(0.05)], [cut(0.12), BACKCUT], [LEAPCUT]];
-MOVES.shadeFierce = [
-  [cut(0.1), cut(0)],
-  [cut(0.05), cut(0.35)],
-  [low, cut(0)],
-  [LEAPCUT, low],
-  [cut(0.1), cut(0), BACKCUT],
-];
-const CRASH = { kind: "violet", hold: 0.3, slam: true, leap: 0.22 };
-const slam = (hold) => ({ kind: "violet", hold, slam: true });
-const STONE = { kind: "gold", hold: 0.35, knife: true, stone: true };
-const MOW = { kind: "violet", hold: 0.25, low: true, wide: true }; // the club, once round along the ground
-MOVES.oni = [[slam(0.3)], [cut(0.3), slam(0.3)], [slam(0.6)], [MOW], [cut(0.3), cut(0.15)]];
-MOVES.oniFierce = [
-  [slam(0.3), cut(0.1)],
-  [cut(0.3), slam(0.3)],
-  [cut(0.3), cut(0.2), slam(0.3)],
-  [slam(0.7)],
-  [MOW, cut(0.1)],
-  [cut(0.2), MOW],
-  [CRASH, MOW],
-];
-const CHARGE = { kind: "gold", hold: 0.25, dash: true };
-const DASH = { kind: "gold", hold: 0.15, dash: true };
-const RUSH = [DASH, cut(0), cut(0)];
-const UPCUT = { kind: "gold", hold: 0, up: true };
-const KNIFE = { kind: "gold", hold: 0.1, knife: true };
 
 export const isDuelist = (e) => e.kind in TYPES;
 
@@ -255,7 +187,7 @@ function beaten(G, e, len = ELITE.has(e.kind) ? DUEL.eliteOpen : DUEL.open, word
 const othersAt = (G, e) => G.foes.some((o) => o !== e && !o.dead && ((isDuelist(o) && duelBusy(o)) || crowBusy(o)));
 /** Is a blow of its on the way, or as good as? (A pretence and a quick step in are followed by one.) */
 export const duelDue = (e) =>
-  duelBusy(e) || e.mode === "fake" || (!!e.then && (e.mode === "dart" || e.mode === "skip"));
+  duelBusy(e) || e.mode === "fake" || (!!e.then && (e.mode === "dart" || e.mode === "skip" || e.mode === "over"));
 
 /**
  * It has been hit often enough: it wrenches itself out of the opening, and Kit is pushed off. What comes next depends on
@@ -272,11 +204,84 @@ function breakOut(G, e) {
   G.emit("breakOut", { x: e.x, y: e.y + 0.9, dir });
   const alone = !othersAt(G, e);
   if (e.kind === "shade") return vanish(G, e, alone ? 1 : 0);
-  if (e.kind === "shield" && alone) return begin(e, [BASH]);
+  if (e.kind === "shield" && alone) return begin(e, string(G, e, 1, BASH));
+  const more = Math.min(SKILL[e.kind].most, Math.floor(greed(G)));
+  if (alone && Math.random() < SKILL[e.kind].over && over(G, e, string(G, e, 1 + more, cut(0.02)))) return;
   const back = !alone || Math.random() < 0.6;
-  if (LIGHT[e.kind] && back && dart(G, e, -dir * 2.4, alone && Math.random() < 0.5 ? [comeback(e)] : null)) return;
+  const then = () => string(G, e, 1 + more, comeback(e));
+  if (LIGHT[e.kind] && back && dart(G, e, -dir * 2.4, alone && Math.random() < 0.6 ? then() : null)) return;
   again(e);
   e.cd = alone ? 0.05 : 0.5;
+}
+
+/** Room over its head, and ground to come down on behind Kit? Then it can be there in one leap. */
+function over(G, e, then) {
+  const h = G.hero,
+    dir = Math.sign(h.x - e.x) || e.face,
+    x = h.x + dir * 1.7;
+  if (!e.ground || !h.ground || Math.abs(h.y - e.y) > 0.6 || Math.abs(h.x - e.x) > 4) return false;
+  if (x < e.range.lo || x > e.range.hi) return false;
+  for (let cx = Math.floor(Math.min(e.x, x)); cx <= Math.floor(Math.max(e.x, x)); cx++)
+    for (const up of [2, 3]) if (isSolid(G.L, cx, Math.floor(e.y + 0.1) + up, G.extraSolid)) return false;
+  e.str = e.glint = null;
+  e.vy = DUEL.overVy;
+  e.overV = (x - e.x) / ((2 * DUEL.overVy) / C.G);
+  e.overDir = dir;
+  e.then = then;
+  set(e, "over");
+  G.emit("vault", { x: e.x, y: e.y, over: true });
+  return true;
+}
+
+/** An attack put together on the spot, `n` blows long: each is settled only when it is due, by where Kit is by then. */
+function string(G, e, n = lengthOf(e), blow = null) {
+  if (e.green) n = 1;
+  const far = Math.abs(G.hero.x - e.x) - TYPES[e.kind].reach;
+  const str = Array.from({ length: Math.max(1, n) }, () => null);
+  str[0] = blow || nextBlow(e, 0, null, far, G.def.violet !== false);
+  return str;
+}
+
+/**
+ * Kit has swung at somebody who was standing there with their eyes open. What comes back depends on who it is and on how
+ * greedy Kit has been (greed.js): parried, stepped out of, or leapt over, and the answer is on its way each time, with
+ * more blows in it the longer that goes on. Always returns 0: nothing of it gets through.
+ */
+function answer(G, e, how) {
+  const h = G.hero,
+    K = SKILL[e.kind],
+    g = greed(G),
+    alone = !othersAt(G, e);
+  spam(G);
+  e.read.blow = G.t;
+  if (h.inv > 0 && how !== "draw") {
+    G.emit("clash", { x: e.x + e.face * 0.6, y: e.y + 0.9 });
+    return 0;
+  }
+  if (how === "dash" || how === "draw") thrownBack(G);
+  const more = Math.min(K.most, Math.floor(g)); // how many blows follow the first
+  if (e.kind === "shade") {
+    vanish(G, e, alone ? 1 + (g > 1 ? 1 : 0) : 0);
+    return 0;
+  }
+  const r = Math.random();
+  if (alone && r < K.over * (0.5 + g * 0.25) && over(G, e, string(G, e, 1 + more, cut(0.02)))) return 0;
+  if (r > 1 - K.away && dart(G, e, -e.face * 2.3, alone ? string(G, e, 1 + more, comeback(e)) : null)) return 0;
+  if (!alone) {
+    e.vx = -e.face * 3;
+    G.emit("clash", { x: e.x + e.face * 0.6, y: e.y + 0.9 });
+    return 0;
+  }
+  if (e.kind === "shield" && (g >= 1 || how === "draw")) {
+    // the board comes round and Kit goes with it
+    stunHero(G, e);
+    G.emit("foeParry", { x: e.x + e.face * 0.7, y: e.y + 1 });
+    begin(e, string(G, e, 1 + more, { ...BASH, hold: DUEL.riposte }));
+    return 0;
+  }
+  if (K.locks && h.ground && how === "slash" && Math.random() < 0.6) lock(G, e);
+  else riposte(G, e, more);
+  return 0;
 }
 
 /** How it is back at Kit after a step away. */
@@ -286,7 +291,7 @@ const comeback = (e) => (e.kind === "footman" ? DASH : e.kind === "still" ? IAI 
  * Whatever way the blows come in, from behind, out of the air or in a rush: two in quick succession are all anybody
  * stands still for.
  */
-const AWAY = new Set(["dart", "skip", "vanish", "open"]);
+const AWAY = new Set(["dart", "skip", "over", "vanish", "open"]);
 export function pressed(G, e, how) {
   if (how === "parry" || how === "reflect" || e.hp <= 0) return;
   if (G.t - (e.pressT ?? -9) > DUEL.press) e.press = 0;
@@ -307,11 +312,11 @@ export function duelWorded(G, e) {
 }
 
 /** Turned aside, and the answer comes at once: Kit reels. */
-function riposte(G, e) {
+function riposte(G, e, more = 0) {
   stunHero(G, e);
   e.read.blow = -9;
   const first = e.kind === "still" ? drawCut(DUEL.riposte + 0.05) : cut(DUEL.riposte);
-  begin(e, e.kind === "master" ? [first, cut(0)] : [first]);
+  begin(e, string(G, e, 1 + Math.max(more, e.kind === "master" ? 1 : 0), first));
   e.vx = 0;
   G.emit("foeParry", { x: e.x + e.face * 0.7, y: e.y + 1 });
 }
@@ -337,7 +342,10 @@ export function duelTakes(G, e, n, how) {
     guard = TYPES[e.kind].guard,
     sentBack = how === "counter" || how === "reflect" || how === "wave";
   if (how === "parry") return n;
-  if ((e.mode === "dart" || e.mode === "skip") && how === "slash" && e.mt < 0.16) return 0; // (it isn't there any more)
+  if (how === "slash" && (e.mode === "over" || ((e.mode === "dart" || e.mode === "skip") && e.mt < 0.16))) {
+    spam(G, 0.5);
+    return 0; // (it isn't there any more)
+  }
   if (e.mode === "lock" || (attacking(e) && e.str[e.n].locked)) return 0;
   if (e.mode === "vanish" || (e.mode === "gather" && e.mt < DUEL.form)) return 0; // (smoke, so far)
   // (a blow into an opening uses it, it doesn't make it any longer, and only so many fit into one)
@@ -370,15 +378,31 @@ export function duelTakes(G, e, n, how) {
   }
   // a slip goes past the blade, it doesn't cut (but a footman has no guard to speak of)
   if (how === "slip") return guard === "none" ? n : 0;
+  const committed = e.mode === "flash" || e.mode === "strike";
   if (behind(e, h)) {
-    // struck in the back: it whips round, sooner each time
+    // struck in the back, in the middle of its own blow or for the first time: it whips round, sooner each time. After
+    // that it knows where to look
+    if ((committed ? greed(G) >= 2 : e.read.flanked > 0 || greed(G) >= 1.5) && !e.green) {
+      if (committed) {
+        // (too late to turn for it: the blow only rings on the armour)
+        spam(G);
+        G.emit("clash", { x: e.x - e.face * 0.4, y: e.y + 0.9 });
+        return 0;
+      }
+      e.face = h.x < e.x ? -1 : 1;
+      return answer(G, e, how);
+    }
     e.read.flanked++;
+    spam(G, 0.8);
     e.turnT = Math.max(0.06, 0.28 - e.read.flanked * 0.07);
     return n;
   }
   if (guard === "block" && how === "slash" && !attacking(e)) {
     // a shield covers all of it but the feet, and a full brush coming down on it knocks it aside: each works once
-    if (h.atk?.move === "blot") return opener(G, e, n, "draw");
+    if (h.atk?.move === "blot" && !e.blotted) {
+      e.blotted = true;
+      return opener(G, e, n, "draw");
+    }
     if (h.atk?.move === "low" && G.t >= (e.feetTill ?? -9)) {
       e.feetTill = G.t + DUEL.feet;
       e.vx = (e.x > h.x ? 1 : -1) * 3;
@@ -386,41 +410,52 @@ export function duelTakes(G, e, n, how) {
       return n;
     }
   }
-  const committed = e.mode === "flash" || e.mode === "strike";
-  if (guard === "hop" && !attacking(e) && e.hopCd <= 0) {
-    // out of reach before the blow lands, as long as there is room
-    const back = e.x - e.face * 2.4;
-    if (back > e.range.lo && back < e.range.hi) {
-      hop(G, e);
-      return 0;
+  if (attacking(e)) {
+    // it goes through with its own blow whatever Kit does: only a parry, a jump or a slip helps against that
+    const calm = greed(G) < 1;
+    spam(G);
+    if (guard === "none" && e.free && calm) {
+      e.free = false;
+      return n;
     }
+    if (how === "dash") thrownBack(G);
+    G.emit("clash", { x: e.x + e.face * 0.6, y: e.y + 0.9 });
+    return 0;
   }
-  const again = G.t - e.read.blow < DUEL.block;
-  e.read.blow = G.t;
-  if (again && !committed && h.inv <= 0) {
-    // it was waiting for that one
-    if (guard === "parry" && !attacking(e)) {
-      riposte(G, e);
-      return 0;
-    }
-    if (guard !== "parry" && h.ground && !e.green && !othersAt(G, e)) {
-      lock(G, e);
-      return 0;
-    }
-  }
-  if (!again && !committed && (guard === "none" || guard === "hop")) {
-    // the first one lands, and knocks it out of whatever it was about to do
+  const g = greed(G),
+    again = G.t - e.read.blow < DUEL.block;
+  if (e.green) {
+    // (the first of the whole book only learns to be quicker than that)
+    e.read.blow = G.t;
+    if (again) return 0;
     e.vx = (e.x > h.x ? 1 : -1) * 5;
     open(G, e, 0.3, { jolted: true });
     return n;
   }
-  if (!again && guard === "none") return n;
-  if (!attacking(e)) {
-    // it gives a step, and waits a moment to see if another blow follows
-    e.vx = -e.face * 3;
-    e.cd = Math.max(e.cd, 0.35);
+  if (again || g >= 1 || how === "dash" || Math.random() < SKILL[e.kind].first) {
+    // out of reach before the blow lands, as long as there is room
+    if (guard === "hop" && e.hopCd <= 0 && g < 2) {
+      const back = e.x - e.face * 2.4;
+      if (back > e.range.lo && back < e.range.hi) {
+        spam(G);
+        hop(G, e);
+        return 0;
+      }
+    }
+    return answer(G, e, how);
   }
-  if (how === "dash") thrownBack(G);
+  // a single careful blow. A footman and a spearman can be caught out by one, once between two of their own attacks;
+  // on anybody else it only rings
+  spam(G);
+  e.read.blow = G.t;
+  if ((guard === "none" || guard === "hop") && e.free) {
+    e.free = false;
+    e.vx = (e.x > h.x ? 1 : -1) * 5;
+    open(G, e, 0.3, { jolted: true });
+    return n;
+  }
+  e.vx = -e.face * 3;
+  e.cd = Math.min(Math.max(e.cd, 0.2), 0.35);
   G.emit("clash", { x: e.x + e.face * 0.6, y: e.y + 0.9 });
   return 0;
 }
@@ -444,7 +479,11 @@ function opener(G, e, n, how) {
     h = G.hero,
     swinging = e.mode === "flash" || e.mode === "strike";
   const ready = !swinging && e.mode !== "idle" && e.mode !== "rest" && !behind(e, h);
-  const braced = G.t < (e.bracedTill ?? -9);
+  // (each trick is new to it once; whoever has seen it falls for it again only in the middle of a blow of their own)
+  const g = greed(G),
+    known = (e.knows ||= {})[how] && (ready || (swinging && g >= 1));
+  const braced = G.t < (e.bracedTill ?? -9) || known;
+  if (!ready || how !== "draw") e.knows[how] = true;
   // (the third blow held back is a "draw" too, but it is made to knock a shield aside)
   const great = how === "draw" && !!h.draw;
   // (a shade sees a tail that takes so long to swing even with its own blade up, and is smoke before it comes)
@@ -452,9 +491,13 @@ function opener(G, e, n, how) {
     vanish(G, e, 1);
     return 0;
   }
+  if (how === "stomp") spam(G, 1.5); // (from above again and again is as greedy as any other way)
   if (great && ready) {
-    if (guard === "none") {
-      if (e.dodgeCd > 0 || Math.random() > 0.35 + temperOf(e).dodge * 0.5) return n;
+    if (guard === "none" && !known) {
+      if (e.dodgeCd > 0 || Math.random() > 0.35 + temperOf(e).dodge * 0.5) {
+        e.knows.draw = true;
+        return n;
+      }
       e.dodgeCd = DODGE_CD;
       e.vy = 10;
       e.then = [cut(0)];
@@ -472,12 +515,15 @@ function opener(G, e, n, how) {
   if (how === "draw" && ready && (guard === "parry" || guard === "hop")) {
     const back = e.x - e.face * 2.4;
     if (guard === "hop" && e.ground && e.hopCd <= 0 && back > e.range.lo && back < e.range.hi) hop(G, e);
-    else riposte(G, e);
+    else riposte(G, e, Math.min(SKILL[e.kind].most, 1));
+    spam(G);
     return 0;
   }
-  if (braced && (how === "stomp" || ready)) {
+  if (braced && (how === "stomp" || ready || known)) {
+    spam(G);
     G.emit("clash", { x: e.x + e.face * 0.6, y: e.y + (how === "stomp" ? 1.6 : 0.9) });
-    if (!attacking(e) && e.mode !== "hop") begin(e, [cut(0.05)]);
+    if (!attacking(e) && e.mode !== "hop")
+      begin(e, string(G, e, 1 + Math.min(SKILL[e.kind].most, Math.floor(greed(G))), cut(0.05)));
     return 0;
   }
   // (nobody caught unawares by a great stroke stands there for a second one)
@@ -524,27 +570,44 @@ function dodges(G, e, far) {
   if (!a || a === e.sawAtk || a.kind !== "slash") return false;
   e.sawAtk = a;
   const light = LIGHT[e.kind] || 0;
-  if (!light || e.dodgeCd > 0 || far > 3 || !e.ground || !h.ground || behind(e, h) || h.face === e.face) return false;
-  if (Math.random() > temperOf(e).dodge * light * (e.fierce ? 1 : 0.6)) return false;
+  const g = greed(G);
+  if (far > 5 || !h.ground || behind(e, h) || h.face === e.face) return false;
+  // (somebody busy swinging at the air a few steps off is asking for it)
+  if (far > 3) {
+    if (g >= 1 || Math.random() < 0.35) e.cd = Math.min(e.cd, 0.05);
+    return false;
+  }
+  if (!light || e.dodgeCd > 0 || !e.ground || e.green) return false;
+  if (Math.random() > temperOf(e).dodge * light * (e.fierce ? 1 : 0.7) + g * 0.2 * light) return false;
+  const rest = DODGE_CD / (1 + g * 0.6),
+    more = Math.min(SKILL[e.kind].most, Math.floor(g)),
+    alone = !othersAt(G, e);
+  if (alone && Math.random() < SKILL[e.kind].over * (0.4 + g * 0.3) && over(G, e, string(G, e, 1 + more, cut(0.02)))) {
+    e.dodgeCd = rest;
+    return true;
+  }
   // the answer to the gap it has left: some are straight back in it, the others take their time
-  const back = Math.random() < (e.fierce ? 0.65 : 0.4);
+  const back = Math.random() < (e.fierce ? 0.65 : 0.4) + g * 0.15;
   if (a.move === "low") {
     // over a sweep, and down on whoever made it
-    e.dodgeCd = DODGE_CD;
+    e.dodgeCd = rest;
     e.vy = 9;
     e.vx = 0;
-    e.then = back ? [cut(0)] : null;
+    e.then = back ? string(G, e, 1 + more, cut(0)) : null;
     set(e, "skip");
     G.emit("duelHop", { x: e.x, y: e.y });
     return true;
   }
   if (e.kind === "shade") {
-    e.dodgeCd = DODGE_CD;
+    e.dodgeCd = rest;
     vanish(G, e, back ? 1 : 0);
     return true;
   }
-  if (!dart(G, e, -e.face * (a.move === "line" ? 3 : 2.1), back ? [far > 2 ? DASH : cut(0)] : null)) return false;
-  e.dodgeCd = DODGE_CD;
+  if (
+    !dart(G, e, -e.face * (a.move === "line" ? 3 : 2.1), back ? string(G, e, 1 + more, far > 2 ? DASH : cut(0)) : null)
+  )
+    return false;
+  e.dodgeCd = rest;
   return true;
 }
 
@@ -577,6 +640,7 @@ function gather(G, e) {
 }
 
 function begin(e, str) {
+  e.free = true;
   e.str = str;
   e.n = 0;
   set(e, "hold");
@@ -588,40 +652,30 @@ const passes = (e, h) => {
   return h.ground && x > e.range.lo && x < e.range.hi;
 };
 
-/** What it does next, from where the hero is and what the hero has just done. */
+/** What it does next, from where the hero is and what the hero has just done: how it begins, and how many blows. */
 function choose(G, e, far, dy) {
-  const h = G.hero;
-  let list = MOVES[e.kind + (e.fierce ? "Fierce" : "")];
-  // (a page before the first word about violet keeps to gold)
-  if (G.def.violet === false) list = list.filter((s) => s.every((m) => m.kind !== "violet"));
-  const pick = (l) => l[Math.floor(Math.random() * l.length)];
+  const h = G.hero,
+    n = lengthOf(e),
+    reach = TYPES[e.kind].reach;
   const elite = ELITE.has(e.kind),
     plain = e.kind === "footman" || e.kind === "shield"; // (no tricks: they walk up and swing)
-  if (e.kind === "oni" && dy > 1.1 && far < 2.8) return [UPCUT];
-  if (e.kind === "oni") return far > 4 ? pick([[CHARGE], [CRASH], [STONE]]) : fresh(e, list);
-  if (dy > 1.1 && far < 2.4) return [UPCUT];
+  const pick = (l) => l[Math.floor(Math.random() * l.length)];
+  const from = (blow) => string(G, e, n, blow);
+  if (dy > 1.1 && far < (e.kind === "oni" ? 2.8 : 2.4)) return string(G, e, 1, UPCUT);
+  if (e.kind === "oni")
+    return far > 4 ? from(pick(G.def.violet === false ? [CHARGE, STONE] : [CHARGE, CRASH, STONE])) : from();
   // the fan has just closed on nothing: now, before it opens again
-  if (!plain && h.parryCd > 0 && far < TYPES[e.kind].reach + 1)
-    return e.kind === "master" ? [cut(0), cut(0), cut(0)] : [cut(0)];
+  if (!plain && h.parryCd > 0 && far < reach + 1) return from(cut(0));
   const afar = e.kind === "still" ? [CRESCENT] : e.kind === "shade" ? (e.fierce ? THREE : THREE.slice(1)) : [KNIFE];
-  if (far > 7) return afar;
+  if (far > 7) return [...afar];
   const T = temperOf(e),
     r = Math.random();
-  if (!plain && far > 1.5 && far < 5 && r < T.pass && passes(e, h)) return [PASS, cut(e.fierce ? 0 : 0.12)];
-  if (far > TYPES[e.kind].reach + 1.4) {
-    if (r > (elite ? 0.65 : 0.82)) return afar;
-    if (e.kind === "still") return [IAI];
-    if (r > 0.5) return [LEAPCUT, ...(e.fierce && Math.random() < 0.5 ? [cut(0.05)] : [])];
-    return e.kind === "master" ? RUSH : [DASH, ...(e.fierce && r < 0.25 ? [cut(0.1)] : [])];
+  if (!plain && far > 1.5 && far < 5 && r < T.pass && passes(e, h)) return from(PASS);
+  if (far > reach + 1.4) {
+    if (r > (elite ? 0.65 : 0.82)) return [...afar];
+    return from(e.kind === "still" ? IAI : r > 0.5 ? LEAPCUT : DASH);
   }
-  return fresh(e, list);
-}
-/** One of its strings, and seldom the same one twice. */
-function fresh(e, list) {
-  const any = () => list[Math.floor(Math.random() * list.length)];
-  let str = any();
-  if (str === e.last) str = any();
-  return (e.last = str);
+  return from();
 }
 
 export function updateDuelist(G, e, dt, { hc, hb, resting, seen, hurtFoe, taken }) {
@@ -640,7 +694,11 @@ export function updateDuelist(G, e, dt, { hc, hb, resting, seen, hurtFoe, taken 
     e.fury = true;
     G.emit("fury", { x: e.x, y: e.y + 1.3 });
   }
-  if (e.mode === "idle") e.fury = false;
+  if (e.mode === "idle") {
+    e.fury = e.blotted = false;
+    e.knows = null;
+    e.read.flanked = 0;
+  }
   e.hopCd -= dt;
   e.dodgeCd -= dt;
   e.stepCd -= dt;
@@ -747,8 +805,13 @@ export function updateDuelist(G, e, dt, { hc, hb, resting, seen, hurtFoe, taken 
           set(e, "fake");
           break;
         }
-        const str = choose(G, e, far, dy);
-        begin(e, str);
+        // ...and a trained one may begin from behind
+        if (
+          Math.random() < SKILL[e.kind].over * (e.fierce ? 0.35 : 0.2) &&
+          over(G, e, string(G, e, undefined, cut(0.02)))
+        )
+          break;
+        begin(e, choose(G, e, far, dy));
       }
       break;
     }
@@ -764,7 +827,15 @@ export function updateDuelist(G, e, dt, { hc, hb, resting, seen, hurtFoe, taken 
       if (!e.steps) again(e);
       else {
         e.steps--;
-        begin(e, [e.fierce && G.def.violet !== false && Math.random() < 0.25 ? low : cut(0)]);
+        begin(
+          e,
+          string(
+            G,
+            e,
+            e.steps ? 1 : lengthOf(e),
+            e.fierce && G.def.violet !== false && Math.random() < 0.25 ? low : cut(0),
+          ),
+        );
       }
       break;
     case "lock": {
@@ -800,6 +871,16 @@ export function updateDuelist(G, e, dt, { hc, hb, resting, seen, hurtFoe, taken 
       turn();
       after(G, e);
       break;
+    case "over": {
+      // high over Kit's ears, and round before its feet are down
+      e.vx = e.overV;
+      if ((e.x - h.x) * e.overDir > 0.3) e.face = -e.overDir;
+      if (e.mt < 0.12 || !e.ground) break;
+      e.vx = 0;
+      turn();
+      after(G, e);
+      break;
+    }
     case "skip":
       if (e.mt > 0.12 && e.ground) after(G, e);
       break;
@@ -834,7 +915,7 @@ export function updateDuelist(G, e, dt, { hc, hb, resting, seen, hurtFoe, taken 
       if (e.mt >= m.hold) {
         e.glint = m.kind;
         set(e, "flash");
-        G.emit("windup", { x: e.x, y: e.y + 1.2, kind: m.kind });
+        G.emit("windup", { x: e.x, y: e.y + 1.2, kind: m.kind, tell: tellOf(m), by: e.kind });
       }
       break;
     }
@@ -913,7 +994,7 @@ export function updateDuelist(G, e, dt, { hc, hb, resting, seen, hurtFoe, taken 
             if (e.dead) return began;
             e.vx = -e.face * 5;
             e.hit = true;
-            if (e.n + 1 < e.str.length) follow(e);
+            if (e.n + 1 < e.str.length) follow(G, e);
             else if (e.steps > 0) vanish(G, e, e.steps);
             else beaten(G, e);
             break;
@@ -946,7 +1027,7 @@ export function updateDuelist(G, e, dt, { hc, hb, resting, seen, hurtFoe, taken 
             break;
           }
         }
-        if (e.n + 1 < e.str.length) follow(e);
+        if (e.n + 1 < e.str.length) follow(G, e);
         else {
           e.glint = null;
           e.str = null;
@@ -985,7 +1066,7 @@ export function updateDuelist(G, e, dt, { hc, hb, resting, seen, hurtFoe, taken 
       break;
   }
   // on guard it is as solid as a wall to someone walking: it has to be slipped, jumped or beaten
-  const solid = e.mode !== "open" && e.mode !== "vanish" && e.mode !== "gather";
+  const solid = e.mode !== "open" && e.mode !== "vanish" && e.mode !== "gather" && e.mode !== "over";
   if (solid && h.ground && !h.dodge && !h.dash && Math.abs(dy) < 1 && far < 0.75 && h.vx * dx < 0) {
     h.x -= h.vx * dt;
     h.vx = 0;
@@ -1005,8 +1086,9 @@ function after(G, e) {
   if (then && !othersAt(G, e)) begin(e, then);
   else set(e, "guard");
 }
-function follow(e) {
-  e.n++;
+function follow(G, e) {
+  const prev = e.str[e.n++];
+  e.str[e.n] ||= nextBlow(e, e.n, prev, Math.abs(G.hero.x - e.x) - TYPES[e.kind].reach, G.def.violet !== false);
   e.glint = null;
   set(e, "hold");
 }
