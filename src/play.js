@@ -2477,9 +2477,14 @@ export function createPlay(
         a = lastWord.at;
       v.zoom *= 1 + lastWord.push;
       if (G.word) {
-        // (a Guardian's fight is framed already)
-        if (!a.boss) v.tx = (a.from.x + a.x) / 2;
-        if (!a.boss) v.ty = Math.max(a.from.y, a.y - 1) + 1.5 - touchLift() * 0.5;
+        // (a Guardian's fight is framed already. Everybody it goes through is in the picture)
+        if (!a.boss) {
+          const past = G.word.grade !== "smudge" && (G.word.phase === "cut" || G.word.phase === "hush"),
+            low = past ? a.to : a.from,
+            xs = [a.from.x, ...G.word.all.map((q) => q.x)];
+          v.tx = (Math.min(...xs) + Math.max(...xs)) / 2;
+          v.ty = Math.max(low.y, a.y - 1) + 1.5 - touchLift() * 0.5;
+        }
       }
     }
     // (into the dark and out of it the picture cuts: nobody sees the camera go)

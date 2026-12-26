@@ -10,7 +10,7 @@
 //   one      nothing at all, for a long time. Then one stroke
 export const WAYS = ["storm", "thread", "star", "wheel", "circle", "echoes", "one"];
 const GAPS = [0.13, 0.05], // between two strokes, the first and the last of them
-  AFTER = { storm: 0.2, thread: 0.24, star: 0.2, wheel: 0.2, circle: 0.62, echoes: 0.2, one: 0 }, // and then nothing
+  AFTER = { storm: 0.2, thread: 0.24, star: 0.2, wheel: 0.33, circle: 0.62, echoes: 0.2, one: 0 }, // and then nothing
   RUSH = 0.26, // the echoes look on this long before they come
   ALONE = 0.55; // how much longer the dark is before a single stroke
 const { PI, cos, sin, atan2, min, max, abs, hypot } = Math;
@@ -72,16 +72,31 @@ export function planWay(w) {
   else if (how === "thread") {
     const line = [...spots].sort((a, b) => (a.x - b.x) * to.dir),
       back = line.length > 1 ? [...line, ...line.slice(1, -1).reverse()] : line;
+    const legs = max(n, line.length);
+    // like a stitch: in on one side of each of them and out on the other, high and low in turn
     let was = { x: from.x, y: from.y + 0.6 };
-    for (let i = 0; i < max(n, line.length); i++) {
+    for (let i = 0; i < legs; i++) {
       const q = back[i % back.length],
-        way = atan2(was.y - q.y, q.x - was.x), // (y down, as on the screen)
-        far = 1.1,
-        past = { x: q.x + cos(way) * far, y: q.y - sin(way) * far };
+        next = back[(i + 1) % back.length],
+        on = Math.sign(q.x - was.x) || to.dir,
+        far = (next.x - q.x) * on > 0 ? min(1.1, abs(next.x - q.x) / 2) : 1.1,
+        past = { x: q.x + on * far, y: q.y + (i % 2 ? -0.75 : 1.15) },
+        k = abs(q.x - was.x) / max(0.01, abs(past.x - was.x));
       step(
         "wordSlash",
-        { x: q.x, y: q.y, way, i, n: max(n, line.length), last: i === max(n, line.length) - 1, x0: was.x, y0: was.y },
-        { x: past.x, y: past.y - 0.6, side: Math.sign(q.x - was.x) || to.dir },
+        {
+          x: q.x,
+          y: was.y + (past.y - was.y) * k,
+          way: atan2(was.y - past.y, past.x - was.x), // (y down, as on the screen)
+          i,
+          n: legs,
+          last: i === legs - 1,
+          x0: was.x,
+          y0: was.y,
+          x1: past.x,
+          y1: past.y,
+        },
+        { x: past.x, y: past.y - 0.6, side: on },
       );
       was = past;
     }
@@ -94,7 +109,7 @@ export function planWay(w) {
   else if (how === "wheel")
     ways.forEach((_, i) => {
       const a = (to.dir * (PI * i)) / n; // (as the strokes turn, so does Kit)
-      slash(i, mid.x, mid.y, a, { x: mid.x + cos(a) * r * to.dir, y: mid.y - sin(a) * r * 0.8 - 0.5 });
+      slash(i, mid.x, mid.y, a, { x: mid.x + cos(a) * r * to.dir, y: mid.y - sin(a) * r * 0.8 - 0.5 }, { dir: to.dir });
     });
   else if (how === "circle") {
     const R = r + 0.55,
@@ -118,7 +133,7 @@ export function planWay(w) {
         return { x: mid.x - to.dir * cos(a) * R * 1.25, y: mid.y + sin(a) * R * 0.85 - 0.15 };
       });
     eyes.forEach((q, i) =>
-      step("wordEcho", { ...q, side: Math.sign(mid.x - q.x) || 1, i, n }, { x: from.x, y: from.y }),
+      step("wordEcho", { ...q, side: Math.sign(mid.x - q.x) || 1, i, n }, { x: from.x, y: from.y, still: true }),
     );
     t += RUSH;
     step("wordRush", { x: mid.x, y: mid.y, n }, { x: mid.x + to.dir * r, y: mid.y - 0.5 });

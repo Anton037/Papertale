@@ -10,7 +10,7 @@ const INK = "18,13,24",
   NIGHT = "6,4,9";
 const STEPS = 22, // points along a stroke
   HAIRS = 11;
-const { abs, max, min, sin, cos, atan2, PI } = Math;
+const { abs, floor, max, min, sin, cos, atan2, PI } = Math;
 /** The same "random" number for the same two numbers: the hairs of a stroke must not jump about while it is on screen. */
 const rnd = (a, b) => {
   const q = sin(a * 127.1 + b * 311.7) * 43758.5453;
@@ -267,41 +267,47 @@ export function createSign(canvas) {
       p = at(x, y),
       R = r * p.u;
     const color = s.grade === "perfect" ? RED : PAPER;
-    c.lineCap = "butt";
-    for (const q of s.slashes) {
-      const run = out(clamp(q.t / 0.09, 0, 1)),
-        parts = 7;
-      for (let i = 0; i < parts; i++) {
-        const k0 = i / parts,
-          k1 = min(run, (i + 1.15) / parts);
-        if (k1 <= k0) break;
-        // (pressed down at first, and running dry towards its end)
-        const all = (q.i + k0) / q.n,
-          a = q.a0 + (q.a1 - q.a0) * k0,
-          b = q.a0 + (q.a1 - q.a0) * k1;
-        for (let hair = 0; hair < 5; hair++) {
-          if (all > 0.55 && rnd(hair, q.i * 9 + i) < (all - 0.55) * 1.3) continue;
-          const lane = (hair - 2) / 2;
-          c.strokeStyle = `rgb(${color})`;
-          c.lineWidth = p.u * (0.1 + 0.035 * rnd(hair, 3)) * (1.25 - 0.55 * all);
-          c.beginPath();
-          c.arc(p.x, p.y, R + lane * p.u * 0.13 * (1.2 - 0.5 * all), a, b, b < a);
-          c.stroke();
+    // (many hairs side by side: pressed down at first, thinner on the way round, and running dry towards the end)
+    c.strokeStyle = `rgb(${color})`;
+    c.lineCap = "round";
+    const { a0, n } = s.slashes[0],
+      turn = (s.slashes[0].a1 - a0) * n,
+      q = s.slashes.at(-1),
+      come = (q.i + out(clamp(q.t / 0.09, 0, 1))) / n,
+      HAIRS = 9;
+    for (let hair = 0; hair < HAIRS; hair++) {
+      const lane = (hair / (HAIRS - 1)) * 2 - 1,
+        first = -0.012 * (1 - lane * lane) + 0.01 * rnd(hair, 1),
+        end = min(come, 1.03 - 0.07 * rnd(hair, 2));
+      let on = false;
+      c.lineWidth = p.u * 0.058;
+      c.beginPath();
+      for (let k = first; k < end; k += 0.012) {
+        const dry = k > 0.5 && rnd(hair * 7 + 3, floor(k * 26)) < (k - 0.5) * (0.6 + 0.5 * abs(lane)),
+          wide = p.u * (0.2 - 0.08 * k + 0.018 * sin(k * 21 + 1)),
+          at = R + lane * wide + p.u * 0.03 * sin(k * 9),
+          a = a0 + turn * k;
+        if (dry) on = false;
+        else {
+          c[on ? "lineTo" : "moveTo"](p.x + cos(a) * at, p.y + sin(a) * at);
+          on = true;
         }
       }
+      c.stroke();
     }
   }
   /** The line of ink from one of them to the next: it stays until the end. */
   function thread(q, at) {
     const a = at(q.x0, q.y0),
       b = at(q.x, q.y),
-      way = atan2(b.y - a.y, b.x - a.x),
-      len = Math.hypot(b.x - a.x, b.y - a.y) + b.u * 1.1, // (on past whoever it went through)
+      e = at(q.x1, q.y1),
+      way = atan2(e.y - a.y, e.x - a.x),
+      len = Math.hypot(e.x - a.x, e.y - a.y) + b.u * 0.5,
       run = out(clamp(q.t / 0.05, 0, 1)),
       k = clamp((q.t - 0.04) / 0.22, 0, 1),
       wide = b.u * (0.3 * (1 - k) ** 2 + 0.035),
-      mx = a.x + (cos(way) * len) / 2,
-      my = a.y + (sin(way) * len) / 2;
+      mx = (a.x + e.x) / 2,
+      my = (a.y + e.y) / 2;
     if (s.grade === "perfect" && k < 1)
       sliver(mx, my, way, len * 0.53, wide * 2 + 1, `rgba(${RED},${0.9 * (1 - k)})`, -1, -1 + 2 * run);
     sliver(mx, my, way, len / 2, wide, `rgb(${PAPER})`, -1, -1 + 2 * run);
@@ -409,20 +415,25 @@ export function createSign(canvas) {
     c.quadraticCurveTo(x + dx * m + sin(way) * wide, y + dy * m - cos(way) * wide, x + dx * from, y + dy * from);
     c.fill();
   }
+  /** The strokes of the wheel are its spokes: once they are all there it turns, faster and faster. */
+  function spin({ how, dir }) {
+    const q = s.slashes.at(-1);
+    return how === "wheel" && q.last ? dir * 1.7 * clamp((q.t - 0.05) / 0.28, 0, 1) ** 2 : 0;
+  }
   /** A stroke of the storm: there at once from end to end, and gone almost as fast. The last one stays the longest. */
   function slash(q, at) {
+    const way = q.way + spin(q);
     const p = at(q.x, q.y),
       run = out(clamp(q.t / 0.05, 0, 1)),
       k = clamp((q.t - 0.03) / (q.last ? 0.24 : 0.17), 0, 1),
       len = max(W, H) * (0.34 + 0.12 * rnd(q.i, 4)) * (q.last ? 1.25 : 1),
       wide = p.u * (q.last ? 0.36 : 0.25) * (1 - k) ** 2;
     if (k >= 1) return scar(q, at, PAPER, 0.5);
-    if (s.grade === "perfect")
-      sliver(p.x, p.y, q.way, len * 1.06, wide * 2.1 + 1, `rgba(${RED},0.9)`, -1, -1 + 2 * run);
-    sliver(p.x, p.y, q.way, len, wide + 0.8, `rgb(${PAPER})`, -1, -1 + 2 * run);
+    if (s.grade === "perfect") sliver(p.x, p.y, way, len * 1.06, wide * 2.1 + 1, `rgba(${RED},0.9)`, -1, -1 + 2 * run);
+    sliver(p.x, p.y, way, len, wide + 0.8, `rgb(${PAPER})`, -1, -1 + 2 * run);
     // paper dust thrown off along it
     for (let i = 0; i < 6; i++) {
-      const a = q.way + (rnd(q.i, i + 30) - 0.5) * 0.7,
+      const a = way + (rnd(q.i, i + 30) - 0.5) * 0.7,
         d = p.u * (0.5 + 3.4 * rnd(q.i, i + 50)) * (0.4 + 0.6 * out(k)),
         r = p.u * (0.05 + 0.09 * rnd(q.i, i + 70)) * (1 - k);
       sliver(p.x + cos(a) * d, p.y + sin(a) * d, a + rnd(q.i, i + 90) * 3, r, r * 0.45, `rgb(${PAPER})`);
@@ -431,7 +442,7 @@ export function createSign(canvas) {
   /** What is left of it: a hair of a line across whoever stands there. */
   function scar(q, at, color = NIGHT, alpha = 0.95) {
     const p = at(q.x, q.y);
-    sliver(p.x, p.y, q.way, p.u * (q.size || 1), max(1.1, p.u * 0.028), `rgba(${color},${alpha})`);
+    sliver(p.x, p.y, q.way + spin(q), p.u * (q.size || 1), max(1.1, p.u * 0.028), `rgba(${color},${alpha})`);
   }
 
   /** Weapon on weapon: a star of torn paper where the smudge was turned aside. */
@@ -452,9 +463,10 @@ export function createSign(canvas) {
 
   return {
     /** The page is still: this sign ({ means, s }) will be painted. */
-    begin(sign) {
+    begin(sign, beside = false) {
       s = {
         ...sign,
+        beside,
         strokes: sign.s,
         marks: [],
         phase: "wait",
@@ -565,7 +577,9 @@ export function createSign(canvas) {
           c.fillStyle = `rgba(${INK},${out(k)})`;
           c.font = `${(size * 0.13).toFixed(1)}px "Zen Antique", serif`;
           c.textAlign = "center";
-          c.fillText(s.means, w / 2, box.y + size * 1.24);
+          // (called in the air whoever it is for stands right below: then it is written beside the sign)
+          if (s.beside) c.textAlign = "right";
+          c.fillText(s.means, s.beside ? box.x - size * 0.1 : w / 2, box.y + size * (s.beside ? 0.55 : 1.24));
         }
       } else if (s.phase === "dark") {
         for (const q of ["open", "their"]) if (s[q] >= 0) s[q] += dt;

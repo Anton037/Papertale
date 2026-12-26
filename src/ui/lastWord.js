@@ -73,7 +73,7 @@ export function createLastWord(stage, input, touching = () => false, eyeAt = nul
     const line = lineFor(boss ? boss.id : e.kind, { low: G.hero.hp === 1 });
     w.reply = !!line.reply;
     st.kind = boss ? boss.id : e.kind;
-    sign.begin(w.sign);
+    sign.begin(w.sign, !!w.air);
     how.textContent = !G.newToSigns
       ? ""
       : touching()
@@ -174,7 +174,7 @@ export function createLastWord(stage, input, touching = () => false, eyeAt = nul
     const { mid, r, tall, how } = plan,
       big = st.at.boss,
       near = clamp(t / 0.8, 0, 1),
-      round = how === "circle" ? r + 1.15 : how === "echoes" ? r + 1 : big ? 4.4 : 2.3 + tall;
+      round = how === "circle" ? (r + 0.85) / 0.82 : how === "echoes" ? r + 1.5 : big ? 4.4 : 2.3 + tall;
     return {
       shot: 3,
       x: mid.x,

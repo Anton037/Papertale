@@ -167,11 +167,9 @@ function landing(G, all) {
     A = at.boss && G.def.arena;
   if (A) return { x: max(A.x0 + 1, min(A.x1 - 1, at.x + dir * 3.2)), y: A.floor, dir };
   const free = (x, y) => !isSolid(G.L, floor(x), floor(y), G.extraSolid);
-  const stands = (q, x) => {
-    // (up or down a step or two with the ground; out of the air, down to where they stand or to what is under them)
-    const rows = h.ground
-      ? [0, 1, -1, 2, -2].map((d) => floor(h.y + 0.01) + d)
-      : [0, 1, -1, -2, -3, -4, -5].map((d) => floor(q.e.y + 0.01) + d);
+  const stands = (q, x, steps) => {
+    const base = floor((h.ground ? h.y : q.e.y) + 0.01),
+      rows = steps.map((d) => base + d);
     for (const y of rows) {
       const under = (c) => !free(c, y - 0.5) || cellAt(G.L, floor(c), y - 1) === "=";
       const firm = [x - 0.45, x + 0.45].every((c) => under(c) && free(c, y + 0.2) && free(c, y + 1.2));
@@ -179,12 +177,20 @@ function landing(G, all) {
     }
     return null;
   };
-  for (const q of [...all].sort((a, b) => (b.x - a.x) * dir))
-    for (let d = WORD.past; d > 0.9; d -= 0.2) {
-      const x = q.x + dir * d,
-        y = stands(q, x);
-      if (y !== null) return { x, y, dir };
-    }
+  // (up or down a step or two; out of the air also further down, for not all of them stand on something)
+  const far = [...all].sort((a, b) => (b.x - a.x) * dir);
+  for (const steps of h.ground
+    ? [[0, 1, -1, 2, -2]]
+    : [
+        [0, 1, -1, 2, -2],
+        [-3, -4, -5],
+      ])
+    for (const q of far)
+      for (let d = WORD.past; d > 0.9; d -= 0.2) {
+        const x = q.x + dir * d,
+          y = stands(q, x, steps);
+        if (y !== null) return { x, y, dir };
+      }
   return { x: h.x, y: h.y, dir, back: true }; // (no ground beyond: there and back again)
 }
 /** Is there something to come down on? (Turned aside over the ink, Kit would fall into it as well.) */
@@ -276,10 +282,13 @@ function pickSign(G, n) {
   const pool = SIGNS[size].filter((q) => q !== G.lastSign);
   return (G.lastSign = pool[floor(Math.random() * pool.length)]);
 }
+/** Seconds for a stroke: a longer sign (for many of them) is painted as quickly as one for somebody who is worth as many. */
+const pace = ({ rank, sign }) =>
+  min(...Object.keys(WORD.time).map((k) => (k === rank || sign.s.length >= WORD.strokes[k] ? WORD.time[k] : 9)));
 function askStroke(G, i) {
   const w = G.word,
     late = i / (w.sign.s.length - 1),
-    of = (WORD.time[w.rank] * (1 - late * (1 - WORD.hurry)) + (i ? 0 : WORD.first)) * (G.newToSigns ? WORD.slow : 1);
+    of = (pace(w) * (1 - late * (1 - WORD.hurry)) + (i ? 0 : WORD.first)) * (G.newToSigns ? WORD.slow : 1);
   w.ask = { i, left: of, of, lift: i ? WORD.lift : 0 };
   G.emit("signAsk", { x: w.at.x, y: w.at.y, i });
 }
