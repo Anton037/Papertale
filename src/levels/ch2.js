@@ -13,7 +13,7 @@ function windySteps() {
     [
       26,
       (p) => {
-        p.ground(0, 26, 3).at(3, 3, "P").arc(13, 5, 19, 5, 3, 1);
+        p.ground(0, 26, 3).at(3, 3, "P");
         p.tell(
           "hare",
           8,
@@ -21,6 +21,7 @@ function windySteps() {
           ["You've got the Moon Hare's legs!", "Hold Down, then Jump: a great leap."],
           ["You've got the Moon Hare's legs!", "Pull down, hold, then Jump."],
         );
+        p.ledge(16, 19, 8).stars([17, 9]);
       },
     ],
     [
@@ -32,10 +33,11 @@ function windySteps() {
           ["The mallet: hold Down, Strike in the air.", "Cracked paper gives way."],
           ["The mallet: pull down, Strike in the air.", "Cracked paper gives way."],
         );
-        p.at(13, 9, "b").clear(20, 4, 28, 9).block(20, 7, 28, 9, "C").arc(21, 5, 26, 5, 3, 0.5);
+        p.at(13, 9, "b").clear(20, 4, 28, 9).block(20, 7, 28, 9, "C");
         // (the lost page: the cellar has a second room)
         p.den([12, 4, 20, 7]).at(13, 4, "L");
         p.at(31, 9, "K");
+        p.stars([27, 4]);
       },
     ],
     // the wind in Kit's face: islands to dig in on
@@ -50,7 +52,8 @@ function windySteps() {
         );
         p.wind(4, 46, { power: -30 }).ink(6, 48, 6);
         p.ground(11, 18, 9).ground(23, 28, 10).ground(33, 41, 9);
-        p.arc(7, 12, 10, 12, 2, 1).arc(19, 13, 22, 13, 2, 1).arc(29, 12, 32, 12, 2, 1).at(37, 9, "f").at(25, 13, "g");
+        p.at(37, 9, "f");
+        p.clear(26, 6, 28, 8).stars([26, 6]);
       },
     ],
     // ...and at Kit's back
@@ -61,8 +64,9 @@ function windySteps() {
           .at(3, 9, "K")
           .tell("ermine", 7, 9, ["It blows your way now. Wait for a gust,", "then jump, and open your wings."]);
         p.wind(10, 56, { power: 30, calm: 1.1, len: 2.2, ph: 0.4 }).ink(14, 50, 6);
-        p.ground(31, 34, 9).arc(17, 14, 29, 13, 5, 0.8).arc(36, 14, 48, 12, 5, 0.8);
+        p.ground(31, 34, 9);
         p.ground(50, 58, 9);
+        p.clear(50, 6, 53, 8).stars([32, 13], [52, 6]);
       },
     ],
     [
@@ -77,7 +81,7 @@ function windySteps() {
             ["T", 6],
             ["s", 20],
           ],
-        ]).arc(16, 12, 32, 12, 4, 1);
+        ]);
       },
     ],
     // the great stair: snowballs come down it, and the wind goes up it by turns
@@ -87,12 +91,8 @@ function windySteps() {
         p.ground(0, 8, 9).ground(8, 20, 12).ground(20, 32, 15).ground(32, 46, 22);
         // (a charm: under the head of the stair, facing the water)
         p.den([40, 18, 46, 20]).at(41, 18, "c");
-        p.at(3, 9, "K")
-          .at(17, 12, "n")
-          .at(29, 15, "f")
-          .arc(9, 15, 14, 15, 3, 0.5)
-          .arc(21, 18, 26, 18, 3, 0.5)
-          .arc(31, 19, 33, 25, 3, 0.5);
+        p.at(3, 9, "K").at(17, 12, "n").at(29, 15, "f");
+        p.clear(32, 15, 35, 17).stars([34, 15]);
       },
     ],
     // off the top of the stair with the wind, onto the summit
@@ -101,19 +101,13 @@ function windySteps() {
       (p) => {
         // (in the lee of the stair it is still: that is the way to the charm)
         p.wind(4, 34, { power: 30, calm: 1.1, len: 2.2 }).ink(0, 36, 16).draft(17, 20, 16, 26).ground(36, 46, 20);
-        p.arc(3, 26, 15, 22, 4, 0.5).arc(22, 27, 34, 22, 4, 0.5);
+        p.clear(36, 17, 39, 19).stars([18, 28], [38, 17]);
       },
     ],
     [
-      44,
+      58,
       (p) => {
-        p.ground(0, 44, 20)
-          .at(2, 20, "K")
-          .at(15, 20, "W")
-          .at(24, 20, "|")
-          .arc(28, 22, 33, 22, 3, 1)
-          .at(38, 20, "F")
-          .game("daruma", 31);
+        p.ground(0, 58, 20).at(2, 20, "K").at(15, 20, "W").at(24, 20, "|").at(50, 20, "F").game("daruma", 42);
       },
     ],
   ]);
@@ -125,20 +119,21 @@ function frozenBrook() {
   /** A tunnel over the ink, `w` long, with a door of frost at each of `doors`. */
   const tunnel = (p, a, b, floor, doors) => {
     p.ink(a, b, floor - 2).crag(a - 2, floor + 5, b + 2, 27);
-    for (const x of doors) p.block(x, floor - 2, x + 1, floor + 5, "k").at(x + 3, floor + 1, "g");
+    for (const x of doors) p.block(x, floor - 2, x + 1, floor + 5, "k");
   };
   const b = book(28, [
     [
       36,
       (p) => {
-        p.ground(0, 36, 6).at(3, 6, "P").arc(12, 8, 16, 8, 3, 1).game("fortune", 14);
+        p.ground(0, 36, 6).at(3, 6, "P").game("fortune", 14);
         p.sign(
           8,
           6,
           ["Ice blocks: hop, then dash into them.", "Strike in the air to dash."],
           ["Ice blocks: hop, then dash into them.", "Tap Strike in the air to dash."],
         );
-        p.crag(18, 11, 34, 27).block(24, 6, 26, 11, "X").at(22, 7, "g").at(31, 6, "b");
+        p.crag(18, 11, 34, 27).block(24, 6, 26, 11, "X").at(31, 6, "b");
+        p.clear(28, 11, 31, 14).stars([29, 12]);
       },
     ],
     [
@@ -149,6 +144,7 @@ function frozenBrook() {
           .tell("ermine", 7, 6, ["Dash through a frost bloom,", "and you may dash again. They grow back."]);
         tunnel(p, 14, 32, 6, [19, 26]);
         p.ground(32, 42, 6);
+        p.clear(28, 11, 31, 14).stars([29, 12]);
       },
     ],
     // a duel on bare ice
@@ -163,7 +159,7 @@ function frozenBrook() {
           ],
           [["T", 16]],
           [["N", 17]],
-        ]).arc(14, 9, 28, 9, 4, 1);
+        ]);
       },
     ],
     // up the bank: a lid of ice over a hollow, and more ice in it
@@ -179,7 +175,8 @@ function frozenBrook() {
             ["Ice cracks under the mallet too:", "pull down and Strike in the air."],
           );
         p.clear(17, 3, 33, 8).clear(17, 8, 23, 10).block(17, 9, 23, 10, "X").block(26, 3, 27, 8, "X");
-        p.at(30, 3, "h").arc(18, 4, 22, 4, 3, 0.5);
+        p.at(30, 3, "h");
+        p.stars([18, 3], [32, 3]);
       },
     ],
     // the long tunnel
@@ -191,27 +188,24 @@ function frozenBrook() {
         p.ground(31, 34, 10).ground(51, 62, 10);
         // (the lost page: up a chimney in the roof, for a great leap from the one dry spot)
         p.den([31, 15, 34, 21], [34, 18, 39, 21]).at(37, 18, "L");
+        p.clear(46, 15, 50, 18).clear(59, 7, 62, 9).stars([48, 16], [59, 7]);
       },
     ],
     // open water: floes, a crow, and pillars of frost standing in it
     [
       46,
       (p) => {
-        p.ink(0, 46, 5).at(4, 6, "o").at(9, 6, "o").block(13, 5, 16, 9, "k").block(20, 5, 23, 11, "k").at(21, 12, "g");
-        p.block(29, 5, 32, 9, "k")
-          .at(37, 6, "o")
-          .at(42, 6, "o")
-          .at(34, 13, "r")
-          .at(6, 9, "g")
-          .at(14, 11, "g")
-          .at(39, 9, "g");
+        p.ink(0, 46, 5).at(4, 6, "o").at(9, 6, "o").block(13, 5, 16, 9, "k").block(20, 5, 23, 11, "k");
+        p.block(29, 5, 32, 9, "k").at(37, 6, "o").at(42, 6, "o").at(34, 13, "r");
+        p.stars([21, 12]);
       },
     ],
     [
-      58,
+      82,
       (p) => {
-        p.ground(0, 58, 7).row(6, 24, 6, "I").at(3, 7, "K").at(14, 7, "W").at(24, 7, "|");
-        p.at(33, 7, "v").crag(38, 11, 48, 27).block(43, 7, 45, 11, "X").at(41, 8, "g").at(51, 7, "F");
+        p.ground(0, 82, 7).row(6, 24, 6, "I").at(3, 7, "K").at(14, 7, "W").at(24, 7, "|");
+        p.at(33, 7, "v").crag(38, 11, 48, 27).block(43, 7, 45, 11, "X").at(74, 7, "F");
+        p.clear(46, 11, 48, 13).stars([46, 12]);
       },
     ],
   ]);
@@ -230,6 +224,8 @@ function icicleCliffs() {
           .at(12, 45, "L")
           .at(3, 64, "P")
           .tell("sparrow", 8, 64, ["That's a long way down.", "Open your wings. They catch any fall."]);
+        p.clear(15, 60, 18, 62).stars([15, 60]);
+        p.way(16, 64, "down");
       },
     ],
     // the first chimney: thorns on its shelves, warm air where it is not wanted
@@ -238,7 +234,7 @@ function icicleCliffs() {
       (p) => {
         p.ground(0, 28, 38);
         p.block(0, 55, 9, 57).row(3, 9, 57, "x").block(17, 48, 28, 50).row(17, 23, 50, "x").block(0, 43, 8, 45);
-        p.block(26, 38, 28, 60).at(13, 58, "g").at(13, 53, "g").at(13, 46, "g").at(4, 45, "s").at(23, 42, "g");
+        p.block(26, 38, 28, 60).at(4, 45, "s");
         p.at(18, 38, "K");
         // three cracked shelves under its floor, one under the other
         p.clear(2, 24, 14, 38)
@@ -247,10 +243,10 @@ function icicleCliffs() {
           // (a charm: between the cracked floors, behind whoever stands there)
           .den([-4, 33, 2, 35])
           .at(-3, 33, "c")
-          .at(5, 32, "f")
-          .at(10, 33, "g")
-          .at(8, 25, "g");
+          .at(5, 32, "f");
         p.clear(14, 24, 28, 28);
+        p.stars([0, 57], [25, 50], [13, 32], [2, 24]);
+        p.way(15, 38, "down");
       },
     ],
     [
@@ -271,14 +267,8 @@ function icicleCliffs() {
           .block(23, 14, 31, 16)
           .row(24, 27, 16, "x")
           .at(29, 19, "r");
-        p.block(0, 11, 6, 13)
-          .at(22, 24, "g")
-          .at(22, 19, "g")
-          .at(9, 17, "g")
-          .at(16, 10, "g")
-          .at(5, 30, "g")
-          .at(20, 5, "K")
-          .at(27, 5, "f");
+        p.block(0, 11, 6, 13).at(20, 5, "K").at(27, 5, "f");
+        p.stars([0, 13], [30, 16]);
       },
     ],
     // the gallery at its foot, on ice, under icicles
@@ -287,7 +277,8 @@ function icicleCliffs() {
       (p) => {
         p.ground(0, 40, 5).row(0, 40, 4, "I").block(0, 10, 40, 60, "R").clear(0, 5, 1, 10);
         for (const x of [5, 9, 13, 24, 28, 32, 36]) p.at(x, 9, "i");
-        p.at(19, 5, "N").arc(3, 6, 37, 6, 8, 0.3);
+        p.at(19, 5, "N");
+        p.clear(20, 10, 23, 12).stars([21, 11]);
       },
     ],
     // a floe under more of them
@@ -299,19 +290,13 @@ function icicleCliffs() {
           .sign(5, 5, ["The floe drifts under the ice.", "Watch the roof, and keep moving on it."]);
         p.ink(9, 41, 4).at(10, 5, "m").block(13, 9, 38, 60, "R");
         for (const x of [16, 22, 27, 33]) p.at(x, 8, "i");
-        p.arc(14, 6, 36, 6, 6, 0.2).ground(41, 50, 5);
+        p.ground(41, 50, 5);
       },
     ],
     [
-      46,
+      58,
       (p) => {
-        p.ground(0, 46, 5)
-          .at(3, 5, "K")
-          .at(15, 5, "W")
-          .at(25, 5, "|")
-          .arc(28, 8, 34, 8, 3, 1)
-          .at(40, 5, "F")
-          .game("balloon", 32);
+        p.ground(0, 58, 5).at(3, 5, "K").at(15, 5, "W").at(25, 5, "|").at(50, 5, "F").game("balloon", 38);
       },
     ],
   ]);
@@ -327,7 +312,8 @@ function crumblingDrifts() {
         p.ground(0, 16, 6)
           .at(3, 6, "P")
           .sign(7, 6, ["Snow bridges crumble under you.", "Keep moving! They pack back after a while."]);
-        p.ink(16, 32).row(16, 32, 5, "S").arc(18, 8, 30, 8, 4, 1).ground(32, 44, 6).at(38, 6, "f");
+        p.ink(16, 32).row(16, 32, 5, "S").ground(32, 44, 6).at(38, 6, "f");
+        p.row(20, 24, 8, "S").stars([22, 10]);
       },
     ],
     // the first: short, and flat
@@ -338,13 +324,8 @@ function crumblingDrifts() {
           .at(3, 6, "K")
           .tell("hare", 7, 6, ["Hear that? The slope won't hold.", "When it goes: run! Don't look back!"])
           .at(13, 6, "q");
-        p.ink(27, 30)
-          .arc(27, 8, 29, 8, 2, 0.6)
-          .ground(38, 48, 8)
-          .ink(48, 52)
-          .arc(48, 11, 51, 11, 2, 0.6)
-          .at(62, 6, "Q")
-          .arc(55, 8, 59, 8, 2, 0.6);
+        p.ink(27, 30).ground(38, 48, 8).ink(48, 52).at(62, 6, "Q");
+        p.clear(45, 5, 48, 7).stars([45, 5]);
       },
     ],
     // a camp, with an old cellar under its bridge
@@ -352,22 +333,18 @@ function crumblingDrifts() {
       34,
       (p) => {
         p.ground(0, 34, 6).sign(4, 6, ["Somebody lived under this snow.", "Let it drop you."]);
-        p.clear(10, 3, 24, 6).row(10, 19, 5, "S").arc(11, 4, 18, 4, 4, 0.5).ledge(21, 24, 5).at(29, 6, "K");
+        p.clear(10, 3, 24, 6).row(10, 19, 5, "S").ledge(21, 24, 5).at(29, 6, "K");
+        p.stars([23, 3]);
       },
     ],
     // the second: over snow that is falling already
     [
       92,
       (p) => {
-        p.ground(0, 92, 6).at(5, 6, "q").ink(18, 34).row(18, 34, 5, "S").arc(20, 8, 32, 8, 4, 0.4);
-        p.block(42, 6, 43, 8, "X")
-          .ground(48, 58, 8)
-          .at(53, 8, "b")
-          .ink(58, 74)
-          .row(58, 63, 7, "S")
-          .row(66, 71, 6, "S")
-          .arc(59, 10, 72, 9, 4, 0.8);
-        p.at(86, 6, "Q").arc(77, 8, 83, 8, 3, 0.6);
+        p.ground(0, 92, 6).at(5, 6, "q").ink(18, 34).row(18, 34, 5, "S");
+        p.block(42, 6, 43, 8, "X").ground(48, 58, 8).at(53, 8, "b").ink(58, 74).row(58, 63, 7, "S").row(66, 71, 6, "S");
+        p.at(86, 6, "Q");
+        p.stars([42, 10]);
       },
     ],
     // the drummer keeps the second camp
@@ -383,28 +360,38 @@ function crumblingDrifts() {
       (p) => {
         p.ground(0, 26, 6).crag(4, 14, 9, 20, 0).crag(9, 16, 14, 23, 0).crag(14, 18, 24, 26, 0);
         p.at(6, 13, "i").at(11, 15, "i").at(16, 17, "i").row(4, 8, 8, "S").row(9, 13, 10, "S").row(14, 18, 12, "S");
-        p.arc(5, 11, 16, 15, 3, 0.5).ground(18, 36, 14).at(24, 14, "K");
+        p.ground(18, 36, 14).at(24, 14, "K");
         // (a charm: in the cliff, under the last plank of snow)
         p.den([18, 8, 24, 10]).at(23, 8, "c");
         p.sign(29, 14, ["When the snow comes,", "hares go to ground."]);
+        p.stars([17, 6]);
+        p.way(2, 6, "up");
+      },
+    ],
+    // the last camp: whoever has made it this far down the mountain, all in one place
+    [
+      34,
+      (p) => {
+        p.ground(0, 34, 14).ring(5, 31, 14, [
+          [
+            ["T", 6],
+            ["n", 20],
+          ],
+          [["B", 18]],
+        ]);
       },
     ],
     // the third: all the way down
     [
-      118,
+      134,
       (p) => {
-        p.ground(0, 24, 14).at(1, 14, "q").ground(24, 44, 11).ink(18, 21).arc(18, 16, 20, 16, 2, 0.6);
+        p.ground(0, 24, 14).at(1, 14, "q").ground(24, 44, 11).ink(18, 21);
         // (the lost page: under the step, facing away from the snow. It goes over whoever sits there)
         p.den([37, 8, 44, 10]).at(38, 8, "L");
-        p.block(34, 11, 35, 13, "X").ground(44, 60, 8).ink(52, 62).row(52, 62, 7, "S").arc(53, 10, 61, 10, 3, 0.4);
-        p.ground(62, 78, 6)
-          .ground(74, 78, 8)
-          .at(76, 10, "g")
-          .ink(78, 82)
-          .ground(82, 118, 6)
-          .ground(88, 92, 8)
-          .at(90, 11, "g");
-        p.at(98, 6, "Q").at(111, 6, "F").game("chimes", 104);
+        p.block(34, 11, 35, 13, "X").ground(44, 60, 8).ink(52, 62).row(52, 62, 7, "S");
+        p.ground(62, 78, 6).ground(74, 78, 8).ink(78, 82).ground(82, 134, 6).ground(88, 92, 8);
+        p.at(98, 6, "Q").at(126, 6, "F").game("chimes", 118);
+        p.clear(22, 11, 24, 13).row(66, 69, 9, "S").clear(75, 5, 78, 7).stars([22, 11], [67, 10], [75, 5]);
       },
     ],
   ]);
@@ -417,9 +404,11 @@ function steamCaves() {
     [
       36,
       (p) => {
-        p.ground(0, 36, 5).block(0, 10, 36, 44, "R").at(3, 5, "P").arc(11, 7, 18, 7, 3, 0.5);
+        p.ground(0, 36, 5).block(0, 10, 36, 44, "R").at(3, 5, "P");
         p.tell("monkey", 7, 5, ["Steam comes up out of the ink here.", "Glide into it and ride it up."]);
         p.at(21, 9, "i").at(26, 9, "i").at(29, 5, "T");
+        p.clear(14, 10, 17, 13).stars([15, 11]);
+        p.way(34, 5, "up");
       },
     ],
     // one that never stops, up to the gallery
@@ -427,7 +416,8 @@ function steamCaves() {
       20,
       (p) => {
         p.ground(0, 4, 5).ink(4, 10, 3).draft(4, 10, 3, 21).block(10, 0, 20, 17).block(0, 25, 20, 44, "R");
-        p.block(0, 11, 2, 25, "R").at(7, 14, "g").at(7, 19, "g").at(15, 17, "K");
+        p.block(0, 11, 2, 25, "R").at(15, 17, "K");
+        p.stars([5, 23]);
       },
     ],
     // the breathing hall
@@ -438,14 +428,8 @@ function steamCaves() {
         p.ink(8, 56, 14);
         p.block(0, 29, 64, 44, "R");
         p.block(15, 14, 19, 25, "z").block(26, 14, 29, 25, "Z").ground(34, 38, 19).block(44, 14, 48, 26, "Z");
-        p.at(17, 21, "g")
-          .at(22, 23, "g")
-          .at(27, 22, "g")
-          .at(36, 23, "g")
-          .at(35, 22, "r")
-          .at(46, 23, "g")
-          .at(51, 22, "g")
-          .ground(56, 64, 17);
+        p.at(35, 22, "r").ground(56, 64, 17);
+        p.clear(56, 14, 59, 16).stars([17, 27], [58, 14]);
       },
     ],
     [
@@ -472,7 +456,8 @@ function steamCaves() {
           .row(18, 22, 24, "e")
           .ledge(11, 16, 27)
           .at(13, 28, "h");
-        p.at(14, 19, "g").at(20, 21, "g").at(26, 23, "g").at(32, 21, "g").ground(38, 48, 17);
+        p.ground(38, 48, 17);
+        p.clear(38, 14, 41, 16).ledge(30, 34, 24).stars([40, 14], [32, 25]);
       },
     ],
     // the great shaft: up on one breath, across to the other
@@ -487,29 +472,30 @@ function steamCaves() {
           .block(26, 14, 30, 33)
           .ground(30, 34, 33);
         // (the lost page: in the wall the second breath blows past)
-        p.den([26, 24, 33, 27]).at(32, 24, "L").at(9, 21, "g").at(13, 27, "g").at(19, 30, "g").at(24, 35, "g");
+        p.den([26, 24, 33, 27]).at(32, 24, "L");
+        p.stars([5, 30]);
+        p.way(1, 17, "up");
       },
     ],
     // and out: down through the floor, past whoever sits there
     [
-      64,
+      82,
       (p) => {
         p.ground(0, 14, 33).block(0, 41, 14, 44, "R").at(3, 33, "K").at(10, 33, "O");
         p.block(14, 22, 26, 24, "C")
           .ground(14, 26, 14)
-          .block(26, 20, 64, 44, "R")
+          .block(26, 20, 82, 44, "R")
           .block(24, 24, 26, 44, "R")
-          .at(18, 24, "g")
-          .at(20, 15, "g")
           .block(14, 41, 26, 44, "R");
-        p.ground(26, 64, 14)
+        p.ground(26, 82, 14)
           .at(29, 14, "K")
           .block(34, 14, 36, 20, "X")
           .at(40, 14, "f")
           .at(46, 14, "B")
-          .arc(38, 16, 50, 16, 4, 1)
-          .at(57, 14, "F")
-          .game("fortune", 53, 14);
+          .at(74, 14, "F")
+          .game("fortune", 68, 14);
+        p.stars([14, 14]);
+        p.way(12, 33, "down");
       },
     ],
   ]);
@@ -522,7 +508,7 @@ function summitNight() {
     [
       50,
       (p) => {
-        p.ground(0, 50, 5).at(3, 5, "P").arc(12, 7, 16, 7, 3, 1);
+        p.ground(0, 50, 5).at(3, 5, "P");
         p.tell("ermine", 8, 5, ["Four masters hold this stair,", "each on a ground of their own."]).at(17, 5, "K");
         p.ring(21, 46, 5, [
           [
@@ -542,7 +528,8 @@ function summitNight() {
           .row(15, 19, 10, "S")
           .wind(0, 24, { power: -24 })
           .ground(22, 34, 12);
-        p.at(3, 9, "g").at(10, 11, "g").at(17, 13, "g").at(29, 12, "K");
+        p.at(29, 12, "K");
+        p.clear(22, 9, 25, 11).stars([24, 9]);
       },
     ],
     [
@@ -556,8 +543,7 @@ function summitNight() {
               ["s", 20],
             ],
             [["A", 17]],
-          ])
-          .arc(8, 15, 20, 15, 3, 1);
+          ]);
       },
     ],
     [
@@ -569,7 +555,9 @@ function summitNight() {
           .block(16, 9, 17, 17, "k")
           .block(23, 9, 24, 17, "k")
           .crag(2, 17, 32, 38);
-        p.at(12, 13, "g").at(19, 13, "g").at(26, 13, "g").ground(30, 42, 12).ground(34, 42, 19).at(38, 19, "K");
+        p.ground(30, 42, 12).ground(34, 42, 19).at(38, 19, "K");
+        p.clear(27, 17, 30, 20).clear(34, 12, 37, 14).stars([28, 18], [36, 12]);
+        p.way(32, 12, "up");
       },
     ],
     [
@@ -582,20 +570,15 @@ function summitNight() {
           ],
           [["N", 18]],
         ]);
-        p.clear(0, 14, 1, 14).arc(8, 22, 22, 22, 3, 1);
+        p.clear(0, 14, 1, 14);
+        p.clear(27, 15, 30, 17).stars([27, 15]);
       },
     ],
     [
       36,
       (p) => {
-        p.ink(0, 24, 14)
-          .block(3, 14, 7, 29, "z")
-          .block(14, 14, 18, 31, "Z")
-          .ground(24, 36, 27)
-          .at(5, 25, "g")
-          .at(10, 25, "g")
-          .at(16, 28, "g")
-          .at(31, 27, "K");
+        p.ink(0, 24, 14).block(3, 14, 7, 29, "z").block(14, 14, 18, 31, "Z").ground(24, 36, 27).at(31, 27, "K");
+        p.clear(24, 24, 27, 26).stars([26, 24], [16, 33]);
       },
     ],
     [
@@ -622,23 +605,23 @@ function summitNight() {
           .row(9, 13, 26, "S")
           .row(15, 21, 27, "S")
           .wind(4, 22, { power: -26, ph: 1 })
-          .ground(22, 26, 28)
-          .arc(8, 30, 20, 30, 3, 1);
+          .ground(22, 26, 28);
+        p.clear(22, 25, 25, 27).stars([24, 25]);
       },
     ],
     [
-      56,
+      78,
       (p) => {
-        p.ground(0, 56, 28)
+        p.ground(0, 78, 28)
           .at(2, 28, "K")
           .sign(6, 28, ["The old general carries two weapons.", "Save some hearts for the second."]);
         p.at(17, 28, "W")
           .at(27, 28, "|")
           .crag(33, 33, 43, 46)
           .block(37, 28, 39, 33, "X")
-          .arc(30, 30, 35, 30, 2, 0.5)
-          .at(50, 28, "F")
-          .game("daruma", 45);
+          .at(70, 28, "F")
+          .game("daruma", 62);
+        p.clear(40, 33, 42, 35).stars([41, 34]);
       },
     ],
   ]);

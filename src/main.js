@@ -23,11 +23,12 @@ import { createReport } from "./report.js";
 import { createTrouble } from "./trouble.js";
 import { createClock } from "./clock.js";
 import { cellAt, isSolid } from "./game/world.js";
-import { asideSave, bringBack, grade, keepStars, loadSave, openUpTo, pageKept, record, startOver, starsOn, writeSave } from "./save.js"; // prettier-ignore
+import { asideSave, bringBack, grade, keepStars, loadSave, openUpTo, pageKept, record, redrawn, startOver, starsOn, writeSave } from "./save.js"; // prettier-ignore
 import { earnFeats, featTally, featsNow, featsOf } from "./feats.js";
 import { inkOf, newInks } from "./inks.js";
 import { LAST, backdropPage, isNight, isWon, lastOpen, newlyWon } from "./colour.js";
-import { newPapers, paperOf, treasure } from "./papers.js";
+import { newPapers, paperOf, starCounts, treasure } from "./papers.js";
+import { behind as runPast } from "./game/gate.js";
 import { wear, wornBy } from "./game/charms.js";
 import { setKit } from "./ui/art.js";
 import { KANJI } from "./kanji.js";
@@ -69,6 +70,7 @@ async function boot() {
     save,
     LEVELS.map((l) => l.id),
   );
+  redrawn(save, starCounts(LEVELS));
   if (q.get("unlock") === "all") save.unlocked = LEVELS.map((l) => l.id);
   if (q.has("skip"))
     for (const k of ["prologue", "ch1", "wings", "heronIntro", "ch2", "moon", "owlIntro", "lastPage"])
@@ -175,8 +177,12 @@ async function boot() {
     // a Guardian's page: its puppet is folded now, not on the frame it first appears
     if (def.boss && !backdrop) views.boss.prepare(def.boss);
     if (def.boss && !backdrop) music.ahead(BOSS_SONG[def.boss]);
-    // the page builds itself out of the book, from Kit outward, as the page-turn sheet slides away
-    if (!backdrop) unfoldFrom(play.G.hero.x, opened ? 0.22 : 0.05, play.G.L.w);
+    // Kit draws the first line and the page builds itself along it, as the page-turn sheet slides away
+    if (!backdrop) {
+      const wait = opened ? 0.3 : 0.15; // (time for Kit to lift its tail)
+      unfoldFrom(play.G.hero.x, wait, play.G.L.w);
+      views.hero.dip(wait);
+    }
     return play;
   }
   /**
@@ -488,6 +494,14 @@ async function boot() {
       else if (save.lows?.[def.id] !== undefined)
         out.push(`Your best try: ${Math.round(save.lows[def.id] * 100)}% of its ink left`);
     } else if (!def.boss && best?.time) out.push(`Best time ${fmtTime(best.time)}`);
+    if (G.finish && G.foes.length) {
+      const back = runPast(G);
+      out.push(
+        G.left
+          ? `<span class="pmiss">Still to beat: ${G.left}${back ? `. You ran past ${back}: they will wait before the gate` : ""}</span>`
+          : "Everybody is beaten: the gate is open",
+      );
+    }
     // what was walked past: glimmers left behind (worth going back for) and the lost page, if it was missed
     if (!def.boss) {
       const hx = G.hero.x;

@@ -8,6 +8,7 @@ import { shoot, tryParry } from "../src/game/foes.js";
 import { heroCentre, hurtHero } from "../src/game/hero.js";
 import { grade, record, loadSave } from "../src/save.js";
 import { earnFeats, featTally } from "../src/feats.js";
+import { page } from "../src/levels/build.js";
 import { CHAPTER1 } from "../src/levels/ch1.js";
 import { CHAPTER2 } from "../src/levels/ch2.js";
 
@@ -209,8 +210,8 @@ test("after a fall into ink, a thumb still on the stick doesn't walk the hero st
   const G = game();
   const pool = G.L.cells.indexOf("w") % G.L.w;
   G.hero.x = pool - 3;
-  let top = 0;
-  while (G.L.cells[top * G.L.w + pool - 3] === "#") top++;
+  let top = G.L.h - 1;
+  while (G.L.cells[(top - 1) * G.L.w + pool - 3] !== "#") top--; // (the bank itself: there may be a hollow under it)
   G.hero.y = top;
   let pits = 0,
     firstPit = -1,
@@ -254,8 +255,10 @@ test("a glimmer close by flies to the hero, but never through a wall", () => {
 });
 
 test("a footman that notices the hero draws once, and again only after losing it", () => {
-  const G = game();
-  const e = G.foes.find((f) => f.kind === "footman" && f.x > 100); // (open ground, no lantern to rest at)
+  const p = page(90, 20); // (open ground, no lantern to rest at)
+  p.ground(0, 90, 3).at(4, 3, "P").at(45, 3, "b").at(85, 3, "F");
+  const G = createGame({ id: "t", chapter: 1, name: "t", arts: [], theme: "pond", map: p.rows() });
+  const e = G.foes[0];
   G.foes = [e];
   G.hero.x = e.x - 15;
   G.hero.y = e.y;

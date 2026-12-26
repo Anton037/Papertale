@@ -22,17 +22,21 @@ offline after the first load. Nothing is ever sent anywhere: progress stays on t
 - **The feats have a new book:** a picture for every page and three seals beside it. Tap one to read what it asks for.
 - **Hidden hollows keep their secret:** a dark square in the earth no longer shows where they are.
 
-## Version 20.24
+## Version 20.26
 
-**What Kit finds stays found.** A second look at everything around the levels.
+**The sealed gate.** A level is about its enemies now: beat them all, then walk out.
 
-- **Seven inks for the tail.** Feats open them one after another, from pine soot to a festival night that changes with every
-  stroke. They colour Kit's blows, its wings and the tip of its tail (Kit's papers, Inks), and change nothing about a fight.
-- **Stars and lost pages count at once.** Leave a level half way and what was found is still found. On the next visit those stars
-  are only pale prints, so it is easy to see which are missing.
-- **A paper crane.** Win a small game by the path, or draw a good fortune, and it flies ahead to a star that is still hidden.
-- **The page goes on when Kit falls.** Beaten in mid-air, Kit drops to the ground, and whoever struck it finishes the blow.
-- **No way out over the palisade.** The walls of a duel ground and of the Owl's arena are closed at every height.
+- **The gate is shut until everybody is beaten.** A curtain of ink with a seal hangs before it. Whoever was run past catches up
+  on the open ground there, two at a time, the strongest alone and last. Those beaten before a page mark stay beaten.
+- **You always know who is left.** A mask at the top counts the enemies still standing, and how many of them are behind you. The
+  pause card says so in words.
+- **No more empty routes.** The Reed Path is drawn anew: both of its storeys are guarded, and they cross. Deep Snow has a
+  new duel ground.
+- **Stars are something to find.** Eight on each level instead of long trails, tucked under banks, on side ledges and in corners.
+  They glint from afar. Progress on older pages is carried over by share.
+- **The way is easier to read.** Small wooden hands point the way where a level turns, climbs or drops.
+
+What came before is in the [change log](docs/CHANGELOG.md).
 
 ## The game
 

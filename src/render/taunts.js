@@ -81,7 +81,8 @@ export function createTaunts(G, stage, layer, { speak, rand, quiet = () => false
     switch (e.type) {
       case "duelSpot": {
         const f = nearest(e.x, e.y, 3);
-        if (f && !met.has(f)) (met.add(f), plan(f, winners.has(voiceOf(f)) ? "again" : "spot", 0.75));
+        if (f && !met.has(f))
+          (met.add(f), plan(f, f.called ? "gate" : winners.has(voiceOf(f)) ? "again" : "spot", 0.75));
         break;
       }
       case "wardenWake": {
@@ -164,7 +165,7 @@ export function createTaunts(G, stage, layer, { speak, rand, quiet = () => false
       if (met.has(f) || !alive(f) || f.mode === "idle" || f.kind === "warden") continue;
       if (Math.abs(f.x - h.x) > AWAKE || Math.abs(f.y - h.y) > 4 || !seen(f)) continue;
       met.add(f);
-      plan(f, winners.has(voiceOf(f)) ? "again" : "spot", 0.3);
+      plan(f, f.called ? "gate" : winners.has(voiceOf(f)) ? "again" : "spot", 0.3);
     }
     const near = nearest(h.x, h.y, 7);
     calm = near && (near.mode === "guard" || near.mode === "stalk" || !near.mode) ? calm + dt : 0;

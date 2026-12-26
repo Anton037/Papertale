@@ -58,11 +58,11 @@ test("glimmers and lost pages open Kit's papers one after another", () => {
     needs,
     [...needs].sort((a, b) => a - b),
   );
-  assert.ok(needs.at(-1) < start.total);
+  assert.ok(needs.at(-1) < 1, "a share of all there are");
   // a chosen paper that isn't open yet stays in the drawer
   save.paper = "moss";
   assert.equal(paperOf(save, LEVELS).id, "own");
-  save.best["1-1"] = { glimmers: 40 };
+  save.best["1-1"] = { glimmers: Math.ceil(start.total * 0.12) };
   const after = treasure(save, LEVELS);
   assert.deepEqual(
     newPapers(start, after).map((p) => p.id),

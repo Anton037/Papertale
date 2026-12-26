@@ -39,7 +39,7 @@ import { createReading } from "./ui/reading.js";
 import { HUSH } from "./game/hush.js";
 import { LAST } from "./colour.js";
 import { ASKS, VERSES } from "./story.js";
-import { unfoldAt, unfolding } from "./render/unfold.js";
+import { folkAt, unfolding } from "./render/unfold.js";
 import { KANJI } from "./kanji.js";
 import { createLastWord } from "./ui/lastWord.js";
 
@@ -97,7 +97,7 @@ const FLUFF = { n: 9, speed: 2.6, up: 1.4, size: 0.09, life: 1.5, grav: 2, drag:
 const SPLASH = { n: 14, colors: ["#d8f2f4", "#bfe0e2", "#ffffff"], speed: 5, up: 3, size: 0.08, life: 0.7, grav: 13 };
 // what is heard all over the page, wherever it happens
 const CARRIES = new Set(
-  "avalanche slideOver tideRise tideFalls tideOver ringShut ringWon wave bell bellFades drumSoon drumTurn gate"
+  "avalanche slideOver tideRise tideFalls tideOver ringShut ringWon wave bell bellFades drumSoon drumTurn gate gateOpen"
     .concat(" bossStart bossFight bossPhase bossRage bossDown lostPage charm finish")
     .split(" "),
 );
@@ -493,7 +493,7 @@ export function createPlay(
     }
   }
   G.canSee = (x, y) => {
-    if (unfoldAt(x) < 0.9) return false; // still folded flat in the book as the page builds itself
+    if (folkAt(x) < 0.9) return false; // still folded flat in the book as the page builds itself
     const { W, H } = stage.size;
     const p = stage.project(x, y);
     const m = Math.min(W, H) * 0.06;

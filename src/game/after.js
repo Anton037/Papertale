@@ -9,11 +9,12 @@ const TROT = 1.6; // Kit comes to a stop this far behind the gate...
 const TROTS = 1.4; // ...or after so many seconds, whatever is in the way
 const NOTHING = { x: 0, down: false, jumpHeld: false, jump: false, act: false, actHeld: false, parry: false, dodge: false }; // prettier-ignore
 
-/** Has Kit come through the gate, or over it? (Behind it there is nothing: whoever gets past it is through.) */
+/** Has Kit come through the gate, or over it? (Behind it there is nothing: whoever gets past it is through. It is
+ * shut while anybody is left to beat, see gate.js.) */
 export function throughGate(G, clearLine) {
   const f = G.finish,
     h = G.hero;
-  if (!f || h.x <= f.x - 0.9) return false;
+  if (!f || G.left || h.x <= f.x - 0.9) return false;
   const up = h.y - f.y;
   if (Math.abs(up) < 2) return true;
   return up > 0 && up < OVER && clearLine(h.x, f.y + 1, h.x, h.y);

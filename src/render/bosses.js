@@ -25,6 +25,32 @@ const C_GOLD = new GFX.Color(GOLD),
   OWL_EYE = [new GFX.Color("#ffb21f"), new GFX.Color("#c58aff")];
 // how far a freed Guardian floats up off the page (the camera makes room for it)
 export const FREED_LIFT = { heron: 3.2, owl: 3.6 };
+/** One step of a spring towards `to` ({ a, v }): it swings a little past it and settles, as paper does. */
+function sway(o, to, k, z, dt) {
+  for (let left = Math.min(dt, 0.1); left > 0; left -= 1 / 120) {
+    const d = Math.min(left, 1 / 120);
+    o.v += ((to - o.a) * k * k - 2 * z * k * o.v) * d;
+    o.a += o.v * d;
+  }
+  return o.a;
+}
+const loose = (a = 0) => ({ a, v: 0 });
+// the Heron's leg: from hip to knee, from knee to ankle, and the ankle over the ground
+const THIGH = 1.4,
+  SHANK = 1.44,
+  ANKLE = 0.14,
+  HIP = 2.75; // (a little under full stretch, so its knees always have some give)
+/** Where a heron's leg has to turn to stand at (x, y), seen from its hip: [upper, lower]. The knee points backwards. */
+const angles = [0, 0];
+function reach(x, y) {
+  const down = Math.max(0.1, -y - ANKLE),
+    d = clamp(Math.hypot(x, down), 0.3, (THIGH + SHANK) * 0.999),
+    hip = Math.acos(clamp((THIGH * THIGH + d * d - SHANK * SHANK) / (2 * THIGH * d), -1, 1)),
+    knee = Math.PI - Math.acos(clamp((THIGH * THIGH + SHANK * SHANK - d * d) / (2 * THIGH * SHANK), -1, 1));
+  angles[0] = Math.atan2(x, down) - hip;
+  angles[1] = knee;
+  return angles;
+}
 // lift-off: starts gently (no jump in speed) and eases out into a hover
 const liftOff = (u) => u * u * (3 - 2 * u);
 
@@ -251,11 +277,11 @@ function buildHeron() {
     );
     const toe = (dx, len, k) => ({
       p: [
-        [dx * 0.2, -1.44],
-        [dx * len * 0.55, -1.47],
-        [dx * len, -1.585],
-        [dx * len * 0.5, -1.575],
-        [0, -1.58],
+        [dx * 0.2, 0],
+        [dx * len * 0.55, -0.03],
+        [dx * len, -0.145],
+        [dx * len * 0.5, -0.135],
+        [0, -ANKLE],
       ],
       c: shade(C.leg, k),
     });
@@ -265,8 +291,8 @@ function buildHeron() {
           p: [
             [-0.06, 0],
             [0.06, 0],
-            [0.045, -1.5],
-            [-0.045, -1.5],
+            [0.045, -1.48],
+            [-0.045, -1.48],
           ],
           c: C.leg,
         },
@@ -294,16 +320,16 @@ function buildHeron() {
           3,
           0.04,
         ),
-        toe(1, 0.62, 1.5),
-        toe(0.8, 0.44, 1.25),
-        toe(-1, 0.34, 1.25),
       ],
       mat,
-      { py: -1.4 },
+      { py: -THIGH },
     );
+    // (the toes stay flat on the ground whatever the leg does)
+    const foot = fold([toe(1, 0.62, 1.5), toe(0.8, 0.44, 1.25), toe(-1, 0.34, 1.25)], mat, { py: -SHANK, pz: 0.05 });
+    lower.add(foot);
     upper.add(lower);
     root.add(upper);
-    legs.push({ upper, lower });
+    legs.push({ upper, lower, foot, x, wx: null, from: 0, to: 0, k: 1, y: 0 });
   }
   const body = fold(
     [
@@ -1198,6 +1224,8 @@ const mix = (a, b, k) => "#" + new GFX.Color(a).lerp(new GFX.Color(b), k).getHex
 export function createBossView(stage, fx) {
   let R = null,
     kind = null;
+  // what swings on: the lean of the body, the wings, how tall it stands
+  const S = { lean: loose(), wn: loose(), wf: loose(), dip: loose(), sq: loose(1), head: loose() };
   const st = { flash: 0, drain: 0, sq: 1, bob: 0, pale: 0, ruffle: 0 };
   // rain telegraphs: violet ink running down the page where it will fall
   const marks = [];
@@ -1400,6 +1428,8 @@ export function createBossView(stage, fx) {
     ensure({ id });
     st.lastX = undefined;
     st.lunge = st.walk = 0;
+    for (const k in S) Object.assign(S[k], loose(k === "sq" ? 1 : 0));
+    if (R.legs) for (const L of R.legs) L.wx = null;
     R.root.visible = false;
     if (R.wave) R.wave.visible = false;
   }
@@ -1467,32 +1497,68 @@ export function createBossView(stage, fx) {
                         ? -0.42
                         : 0.12
                       : 0;
-    R.body.rotation.z = damp(R.body.rotation.z, lean, 10, dt);
-    R.body.position.y = 3.0 + st.bob - (folded ? 1.1 : 0) + lift * 0.6 - st.crouch * 0.8;
-    // legs: knees bend when folded or crouching for the dive
-    const bend = folded ? 1.2 : b.mode === "dive" && b.mt < 0.85 ? 0.6 * Math.sin(lift * Math.PI) : st.crouch * 0.75;
+    // each drop it spits throws it forward, out of the breath it took for it
+    const spits = b.mode === "volley" || b.mode === "script";
+    if (spits && st.breath && !b.glint) S.lean.v -= 2.6;
+    st.breath = spits && !!b.glint;
+    R.body.rotation.z = sway(S.lean, lean + (st.breath ? 0.14 : 0), 11, 0.55, dt);
+    // it sinks into its knees before a jab and in it, and its weight goes from one foot to the other while it waits
+    const calm = b.mode === "idle" || b.mode === "volley" ? 1 : 0;
+    st.calm = damp(st.calm || 0, calm, 5, dt);
+    const winds = b.mode === "jab" && b.jabWind > 0 && b.mt < b.jabWind ? clamp(b.mt / b.jabWind, 0, 1) : 0;
+    const down = sway(
+      S.dip,
+      (folded ? 1.1 : 0) - lift * 0.6 + st.crouch * 0.8 + winds * 0.5 + st.lunge * 0.22 + (rushing ? 0.3 : 0),
+      13,
+      0.6,
+      dt,
+    );
+    const shift = Math.sin(t * 1.15) * 0.12 * st.calm;
+    R.body.position.x = shift;
+    R.body.position.y = 3.0 - (2.95 - HIP) + st.bob - Math.abs(shift) * 0.3 - down;
+    // Legs. On the ground a foot stays where it was set down while the body goes over it, and is lifted to a new place when
+    // that is too far off: first one, then the other. In the air they hang, or are drawn up.
+    const flies = !!leap || lift > 0.02 || intro < 1 || (b.dead && st.drain > 0.55);
+    st.stands = damp(st.stands ?? 1, flies ? 0 : 1, flies ? 18 : 14, dt);
+    const hipY = HIP + (R.body.position.y - (3.0 - (2.95 - HIP))) * 0.98,
+      speed = Math.abs(vx) + Math.abs(st.lunge - (st.wasLunge ?? 0)) / Math.max(dt, 1e-3);
+    st.wasLunge = st.lunge;
+    const up = b.mode === "stamp" && !b.stamped ? Math.sin(Math.min(1, b.stampK || 0) * Math.PI * 0.5) : 0,
+      bend = b.mode === "dive" && b.mt < 0.85 ? 0.6 * Math.sin(lift * Math.PI) : 0,
+      dives = b.mode === "dive" && b.mt > 0.85;
     R.legs.forEach((L, i) => {
-      L.bu = damp(L.bu ?? 0, bend * 0.9 + (b.mode === "dive" && b.mt > 0.85 ? -1.2 : 0), 10, dt);
-      L.bl = damp(L.bl ?? 0, -bend * 1.6 + (b.mode === "dive" && b.mt > 0.85 ? 1.0 : 0), 10, dt);
-      L.upper.rotation.z = L.bu;
-      L.lower.rotation.z = L.bl;
-      L.upper.position.y = 2.95 - (folded ? 1.1 : 0) + lift * 0.6 - st.crouch * 0.8;
-      L.upper.rotation.z += st.tuck * (i ? -1.0 : -0.75);
-      L.lower.rotation.z += st.tuck * (i ? 1.7 : 1.45);
-      // a stride: in the lunge the near leg reaches forward and the far one pushes back; walking, they swing in turn
-      const sw = Math.sin(st.walkPh + i * Math.PI);
-      L.upper.rotation.z += (i ? -0.22 : 0.2) * st.lunge + sw * 0.32 * st.walk;
-      L.lower.rotation.z += Math.max(0, -sw) * 0.55 * st.walk;
+      // (in a lunge the near foot goes ahead, and the far one is left behind to push)
+      const home = bx + f * (L.x + (i ? 0.16 : -0.24) * st.lunge) + clamp(vx * 0.13, -1.1, 1.1),
+        other = R.legs[1 - i];
+      if (L.wx === null || st.stands < 0.3 || Math.abs(L.wx - home) > 5) Object.assign(L, { wx: home, k: 1, y: 0 });
+      const off = Math.abs(home - L.wx);
+      if (L.k >= 1 && off > 0.4 && (other.k >= 1 || off > 1.5)) Object.assign(L, { k: 0, from: L.wx });
+      if (L.k < 1) {
+        L.k = Math.min(1, L.k + dt / clamp(0.3 - speed * 0.02, 0.1, 0.3));
+        const k = L.k * L.k * (3 - 2 * L.k);
+        L.wx = L.from + (home - L.from) * k;
+        L.y = Math.sin(L.k * Math.PI) * (rushing ? 0.65 : 0.42);
+        if (L.k === 1 && fx && !b.hidden && !((b.sunk || 0) > 0.05))
+          fx.scraps(L.wx, b.y + 0.05, { n: 3, colors: ["#383168", "#6b69ad"], speed: 1.8, up: 1.6, size: 0.09, life: 0.45, grav: 14 }); // prettier-ignore
+      }
+      // hanging: a little bent, drawn up on the way over Kit, stretched out behind in a dive
+      L.bu = damp(L.bu ?? 0, bend * 0.9 + (dives ? -1.2 : -0.25), 10, dt);
+      L.bl = damp(L.bl ?? 0, dives ? 1.0 : 0.5 + bend * 0.8, 10, dt);
+      const hangU = L.bu + st.tuck * (i ? -0.8 : -0.55),
+        hangL = L.bl + st.tuck * (i ? 1.3 : 1.05);
+      // standing (the near foot is the one that stamps)
+      const lifted = i ? up : 0,
+        [u, l] = reach((L.wx - bx) * f * (1 - lifted) + 0.95 * lifted - L.x - shift, L.y + lifted * 1.5 - hipY);
+      L.upper.position.x = L.x + shift;
+      L.upper.position.y = hipY;
+      L.upper.rotation.z = hangU + (u - hangU) * st.stands;
+      L.lower.rotation.z = hangL + (l - hangL) * st.stands;
+      L.foot.rotation.z =
+        -(L.upper.rotation.z + L.lower.rotation.z) * (0.4 + 0.6 * st.stands) -
+        (0.7 * (1 - st.stands) + 0.5 * lifted + (L.k < 1 ? 0.5 * Math.sin(L.k * Math.PI) : 0));
     });
-    // the stamp: the near foot lifts high with a violet glint, then slams
-    if (b.mode === "stamp") {
-      const L = R.legs[1];
-      const up = b.stamped ? 0 : Math.sin(Math.min(1, b.stampK || 0) * Math.PI * 0.5);
-      L.upper.rotation.z = -1.1 * up;
-      L.lower.rotation.z = 1.9 * up;
-      R.footGlint.position.set(0.3 + up * 1.2, 1.2 + up * 0.8, 0.6);
-      R.footGlint.material.opacity = b.glint === "violet" ? 0.9 : 0;
-    } else R.footGlint.material.opacity = 0;
+    R.footGlint.position.set(0.3 + up * 0.95, 0.3 + up * 1.4, 0.6);
+    R.footGlint.material.opacity = b.mode === "stamp" && b.glint === "violet" ? 0.9 : 0;
     const air = (b.hop || 0) * 1.4;
     R.root.position.y += air;
     // wings: tucked; flare on recoil, the rain call and the dive
@@ -1526,8 +1592,8 @@ export function createBossView(stage, fx) {
                             : b.dead
                               ? 0.7 + Math.sin(t * 6) * 0.3
                               : 0.05;
-    R.wingN.rotation.z = damp(R.wingN.rotation.z, -spread * 1.6, 10, dt);
-    R.wingF.rotation.z = damp(R.wingF.rotation.z, -spread * 1.3, 10, dt);
+    R.wingN.rotation.z = sway(S.wn, -spread * 1.6 - S.lean.v * 0.03, 12, 0.5, dt);
+    R.wingF.rotation.z = sway(S.wf, -spread * 1.3 - S.lean.v * 0.03, 10.5, 0.5, dt);
     R.wingN.rotation.x = damp(R.wingN.rotation.x, spread * 0.9, 10, dt);
     R.wingF.rotation.x = damp(R.wingF.rotation.x, -spread * 0.9, 10, dt);
     const F = R.fans,
@@ -1542,9 +1608,13 @@ export function createBossView(stage, fx) {
     // neck and head follow the game's head point (in local, face-relative space)
     const hx = (b.head.x - b.x) * f - st.lunge,
       hy = b.head.y - b.y + (b.mode === "sink" ? (b.sunk || 0) * 9.5 : 0) - (b.mode === "cross" ? air : 0);
-    const base = { x: 0.85 - (folded ? 0.6 : 0), y: R.body.position.y + 1.6 + lift * 0.0 };
+    const base = { x: 0.85 + shift - (folded ? 0.6 : 0), y: R.body.position.y + 1.6 + lift * 0.0 };
     const head = { x: hx, y: hy };
-    const ctrl = { x: (base.x + head.x) * 0.5 - 0.9, y: Math.max(base.y, head.y) + 0.9 };
+    // (the curve of the neck swings after the body)
+    const ctrl = {
+      x: (base.x + head.x) * 0.5 - 0.9 + Math.sin(t * 1.15 - 0.9) * 0.16 * st.calm + S.lean.v * 0.12,
+      y: Math.max(base.y, head.y) + 0.9,
+    };
     R.neck.lay(base, ctrl, head);
     R.head.position.set(head.x, head.y, 0.12);
     const aim =
@@ -1657,14 +1727,20 @@ export function createBossView(stage, fx) {
     const foot = b.mode === "foot" && b.bout?.str ? b.bout : null,
       cut = foot && foot.t >= foot.wind,
       quick = cut ? 38 : 16;
-    R.wingL.rotation.z = damp(R.wingL.rotation.z, -wl, quick, dt);
-    R.wingR.rotation.z = damp(R.wingR.rotation.z, wr, quick, dt);
+    // (a cut goes past its end and comes back; sitting, the wings are shrugged into place now and then)
+    const shrug =
+      !flying && !wl && !wr ? Math.max(0, Math.sin(t * 0.77) - 0.9) * 2.6 * (1 + 0.3 * Math.sin(t * 26)) : 0;
+    R.wingL.rotation.z = sway(S.wn, -wl - shrug, quick, cut ? 0.6 : 0.62, dt);
+    R.wingR.rotation.z = sway(S.wf, wr + shrug, quick, cut ? 0.6 : 0.62, dt);
     // on foot it waddles, one leg after the other, and goes into each blow with all of itself
     const vx = st.lastX === undefined || dt <= 0 ? 0 : ((b.rx ?? b.x) - st.lastX) / dt;
     st.lastX = b.rx ?? b.x;
     st.walk = damp(st.walk || 0, foot && Math.abs(vx) > 0.4 ? 1 : 0, 12, dt);
     st.walkPh = (st.walkPh || 0) + dt * 17;
     R.root.position.y += Math.abs(Math.sin(st.walkPh)) * 0.16 * st.walk;
+    // (in the air every beat of its wings lifts it, and it leans into the way it flies)
+    if (flying && !limp && !swoops && !drops) R.root.position.y += Math.cos(t * 16) * 0.09;
+    const bank = flying && !limp && !swoops ? clamp(-vx * 0.035, -0.4, 0.4) : 0;
     // the feathers open as the wings do, and close up a beat behind them
     R.fans.wl.update(clamp(wl / 1.4, 0, 1.15), st.ruffle, t, dt);
     R.fans.wr.update(clamp(wr / 1.4, 0, 1.15), st.ruffle, t + 0.3, dt);
@@ -1675,8 +1751,8 @@ export function createBossView(stage, fx) {
         t,
         dt,
       );
-    R.body.rotation.z = damp(
-      R.body.rotation.z,
+    R.body.rotation.z = sway(
+      S.lean,
       folded
         ? 1.3 * f
         : limp
@@ -1694,23 +1770,39 @@ export function createBossView(stage, fx) {
                     ? (b.glideP ? -0.75 : 0.25) * f
                     : b.mode === "dive" && b.mt > 0.6 && !b.landed
                       ? -0.5 * f
-                      : 0,
-      10,
+                      : bank,
+      cut ? 17 : 11,
+      0.55,
       dt,
     );
     R.body.position.y = 0.15 + (folded ? -0.4 : 0) + (b.landed ? Math.sin(b.mt * 4) * 0.04 : Math.sin(t * 1.8) * 0.05);
     // (drawn up tall for the slam, and flat behind it)
     const sq = foot?.kind === "v" ? (cut ? 0.72 : 1.14) : (b.landed && b.mt < 1.4) || b.mode === "downed" ? 0.85 : 1;
-    st.sq = damp(st.sq, sq, cut ? 30 : 12, dt);
-    R.body.scale.set(1 / Math.sqrt(st.sq), st.sq, 1);
-    // head swivels to watch you, and snaps around on a screech
+    // a landing drives it down into its feathers, and it comes up again past its height; drawn out long on the way down
+    if (b.landed && !st.wasDown && b.mode === "dive") S.sq.v = -5.5;
+    st.wasDown = !!b.landed;
+    const falls = (b.mode === "dive" && b.mt > 0.75 && !b.landed) || drops ? 0.14 : 0,
+      breath = flying ? 0 : Math.sin(t * 1.8) * 0.018;
+    const tall = clamp(sway(S.sq, sq + falls, cut ? 26 : 15, 0.45, dt), 0.6, 1.3) + breath;
+    R.body.scale.set(1 / Math.sqrt(tall), tall, 1);
+    // its head follows Kit, stays level while the body leans, and tips over to one side now and then, as owls do
     const H = G.hero;
-    R.head.rotation.z = damp(
-      R.head.rotation.z,
-      b.mode === "dive" && b.mt < 0.75 ? Math.sin(t * 40) * 0.12 : clamp((H.y - b.y - 2) * 0.05, -0.3, 0.3) * f,
-      12,
-      dt,
-    );
+    st.tipT = (st.tipT ?? 2) - dt;
+    if (st.tipT < 0) {
+      st.tip = st.tip ? 0 : Math.random() < 0.5 ? 0.42 : -0.36;
+      st.tipT = st.tip ? 0.7 + Math.random() * 0.6 : 1.6 + Math.random() * 2.5;
+    }
+    const tips = b.glint || flying || foot || folded || limp ? 0 : st.tip || 0;
+    R.head.rotation.z =
+      b.mode === "dive" && b.mt < 0.75
+        ? sway(S.head, Math.sin(t * 40) * 0.12, 30, 0.8, dt)
+        : sway(
+            S.head,
+            clamp((H.y - b.y - 2) * 0.05, -0.3, 0.3) * f + tips - (folded || limp ? 0 : R.body.rotation.z * 0.45),
+            15,
+            0.5,
+            dt,
+          );
     for (const e of R.eyes) {
       const dx = H.x - b.x,
         dy = H.y - b.y - 2;

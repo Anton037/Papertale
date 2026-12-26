@@ -20,7 +20,8 @@ import {
 import { hidingPage } from "../game/secrets.js";
 import { cellAt } from "../game/world.js";
 import { clamp } from "./origami.js";
-import { unfolding, unfoldAt } from "./unfold.js";
+import { unfolding, unfoldAt, thingsUp } from "./unfold.js";
+import { createInkLine } from "./inkline.js";
 import { createBackdrop } from "./backdrop.js";
 import { createBatch, hinge, vivid } from "./batch.js";
 import { grainPost, into, lanternFrame, makeProp } from "./props.js";
@@ -563,6 +564,31 @@ function bambooStake(g, fine, x, y, h, tip, z, q) {
 
 const STRIP = 2; // the page stands up out of the book in strips this many cells wide (see unfold.js)
 
+const TURN = { right: 0, up: Math.PI / 2, left: Math.PI, down: -Math.PI / 2 };
+/** A finger post: a board cut to a point, with one stroke of red paint along it, for a way on that isn't to the right. */
+function fingerPost({ x, y, dir }) {
+  const g = new GFX.Group(),
+    a = TURN[dir],
+    turned = (pts) =>
+      pts.map(([u, v]) => [u * Math.cos(a) - v * Math.sin(a), 1.72 + u * Math.sin(a) + v * Math.cos(a)]);
+  const board = [[-0.62, -0.23], [0.34, -0.23], [0.72, 0], [0.34, 0.23], [-0.62, 0.23]]; // prettier-ignore
+  g.add(card(rectPts(-0.07, 0, 0.14, 2.2), "#6a4a30", { depth: 0.09, amp: 0 }));
+  g.add(
+    card(a === Math.PI ? turned(board).reverse() : turned(board), "#e9cf9c", { depth: 0.08, amp: 0.008 }),
+  ).position.z = 0.1;
+  const s = new Snip(),
+    line = (x0, y0, x1, y1, w, c) => {
+      const [p, q] = turned([[x0, y0], [x1, y1]]); // prettier-ignore
+      s.strip(...p, ...q, w, c, 0.19);
+    };
+  line(-0.42, 0, 0.3, 0, 0.11, SHU);
+  line(0.12, 0.13, 0.42, 0, 0.1, SHU);
+  line(0.12, -0.13, 0.42, 0, 0.1, SHU);
+  g.add(s.mesh());
+  g.position.set(x, y, Z.back + 0.75);
+  return g;
+}
+
 export function createLevelView(stage, G, themeName = "pond", { unfold = false, scenery = false, won = false } = {}) {
   const T = { ...THEMES[themeName], ...landOf(G.def?.id, themeName === "snow"), flora: floraOf(G.def?.id) };
   const L = G.L;
@@ -654,6 +680,30 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
     for (let i = 0; i < a.length; i += 3) c.toArray(a, i);
     geo.setAttribute("color", new GFX.Attribute(a, 3));
   };
+  // Where a strip of a cave or a house comes apart as the page opens: its floor stands up, and its roof is let down to meet
+  // it (a roof that came up from below would sweep over Kit). Halfway up the room, or Infinity under the open sky.
+  const roofs = new Map();
+  const roofOver = (x0) => {
+    if (roofs.has(x0)) return roofs.get(x0);
+    const rooms = [0, 1].map((i) => {
+      const solid = (y) => "#RIC".includes(padCell(L, x0 + i, y));
+      let y = Math.max(0, Math.floor(G.hero.y) - 9);
+      for (;;) {
+        while (y < L.h && !solid(y)) y++; // (the floor)
+        while (y < L.h && solid(y)) y++;
+        const from = y;
+        while (y < L.h && !solid(y)) y++;
+        if (y >= L.h) return null;
+        if (y - from > 1) return [from, y];
+      }
+    });
+    const [a, b] = rooms,
+      lo = a && b ? Math.max(a[0], b[0]) : 0,
+      hi = a && b ? Math.min(a[1], b[1]) : 0,
+      at = hi > lo ? Math.ceil((lo + hi) / 2) : Infinity;
+    roofs.set(x0, at);
+    return at;
+  };
   for (const gg of groundGroups) {
     // (what covers a hollow is a piece of its own)
     const test = (c, x, y) => gg.test(c, x, y) && (gg.wall || !hollow(x, y));
@@ -676,9 +726,9 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
     if (unfold) {
       const foot = G.hero.y - 18,
         near = (c, x, y) => y >= foot && test(c, x, y);
-      for (let x0 = -PADX; x0 < L.w + PADX; x0 += STRIP) {
-        const sl = traceLoops(L, near, x0, Math.min(x0 + STRIP, L.w + PADX));
-        if (!sl.length) continue;
+      const strip = (x0, part, y) => {
+        const sl = traceLoops(L, part, x0, Math.min(x0 + STRIP, L.w + PADX));
+        if (!sl.length) return;
         const sg = new GFX.ExtrudeGeometry(loopsToShapes(sl, gg.color.length * 7 + x0), {
           depth: thick,
         });
@@ -687,7 +737,12 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
         const sm = new GFX.Mesh(sg, m.material);
         sm.position.z = z0;
         sm.receiveShadow = true;
-        strips.push({ obj: sm, x: x0 + STRIP / 2, cutPiece: true });
+        strips.push({ obj: sm, x: x0 + STRIP / 2, y, cutPiece: true });
+      };
+      for (let x0 = -PADX; x0 < L.w + PADX; x0 += STRIP) {
+        const roofed = roofOver(x0);
+        strip(x0, (c, x, y) => y < roofed && near(c, x, y), -Infinity);
+        if (roofed < Infinity) strip(x0, (c, x, y) => y >= roofed && near(c, x, y), Infinity);
       }
     }
   }
@@ -776,7 +831,7 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
     const m = new GFX.Mesh(geo, [capM, paperMat(white ? "#eef3fa" : T.capDark)]);
     m.position.z = Z.back - 0.08;
     m.castShadow = m.receiveShadow = true;
-    if (t.cut) strips.push({ obj: m, x: (t.x0 + t.x1) / 2, cutPiece: true });
+    if (t.cut) strips.push({ obj: m, x: (t.x0 + t.x1) / 2, y: t.y - 0.5, cutPiece: true });
     else whole.push(m);
   }
 
@@ -1835,7 +1890,8 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
       ? null
       : scrollSpot(G, tops, open) || scrollSpot(G, tops, (x, y) => !underLedge(x, y + 1) && !indoors(x, y));
   const posts = G.rings.flatMap((r) => [r.x0 + 0.5, r.x1 - 0.5].map((x) => ({ x, y: r.y })));
-  const keys = [G.finish, ...G.marks, ...G.bells, ...G.shrines, ...posts, hung].filter(Boolean);
+  const ways = G.def.ways || [];
+  const keys = [G.finish, ...G.marks, ...G.bells, ...G.shrines, ...posts, ...ways, hung].filter(Boolean);
   const nearKey = (x, y, d) => keys.some((e) => Math.abs(e.x - x) < d && Math.abs(e.y - y) < 3);
   // a gate must read as a gate: no canopy or bush grows through its stakes, and none pokes through a ledge's planks
   const nearGate = (x, y, d) =>
@@ -2156,6 +2212,7 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
   }
 
   // ---------- pickups, page marks, the finish lantern, lily pads ----------
+  const STAR_FAR = 6.5; // a star notices Kit from here
   // a glimmer is a little star folded from one strip of paper: ten faces on each side, raised in the middle, every
   // other one turned out of the light
   const starGeo = (() => {
@@ -2221,16 +2278,23 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
     const m = new GFX.Mesh(starGeo, starMat);
     m.castShadow = true;
     g.add(hinge(m));
-    const gl = glow("#ffd36a", 1.1, 0.5);
+    const gl = glow("#ffd36a", 1.1, 0);
     g.add(gl);
     g.position.set(gm.x, gm.y, 0);
+    let near = 0;
     if (scenery) return g; // (no treasure to pick up behind the title and the book)
     root.add(hinge(vivid(g)));
-    anims.push((t) => {
+    // (from afar it is folded small, with a glint now and then for whoever looks; it opens as Kit comes near)
+    anims.push((t, dt) => {
       if (gm.taken) {
         g.visible = false;
         return;
       }
+      const d = Math.hypot(gm.x - G.hero.x, gm.y - G.hero.y - 0.5);
+      near += (clamp((STAR_FAR - d) / 2.5, 0, 1) - near) * ease(0.12, dt);
+      m.scale.setScalar(0.5 + near * 0.5);
+      const glint = Math.max(0, Math.sin(t * 1.3 + i * 2.4) - 0.86) * 5;
+      gl.material.opacity = 0.5 * near + glint * (1 - near);
       m.rotation.y = Math.sin(t * 1.8 + i) * 0.9;
       // drawn to the hero, it spins fast and stops bobbing
       if (gm.drawn) m.rotation.y = t * 18;
@@ -2348,6 +2412,7 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
     pops.push(pop);
     return g;
   });
+  for (const w of ways) still(fingerPost(w));
   let finishObj = null;
   if (G.finish) {
     const g = new GFX.Group();
@@ -2388,7 +2453,7 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
     root.add(hinge(vivid(g)));
     finishObj = { g, lampMat, gl, lit: 0 };
     anims.push((t, dt) => {
-      const target = G.state === "done" ? 1 : 0;
+      const target = G.state === "done" ? 1 : G.left ? -0.12 : 0.3; // (it burns low until the way is free)
       finishObj.lit += (target - finishObj.lit) * ease(0.05, dt);
       lampMat.emissiveIntensity = 0.3 + finishObj.lit * 2.4 + Math.sin(t * 3) * 0.08;
       gl.material.opacity = 0.25 + finishObj.lit * 0.6;
@@ -2619,8 +2684,10 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
     });
   }
 
-  // ---------- the wardens' curtains: strips of wet ink hanging across the way, that run off once the warden falls ----------
-  for (const c of G.curtains) {
+  // ---------- the wardens' curtains: strips of wet ink hanging across the way, that run off once the warden falls.
+  // The same before the gate, until nobody is left ----------
+  const gates = G.rings.filter((r) => r.gate).map((r) => ({ x: r.x1 - 1, y: r.y, get open() { return !G.left; } })); // prettier-ignore
+  for (const c of [...G.curtains, ...gates]) {
     const g = new GFX.Group();
     const H = 11,
       q = rng(c.x * 3.1 + 7);
@@ -2722,8 +2789,10 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
   // every pop-up starts folded flat; update() raises the ones in view
   for (const p of pops) p.obj.visible = false;
 
-  // the page opening: everything on it is sorted into strips by where it stands, and each strip swings up from
-  // lying flat below the page, about the page's foot, as the wave from Kit reaches it (see unfold.js)
+  // the page opening: everything on it is sorted into strips by where it stands, and each strip of ground stands up from
+  // under the picture as the line of ink from Kit has passed (see unfold.js); the pop-ups wait for their ground
+  const FOOT = G.hero.y - 9, // (just under the bottom of the picture Kit starts in, and just over its top)
+    TOP = G.hero.y + 13;
   const bands = new Map();
   const batch = createBatch(stage.renderer);
   const wholeG = new GFX.Group(); // the ground and its caps in one piece
@@ -2756,21 +2825,24 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
       strips.push({
         obj: o,
         x: none ? o.position.x : box.getCenter(c).x,
+        y: none ? o.position.y : box.min.y,
         x0: reach ? reach[0] : none ? o.position.x : box.min.x,
         x1: reach ? reach[1] : none ? o.position.x : box.max.x,
       });
     }
     for (const s of strips) {
-      const k = Math.floor(s.x / STRIP);
+      const n = Math.floor(s.x / STRIP),
+        over = s.y >= roofOver(n * STRIP),
+        k = over ? `over ${n}` : n;
       let b = bands.get(k);
       if (!b) {
         const pivot = new GFX.Group(),
           inner = new GFX.Group();
-        pivot.position.y = -PADY;
-        inner.position.y = PADY;
+        pivot.position.y = over ? TOP : FOOT;
+        inner.position.y = -pivot.position.y;
         pivot.add(inner);
         root.add(pivot);
-        b = { pivot, inner, x: (k + 0.5) * STRIP, x0: k * STRIP, x1: (k + 1) * STRIP };
+        b = { pivot, inner, over, x: (n + 0.5) * STRIP, x0: n * STRIP, x1: (n + 1) * STRIP };
         bands.set(k, b);
       }
       b.inner.add(s.obj);
@@ -2791,6 +2863,8 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
     stage.renderer.setPage(batch.page);
   }
   let opening = unfold;
+  const line = unfold ? createInkLine(tops, G.hero.x, G.hero.y) : null;
+  if (line) root.add(line.g);
   // how far past the frame the page is kept standing: what is just outside still throws its shadow in, and sways
   const BESIDE = 8;
   function standUp() {
@@ -2803,9 +2877,15 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
       const seen = b.x1 > x0 && b.x0 < x1;
       const e = !opening || up ? 1 : unfoldAt(b.x);
       b.pivot.visible = seen && e > 0.002;
-      if (opening) b.pivot.rotation.x = up ? 0 : -(1 - e) * Math.PI * 0.5;
+      if (!opening) continue;
+      // (it leans a little towards the reader as it comes, like any piece of a pop-up)
+      b.pivot.scale.y = up ? 1 : Math.max(0.002, e);
+      b.pivot.rotation.x = up || b.over ? 0 : (1 - e) * 0.35;
     }
+    if (opening) line.update();
     if (!opening || !up) return;
+    root.remove(line.g);
+    disposeTree(line.g);
     // all up: the strip copies of the ground and its caps give way to the whole pieces
     opening = false;
     batch.drop("opening");
@@ -2965,7 +3045,7 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
     for (const p of pops) {
       const inView = Math.abs(p.x - cx) < hw && !p.aside;
       if (p.p === 0 && !inView) continue; // folded flat off screen: nothing to move
-      const target = inView ? 1 : 0;
+      const target = inView && (!opening || thingsUp(p.x)) ? 1 : 0;
       // a springy fold-up: overshoots a little, as a pop-up piece does when the page opens
       p.v += ((target - p.p) * 140 - p.v * 13) * dt;
       p.p += p.v * dt;

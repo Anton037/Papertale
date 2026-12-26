@@ -14,6 +14,18 @@ export const HIGHLIGHTS = [
     text: "Look down between the paths: fields, ponds and people. And the feats have a new book.",
   },
   {
+    v: "20.26",
+    sign: KANJI.shut, // sealed
+    head: "The sealed gate",
+    text: "A level's gate opens once all its enemies are beaten. Stars are few now, and hidden.",
+  },
+  {
+    v: "20.25",
+    sign: KANJI.pages["1-1"][2], // way
+    head: "Everything moves",
+    text: "A line of ink draws the way as a page builds. Kit, enemies and Guardians move anew.",
+  },
+  {
     v: "20.24",
     sign: KANJI.pages["1-4"][0], // ink
     head: "Inks for the tail",
@@ -42,18 +54,6 @@ export const HIGHLIGHTS = [
     sign: KANJI.play, // play
     head: "Games by the path",
     text: "A balloon, a tower, wind chimes, a fortune box. And crouch by an animal to pet it.",
-  },
-  {
-    v: "20.19",
-    sign: KANJI.cut, // cut down
-    head: "How they fall",
-    text: "Every last blow fells them its own way. Send one flying to bowl over the next.",
-  },
-  {
-    v: "20.18",
-    sign: KANJI.title[1], // a tale
-    head: "The story has an end",
-    text: "Free both Guardians and find every lost page. Then look at the back of the book.",
   },
 ];
 

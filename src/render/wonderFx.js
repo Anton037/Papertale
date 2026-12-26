@@ -165,7 +165,7 @@ export function createWonderFx({ G, fx, hud, level, shake, vibrate, kick, stage,
         vibrate(60);
         for (const x of [e.x0 + 0.5, e.x1 - 0.5])
           fx.scraps(x, e.y + 0.2, { n: 16, colors: SPILL, speed: 5, up: 6, size: 0.14, life: 0.9, grav: 11 });
-        fx.word(e.x, e.y + 4.4, "Settle it!", "big");
+        fx.word(e.x, e.y + 4.4, e.gate ? "Nobody left behind!" : "Settle it!", "big");
         break;
       case "foeRise":
         fx.ring(e.x, e.y + 0.08, { color: "#8a63d6", r0: 0.3, r1: 1.8, flat: true, life: 0.45, blend: "normal" });
@@ -175,7 +175,7 @@ export function createWonderFx({ G, fx, hud, level, shake, vibrate, kick, stage,
         if (e.n > 1) fx.word(h.x, h.y + 2.3, e.n === e.of ? "The last of them" : "More of them", "");
         break;
       case "ringWon":
-        fx.word(h.x, h.y + 2.2, "Settled", "big");
+        if (!e.gate) fx.word(h.x, h.y + 2.2, "Settled", "big"); // (the gate has its own word: gateOpen)
         for (const x of [e.x0 + 0.5, e.x1 - 0.5])
           fx.scraps(x, e.y + 3, {
             n: 12,
@@ -187,6 +187,12 @@ export function createWonderFx({ G, fx, hud, level, shake, vibrate, kick, stage,
             grav: 3,
             flutter: 1.2,
           });
+        vibrate(40);
+        break;
+      case "gateOpen":
+        fx.word(h.x, h.y + 2.7, "The gate is open", "gold");
+        fx.ring(e.x, e.y + 2.2, { color: "#ffd98a", r0: 0.4, r1: 4, life: 0.8 });
+        fx.scraps(e.x - 1.5, e.y + 3, { n: 16, colors: SPILL, speed: 3, up: 2, size: 0.13, life: 1, grav: 7 });
         vibrate(40);
         break;
       case "tideRise":

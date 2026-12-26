@@ -48,7 +48,8 @@ export function hushOf(G) {
 export function placesOn(G, caves) {
   const out = [];
   if (caves.runs.some(([a, b]) => b - a >= CAVE)) out.push("cave");
-  if (G.rings.length || G.foes.some((f) => ELITE.has(f.kind))) out.push("duel");
+  // (the ground before the gate only shuts for whoever ran past somebody: its music is fetched when it is wanted)
+  if (G.rings.some((r) => !r.gate) || G.foes.some((f) => ELITE.has(f.kind))) out.push("duel");
   if (G.foes.some((f) => f.kind === "warden")) out.push("warden");
   if (G.slides.length || G.tide) out.push("chase");
   return out;
