@@ -36,6 +36,7 @@ import { createWonders } from "./wonders.js";
 import { hangKeepsake } from "./charms.js";
 import { createSecrets } from "./secrets.js";
 import { createTrials } from "./trials.js";
+import { createGamesView, nearGame } from "./games.js";
 import { ventForce } from "../game/trials.js";
 import { GROWS } from "./grows.js";
 import { createScroll, scrollSpot } from "./scrolls.js";
@@ -1855,6 +1856,7 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
           !indoors(x, y) &&
           !blocked(x, y) &&
           !onFloor(x, y, w) &&
+          !nearGame(G, x, y, w) &&
           !nearSign(x, y, 2.4 + w * (w > 1.5 ? 1.5 : 1)) &&
           !nearKey(x, y, 1.8 + w) &&
           !nearGate(x, y, 1.5 + w) &&
@@ -1952,7 +1954,9 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
   }
   for (let i = pops.length - 1; i >= 0; i--) {
     const p = pops[i];
-    if (!onFloor(p.x, p.y, (ROOM[p.kind] ?? 0.8) * 0.5) || p.kind === "sign" || p.kind === "mark") continue;
+    if (p.kind === "sign" || p.kind === "mark") continue;
+    const half = (ROOM[p.kind] ?? 0.8) * 0.5;
+    if (!onFloor(p.x, p.y, half) && !nearGame(G, p.x, p.y, half)) continue; // (nor in the way of a game by the path)
     root.remove(p.obj);
     pops.splice(i, 1);
   }
@@ -1987,6 +1991,7 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
         tops: [...tops, ...rinks],
         free: (x, y, half, kind) => {
           const near = (list, d) => list.some((e) => Math.abs(e.x - x) < half + d && Math.abs(e.y - y) < 4);
+          if (nearGame(G, x, y, half)) return false;
           if (near(G.signs, 2.6) || near([...keys, ...G.curtains], kind === "mural" ? 0.6 : 1.4)) return false;
           for (let cx = Math.floor(x - half); cx <= x + half; cx++)
             for (let cy = y; cy < y + 3; cy++) if (cellAt(L, cx, cy) !== " ") return false;
@@ -2625,6 +2630,7 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
 
   createWonders({ G, L, snow: white, still, root, anims });
   createTrials({ G, L, snow, still, root, anims, front: Z.front, stilts });
+  const games = createGamesView({ G, snow: white, still, root, anims });
 
   // ---------- the arena's phase-two platforms fold up out of the pond ----------
   const bossPlats = new Map();
@@ -2965,6 +2971,7 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
     glimmers,
     marks,
     door,
+    games,
     finish: finishObj,
     batch,
     page: pageObj,

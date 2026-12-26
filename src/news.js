@@ -10,6 +10,12 @@ const { pages } = KANJI;
  */
 export const HIGHLIGHTS = [
   {
+    v: "20.20",
+    sign: KANJI.play, // play
+    head: "Games by the path",
+    text: "A balloon, a tower, wind chimes, a fortune box. And crouch by an animal to pet it.",
+  },
+  {
     v: "20.19",
     sign: KANJI.cut, // cut down
     head: "How they fall",
@@ -51,12 +57,6 @@ export const HIGHLIGHTS = [
     head: "Bigger Guardian fights",
     text: "The Heron steals the light. The Owl lifts the fight above the clouds. Bring wings.",
   },
-  {
-    v: "20.10",
-    sign: pages["2-1"][0], // wind
-    head: "A smooth menu",
-    text: "Title, book and levels run smoother on phones, above all on your last heart.",
-  },
 ];
 
 /** Is version `a` newer than `b`? ("19.10" is newer than "19.9"; a patch counts too.) */
@@ -70,6 +70,8 @@ export function newer(a, b) {
 export const newSince = (since) => (since ? HIGHLIGHTS.filter((h) => newer(h.v, since)) : []);
 
 export const NEWS = {
+  "20.20":
+    "Papertale 20.20: every page has a small game by the path: keep a paper balloon in the air, strike the rings from under a daruma, answer the wind chimes or shake a fortune out of its box. Crouch beside an animal to pet it, and draw on the title page with a finger",
   20.19:
     "Papertale 20.19: beaten fighters fall the way you struck them: cut through, pressed flat, or thrown into whoever stands behind. Real ice underfoot, flowers where someone is freed, marbled ink in the pools, wind you can see, and bamboo gates",
   20.18:

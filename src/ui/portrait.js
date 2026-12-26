@@ -95,7 +95,10 @@ export function breathe(el, len = 2.2, low = 0.6) {
   requestAnimationFrame(paint);
 }
 
-/** Keep Kit's portrait moving inside `box` for as long as that is on the screen. */
+/**
+ * Keep Kit's portrait moving inside `box` for as long as that is on the screen. `poke()` of what it returns makes Kit jump
+ * (and wakes it, if it had dozed off).
+ */
 export function livePortrait(box, late) {
   const canvas = document.createElement("canvas"),
     g = canvas.getContext("2d"),
@@ -131,6 +134,7 @@ export function livePortrait(box, late) {
     g.translate(-x, -y);
   };
   const began = performance.now();
+  let poked = -9;
   function paint(now) {
     if (!box.isConnected) {
       removeEventListener("resize", size);
@@ -139,10 +143,23 @@ export function livePortrait(box, late) {
     requestAnimationFrame(paint);
     if (!k) return;
     const sec = Math.max(0, now - began) / 1000,
-      at = pose(sec, late);
+      asleep = late && sec - poked > 3.5,
+      at = pose(sec, asleep),
+      p = Math.min(1, (sec - poked) / 0.75);
+    if (p < 1) {
+      // up it goes, once round with the tail, and down on its feet
+      const up = Math.sin(Math.min(1, p / 0.62) * Math.PI),
+        land = p > 0.62 ? Math.sin(((p - 0.62) / 0.38) * Math.PI) : 0;
+      at.all = [at.all[0], at.all[1], at.all[2] - up * 7, 1 + up * 0.08 - land * 0.1];
+      at.tail[2] += Math.sin(p * 22) * 26 * (1 - p);
+      at.ear[2] -= 16 * (1 - p);
+      at.far[2] -= 12 * (1 - p);
+      at.lift = up * 4;
+    }
     g.setTransform(1, 0, 0, 1, 0, 0);
     g.clearRect(0, 0, canvas.width, canvas.height);
     middle(g);
+    if (at.lift) g.translate(0, -at.lift);
     turn(at.all);
     g.drawImage(shade, -LEFT - ROOM, -TOP - ROOM, shade.width / k, shade.height / k);
     for (const { limb, color, path } of parts) {
@@ -156,7 +173,7 @@ export function livePortrait(box, late) {
       g.fill(path);
       g.restore();
     }
-    if (!late) return;
+    if (!asleep) return;
     g.globalAlpha = 0.75;
     g.fillStyle = "#cfeaff";
     g.beginPath();
@@ -167,4 +184,5 @@ export function livePortrait(box, late) {
   size();
   addEventListener("resize", size);
   requestAnimationFrame(paint);
+  return { poke: () => (poked = (performance.now() - began) / 1000) };
 }
