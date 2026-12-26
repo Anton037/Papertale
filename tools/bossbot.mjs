@@ -255,8 +255,6 @@ export function brain(G, mem) {
     const wind = 0.75 * (b.phase === 2 ? 0.82 : 1);
     if (b.mt > wind - 0.26 + 0.12 && Math.abs(b.diveP.tx - h.x) < 2.6) inp.x = h.x < b.diveP.tx ? -1 : 1;
   }
-  // gale: dig in on ink legs to hold ground
-  if (b.id === "owl" && b.mode === "gale" && b.mt > 0.5) inp.down = true;
   // a charged fan: throw the Counter-fold at once
   if (h.counter > 0 && !mem.passive) inp.act = true;
   if (parry) inp.parry = true;

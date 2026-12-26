@@ -1046,7 +1046,7 @@ export function updateDuelist(G, e, dt, { hc, hb, resting, seen, hurtFoe, taken 
             else beaten(G, e);
             break;
           }
-          if (hurtHero(G, m.heavy ? 2 : 1, { x: e.x, y: e.y, kind: m.kind, by: e })) e.hit = true;
+          if (hurtHero(G, m.heavy ? 2 : 1, { x: e.x, y: e.y, kind: m.kind, by: e, blow: m })) e.hit = true;
           // (a Kit still reeling from the last one hasn't got out of the way of anything)
           else if (h.inv > 0.25 && !h.dodge) e.hit = true;
         }
@@ -1066,6 +1066,7 @@ export function updateDuelist(G, e, dt, { hc, hb, resting, seen, hurtFoe, taken 
               r: 0.28,
               kind: "violet",
               slam: true,
+              by: e,
               life: 0.6,
             });
           const stuck = !e.hit;

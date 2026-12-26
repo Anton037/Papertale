@@ -193,7 +193,8 @@ export function script(G, b, { H, hc, rest }) {
       l.kind === "f"
         ? Math.abs((hc.x - l.x) * Math.sin(l.a) - (hc.y - l.y) * Math.cos(l.a)) < T.half + 0.25
         : overlap(me, { x0: A.x0 - 2, x1: A.x1 + 2, y0: l.y - 0.25, y1: l.y + 0.25 });
-    if (on && hurtHero(G, 1, { x: l.kind === "f" ? l.x : b.x, y: l.y, kind: "violet" })) l.hit = true;
+    if (on && hurtHero(G, 1, { x: l.kind === "f" ? l.x : b.x, y: l.y, kind: "violet", blow: "line", a: l.a }))
+      l.hit = true;
   }
   if (!last || !s.lines.every((l) => l.cut)) return;
   // the gold one: from the beak to Kit, and as long as it takes to read
@@ -233,7 +234,7 @@ export function script(G, b, { H, hc, rest }) {
     if (
       over > 0.03 &&
       Math.hypot(g.to.x - hc.x, g.to.y - hc.y) < 1.1 &&
-      hurtHero(G, 1, { ...g.to, x: b.x, kind: "gold" })
+      hurtHero(G, 1, { ...g.to, x: b.x, kind: "gold", blow: "line" })
     )
       g.met = true;
   }
@@ -392,11 +393,13 @@ export function onFoot(G, b, { dt, H, hc, fast }) {
           y0: b.y,
           y1: b.y + 2.2,
         };
-        if (overlap(boxOf(H), cut) && hurtHero(G, 1, { x: b.x, y: b.y + 1, kind: "gold" })) s.done = s.missed = true;
+        if (overlap(boxOf(H), cut) && hurtHero(G, 1, { x: b.x, y: b.y + 1, kind: "gold", blow: "wing" }))
+          s.done = s.missed = true;
       }
     } else {
       const under = { x0: b.x - 1.5, x1: b.x + 1.5, y0: b.y, y1: b.y + 0.9 };
-      if (overlap(boxOf(H), under) && hurtHero(G, 1, { x: b.x, y: b.y, kind: "violet" })) s.done = s.missed = true;
+      if (overlap(boxOf(H), under) && hurtHero(G, 1, { x: b.x, y: b.y, kind: "violet", blow: "wave" }))
+        s.done = s.missed = true;
     }
   }
   if (over < (gold ? 0.16 : 0.34)) return;

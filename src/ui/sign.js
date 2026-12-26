@@ -10,7 +10,7 @@ const INK = "18,13,24",
   NIGHT = "6,4,9";
 const STEPS = 22, // points along a stroke
   HAIRS = 11;
-const { abs, max, min, sin, cos, atan2, PI } = Math;
+const { abs, floor, max, min, sin, cos, atan2, PI } = Math;
 /** The same "random" number for the same two numbers: the hairs of a stroke must not jump about while it is on screen. */
 const rnd = (a, b) => {
   const q = sin(a * 127.1 + b * 311.7) * 43758.5453;
@@ -212,39 +212,145 @@ export function createSign(canvas) {
 
   /** The sign cut in two along the stroke that went through it, and its halves slide off each other. */
   function halves(k, dir, alpha) {
-    const slope = -0.12 * dir,
+    const way = s.down ? tilt() : -0.12 * dir,
       mx = box.x + box.s / 2,
       my = box.y + box.s / 2,
       far = box.s * 1.5;
     for (const up of [1, -1]) {
       c.save();
-      c.translate(up * dir * box.s * 0.2 * k, -up * box.s * 0.07 * k);
+      // (along the cut, and a little away from it)
+      const on = up * dir * box.s * 0.2 * k,
+        off = -up * box.s * 0.07 * k;
+      c.translate(cos(way) * on - sin(way) * off, sin(way) * on + cos(way) * off);
       c.beginPath();
-      c.moveTo(mx - far, my - far * slope);
-      c.lineTo(mx + far, my + far * slope);
-      c.lineTo(mx + far, my - up * far);
-      c.lineTo(mx - far, my - up * far);
+      for (const [x, y] of [
+        [-far, 0],
+        [far, 0],
+        [far, -up * far],
+        [-far, -up * far],
+      ])
+        c.lineTo(mx + cos(way) * x - sin(way) * y, my + sin(way) * x + cos(way) * y);
       c.clip();
       if (s.grade === "perfect") sun(1, alpha);
       strokes(PAPER, alpha);
       c.restore();
     }
   }
-  /** The dark, all of it, or (cut open by `k`) its two halves on their way apart. */
+  /**
+   * The dark, all of it, or (cut open by `k`) its two halves on their way apart. The cut goes through `s.line` ({ x, y })
+   * as the stroke itself lies (see .cut in main.css): across, or straight down if that came out of the sky.
+   */
   function night(alpha, k = 0) {
     c.fillStyle = `rgba(${NIGHT},${alpha})`;
     if (!k) return c.fillRect(0, 0, W, H);
-    const tilt = -0.052 * s.dir * W * 0.5, // (as the stroke itself lies: see .cut in main.css)
-      open = H * 0.75 * k;
-    for (const up of [1, -1]) {
-      const y = s.line - up * open;
+    const far = W + H,
+      open = (s.down ? W : H) * 0.75 * k;
+    c.save();
+    c.translate(s.line.x, s.line.y);
+    c.rotate(tilt());
+    c.fillRect(-far, -open - far, far * 2, far);
+    c.fillRect(-far, open, far * 2, far);
+    c.restore();
+  }
+  const tilt = () => (s.down ? PI / 2 - 0.07 * s.dir : -0.052 * s.dir);
+  /** The dark with a hole in it, `r` wide: in there it is day, and whoever stands in it is black. */
+  function moon(x, y, r) {
+    c.fillStyle = `rgb(${NIGHT})`;
+    c.beginPath();
+    c.rect(0, 0, W, H);
+    c.arc(x, y, max(0, r), 0, PI * 2, true);
+    c.fill();
+  }
+  /** The ring that is brushed round them, as far as it has come: every stroke of the sign is a part of it. */
+  function ring(at) {
+    const { x, y, r } = s.slashes[0],
+      p = at(x, y),
+      R = r * p.u;
+    const color = s.grade === "perfect" ? RED : PAPER;
+    // (many hairs side by side: pressed down at first, thinner on the way round, and running dry towards the end)
+    c.strokeStyle = `rgb(${color})`;
+    c.lineCap = "round";
+    const { a0, n } = s.slashes[0],
+      turn = (s.slashes[0].a1 - a0) * n,
+      q = s.slashes.at(-1),
+      come = (q.i + out(clamp(q.t / 0.09, 0, 1))) / n,
+      HAIRS = 9;
+    for (let hair = 0; hair < HAIRS; hair++) {
+      const lane = (hair / (HAIRS - 1)) * 2 - 1,
+        first = -0.012 * (1 - lane * lane) + 0.01 * rnd(hair, 1),
+        end = min(come, 1.03 - 0.07 * rnd(hair, 2));
+      let on = false;
+      c.lineWidth = p.u * 0.058;
       c.beginPath();
-      c.moveTo(0, y - tilt);
-      c.lineTo(W, y + tilt);
-      c.lineTo(W, up > 0 ? -H : H * 2);
-      c.lineTo(0, up > 0 ? -H : H * 2);
-      c.fill();
+      for (let k = first; k < end; k += 0.012) {
+        const dry = k > 0.5 && rnd(hair * 7 + 3, floor(k * 26)) < (k - 0.5) * (0.6 + 0.5 * abs(lane)),
+          wide = p.u * (0.2 - 0.08 * k + 0.018 * sin(k * 21 + 1)),
+          at = R + lane * wide + p.u * 0.03 * sin(k * 9),
+          a = a0 + turn * k;
+        if (dry) on = false;
+        else {
+          c[on ? "lineTo" : "moveTo"](p.x + cos(a) * at, p.y + sin(a) * at);
+          on = true;
+        }
+      }
+      c.stroke();
     }
+  }
+  /** The line of ink from one of them to the next: it stays until the end. */
+  function thread(q, at) {
+    const a = at(q.x0, q.y0),
+      b = at(q.x, q.y),
+      e = at(q.x1, q.y1),
+      way = atan2(e.y - a.y, e.x - a.x),
+      len = Math.hypot(e.x - a.x, e.y - a.y) + b.u * 0.5,
+      run = out(clamp(q.t / 0.05, 0, 1)),
+      k = clamp((q.t - 0.04) / 0.22, 0, 1),
+      wide = b.u * (0.3 * (1 - k) ** 2 + 0.035),
+      mx = (a.x + e.x) / 2,
+      my = (a.y + e.y) / 2;
+    if (s.grade === "perfect" && k < 1)
+      sliver(mx, my, way, len * 0.53, wide * 2 + 1, `rgba(${RED},${0.9 * (1 - k)})`, -1, -1 + 2 * run);
+    sliver(mx, my, way, len / 2, wide, `rgb(${PAPER})`, -1, -1 + 2 * run);
+    // a star where it went through them
+    if (q.t < 0.2)
+      for (const turn of [0.6, 2.2])
+        sliver(b.x, b.y, way + turn, b.u * (0.5 + 0.7 * run), b.u * 0.12 * (1 - q.t / 0.2), `rgb(${PAPER})`);
+  }
+  /** All those eyes come at once: from every pair a stroke, through the middle and out on the other side. */
+  function rush(q, at) {
+    const p = at(q.x, q.y),
+      run = out(clamp(q.t / 0.08, 0, 1)),
+      k = clamp((q.t - 0.05) / 0.2, 0, 1);
+    for (const e of s.slashes) {
+      if (e.type !== "wordEcho") continue;
+      const a = at(e.x, e.y),
+        way = atan2(p.y - a.y, p.x - a.x),
+        len = max(W, H) * 0.55,
+        wide = p.u * 0.24 * (1 - k) ** 2 + 0.7;
+      if (s.grade === "perfect") sliver(p.x, p.y, way, len, wide * 2 + 1, `rgba(${RED},${1 - k})`, -1, -1 + 2 * run);
+      sliver(p.x, p.y, way, len * 0.96, wide, `rgba(${PAPER},${1 - 0.7 * k})`, -1, -1 + 2 * run);
+    }
+  }
+  /** What there is to see between the dark and Kit's own stroke (game/wordWays.js). */
+  function storm(at) {
+    const q = s.slashes.at(-1);
+    if (!q || !at) return night(1);
+    if (q.type === "wordRing") {
+      const p = at(q.x, q.y),
+        k = q.last ? inOut(clamp((q.t - 0.1) / 0.26, 0, 1)) : 0;
+      if (k) moon(p.x, p.y, q.r * p.u * k);
+      else night(1 - 0.14 * Math.exp(-q.t * 20));
+      return ring(at);
+    }
+    // (with every stroke the two of them stand there black for a blink)
+    night(1 - (q.type === "wordEcho" ? 0.1 : 0.3) * Math.exp(-q.t * 26));
+    if (q.type === "wordRush") return rush(q, at);
+    for (const p of s.slashes)
+      if (p.type === "wordEcho") {
+        const e = at(p.x, p.y);
+        eyes({ ...e, dir: p.side, u: e.u * 0.8 }, p.t, "255,255,255", "214,224,255");
+      } else if (p.how === "thread") thread(p, at);
+      else slash(p, at);
   }
   /**
    * Two eyes in the dark at { x, y, dir, u } (u: pixels to a unit of the page), `t` seconds after they have opened: they
@@ -309,20 +415,25 @@ export function createSign(canvas) {
     c.quadraticCurveTo(x + dx * m + sin(way) * wide, y + dy * m - cos(way) * wide, x + dx * from, y + dy * from);
     c.fill();
   }
+  /** The strokes of the wheel are its spokes: once they are all there it turns, faster and faster. */
+  function spin({ how, dir }) {
+    const q = s.slashes.at(-1);
+    return how === "wheel" && q.last ? dir * 1.7 * clamp((q.t - 0.05) / 0.28, 0, 1) ** 2 : 0;
+  }
   /** A stroke of the storm: there at once from end to end, and gone almost as fast. The last one stays the longest. */
   function slash(q, at) {
+    const way = q.way + spin(q);
     const p = at(q.x, q.y),
       run = out(clamp(q.t / 0.05, 0, 1)),
       k = clamp((q.t - 0.03) / (q.last ? 0.24 : 0.17), 0, 1),
       len = max(W, H) * (0.34 + 0.12 * rnd(q.i, 4)) * (q.last ? 1.25 : 1),
       wide = p.u * (q.last ? 0.36 : 0.25) * (1 - k) ** 2;
     if (k >= 1) return scar(q, at, PAPER, 0.5);
-    if (s.grade === "perfect")
-      sliver(p.x, p.y, q.way, len * 1.06, wide * 2.1 + 1, `rgba(${RED},0.9)`, -1, -1 + 2 * run);
-    sliver(p.x, p.y, q.way, len, wide + 0.8, `rgb(${PAPER})`, -1, -1 + 2 * run);
+    if (s.grade === "perfect") sliver(p.x, p.y, way, len * 1.06, wide * 2.1 + 1, `rgba(${RED},0.9)`, -1, -1 + 2 * run);
+    sliver(p.x, p.y, way, len, wide + 0.8, `rgb(${PAPER})`, -1, -1 + 2 * run);
     // paper dust thrown off along it
     for (let i = 0; i < 6; i++) {
-      const a = q.way + (rnd(q.i, i + 30) - 0.5) * 0.7,
+      const a = way + (rnd(q.i, i + 30) - 0.5) * 0.7,
         d = p.u * (0.5 + 3.4 * rnd(q.i, i + 50)) * (0.4 + 0.6 * out(k)),
         r = p.u * (0.05 + 0.09 * rnd(q.i, i + 70)) * (1 - k);
       sliver(p.x + cos(a) * d, p.y + sin(a) * d, a + rnd(q.i, i + 90) * 3, r, r * 0.45, `rgb(${PAPER})`);
@@ -331,7 +442,7 @@ export function createSign(canvas) {
   /** What is left of it: a hair of a line across whoever stands there. */
   function scar(q, at, color = NIGHT, alpha = 0.95) {
     const p = at(q.x, q.y);
-    sliver(p.x, p.y, q.way, p.u * (q.size || 1), max(1.1, p.u * 0.028), `rgba(${color},${alpha})`);
+    sliver(p.x, p.y, q.way + spin(q), p.u * (q.size || 1), max(1.1, p.u * 0.028), `rgba(${color},${alpha})`);
   }
 
   /** Weapon on weapon: a star of torn paper where the smudge was turned aside. */
@@ -352,9 +463,10 @@ export function createSign(canvas) {
 
   return {
     /** The page is still: this sign ({ means, s }) will be painted. */
-    begin(sign) {
+    begin(sign, beside = false) {
       s = {
         ...sign,
+        beside,
         strokes: sign.s,
         marks: [],
         phase: "wait",
@@ -363,8 +475,9 @@ export function createSign(canvas) {
         askT: 0,
         dir: 1,
         hit: null,
-        line: 0,
-        slashes: [], // of the storm, on the page
+        line: { x: 0, y: 0 }, // where on the screen Kit's own stroke goes through
+        down: false, // ...and whether it comes out of the sky
+        slashes: [], // what there was before it, on the page
         open: -1,
         their: -1,
       };
@@ -390,18 +503,21 @@ export function createSign(canvas) {
     look(their) {
       if (s) s[their ? "their" : "open"] = 0;
     },
-    /** How high on the screen Kit's own stroke goes through. */
-    set line(y) {
-      if (s) s.line = y;
+    /** Where on the screen Kit's own stroke goes through. */
+    through(x, y) {
+      if (s) Object.assign(s.line, { x, y });
     },
-    /** One stroke of the storm: through (x, y) on the page, along `way`. `off`: how far it misses the middle. */
+    /** The dark is over, and what comes now is not there yet. */
+    storm() {
+      if (s) Object.assign(s, { phase: "storm", t: 0 });
+    },
+    /** One step of it: an event of game/wordWays.js. */
     slash(e) {
       if (!s) return;
-      if (s.phase !== "storm") Object.assign(s, { phase: "storm", t: 0 });
       s.slashes.push({ ...e, t: 0 });
     },
-    cut(dir) {
-      if (s) Object.assign(s, { phase: "cut", dir, t: 0 });
+    cut(dir, down = false) {
+      if (s) Object.assign(s, { phase: "cut", dir, down, t: 0 });
     },
     /** Turned aside at (x, y) on the screen. */
     parried(x, y) {
@@ -438,7 +554,8 @@ export function createSign(canvas) {
       c.setTransform(ratio, 0, 0, ratio, 0, 0);
       c.clearRect(0, 0, w, h);
       // (what the storm has done to them can be seen for as long as the page stands still)
-      if (at && (s.phase === "wait" || s.phase === "cut")) for (const q of s.slashes) scar(q, at);
+      if (at && (s.phase === "wait" || s.phase === "cut"))
+        for (const q of s.slashes) if (q.type === "wordSlash") scar(q, at);
       if (s.phase === "wait") return;
       if (s.phase === "paint") {
         sheet(out(clamp((s.marks.length ? 1 : s.askT) / 0.15, 0, 1)), PAPER);
@@ -460,7 +577,9 @@ export function createSign(canvas) {
           c.fillStyle = `rgba(${INK},${out(k)})`;
           c.font = `${(size * 0.13).toFixed(1)}px "Zen Antique", serif`;
           c.textAlign = "center";
-          c.fillText(s.means, w / 2, box.y + size * 1.24);
+          // (called in the air whoever it is for stands right below: then it is written beside the sign)
+          if (s.beside) c.textAlign = "right";
+          c.fillText(s.means, s.beside ? box.x - size * 0.1 : w / 2, box.y + size * (s.beside ? 0.55 : 1.24));
         }
       } else if (s.phase === "dark") {
         for (const q of ["open", "their"]) if (s[q] >= 0) s[q] += dt;
@@ -489,10 +608,7 @@ export function createSign(canvas) {
         if (s.open >= 0 && kit) eyes(kit, s.open, "255,255,255", "236,240,255", clamp(1 - left / 0.12, 0, 1));
         if (s.their >= 0 && them) eyes(them, s.their, "255,226,214", "255,58,36");
       } else if (s.phase === "storm") {
-        const q = s.slashes.at(-1);
-        // (with every stroke the two of them stand there black for a blink)
-        night(1 - 0.3 * Math.exp(-q.t * 26));
-        if (at) for (const p of s.slashes) slash(p, at);
+        storm(at);
       } else if (s.phase === "cut") {
         if (s.t > 0.85) return void (s.phase = "wait");
         const t = s.t - 0.08; // (the stroke is through before anything can be seen of it)

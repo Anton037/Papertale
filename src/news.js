@@ -8,10 +8,40 @@ import { KANJI } from "./kanji.js";
  */
 export const HIGHLIGHTS = [
   {
-    v: "20.36",
+    v: "20.43",
     sign: KANJI.title[0], // paper
     head: "On your home screen",
     text: "Papertale opens like an app, without the browser: tap Home screen app in the book.",
+  },
+  {
+    v: "20.42",
+    sign: KANJI.pages["1-6"][0], // lantern
+    head: "One book, in colour",
+    text: "The book, the story and the title are all in full colour. Only Guardian fights are in ink.",
+  },
+  {
+    v: "20.41",
+    sign: KANJI.cut, // cut down
+    head: "Never the same twice",
+    text: "The finisher cuts through everyone near, works in the air, and has seven endings.",
+  },
+  {
+    v: "20.40",
+    sign: KANJI.pages["1-4"][0], // ink
+    head: "The hare in the ink",
+    text: "Kit's ink ears, legs, mallet and wings are drawn anew. They play as before.",
+  },
+  {
+    v: "20.39",
+    sign: KANJI.cut, // cut down
+    head: "The last blow decides",
+    text: "How Kit falls follows what really hit it: a wave throws, a staff knocks, ink soaks.",
+  },
+  {
+    v: "20.37",
+    sign: KANJI.pages["2-1"][0], // wind
+    head: "A wind to ride",
+    text: "Wind never pushes Kit back now and rests in fights. Open your wings in it: it lifts you.",
   },
   {
     v: "20.35",
@@ -24,36 +54,6 @@ export const HIGHLIGHTS = [
     sign: KANJI.shut, // shut
     head: "Nothing gets through",
     text: "A blow that does no harm is blocked for all to see: a raised blade, a spark, a ring.",
-  },
-  {
-    v: "20.33",
-    sign: KANJI.rest, // a rest
-    head: "Music that breathes",
-    text: "Battle music sinks as a fight ends, swells if it goes on, and never stops or starts over.",
-  },
-  {
-    v: "20.32",
-    sign: KANJI.pages["2-1"][0], // wind
-    head: "Mountains that stay put",
-    text: "Mountains, hills, birds and lanterns keep their place now. Kit runs past them all.",
-  },
-  {
-    v: "20.31",
-    sign: KANJI.won[0], // to win
-    head: "Only the fight",
-    text: "No more avalanche or rising ink: more fights instead. Tips come only from animals.",
-  },
-  {
-    v: "20.30",
-    sign: KANJI.luck.bad, // bad luck
-    head: "How Kit falls",
-    text: "The last heart ends by what took it: drowned, cut in two, carried off, eaten and more.",
-  },
-  {
-    v: "20.29",
-    sign: KANJI.pages["1-5"][0], // leaf
-    head: "Every level one painting",
-    text: "The backdrops are drawn anew: cranes, a kite on a hill, and each page in its own colours.",
   },
 ];
 
