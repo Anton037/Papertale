@@ -335,7 +335,7 @@ export function hurtHero(G, n, from, { pit = false } = {}) {
     glide: h.gliding,
     by: strikerOf(G, from),
   });
-  if (h.hp <= 0) G.die();
+  if (h.hp <= 0) G.die({ pit });
   return true;
 }
 

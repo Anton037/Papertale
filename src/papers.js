@@ -2,6 +2,7 @@
 // one is made of the lost pages themselves. They change how Kit looks and nothing else.
 
 import { LAST } from "./colour.js";
+import { pageKept, starsKept } from "./save.js";
 
 /** A whole paper from a few colours: fur, belly and ears. */
 const paper = (l, m, d, cream, ink = "#241a26", ear = d) => ({
@@ -70,12 +71,11 @@ export function treasure(save, levels) {
     pages = 0,
     pagesT = 0;
   for (const l of levels) {
-    const b = save.best[l.id];
     total += count(l, "g");
-    have += b?.glimmers || 0;
+    have += starsKept(save, l.id);
     if (count(l, "L")) {
       pagesT++;
-      if (b?.page) pages++;
+      if (pageKept(save, l.id)) pages++;
     }
   }
   return { have, total, pages, pagesT, read: !!save.best[LAST] };
