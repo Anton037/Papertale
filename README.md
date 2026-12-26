@@ -11,6 +11,16 @@ offline after the first load. Nothing is ever sent anywhere: progress stays on t
 
 [Play Papertale](https://anton037.github.io/Papertale/)
 
+## Version 20.23
+
+**Eyes in the dark.** The moment between the last stroke of the sign and Kit's own is now the best one of the finisher.
+
+- **Everything goes dark.** The sign is drawn into Kit, the picture cuts to its face, and all there is to see is two eyes that flash
+  white. They narrow, and the stroke tears the dark open along its whole length.
+- **It tells how it will end.** After a smudged sign a second pair of eyes lights up, red, where the enemy or the Guardian stands:
+  it has seen the stroke coming.
+- **Silence.** One deep beat as the light goes, then only the eyes can be heard.
+
 ## Version 20.22
 
 **A clear view.** Everything the last releases brought was played together, on a phone's screen, and what stood in each other's

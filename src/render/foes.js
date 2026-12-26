@@ -1084,5 +1084,13 @@ export function createFoesView(stage, fx = null) {
     }
   }
   // `prepare`: fold a page's creatures before it is played (each was sent to the graphics card as Kit first met it)
-  return { root, update, prepare: bind, heard };
+  /** Where `e` looks out of on the page, as [x, y]. */
+  function eyeAt(e) {
+    const v = views[bound?.indexOf(e)],
+      from = v?.slits || v?.head;
+    if (!from) return null;
+    const p = from.getWorldPosition(new GFX.Vector3());
+    return [p.x, p.y];
+  }
+  return { root, update, prepare: bind, heard, eyeAt };
 }

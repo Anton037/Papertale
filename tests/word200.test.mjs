@@ -321,3 +321,23 @@ test("what ice and ink do to an enemy is not Kit's own blow", () => {
   wordBlow(G, "ink");
   assert.equal(G.brush.ink, 0);
 });
+
+test("before the stroke lands everything goes dark, and whose eyes light up depends on the sign", () => {
+  for (const [faults, grade] of [
+    [0, "perfect"],
+    [1, "half"],
+    [3, "smudge"],
+  ]) {
+    const { G, h } = duel("b"),
+      hp = h.hp;
+    G.brush.ink = WORD.full;
+    run(G, STEP, TAP);
+    for (let t = 0; t < 9 && G.word.phase !== "dark"; t += STEP) run(G, STEP, swipe(G, G.word.marks.length < faults));
+    assert.equal(G.word.grade, grade);
+    assert.equal(h.hp, hp, "nothing lands in the dark");
+    const said = run(G, WORD.dark[grade] + 0.02);
+    assert.equal(said.filter((e) => e === "wordEyes").length, 1);
+    assert.equal(said.filter((e) => e === "wordTheirs").length, grade === "smudge" ? 1 : 0);
+    assert.ok(said.indexOf("wordCut") > said.indexOf(grade === "smudge" ? "wordTheirs" : "wordEyes"));
+  }
+});
