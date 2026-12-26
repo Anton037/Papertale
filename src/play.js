@@ -15,6 +15,7 @@ import { again } from "./ui/hud.js";
 import { wordFull, wordTarget } from "./game/lastWord.js";
 import { Z, createLevelView } from "./render/levelView.js";
 import { createLife } from "./render/life.js";
+import { createVisits } from "./render/visits.js";
 import { createFreed } from "./render/freed.js";
 import { createRegrow } from "./render/regrow.js";
 import { landOf } from "./render/lands.js";
@@ -333,6 +334,22 @@ export function createPlay(
     if (what === "bubblePop") bits(6, ["#cfeaff", "#ffffff"], { speed: 2.2, life: 0.35 });
     sfx.play(what, { pan });
   }
+  // who and what comes to Kit while it rests
+  const visits = backdrop
+    ? null
+    : createVisits(level.root, level, G, {
+        air,
+        birds,
+        life,
+        tellers: tellers.list,
+        calm: () => !engaged() && !G.foes.some((f) => !f.dead && Math.abs(f.x - G.hero.x) < 7 && Math.abs(f.y - G.hero.y) < 4), // prettier-ignore
+        sound: (name, x, data = {}) => sfx.play(name, { ...data, pan: panAt(x) }),
+        scraps: fx.scraps,
+        wake: (act) => {
+          G.hero.idleT = 0.2;
+          views.hero.idle.begin(act);
+        },
+      });
   // the pictures come round one after another, in a new order each time
   const doodles = backdrop ? null : createDoodles(level.root);
   let pictures = [];
@@ -2304,6 +2321,7 @@ export function createPlay(
     drew("guide", guide, pdt, G.state !== "play" || engaged());
     drew("birds", birds, pdt, pt, G, v, hw, !unfolding());
     drew("tellers", tellers, pdt, pt, v, hw, crossed());
+    drew("visits", visits, pdt, under === 0);
     drew("taunts", taunts, pdt);
     drew("stirrings", stirrings, pdt, pt, v, hw);
     try {
@@ -2576,5 +2594,5 @@ export function createPlay(
   }
   views.foes.prepare(G);
   views.foes.heard.weapon = (x, blade, foe) => sfx.play("weaponDown", { blade, arm: armOf(foe), pan: panAt(x) });
-  return { G, level, birds, tellers, taunts, stirrings, life, hush, drop, update, dispose, def, resumed };
+  return { G, level, birds, tellers, taunts, stirrings, visits, life, hush, drop, update, dispose, def, resumed };
 }

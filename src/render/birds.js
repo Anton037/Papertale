@@ -204,6 +204,21 @@ export function createBirds(root, level, { snow, safe, sing, off }) {
     b.spot.empty = t + REST + Math.random() * 14;
     b.spot = null;
   }
+  /** Somebody sits so still that a bird comes to it: `s` is a perch that moves (visits.js). */
+  function call(s) {
+    // (one that is off the page, or else the one who sits nearest)
+    let b = birds.find((q) => !q.on);
+    if (!b) {
+      b = birds
+        .filter((q) => q.mode === "sit" && !q.spot.guest)
+        .sort((p, q) => Math.abs(p.x - s.x) - Math.abs(q.x - s.x))[0];
+      if (!b) return;
+      b.spot.bird = null;
+      b.spot.empty = REST;
+    }
+    settle(b, s, true, b.ph);
+    b.t = 0;
+  }
   /** A noise at (x, y): every bird within `r` is off. */
   function alarm(x, y, r) {
     for (const b of birds) if (b.on && Math.hypot(b.x - x, b.y - y) < r) flee(b, x);
@@ -278,13 +293,20 @@ export function createBirds(root, level, { snow, safe, sing, off }) {
         flap = k < 1 ? 1 : 0;
         tilt = -0.2 * (1 - k);
         if (k >= 1) b.mode = "sit";
-        else if (playing && Math.hypot(b.spot.x - h.x, b.spot.y - h.y) < 2.5) flee(b, h.x, 0);
+        else if (playing && !b.spot.guest && Math.hypot(b.spot.x - h.x, b.spot.y - h.y) < 2.5) flee(b, h.x, 0);
       } else {
         // sitting: a look the other way, a few pecks, a hop along the ground
         const dx = b.x - h.x,
           near = Math.hypot(dx, (b.y - h.y - 0.3) * 0.8);
         // (it lets a slow walker closer than a runner, and hardly minds one who sits)
-        if (playing && near < (resting ? 0.6 : 1.3 + Math.min(1.9, Math.abs(h.vx) * 0.24 + Math.abs(h.vy) * 0.08)))
+        if (b.spot.guest) {
+          b.x = b.tx = b.spot.x;
+          b.y = b.spot.y;
+          b.z = b.spot.z;
+        } else if (
+          playing &&
+          near < (resting ? 0.6 : 1.3 + Math.min(1.9, Math.abs(h.vx) * 0.24 + Math.abs(h.vy) * 0.08))
+        )
           flee(b, h.x);
         else if (G.foes.some((f) => !f.dead && Math.abs(f.x - b.x) < 1.6 && Math.abs(f.y - b.y) < 2))
           flee(b, b.x - b.face);
@@ -298,7 +320,7 @@ export function createBirds(root, level, { snow, safe, sing, off }) {
             b.tx = b.x + b.face * 0.5;
             b.act = 0.5 + Math.random() * 0.7;
           } else if (roll < 0.35) b.face = -b.face;
-          else if (roll < 0.75 && b.spot.ground) b.peck = 0.7;
+          else if (roll < 0.75 && (b.spot.ground || b.spot.guest)) b.peck = 0.7;
           else if (b.spot.ground) b.tx = b.x + b.face * (0.3 + Math.random() * 0.3);
           if (b.spot.ground && (b.tx < b.spot.x0 || b.tx > b.spot.x1)) b.tx = b.x;
         }
@@ -324,5 +346,5 @@ export function createBirds(root, level, { snow, safe, sing, off }) {
       b.wn.scale.y = b.wf.scale.y = flap ? 3.6 : 1;
     }
   }
-  return { update, alarm, birds };
+  return { update, alarm, call, off: flee, birds };
 }

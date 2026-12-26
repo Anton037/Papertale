@@ -11,6 +11,19 @@ offline after the first load. Nothing is ever sent anywhere: progress stays on t
 
 [Play Papertale](https://anton037.github.io/Papertale/)
 
+## Version 20.42
+
+**Good company.** Let Kit sit still, and the level comes to it. The longer it rests, the more of them.
+
+- **Snow on the trees.** Doze under a snowy pine and its bough lets go. Only the tips of Kit's ears look out of the heap, until it
+  jumps up, shakes itself and gives the tree a look. In the autumn woods it is a chestnut, right on the head.
+- **Birds** land on its head, and a second one on its back. They hear the snow coming before Kit does.
+- **Somebody small sits down beside it:** a frog on the marsh, who soon finds that Kit's head is the better seat, a squirrel among
+  the maples, a cat at the festival, a hare or a mouse in the snow. When Kit falls asleep, so do they.
+- **Petals and leaves** come down on it one by one, and slide off when it gets up.
+- **At night** the fireflies draw what it dreams of: a fox, running. At the lantern festival, paper lanterns go up into the sky.
+- **Never near a fight.** Nobody comes while an enemy is about, and one step sends them all off.
+
 ## Version 20.39
 
 **The last blow decides.** How Kit's last heart goes no longer depends on whose blow it was, but on the blow.
@@ -23,18 +36,6 @@ offline after the first load. Nothing is ever sent anywhere: progress stays on t
 - **Arrows are counted.** Only those that really come stick in Kit, at the angle they flew, and one with a wall behind Kit pins it there.
 - **Ink soaks from the side it struck,** in its own colour. A flying cut is through at once, without anybody putting a sword away.
 - **Nobody finishes what they can't reach.** Whoever shot, or stands on another ledge, only looks on.
-
-## Version 20.37
-
-**A wind to ride.** The wind of the snow levels never pushes Kit about any more, and it can be seen.
-
-- **Nobody is blown back.** Kit leans into it and stands. Running against it is a little slower, running with it a little faster.
-- **Open wings are what it is for.** From behind it carries them far, as before. Turned into it, they climb like a kite.
-- **It holds its breath for a fight.** With an enemy close the air falls still, and the wind comes back once they are beaten.
-- **It can be read.** A windsock of red ribbons stands on the banks: limp in a calm, fluttering just before a gust, straight out
-  while it lasts. Long brush strokes curl across the page, and all the falling snow goes with them.
-- **The Frost Owl's gale** follows the same rules. It throws more snow for it.
-
 
 What came before is in the [change log](docs/CHANGELOG.md).
 

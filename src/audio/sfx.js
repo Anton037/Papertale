@@ -142,6 +142,9 @@ const MIX = {
   scratch: -4,
   doodle: -4,
   doodleGo: -2,
+  snowPlop: -12,
+  nutBonk: 1,
+  boughCreak: -1,
   slip: -10.5,
   slipPast: -8.5,
   rustle: -13,
@@ -2298,6 +2301,22 @@ export function createSfx(A) {
       rec("flutter", 0.16, { rate: 1.3 });
       A.note("koto", 79, { dur: 0.4, gain: 0.05 });
       A.note("koto", 86, { when: A.now + 0.1, dur: 0.5, gain: 0.05 });
+    },
+    // under a snowy bough: it creaks, and lets go of all it has at once
+    boughCreak: () => {
+      rec("twig", 0.2, { rate: 0.6 });
+      rec("foot_snow", 0.14, { rate: 1.5, at: 0.35 });
+      rec("twig", 0.16, { rate: 0.75, at: 0.7 });
+    },
+    snowPlop: () => {
+      A.foley("clay_thump", { gain: 0.2, rate: r(1.1, 0.08) });
+      rec("foot_snow", 0.5, { rate: 0.6 });
+      rec("foot_snow", 0.3, { rate: 1.1, at: 0.09 });
+    },
+    // a chestnut on the head
+    nutBonk: () => {
+      A.drum("hyoshigi", { gain: 0.16, rate: 0.8 });
+      rec("pat", 0.2, { rate: 1.3 });
     },
     bubblePop: () => rec("plop", 0.3, { rate: 1.9 }),
     slam: ({ stuck }) => {
