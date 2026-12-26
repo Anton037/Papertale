@@ -163,7 +163,8 @@ are removed when it activates.
 For a release, update `version` and `papertale.build` in `package.json`, run `npm install` to sync
 `package-lock.json`, and run `npm run check`. If players will notice the release, add an entry at the top
 of `HIGHLIGHTS` in `src/news.js`, in place of the oldest: it is What's new in the book, and its line is shown once to a
-returning player.
+returning player. The README describes the newest two versions: write the new one's section at the top there, and move
+the older of the two to the top of [the change log](CHANGELOG.md).
 
 What may stand on the screen in a fight: the signs over the enemies come first. A toast goes to the foot of the screen by itself
 while somebody is after Kit (`engaged()` in `src/play.js`), notice boards behind a fighter fold away (`clearBoards` in
