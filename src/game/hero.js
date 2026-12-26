@@ -1,6 +1,7 @@
 // The paper hero: always the Fox. What the other animals taught it is an ink art, a shape its tail paints on itself in the
 // middle of a move: the Crane's wings (glide, beat, plunge) and the Moon Hare's legs and mallet (leap, pound). Then the ring
 // parry, the slip into the page, and every attack.
+import { WIND, against, pace } from "./wind.js";
 import { litBlow } from "./lastWord.js";
 import { charmBlow, charmHurt, charmSlipped, drawReady, slipRest } from "./charms.js";
 import { wordLost, wordSlip } from "./lastWord.js";
@@ -515,9 +516,9 @@ export function updateHero(G, dt, inp) {
 
   // movement
   if (!h.dodge && !h.dash && !h.draw) {
-    // crouching gathers the leap, and digs in against the wind. (With the stick still pushed forward it takes a gust, or a
-    // crouch already begun: a thumb that sags in a run doesn't stop it)
-    const crouch = knows(G, "moon") && h.ground && inp.down && (!inp.x || h.charge > 0.12 || !!G.wind);
+    // crouching gathers the leap. (With the stick still pushed forward it takes a crouch already begun: a thumb that sags
+    // in a run doesn't stop it)
+    const crouch = knows(G, "moon") && h.ground && inp.down && (!inp.x || h.charge > 0.12);
     const busy = h.ground && h.atk;
     const stun = h.hurtT > 0.23; // the first moment of a hit carries you back; steering returns after it
     let target =
@@ -525,16 +526,19 @@ export function updateHero(G, dt, inp) {
         ? stun
           ? h.vx
           : 0
-        : inp.x * (h.gliding ? C.glideRun : f.run) * (h.parry && !h.gliding && h.parry.t > h.parry.win ? 0.55 : 1);
+        : inp.x *
+          (h.gliding ? C.glideRun : f.run) *
+          (G.wind ? pace(G, inp.x, h.ground, h.gliding) : 1) *
+          (h.parry && !h.gliding && h.parry.t > h.parry.win ? 0.55 : 1);
     if (h.kick > 0) {
       h.kick -= dt;
       target = h.vx;
     }
     if (busy) target *= STROKES[h.atk.move]?.carry ?? 0.3;
     if (h.hold > C.drawFrom) target = 0; // rooted, the tail raised
-    // wind: crouched on the hare's legs Kit barely moves; spread wings catch it
-    const heft = crouch ? 0.04 : h.gliding ? 1.2 : 1;
-    if (G.wind) target += G.wind * heft * (h.gliding ? 0.42 : 0.3);
+    // wind from behind fills open wings (it moves nobody else: see wind.js)
+    const into = G.wind ? against(G, inp.x || h.face) : 0;
+    if (h.gliding && into < 0) target += G.wind * WIND.carry;
     if (h.dive) target = h.vx;
     let accel = h.ground ? (h.onIce ? 9 : f.accel) : (h.gliding ? C.glideAccel : f.accel) * (inp.x ? C.airMul : 0.55);
     if (h.ground && h.vx * target < 0 && !h.onIce) accel *= C.turnMul;
@@ -610,6 +614,11 @@ export function updateHero(G, dt, inp) {
         freshInk(h);
         h.vy = Math.min(9, h.vy + (g + C.updraft * 2) * dt);
       } else h.vy = Math.min(4, h.vy + C.updraft * dt);
+    }
+    // wings turned into the wind climb like a kite
+    if (into > 0.4 && spread && h.glided && h.vy < WIND.kite * into) {
+      h.gliding = true;
+      h.vy = Math.min(WIND.kite * into, h.vy + (g + C.updraft) * dt);
     }
     // the Frost Owl's storm carries open wings as high as it blows (greatActs.js), and holds them there
     if (G.lift && spread) {
