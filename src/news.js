@@ -8,10 +8,16 @@ import { KANJI } from "./kanji.js";
  */
 export const HIGHLIGHTS = [
   {
-    v: "20.35",
+    v: "20.36",
     sign: KANJI.cut, // cut down
     head: "Never the same twice",
     text: "The finisher cuts through everyone near, works in the air, and has seven endings.",
+  },
+  {
+    v: "20.35",
+    sign: KANJI.fine[0], // to look
+    head: "Guards bite back",
+    text: "Strike a raised guard and you are parried, stunned and hit. Read their attacks instead.",
   },
   {
     v: "20.34",
@@ -48,12 +54,6 @@ export const HIGHLIGHTS = [
     sign: KANJI.pages["1-5"][0], // leaf
     head: "Every level one painting",
     text: "The backdrops are drawn anew: cranes, a kite on a hill, and each page in its own colours.",
-  },
-  {
-    v: "20.27",
-    sign: KANJI.pages["1-1"][0], // reeds
-    head: "Down in the valleys",
-    text: "Look down between the paths: fields, ponds and people. And the feats have a new book.",
   },
 ];
 

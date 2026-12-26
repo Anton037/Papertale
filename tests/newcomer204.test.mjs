@@ -133,16 +133,17 @@ test("the first footman of the book doesn't lock blades, the second does", () =>
   const G = createGame(CHAPTER1.levels[0]);
   const men = G.foes.filter((e) => e.kind === "footman" && !e.dead).sort((a, b) => a.x - b.x);
   assert.deepEqual([!!men[0].green, !!men[1].green], [true, false]);
-  /** Walks up to one of them and hammers. */
+  /** Walks up to one of them and strikes at it for five minutes. */
   const hammer = (e) => {
     G.foes = [e];
     G.canSee = () => true;
     Object.assign(G.hero, { x: e.x - 2, y: e.y, hp: 5, inv: 0 });
     let locked = 0;
-    for (let i = 0; i < 20 / STEP && !e.dead; i++) {
+    for (let i = 0; i < 300 / STEP; i++) {
       const dx = e.x - G.hero.x;
       G.hero.hp = 5;
-      G.step(STEP, { ...idle, x: Math.abs(dx) > 1.3 ? Math.sign(dx) : 0, act: i % 20 === 0 });
+      e.hp = e.maxHp;
+      G.step(STEP, { ...idle, x: Math.abs(dx) > 1.3 ? Math.sign(dx) : 0, act: i % 200 === 0 });
       locked += G.events.filter((q) => q.type === "bladeLock").length;
       G.events.length = 0;
     }
