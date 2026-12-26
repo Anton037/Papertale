@@ -11,7 +11,7 @@ offline after the first load. Nothing is ever sent anywhere: progress stays on t
 
 [Play Papertale](https://anton037.github.io/Papertale/)
 
-## Version 20.14
+## Version 20.16
 
 **How they fall.** A beaten fighter goes down the way it was struck, and the stuff the pages are made of has been painted anew.
 
@@ -27,6 +27,23 @@ offline after the first load. Nothing is ever sent anywhere: progress stays on t
 - **The grey is gone** that lay round every fighter. It looked like smoke rather than ink. Where somebody is freed, wild flowers of the
   season come up instead, and stay. Only the Guardians still hold a whole page's colour.
 - **Ink shots** are drops drawn out in flight, so you can see at once where one is going.
+
+## Version 20.14
+
+**Six paper charms, hidden like the lost pages.** Kit wears one at a time. None makes a blow easier to read: each changes
+what comes of a fight fought well, and asks something for it.
+
+- **Firefly** (1-2): every third perfect parry in a row mends a heart, but Kit has one heart fewer.
+- **Inkstone** (1-4): the stroke of ink fills half as fast again, but a hit washes all of it off.
+- **Last leaf** (1-5): on the last two hearts every blow cuts deeper, but parries no longer mend.
+- **Swallow** (2-1): slip through a blow and the next one lands like the answer to a parry; slips need a longer rest.
+- **Icicle** (2-3): right after a perfect parry the great stroke is ready in half the time; at any other time it takes longer.
+- **Echo** (2-4): a perfect parry rolls out in a ring that cuts those near and sweeps shots away, but parries fill the
+  stroke of ink half as fast.
+
+Each hangs in a hollow of its own. The first one found is put on at once. They are changed in the pause menu or under Kit's
+papers in the book, where a riddle tells about each. In a fight a change waits for the next page mark or the next try. What
+they do is in `src/game/charms.js`, how they look in `src/charmArt.js` and `src/render/charms.js`.
 
 ## Version 20.12
 

@@ -5,11 +5,13 @@ import * as GFX from "../engine/index.js";
 import { part, creatureMat, damp, clamp } from "./origami.js";
 import { paperMat, glow } from "./paper.js";
 import { C } from "../game/hero.js";
+import { CHARM } from "../game/charms.js";
 import { cellAt } from "../game/world.js";
 import { makeDizzy } from "./bosses.js";
 import { createHeroInk } from "./heroInk.js";
 import { createHeroPose } from "./heroPose.js";
 import { createIdle, REST } from "./idle.js";
+import { CHARM_LOOK, charmPieces } from "../charmArt.js";
 import { SHU, SHU_D, SUMI, KIN } from "./motifs.js";
 
 const TAU = Math.PI * 2;
@@ -574,6 +576,26 @@ export function createHeroView(stage) {
   }
   // the top of the puppet's head: what comes to rest on Kit sits there (life.js)
   const crown = new GFX.Object3D();
+  // the paper charm Kit wears, at the back of its hip: it swings with every step, and flares when it does its work
+  let charm = null, // { id, g, a, v, x }
+    wearing = null;
+  const charmLight = glow("#ffffff", 1.5, 0);
+  charmLight.visible = false;
+  lean.add(charmLight);
+  function hang() {
+    charm = null;
+    if (!wearing) return;
+    const g = part(charmPieces(wearing, 0.25), mat, { px: -0.13, py: 0.27, pz: 0.115, depth: 0.012 });
+    R.body.add(g);
+    charm = { g, a: 0, v: 0, vx: 0, vy: 0, wake: 0 };
+    charmLight.material.color.set(CHARM_LOOK[wearing].glow);
+  }
+  /** Wear this paper charm (or none). */
+  function setCharm(id) {
+    if (id === wearing) return;
+    wearing = id;
+    fold();
+  }
   /** Fold the puppet (again, in a new paper), with its afterimage copies. */
   function fold() {
     if (R) {
@@ -586,6 +608,7 @@ export function createHeroView(stage) {
     }
     R = buildFox(mat);
     lean.add(R.root);
+    hang();
     casts = { nodes: [], corners: 0 };
     const index = [];
     const walk = (o, up) => {
@@ -954,6 +977,7 @@ export function createHeroView(stage) {
       };
       for (const g of G.glimmers) near(g, 4.5, 0.8);
       near(G.page, 7, 1);
+      near(G.keepsake, 7, 1);
       let close = 5;
       for (const f of G.foes) {
         const d = Math.abs(f.x - h.x);
@@ -1005,6 +1029,28 @@ export function createHeroView(stage) {
       const want = -0.12 - sp * 0.75 - air * 0.6 + Math.sin(t * (6 + sp * 10)) * (0.05 + sp * 0.12);
       R.scarf.rotation.z = damp(R.scarf.rotation.z, want, 10, dt);
     }
+
+    // the charm lags behind whatever Kit does, and swings on when it stops
+    if (charm) {
+      const c = charm,
+        ax = clamp((h.vx - c.vx) * h.face, -12, 12),
+        ay = clamp(h.vy - c.vy, -14, 14);
+      c.vx = h.vx;
+      c.vy = h.vy;
+      c.v += -ax * 0.75 + ay * 0.12 - (c.a * 95 + c.v * 5.5) * dt;
+      c.a = clamp(c.a + c.v * dt, -1.25, 1.25);
+      const run = h.ground ? Math.min(1, Math.abs(h.vx) / 7) : 0.4;
+      c.g.rotation.z = c.a - run * 0.35 - R.body.rotation.z + Math.sin(t * (2 + run * 14)) * (0.04 + run * 0.09);
+      c.wake = Math.max(0, c.wake - dt / 0.55);
+      const k = c.wake * c.wake;
+      c.g.scale.setScalar(1 + k * 0.7);
+      // (the last leaf goes on burning for as long as it counts)
+      const ember = wearing === "leaf" && h.hp <= CHARM.leafAt && !dead ? 0.3 + Math.sin(t * 7) * 0.1 : 0;
+      charmLight.visible = k > 0.01 || ember > 0;
+      charmLight.position.set(-0.18, 0.38, 0.2);
+      charmLight.material.opacity = Math.min(1, Math.max(k, ember));
+      charmLight.scale.setScalar(1.1 + k * 1.5);
+    } else charmLight.visible = false;
 
     // the headband's ends stream behind in the same wind
     {
@@ -1079,7 +1125,7 @@ export function createHeroView(stage) {
       INK_AT.ta = a + 2.2;
       INK_AT.side = st.parrySide * h.face;
       INK_AT.caught = h.gliding ? 0 : st.parryFlash;
-      const set = h.hold >= C.drawReady && !dead,
+      const set = h.hold >= h.drawAt && !dead,
         wet = h.soak > 0 && !dead;
       gleam.visible = set || wet;
       if (gleam.visible) {
@@ -1132,6 +1178,8 @@ export function createHeroView(stage) {
       st.flipT = e.type === "wallJump" ? 0.03 : 0.16;
     }
     const h = lastHero;
+    if (e.type === "charmOn") setCharm(e.id);
+    else if (e.type === "charmWake" && charm) charm.wake = 1;
     if (e.type === "hurt") {
       st.flash = 1;
       st.hurtInv = e.pit ? 0.8 : C.invHurt;
@@ -1184,6 +1232,7 @@ export function createHeroView(stage) {
     onEvent,
     ink,
     setLook,
+    setCharm,
     crown,
     idle,
     company: false,

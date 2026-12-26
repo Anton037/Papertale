@@ -25,6 +25,7 @@ import { createTellers } from "./render/tellers.js";
 import { createTaunts } from "./render/taunts.js";
 import { INK } from "./render/heroInk.js";
 import { GREAT } from "./game/greatActs.js";
+import { charmFx } from "./render/charms.js";
 import { createWonderFx } from "./render/wonderFx.js";
 import { damp, clamp } from "./render/origami.js";
 import { createCoach } from "./coach.js";
@@ -89,7 +90,7 @@ const SPLASH = { n: 14, colors: ["#d8f2f4", "#bfe0e2", "#ffffff"], speed: 5, up:
 // what is heard all over the page, wherever it happens
 const CARRIES = new Set(
   "avalanche slideOver tideRise tideFalls tideOver ringShut ringWon wave bell bellFades drumSoon drumTurn gate"
-    .concat(" bossStart bossFight bossPhase bossRage bossDown lostPage finish")
+    .concat(" bossStart bossFight bossPhase bossRage bossDown lostPage charm finish")
     .split(" "),
 );
 const INK_BITS = ["#2b2140", "#3a2d57", "#160f26", "#5b4a86"];
@@ -97,10 +98,20 @@ const INK_BITS = ["#2b2140", "#3a2d57", "#160f26", "#5b4a86"];
 export function createPlay(
   app,
   def,
-  { unlocks, practice = false, backdrop = false, resume = null, touch = false, shrines = {}, won = false } = {},
+  {
+    unlocks,
+    practice = false,
+    backdrop = false,
+    resume = null,
+    touch = false,
+    shrines = {},
+    charm = null,
+    charms = {},
+    won = false,
+  } = {},
 ) {
   const { stage, views, fx, sfx, hud } = app;
-  const G = createGame(def, { unlocks, practice, shrines });
+  const G = createGame(def, { unlocks, practice, shrines, charm, charms });
   const resumed = !!resume && G.resume(resume);
   // behind the title and the book the page is scenery: no tutorial signs over the logo, no ink creatures wandering by
   if (backdrop) {
@@ -505,6 +516,17 @@ export function createPlay(
         poem: VERSES[def.id],
         onShrine: () => app.onShrine?.(G),
       });
+  const charmed = backdrop
+    ? null
+    : charmFx({
+        G,
+        fx,
+        hud,
+        shake,
+        vibrate,
+        duck: (db, sec) => app.audio.duck(db, sec),
+        onFound: (id, on) => app.onCharm?.(G, id, on),
+      });
   const lastWord = backdrop ? null : createLastWord(stage);
   if (!backdrop) level.house.wire({ fx, sfx, panAt, eye: () => stage.camera.position });
   /** What Kit's feet are on, for the ear: the cell, or what the page has laid over it. */
@@ -521,6 +543,7 @@ export function createPlay(
     wash.onEvent(e);
     wonders?.onEvent(e);
     lastWord?.onEvent(e, G);
+    charmed?.(e);
     if (!backdrop) level.house.onEvent(e);
     tellers?.onEvent(e);
     taunts?.onEvent(e);

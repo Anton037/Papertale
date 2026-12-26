@@ -1,5 +1,6 @@
 // One page being played: the level, the hero, the ink creatures, the shots, the pickups and page marks, the boss,
 // and the events the picture and the sound read each frame. Pure logic, so bots can play it in Node.
+import { heartsLess, makeCharm, takeCharm, wearNow } from "./charms.js";
 import { inDen, makeDens, updateDens } from "./secrets.js";
 import { parseLevel, cellAt, isSolid } from "./world.js";
 import { makeHero, updateHero, hurtHero, heroHits, C } from "./hero.js";
@@ -32,7 +33,10 @@ const standOff = (inp) => ({
   dodge: false,
 });
 
-export function createGame(def, { unlocks = {}, arts = null, practice = false, shrines = {} } = {}) {
+export function createGame(
+  def,
+  { unlocks = {}, arts = null, practice = false, shrines = {}, charm = null, charms = {} } = {},
+) {
   const L = parseLevel(def);
   const G = {
     def,
@@ -77,9 +81,20 @@ export function createGame(def, { unlocks = {}, arts = null, practice = false, s
     wind: 0,
     extraSolid: null,
     shrineFound: !!shrines[def.id],
-    maxHp: C.maxHp + heartsOf(Object.keys(shrines).length),
+    maxHp: C.maxHp,
+    charm: def.plain ? null : charm, // the paper charm Kit wears (charms.js)...
+    charmNext: undefined, // ...and the one it is to change to as soon as there is a quiet moment
+  };
+  let bowed = Object.keys(shrines).length; // (fox shrines found, on this page too)
+  const fullHearts = () => C.maxHp + heartsOf(bowed) - heartsLess(G);
+  G.maxHp = fullHearts();
+  /** As many hearts as go with the charm that has just been put on. */
+  G.refit = () => {
+    G.maxHp = G.hero.maxHp = fullHearts();
+    G.hero.hp = Math.min(G.hero.hp, G.maxHp);
   };
   G.dens = makeDens(def, L);
+  makeCharm(G, L, charms);
   G.den = null; // (the one Kit is in)
   G.emit = (type, data = {}) => G.events.push({ type, ...data });
 
@@ -225,6 +240,7 @@ export function createGame(def, { unlocks = {}, arts = null, practice = false, s
   G.respawn = () => {
     const cp = G.checkpoint;
     settle();
+    wearNow(G);
     G.hero = born(cp.x, cp.y);
     // a moment's grace so an ink creature back at the mark can't catch you before you've moved
     G.hero.inv = RESPAWN_INV;
@@ -474,8 +490,9 @@ export function createGame(def, { unlocks = {}, arts = null, practice = false, s
   /** Kit has bowed to a fox shrine: whole again, and every second shrine found is a heart more, for good. */
   function bow(s) {
     const n = Object.keys(shrines).length + (shrines[def.id] ? 0 : 1);
-    const more = C.maxHp + heartsOf(n) > G.maxHp;
-    G.maxHp = C.maxHp + heartsOf(n);
+    const more = heartsOf(n) > heartsOf(bowed);
+    bowed = n;
+    G.maxHp = fullHearts();
     G.hero.hp = G.hero.maxHp = G.maxHp;
     G.emit("shrine", { x: s.x, y: s.y, n, more });
   }
@@ -640,11 +657,13 @@ export function createGame(def, { unlocks = {}, arts = null, practice = false, s
       G.stats.page = true;
       G.emit("lostPage", { x: G.page.x, y: G.page.y });
     }
+    takeCharm(G);
     for (const m of G.marks)
       if (!m.on && hx > m.x - 0.3 && Math.abs(h.y - m.y) < 4) {
         m.on = true;
         // (a mark flown over earlier and lit on the way back never takes the hero back behind a later one)
         if (m.x > G.checkpoint.x) G.checkpoint = { x: m.x, y: m.y };
+        wearNow(G);
         h.hp = h.maxHp;
         G.emit("mark", { x: m.x, y: m.y });
       }
