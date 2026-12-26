@@ -11,6 +11,20 @@ offline after the first load. Nothing is ever sent anywhere: progress stays on t
 
 [Play Papertale](https://anton037.github.io/Papertale/)
 
+## Version 20.25
+
+**Everything moves.** A second look at how Kit, the enemies and the Guardians move, and at how a page builds itself.
+
+- **The way is drawn first.** Kit lays down its tail and a line of ink runs out to both sides, over every step and gap. Then the
+  ground stands up to it, plants and signs pop up on it, and whoever lives there comes last. Roofs come down from above.
+- **Kit has weight.** It pushes off low, stretches out and gathers up in a gallop, braces on its front paws to stop, springs
+  back after a landing, and shifts from paw to paw at rest.
+- **Enemies have knees and elbows.** Feet stay where they are set down, blows are drawn from the hip and swing through, skirts
+  and sleeves follow late, and an archer feels the string go.
+- **The Guardians are heavy.** The Heron wades on its long legs and sinks before it stabs, the Owl beats itself off the ground,
+  leans into its turns and lands deep.
+- Only the looks changed: every blow still comes exactly when its sign says.
+
 ## Version 20.24
 
 **What Kit finds stays found.** A second look at everything around the levels.
@@ -22,18 +36,6 @@ offline after the first load. Nothing is ever sent anywhere: progress stays on t
 - **A paper crane.** Win a small game by the path, or draw a good fortune, and it flies ahead to a star that is still hidden.
 - **The page goes on when Kit falls.** Beaten in mid-air, Kit drops to the ground, and whoever struck it finishes the blow.
 - **No way out over the palisade.** The walls of a duel ground and of the Owl's arena are closed at every height.
-
-## Version 20.23
-
-**Eyes in the dark.** The moment between the last stroke of the sign and Kit's own is now the best one of the finisher.
-
-- **Everything goes dark.** The sign is drawn into Kit, the picture cuts to its face, and all there is to see is two eyes that flash
-  white. They narrow, and the stroke tears the dark open along its whole length.
-- **It tells how it will end.** After a smudged sign a second pair of eyes lights up, red, where the enemy or the Guardian stands:
-  it has seen the stroke coming.
-- **Silence.** One deep beat as the light goes, then only the eyes can be heard.
-- **Nobody hangs in the air when a page ends (20.23.1).** Leap, dash or strike through the gate, or beat a Guardian from the air:
-  the move runs out, Kit comes down and lands, and only then does its little hop. Leaping over the gate ends the page too.
 
 What came before is in the [change log](docs/CHANGELOG.md).
 

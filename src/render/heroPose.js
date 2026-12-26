@@ -16,15 +16,30 @@ const span = (t, a, b) => clamp((t - a) / (b - a), 0, 1);
 // legs: 0 front far, 1 hind far, 2 front near, 3 hind near
 const TROT = [0, 0.5, 0.5, 0];
 const GALLOP = [0.5, 0.09, 0.4, 0];
-const STANCE = 0.4; // the share of a stride a paw is on the ground
+const DIP = 0.75; // how long Kit is about the first line of a page, once it is drawn
+const LAND = 0.44; // coming down: how long the body gives, and springs back past its height
+const HALT = 0.5; // ...and out of a run into a stand
+const START = 0.2; // ...and off from a stand
 
 export function createHeroPose() {
   // the pose wanted: body (turn, height, forward), head, each leg's hip and knee, tail
   // (a positive turn of the tail lowers it, a negative one lifts it over the back)
   // (`up`: how far a leg is lifted out of its place, to reach an ear or the nose)
-  const P = { b: 0, y: 0.28, x: 0, hd: 0, hip: [0, 0, 0, 0], knee: [0, 0, 0, 0], up: [0, 0, 0, 0], tl: 0 };
+  const P = {
+    b: 0,
+    y: 0.28,
+    x: 0,
+    hd: 0,
+    hip: [0, 0, 0, 0],
+    knee: [0, 0, 0, 0],
+    up: [0, 0, 0, 0],
+    tl: 0,
+    sx: 1,
+    sy: 1,
+  };
+  // (`sx`, `sy`: how long and how high the whole fox is drawn out)
   // ...and where the joints are
-  const J = { b: 0, y: 0.28, x: 0, hd: 0, hip: [0, 0, 0, 0], knee: [0, 0, 0, 0], up: [0, 0, 0, 0] };
+  const J = { b: 0, y: 0.28, x: 0, hd: 0, hip: [0, 0, 0, 0], knee: [0, 0, 0, 0], up: [0, 0, 0, 0], sx: 1, sy: 1 };
   const s = {
     vx: 0,
     sway: 0, // the body's weight: thrown back by a start, forward by a stop, and settling
@@ -40,13 +55,25 @@ export function createHeroPose() {
     glanceT: 3,
     land: 0,
     landV: 0,
+    moved: false,
+    stood: 0, // seconds since it last ran
+    go: 0, // pushing off from a stand
+    halt: HALT, // seconds since it last braked, and how fast it was then
+    haltV: 0,
+    side: 1, // standing: which way its weight rests, how far it is over there, and the paw it sets down anew for it
+    lean: 0,
+    step: 0,
+    stepT: 2.5,
+    struck: false,
     paint: 0,
     hadWings: false,
     draw: 0,
     blow: 0, // coming out of a strike
     shed: 0, // the last ink flicked off the tail
+    dip: Infinity, // a page is about to build itself: seconds since its line of ink set off from Kit's tail (before: < 0)
   };
 
+  const legTop = (y) => 0.3 + (y - 0.28) * 0.7; // (a leg hangs a little higher when the body does)
   const legs = (hf, kf, hh, kh, w = 1, spread = 0.12) => {
     for (let i = 0; i < 4; i++) {
       const hind = i % 2,
@@ -56,30 +83,42 @@ export function createHeroPose() {
     }
   };
 
-  /** The run: a trot that opens into a gallop, the back rocking over it and the head held level. */
+  /**
+   * The run: a trot that opens into a gallop. The hind legs drive it off long and flat, it flies, the front paws catch it
+   * and the back folds up under it for the next leap; the head is held level over all of it.
+   */
   function run(h, speed) {
     const p = h.runPhase * KIT.stride,
       g = smooth(0.5, 0.85, speed),
-      reach = 0.45 + 0.5 * speed;
+      reach = 0.45 + 0.42 * speed,
+      stance = 0.4 - 0.13 * g; // (the share of a stride a paw is on the ground: the faster, the less)
+    const long = Math.cos(TAU * (p - 0.37)); // 1: stretched out in the leap, -1: gathered up
+    const rock = Math.cos(TAU * (p - 0.22)) * 0.16 * g,
+      hop = Math.max(0, long) * 0.055 * g;
+    P.b = -0.08 * speed + rock;
+    P.y = 0.28 + 0.02 * speed + mix(Math.abs(Math.sin(TAU * p)) * 0.03, 0.022 * long, g) + hop;
     for (let i = 0; i < 4; i++) {
-      const u = (((p + mix(TROT[i], GALLOP[i], g)) % 1) + 1) % 1;
-      if (u < STANCE) {
-        P.hip[i] = reach * (1 - (2 * u) / STANCE);
-        P.knee[i] = -0.12 * Math.sin((u / STANCE) * Math.PI);
+      const hind = i % 2,
+        u = (((p + mix(TROT[i], GALLOP[i], g)) % 1) + 1) % 1;
+      if (u < stance) {
+        const hip = (P.hip[i] = reach * (1 - (2 * u) / stance) - (hind ? 0.12 * g : 0)),
+          knee = (P.knee[i] = -0.12 * Math.sin((u / stance) * Math.PI));
+        // the paw stays down on the page while the body goes over it
+        P.up[i] = clamp(0.145 * Math.cos(hip) + 0.155 * Math.cos(hip + knee) - legTop(P.y), -0.09, 0.03);
       } else {
-        const k = (u - STANCE) / (1 - STANCE);
-        P.hip[i] = -reach + 2 * reach * (k * k * (3 - 2 * k));
-        P.knee[i] = -(0.8 + 0.7 * speed) * Math.sin(k * Math.PI);
+        const k = (u - stance) / (1 - stance);
+        P.hip[i] = -reach + 2 * reach * (k * k * (3 - 2 * k)) + (hind ? 0.12 : 0.16) * g * Math.sin(k * Math.PI);
+        P.knee[i] = -(0.8 + 0.7 * speed) * Math.sin(Math.pow(k, 0.8) * Math.PI);
+        P.up[i] = hop * 0.4;
       }
     }
-    const rock = Math.cos(TAU * (p - 0.2)) * 0.1 * g;
-    P.b = -0.08 * speed + rock;
-    P.y = 0.28 + 0.03 * speed + mix(Math.abs(Math.sin(TAU * p)) * 0.03, 0.018 + Math.cos(TAU * p) * 0.032, g);
     P.hd = 0.05 - rock * 0.85;
-    P.tl = 0.18 * speed + Math.sin(TAU * p - 1.2) * (0.1 + 0.1 * g);
+    P.tl = 0.18 * speed + Math.sin(TAU * p - 1.2) * (0.1 + 0.16 * g);
+    P.sx = 1 + 0.085 * g * long;
+    P.sy = 1 - 0.06 * g * long;
   }
 
-  function air(h) {
+  function air(h, t) {
     const up = clamp(h.vy / 9, 0, 1),
       down = clamp(-h.vy / 9, 0, 1);
     // paws tucked up on the rise, everything folded for a moment at the top, then reaching for the ground
@@ -93,6 +132,9 @@ export function createHeroPose() {
     P.y = 0.28;
     P.hd = 0.08 * up - 0.16 * down;
     P.tl = 0.4 * up - 0.6 * down;
+    // (a long way down: the paws feel about for the ground)
+    const far = smooth(0.7, 1.6, -h.vy / 9);
+    if (far > 0) for (let i = 0; i < 4; i++) P.hip[i] += Math.sin(t * 17 + i * 1.9) * 0.16 * far;
   }
 
   /** The body behind each stroke: the tail does the work, and Kit throws its weight after it. */
@@ -163,13 +205,38 @@ export function createHeroPose() {
     let rate = 26;
     s.land = Math.max(0, s.land - dt);
 
+    // how sharply it gathers speed (below 0: brakes)
+    const push = dt > 0 && h.ground && !h.dodge && !atk ? clamp(((h.vx - s.vx) / dt) * h.face, -90, 90) : 0;
+    if (moving && !s.moved && s.stood > 0.12) s.go = START;
+    s.moved = moving;
+    s.stood = moving || !h.ground ? 0 : s.stood + dt;
+    s.go = moving ? Math.max(0, s.go - dt) : 0;
+    s.halt += dt;
+    if (push < -24 && s.vx * h.face > KIT.run * 0.45) {
+      s.halt = 0;
+      s.haltV = clamp((s.vx * h.face) / KIT.run, 0, 1);
+    } else if (push > 10 || !h.ground || atk || h.dodge || h.dash) s.haltV = Math.max(0, s.haltV - 9 * dt);
+
     P.x = 0;
+    P.sx = P.sy = 1;
     P.up.fill(0);
     if (moving) {
       run(h, speed);
-      rate = 45;
+      rate = 55;
+      // the first push: low and long over the hind legs, before the paws find their time
+      if (s.go > 0) {
+        const k = Math.sin(Math.pow(1 - s.go / START, 0.6) * Math.PI);
+        legs(0.85, -0.7, -1.05, 0.05, k * 0.8);
+        P.b -= 0.13 * k;
+        P.y -= 0.045 * k;
+        P.x += 0.07 * k;
+        P.hd += 0.12 * k;
+        P.tl = mix(P.tl, 0.75, k);
+        P.sx += 0.1 * k;
+        P.sy -= 0.07 * k;
+      }
     } else if (!h.ground) {
-      air(h);
+      air(h, t);
       // pushed off: the hind legs are the last to leave
       if (st.takeoff > 0) legs(0.9, -1.1, -1.25, 0.1, st.takeoff / 0.1);
       // rolled up small as it goes head over heels
@@ -183,10 +250,12 @@ export function createHeroPose() {
       // turned round at a run: paws out in front, haunches down, until the page grips
       const k = clamp(-along / 5, 0, 1);
       legs(0.35 + 0.2 * k, -0.1, -0.75 * k, 0.1);
-      P.b = -0.16 * k;
-      P.y = 0.28 - 0.055 * k;
-      P.hd = 0.18 * k;
-      P.tl = -0.45 * k;
+      P.b = -0.2 * k;
+      P.y = 0.28 - 0.075 * k;
+      P.hd = 0.22 * k;
+      P.tl = -0.65 * k;
+      P.sx = 1 + 0.06 * k;
+      P.sy = 1 - 0.07 * k;
     } else {
       // standing, looking about now and then; sitting, the hind legs fold forward under a raised chest
       legs(0, 0, st.sit * 1.35, -st.sit * 0.2, 1, 0);
@@ -200,6 +269,29 @@ export function createHeroPose() {
       P.hd = (Math.sin(t * 0.9) * 0.03 + s.glance * (1 - st.sit)) * (1 - doze) - st.sit * 0.22 - doze * 0.25;
       P.tl = Math.sin(t * 1.7) * 0.12 * (1 - st.sit) + st.sit * (0.2 + Math.sin(t * 0.8) * 0.05); // laid out on the page when sitting
       rate = 15;
+      // its weight goes from one side to the other now and then, and a paw is set down anew for it
+      if ((s.stepT -= dt) < 0) {
+        s.side = -s.side;
+        s.step = 0.34;
+        s.stepT = 2.2 + Math.random() * 3;
+      }
+      s.step = Math.max(0, s.step - dt);
+      s.lean = mix(s.lean, s.side, 1 - Math.exp(-6 * dt));
+      const calm = (1 - st.sit) * (1 - doze) * (st.idle?.act ? 0 : 1);
+      P.x = 0.022 * s.lean * calm;
+      P.b += 0.028 * s.lean * calm;
+      P.hd -= 0.03 * s.lean * calm;
+      if (s.step > 0) {
+        const k = Math.sin((s.step / 0.34) * Math.PI) * calm,
+          i = s.side > 0 ? 2 : 3;
+        P.hip[i] += 0.3 * k * s.side;
+        P.knee[i] -= 0.85 * k;
+        P.up[i] += 0.02 * k;
+        P.y -= 0.008 * k;
+      }
+      // (a breath fills the chest: higher and a touch narrower)
+      P.sy = 1 + breathe * 1.3;
+      P.sx = 1 - breathe * 0.8;
       // somebody is near: low on spread paws, the tail up and bristling
       const guard = (st.wary || 0) * (1 - st.sit);
       if (guard > 0.01) {
@@ -216,15 +308,48 @@ export function createHeroPose() {
       }
     }
 
+    // out of a run: the front paws brace, the haunches slide in under it, the tail swings over; then it rocks back and stands
+    if (s.halt < HALT && s.haltV > 0 && h.ground && !skid && !atk) {
+      const u = s.halt / HALT,
+        k = (1 - smooth(0.12, 0.62, u)) * s.haltV,
+        back = Math.sin(span(u, 0.4, 1) * Math.PI) * s.haltV;
+      legs(0.62, -0.12, 0.5, -0.55, k);
+      P.b += 0.17 * k - 0.05 * back;
+      P.y -= 0.06 * k - 0.008 * back;
+      P.x -= 0.07 * k - 0.025 * back;
+      P.hd -= 0.2 * k - 0.1 * back;
+      P.tl = mix(P.tl, -0.95, k) + 0.3 * back;
+      P.sx += 0.02 * back - 0.05 * k;
+      P.sy -= 0.03 * k - 0.025 * back;
+      rate = Math.max(rate, 34);
+    }
+
+    // the first line of a new page: the tail is lifted, full of ink, and laid down before the paws in one sweep; then Kit looks after it
+    s.dip += dt;
+    if (s.dip < DIP && h.ground && !moving && !atk) {
+      const down = smooth(-0.04, 0.09, s.dip),
+        out = 1 - smooth(0.4, DIP, s.dip);
+      legs(mix(0.15, 0.5, down), mix(-0.1, -0.45, down), mix(-0.2, -0.35, down), -0.1, out);
+      P.b = mix(P.b, mix(0.16, -0.2, down), out);
+      P.y -= mix(-0.01, 0.045, down) * out;
+      P.hd = mix(P.hd, mix(-0.12, 0.3, down), out);
+      P.tl = mix(P.tl, mix(-1.5, 0.95, down), out);
+      rate = 34;
+    }
+
     // coming down: the paws give, the chest dips after them and the head last of all
     if (s.land > 0 && h.ground) {
-      const u = 1 - s.land / 0.26,
-        k = Math.sin(Math.min(1, u * 1.25) * Math.PI) * s.landV * (moving ? 0.45 : 1);
+      const u = LAND - s.land,
+        much = s.landV * (moving ? 0.45 : 1),
+        k = Math.sin(Math.min(1, u / 0.2) * Math.PI) * much,
+        up = Math.sin(span(u, 0.2, LAND) * Math.PI) * much; // (and up again, a little too far)
       legs(0.55, -0.75, 0.35, -0.95, k * 0.9);
-      P.y -= 0.095 * k;
-      P.b -= 0.13 * k;
-      P.hd -= 0.3 * Math.max(0, Math.sin(clamp(u * 1.3 - 0.2, 0, 1) * Math.PI)) * s.landV;
-      P.tl += 0.28 * k;
+      P.y -= 0.095 * k - 0.022 * up;
+      P.b -= 0.13 * k - 0.05 * up;
+      P.hd -= 0.3 * Math.sin(span(u, 0.04, 0.24) * Math.PI) * s.landV - 0.08 * up;
+      P.tl += 0.28 * k - 0.2 * up;
+      P.sy += 0.05 * up;
+      P.sx -= 0.035 * up;
       rate = Math.max(rate, 45);
     }
 
@@ -242,6 +367,10 @@ export function createHeroPose() {
       if (!moving) legs(0.4, -0.1, -0.6 * e, 0);
       rate = 60;
     } else if ((s.blow = Math.max(0, s.blow - dt)) > 0) rate = Math.max(rate, 30);
+
+    // a blow is over: the body rocks once after it before it stands
+    if (s.struck && !atk && h.ground) s.swayV -= 1.5;
+    s.struck = !!atk;
 
     // the tail flung up to paint the ring, a braced stance behind it; ink that strikes it shoves Kit back on its heels
     if (h.parry && !h.parry.wings) {
@@ -365,7 +494,6 @@ export function createHeroPose() {
 
     // the weight of the body, from how sharply the speed changes
     if (dt > 0) {
-      const push = h.ground && !h.dodge && !atk ? clamp(((h.vx - s.vx) / dt) * h.face, -90, 90) : 0;
       s.vx = h.vx;
       const sdt = Math.min(dt, 1 / 40);
       s.swayV += (-push * 0.0022 - s.sway) * 260 * sdt - s.swayV * 15 * sdt;
@@ -381,6 +509,8 @@ export function createHeroPose() {
     J.y = mix(J.y, P.y, k);
     J.x = mix(J.x, P.x, k);
     J.hd = mix(J.hd, P.hd, k);
+    J.sx = mix(J.sx, P.sx, k);
+    J.sy = mix(J.sy, P.sy, k);
     R.body.rotation.z = J.b + s.sway;
     R.body.position.y = J.y;
     R.body.position.x = J.x;
@@ -393,11 +523,11 @@ export function createHeroPose() {
       // (a leg goes with the body when the body lunges or is shoved)
       R.legs[i].position.x = (i % 2 ? -0.12 : 0.12) + J.x * (i % 2 ? 0.35 : 0.8);
       J.up[i] = mix(J.up[i], P.up[i], k);
-      R.legs[i].position.y = 0.3 + (J.y - 0.28) * 0.7 + J.up[i];
+      R.legs[i].position.y = legTop(J.y) + J.up[i];
     }
 
     // tail and tip, on springs (stepped finely enough to stay calm at a low frame rate)
-    const fast = h.dash || h.draw || atk || h.stomp ? 420 : 150;
+    const fast = (s.dip > -0.05 && s.dip < 0.2) || h.dash || h.draw || atk || h.stomp ? 420 : 150;
     for (let left = Math.min(dt, 0.1); left > 0; left -= 1 / 120) {
       const d = Math.min(left, 1 / 120);
       s.tailV += ((P.tl - s.tail) * fast - s.tailV * (fast > 200 ? 26 : 12)) * d;
@@ -437,7 +567,7 @@ export function createHeroPose() {
     /** The feet have met the ground at speed `v`. */
     land(v) {
       s.landV = clamp((v - 3) / 20, 0.08, 1);
-      s.land = 0.26;
+      s.land = LAND;
       s.earV[0] -= 6 * s.landV;
       s.earV[1] -= 5 * s.landV;
     },
@@ -446,9 +576,20 @@ export function createHeroPose() {
       s.earV[0] += 9;
       s.earV[1] += 7;
     },
+    /** Draw the first line of a page, which sets off in `wait` seconds. */
+    dip(wait) {
+      s.dip = -wait;
+    },
     /** One short whisk of the tail, to be rid of the ink. */
     flick() {
       s.shed = 0.24;
+    },
+    /** How long and how high the whole fox is drawn out by what it does. */
+    get long() {
+      return J.sx;
+    },
+    get high() {
+      return J.sy;
     },
     get landing() {
       return s.landV;

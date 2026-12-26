@@ -82,6 +82,13 @@ const rect = (x0, y0, x1, y1) => [
   [x1, y1],
   [x0, y1],
 ];
+// a leg from hip to knee to ankle, how high the ankle is over the sole, and an arm from shoulder to elbow to hand
+const THIGH = 0.27,
+  SHIN = 0.27,
+  ANKLE = 0.06,
+  HIP = THIGH + SHIN + ANKLE,
+  UPPER = 0.22,
+  FORE = 0.22;
 /** Who wears a straw hat, and how many of the head's first pieces it is folded from. */
 const STRAW = { footman: 3, blade: 2, roller: 2, still: 2 };
 /** What each class carries: its facets along +x from the hand, and how far off the tip is. */
@@ -739,6 +746,7 @@ function trimmings(kind, P, w, frost) {
         ],
         c,
         z: 0.012,
+        pleat: x < -0.1 ? -1 : x > 0.1 ? 1 : 0,
       });
   };
   // the pale edge of the under-robe, where the chest crosses over
@@ -890,32 +898,59 @@ export function buildFighter(kind, frost, style = null) {
     heavy = knight || kind === "shield" || kind === "roller" || kind === "oni" || kind === "monk";
   const warden = knight || kind === "monk";
   fig.scale.setScalar((SIZE[kind] || 1.06) * (style === "twin" ? 0.9 : style === "general" ? 1.1 : 1));
-  const leg = (z) =>
-    part(
+  // (a leg is a thigh, a shin and a foot, so it can bend its knee and set the foot down flat: see `stand`)
+  const leg = (z) => {
+    const thigh = part(
       [
         {
           p: [
             [-0.1, 0.05],
             [0.1, 0.05],
-            [0.07, -0.52],
-            [-0.07, -0.52],
+            [0.085, -THIGH - 0.02],
+            [-0.085, -THIGH - 0.02],
           ],
           c: P.leg,
         },
-        { p: rect(-0.08, -0.46, 0.08, -0.26), c: P.d, d: 0.14 },
+      ],
+      mat,
+      { py: HIP, pz: z, depth: 0.1 },
+    );
+    thigh.shin = part(
+      [
         {
           p: [
-            [-0.08, -0.5],
-            [0.2, -0.5],
-            [0.16, -0.6],
-            [-0.1, -0.6],
+            [-0.088, 0.03],
+            [0.088, 0.03],
+            [0.068, -SHIN],
+            [-0.068, -SHIN],
+          ],
+          c: P.leg,
+        },
+        { p: rect(-0.085, -SHIN + 0.03, 0.085, -0.02), c: P.d, d: 0.14 },
+      ],
+      mat,
+      { py: -THIGH, depth: 0.1 },
+    );
+    thigh.foot = part(
+      [
+        {
+          p: [
+            [-0.08, 0.035],
+            [0.09, 0.035],
+            [0.2, -0.02],
+            [0.17, -ANKLE],
+            [-0.1, -ANKLE],
           ],
           c: P.d,
         },
       ],
       mat,
-      { py: 0.6, pz: z, depth: 0.1 },
+      { py: -SHIN, pz: 0.004, depth: 0.11 },
     );
+    thigh.add(thigh.shin);
+    thigh.shin.add(thigh.foot);
+    return thigh;
+  };
   const legN = leg(0.1),
     legF = leg(-0.12);
   fig.add(legN, legF);
@@ -926,33 +961,15 @@ export function buildFighter(kind, frost, style = null) {
   const w = heavy ? (kind === "monk" ? 1.4 : kind === "oni" ? 1.35 : 1.22) : kind === "shinobi" ? 0.86 : 1;
   const hem = kind === "shinobi" || kind === "footman" ? 0.55 : 1; // (the light-footed wear short tunics)
   const body = [
-    // the skirt of the robe, in three folds
+    // the skirt of the robe: its middle fold (the two outer ones hang from the belt and go with the legs, see `skirt`)
     {
       p: [
-        [-0.38 * w * hem, -0.12],
-        [-0.1, -0.18],
-        [-0.06, 0.14],
-        [-0.2 * w, 0.14],
-      ],
-      c: P.m,
-    },
-    {
-      p: [
-        [-0.1, -0.18],
-        [0.16, -0.09],
-        [0.1, 0.14],
-        [-0.06, 0.14],
+        [-0.17, -0.17],
+        [0.2, -0.13],
+        [0.13, 0.14],
+        [-0.12, 0.14],
       ],
       c: P.d,
-    },
-    {
-      p: [
-        [0.16, -0.09],
-        [0.38 * w * hem, -0.15],
-        [0.2 * w, 0.14],
-        [0.1, 0.14],
-      ],
-      c: P.l,
     },
     // the chest, crossed over
     {
@@ -1080,8 +1097,21 @@ export function buildFighter(kind, frost, style = null) {
   }
   if (kind === "roller")
     body.push({ p: ellipsePts(0, 0.3, 0.3, 0.3, 9), c: P.m }, { p: ellipsePts(0.08, 0.28, 0.2, 0.22, 8), c: P.l });
-  body.push(...trimmings(kind, P, w, frost));
+  const trims = trimmings(kind, P, w, frost);
+  body.push(...trims.filter((q) => !q.pleat));
   torso.add(part(body, mat, { depth: heavy ? 0.42 : 0.3 }));
+  // the outer folds of the skirt, each on a hinge at the belt: a stride throws them open
+  const fold = (side, p, c) => {
+    const down = (pts) => pts.map(([x, y]) => [x, y - 0.14]);
+    const more = trims.filter((q) => q.pleat === side).map((q) => ({ ...q, p: down(q.p) }));
+    const g = part([{ p: down(p), c }, ...more], mat, { py: 0.14, pz: side * 0.004, depth: heavy ? 0.4 : 0.28 });
+    torso.add(g);
+    return g;
+  };
+  const skirt = [
+    fold(-1, [[-0.38 * w * hem, -0.12], [-0.1, -0.18], [-0.04, 0.14], [-0.2 * w, 0.14]], P.m), // prettier-ignore
+    fold(1, [[0.12, -0.12], [0.38 * w * hem, -0.15], [0.2 * w, 0.14], [0.06, 0.14]], P.l), // prettier-ignore
+  ];
   // a standard on its back, with the crest of its house: whoever carries one is worth a duel
   let flag = null;
   if ((knight && style !== "drummer") || kind === "lancer") {
@@ -1160,24 +1190,43 @@ export function buildFighter(kind, frost, style = null) {
   );
   torso.add(ribbon);
   // the far arm: loose, or a hand on the shaft; a shield bearer's holds its shield before it
-  const arm = (z, c, more = []) =>
-    part(
+  // (upper arm and forearm: `hand` is the forearm, and what is held hangs on it)
+  const arm = (z, c) => {
+    const upper = part(
       [
         {
           p: [
-            [-0.03, -0.09],
-            [0.36, -0.07],
-            [0.36, 0.06],
+            [-0.04, -0.09],
+            [UPPER, -0.085],
+            [UPPER + 0.03, 0.0],
+            [UPPER, 0.07],
             [-0.03, 0.1],
           ],
           c,
         },
-        { p: ellipsePts(0.4, 0, 0.075, 0.07, 6), c: P.leg },
-        ...more,
       ],
       mat,
       { py: 0.54, pz: z, depth: 0.12 },
     );
+    upper.hand = part(
+      [
+        {
+          p: [
+            [-0.03, -0.075],
+            [FORE * 0.72, -0.1],
+            [FORE * 0.82, 0.055],
+            [-0.03, 0.07],
+          ],
+          c,
+        },
+        { p: ellipsePts(FORE, 0, 0.075, 0.07, 6), c: P.leg },
+      ],
+      mat,
+      { px: UPPER, pz: 0.003, depth: 0.12 },
+    );
+    upper.add(upper.hand);
+    return upper;
+  };
   const armF = arm(-0.2, P.d),
     armN = arm(0.24, P.l);
   torso.add(armF, armN);
@@ -1185,9 +1234,9 @@ export function buildFighter(kind, frost, style = null) {
   let stone = null;
   if (kind === "oni") {
     stone = stoneOf();
-    stone.position.set(0.5, 0, 0.1);
+    stone.position.set(FORE + 0.1, 0, 0.1);
     stone.visible = false;
-    armF.add(stone);
+    armF.hand.add(stone);
   }
   let board = null;
   if (kind === "shield") {
@@ -1215,8 +1264,8 @@ export function buildFighter(kind, frost, style = null) {
     torso.add(board);
   }
   const W = weapon(ARMS[style] || kind, steel);
-  W.g.position.set(0.4, 0, 0.08);
-  armN.add(W.g);
+  W.g.position.set(FORE, 0, 0.08);
+  armN.hand.add(W.g);
   // a drum before its belly, and a stick in the other hand too
   let drum = null;
   if (style === "drummer") {
@@ -1233,8 +1282,8 @@ export function buildFighter(kind, frost, style = null) {
     );
     torso.add(drum);
     const other = weapon("stick", steel).g;
-    other.position.set(0.4, 0, 0.02);
-    armF.add(other);
+    other.position.set(FORE, 0, 0.02);
+    armF.hand.add(other);
   }
   // the iron weight on its chain: links that hang, whirl or fly out straight (the general takes them up halfway)
   let chain = null;
@@ -1262,7 +1311,7 @@ export function buildFighter(kind, frost, style = null) {
     if (hook) {
       hook.position.copy(W.g.position);
       hook.visible = false;
-      armN.add(hook);
+      armN.hand.add(hook);
     }
     chain = { g, links, ball, lit, hook, a: 0 };
   }
@@ -1483,6 +1532,7 @@ export function buildFighter(kind, frost, style = null) {
     legF,
     armN,
     armF,
+    skirt,
     weapon: W.g,
     tip,
     mask,
@@ -1513,6 +1563,13 @@ export function buildFighter(kind, frost, style = null) {
     jv: { arm: 0, wpn: 0, off: 0, lean: 0, dip: 0, n: 0, f: 0, nod: 0 },
     cloth: { a: 0, v: 0 }, // the sash and the standard, which come along late
     squash: { a: 0, v: 0 },
+    fold: [
+      { a: 0, v: 0 },
+      { a: 0, v: 0 },
+    ],
+    step: [0, 0], // where each foot was, to see it move
+    off: 0, // how far it is off the ground, eased
+    reach: [0.8, 0.7], // how far each arm is stretched out
     ph: 0,
     foot: 0,
   };
@@ -1857,7 +1914,7 @@ function modePose(e, v, look, t) {
       if (m?.crescent || (v.type === "still" && m?.through)) return S.wind;
       return m?.slam ? S.slam : m?.low ? LOW : m?.up ? RISE : m?.knife ? THROW : m?.dash ? S.coil : S.wind;
     case "strike":
-      if (m?.leap && !e.ground) return m.slam ? S.slam : e.mt < 0.2 ? LEAPUP : S.strike;
+      if (m?.leap && !e.ground) return m.slam ? S.slam : e.mt < LEAP_UP ? LEAPUP : S.strike;
       if (m?.bash) return RAM;
       if (m?.stone) return S.hurl;
       if (m?.crescent) return RISE_CUT;
@@ -1895,6 +1952,9 @@ function modePose(e, v, look, t) {
   return idling(e, v, t, S);
 }
 
+const LEAP_UP = 0.2; // seconds a leaping blow is held over its head
+const COIL = { arm: 0.16, wpn: 0.14, off: 0.12, lean: 0.05, dip: 0.05, n: 0.06, f: -0.08, nod: -0.05 };
+
 /** One step of a spring towards `to`: `k` is how hard it pulls, `z` how little it swings past (1: not at all). */
 function spring(o, a, v, to, k, z, dt) {
   // (in small steps, so a slow frame can't blow it up)
@@ -1927,6 +1987,59 @@ function turning(e) {
   const c = Math.cos(u * Math.PI * 2);
   return Math.abs(c) < 0.08 ? 0.08 * (Math.sign(c) || 1) : c;
 }
+
+/** How far a bow (or a throw) is drawn, 0 .. 1. */
+const drawnOf = (e) =>
+  e.wind > 0
+    ? clamp(e.wind / (e.windFor || 0.42), 0, 1)
+    : e.mode === "volley" || e.mode === "rain" || (e.mode === "vault" && e.glint)
+      ? clamp(e.mt / (e.windFor || 0.45), 0.05, 1)
+      : 0;
+/**
+ * Set a leg down: from a hip at (hx, hy) to a sole at (x, y), the knee forward. A stride a little too long for it
+ * stretches the paper. `tip` turns the foot, toes down.
+ */
+function stand(leg, hx, hy, x, y, tip) {
+  const dx = x - hx,
+    down = Math.max(0.05, hy - y - ANKLE),
+    d = Math.hypot(dx, down),
+    long = clamp(d / ((THIGH + SHIN) * 0.995), 1, 1.35),
+    a = THIGH * long,
+    b = SHIN * long,
+    q = clamp(d, 0.08, (a + b) * 0.998);
+  const hip = Math.acos(clamp((a * a + q * q - b * b) / (2 * a * q), -1, 1)),
+    knee = Math.PI - Math.acos(clamp((a * a + b * b - q * q) / (2 * a * b), -1, 1));
+  leg.position.x = hx;
+  leg.position.y = hy;
+  leg.scale.y = long;
+  leg.rotation.z = Math.atan2(dx, down) + hip;
+  leg.shin.rotation.z = -knee;
+  leg.foot.rotation.z = -leg.rotation.z + knee - tip;
+}
+/** Bend an arm so that its hand is `reach` (0 .. 1) of its length from the shoulder, in the direction `to`. */
+function bend(arm, to, reach) {
+  const e = Math.acos(clamp(reach, 0.3, 1));
+  arm.rotation.z = to - e;
+  arm.hand.rotation.z = 2 * e;
+  return e;
+}
+/** Where a foot is in its step, `u` through it: on the ground it goes back under the body, then it is swung forward. */
+const TREAD = 0.56; // the share of a step a foot is on the ground
+function tread(u, len, out) {
+  u -= Math.floor(u);
+  if (u < TREAD) {
+    out.x = len * (1 - (2 * u) / TREAD);
+    out.y = 0;
+    out.tip = u > TREAD * 0.75 ? (u / TREAD - 0.75) * 1.6 : 0; // (the heel comes up first)
+  } else {
+    const k = (u - TREAD) / (1 - TREAD);
+    out.x = len * (2 * k * k * (3 - 2 * k) - 1);
+    out.y = Math.sin(k * Math.PI) * 0.12;
+    out.tip = 0.4 * (1 - k) - 0.3 * k * Math.sin(k * Math.PI);
+  }
+  return out;
+}
+const sole = { x: 0, y: 0, tip: 0 };
 
 /** Put a fighter in the pose its mode asks for. `look` is where the hero is, seen from it (ahead is positive). */
 export function poseFighter(e, v, R, dt, t, look, fx = null) {
@@ -1980,17 +2093,23 @@ export function poseFighter(e, v, R, dt, t, look, fx = null) {
   const k = quick ? 48 : e.mode === "open" || e.dead ? 26 : e.mode === "rest" ? 15 : 21;
   // (a swing goes a little past its end and comes back, a guard settles, and held blows stand like stone)
   const z = quick ? 0.72 : e.mode === "hold" || e.mode === "flash" || e.mode === "wind" ? 0.95 : 0.62;
+  // (a blow held back is drawn on a little further all the while: the coil gets tighter until it lets go)
+  const coil =
+    e.mode === "flash" || (e.mode === "wind" && !e.dead) ? clamp(e.mt / (e.windFor || DUEL.flash), 0, 1) ** 2 : 0;
   for (const q in j) {
-    j[q] = spring(step, j[q], jv[q], p[q], q === "nod" || q === "off" ? k * 0.8 : k, z, dt);
+    const to = coil ? p[q] + coil * COIL[q] * (q === "arm" || q === "wpn" ? Math.sign(p[q]) : 1) : p[q];
+    j[q] = spring(step, j[q], jv[q], to, q === "nod" || q === "off" ? k * 0.8 : k, z, dt);
     jv[q] = step.vel;
   }
-  // on its feet it breathes; walking, the legs swing with the ground it covers
+  // on its feet it breathes; walking, each foot is set down and stays where it is while the body goes over it
   const strides = !e.mode || ["idle", "guard", "stalk", "vanish"].includes(e.mode);
-  const walk = strides ? clamp(Math.abs(e.vx) / 2, 0, 1) : 0;
+  v.size ??= v.fig.scale.x;
+  const pace = Math.abs(e.vx) / v.size,
+    walk = strides ? clamp(pace / 1.4, 0, 1) : 0,
+    stride = clamp(0.17 + pace * 0.05, 0, 0.34);
   const ahead = Math.sign(e.vx) * (e.face || 1); // (backing off, it leans back and the legs go round the other way)
-  v.ph += Math.abs(e.vx) * dt * 3.4 * (ahead || 1);
-  const sw = Math.sin(v.ph) * 0.5 * walk,
-    tired = e.mode === "rest" || e.stun > 0 ? 1 : 0,
+  v.ph += Math.min((pace * TREAD * Math.PI) / stride, 24) * dt * (ahead || 1);
+  const tired = e.mode === "rest" || e.stun > 0 ? 1 : 0,
     breath = Math.sin(t * (tired ? 8 : 2.4) + e.id) * (tired ? 0.035 : 0.02);
   // a foot comes down twice a stride; the heavy ones raise dust with it
   const foot = Math.floor(v.ph / Math.PI);
@@ -2006,33 +2125,63 @@ export function poseFighter(e, v, R, dt, t, look, fx = null) {
   v.air = air;
   springTo(v.squash, air ? clamp(Math.abs(e.vy) * 0.006, 0, 0.09) : 0, 24, 0.42, dt);
   const sq = clamp(v.squash.a, -0.2, 0.2);
-  v.size ??= v.fig.scale.x;
   v.fig.scale.set(v.size * (1 - sq * 0.6) * turning(e), v.size * (1 + sq), v.size);
   // the weight goes back before a blow and forward with it, and on guard it shifts from foot to foot
   const held0 = e.mode === "hold" || e.mode === "flash" || e.mode === "wind" || e.mode === "aim" || e.mode === "volley";
   const lead = e.mode === "strike" || e.mode === "cast" ? 0.16 : held0 ? -0.12 : 0;
   v.weight = damp(v.weight || 0, lead, lead > 0 ? 30 : 9, dt);
   const sway = strides && !walk && e.mode !== "idle" ? Math.sin(t * 3.1 + e.id * 1.7) : 0;
-  v.fig.position.x = v.weight + sway * 0.035;
-  v.legN.rotation.z = j.n * (1 - walk) + sw - sway * 0.05;
-  v.legF.rotation.z = j.f * (1 - walk) - sw - sway * 0.05;
-  const dip = j.dip + Math.abs(Math.cos(v.ph)) * 0.05 * walk + Math.abs(sway) * 0.012;
-  v.legN.position.y = v.legF.position.y = 0.6 - dip * 0.6;
-  // (the foot that swings forward is lifted)
-  v.legN.position.y += Math.max(0, Math.cos(v.ph)) * 0.07 * walk;
-  v.legF.position.y += Math.max(0, -Math.cos(v.ph)) * 0.07 * walk;
-  v.legN.scale.y = v.legF.scale.y = 1 - dip * 0.8;
-  v.torso.position.y = 0.58 - dip * 0.7 + breath;
+  // (the feet stay where they are, and the hips go from one to the other)
+  const hipX = v.weight * 0.8 + sway * 0.04;
+  v.off = damp(v.off, air ? 1 : 0, air ? 30 : 45, dt);
+  const wide = Math.max(Math.abs(Math.sin(j.n)), Math.abs(Math.sin(j.f)));
+  const dip =
+    j.dip * 0.75 +
+    (0.12 * wide * wide * (1 - walk) + (0.045 + 0.02 * Math.cos(v.ph * 2)) * walk) * (1 - v.off) +
+    Math.abs(sway) * 0.012;
+  const hipY = HIP - clamp(dip, -0.05, 0.4);
+  [v.legN, v.legF].forEach((leg, i) => {
+    const a = i ? j.f : j.n,
+      s = tread(v.ph / (Math.PI * 2) + i * 0.5, stride, sole);
+    // where the pose wants the foot: on the ground, unless the leg is thrown up high or there is no ground under it
+    let x = HIP * Math.sin(a),
+      y = Math.max(0, HIP * (1 - Math.cos(a)) - 0.2 * (1 - v.off)) + 0.1 * v.off,
+      tip = 0.5 * v.off;
+    // a foot that has to go somewhere else is lifted there
+    const moved = dt > 0 ? Math.abs(x - v.step[i]) / dt : 0;
+    v.step[i] = x;
+    y += clamp(moved * 0.035 - 0.015, 0, 0.13) * (1 - v.off) * (1 - walk);
+    x += (s.x + (i ? -0.04 : 0.04) - x) * walk;
+    y += (s.y - y) * walk;
+    tip += (s.tip - tip) * walk;
+    stand(leg, hipX + (i ? -0.02 : 0.02), hipY, x, y, tip);
+  });
+  v.torso.position.x = hipX;
+  v.torso.position.y = hipY - 0.02 + breath;
   const lean = j.lean - ahead * walk * 0.09 + Math.sin(v.ph * 2) * 0.02 * walk;
   v.torso.rotation.z = lean + (e.mode === "open" ? Math.sin(t * 9) * 0.05 : 0) + (tired ? breath : 0);
+  // the folds of the skirt go with the thighs, a little late, and swing on when they stop
+  {
+    const a = v.legN.rotation.z,
+      b = v.legF.rotation.z;
+    springTo(v.fold[0], clamp(Math.min(a, b) * 0.5 - v.torso.rotation.z * 0.6, -0.75, 0.12), 17, 0.4, dt);
+    springTo(v.fold[1], clamp(Math.max(a, b) * 0.45 - v.torso.rotation.z * 0.6, -0.1, 0.75), 17, 0.4, dt);
+    v.skirt[0].rotation.z = v.fold[0].a;
+    v.skirt[1].rotation.z = v.fold[1].a;
+  }
   v.torso.scale.y = 1 + breath * 0.6;
   // held long before its flash, the weapon trembles
   const held = e.mode === "lock" || e.mode === "hold" || e.mode === "flash" || e.mode === "wind";
   const shiver = held ? Math.sin(t * 60) * 0.018 : 0;
   // (the arm's angles count from level ground, however far the body leans)
-  v.armN.rotation.z = j.arm - v.torso.rotation.z + shiver;
-  v.weapon.rotation.z = j.wpn - j.arm + shiver;
-  v.armF.rotation.z = j.off;
+  // on guard an arm is bent, a blow goes out at full stretch, and drawn back for one the elbow folds
+  const out = quick || e.mode === "open" || e.dead ? 1 : held ? 0.68 : 0.8,
+    aims = drawnOf(e) > 0;
+  v.reach[0] = damp(v.reach[0], aims ? 1 : out, quick ? 40 : 16, dt);
+  v.reach[1] = damp(v.reach[1], aims ? 1 - 0.55 * drawnOf(e) : quick ? 0.92 : 0.74, quick ? 30 : 14, dt);
+  const elbow = bend(v.armN, j.arm - v.torso.rotation.z + shiver, v.reach[0]);
+  v.weapon.rotation.z = j.wpn - j.arm - elbow + shiver;
+  bend(v.armF, j.off, v.reach[1]);
   v.head.rotation.z = j.nod - j.lean * 0.6 + clamp(look.y * 0.08, -0.25, 0.35) - Math.sin(v.ph * 2) * 0.025 * walk;
   // cloth comes along late: it streams behind a step or a leap, and swings on when the body has stopped
   const pull = clamp(e.vx * (e.face || 1) * -0.045 - (e.vy || 0) * (air ? 0.03 : 0) - jv.lean * 0.05, -0.9, 0.9);
@@ -2057,12 +2206,15 @@ export function poseFighter(e, v, R, dt, t, look, fx = null) {
     v.board.position.x -= v.jolt * 0.14;
     v.board.rotation.z = (1 - v.boardUp) * 0.5 - v.torso.rotation.z + v.jolt * 0.16;
   }
-  const drawn =
-    e.wind > 0
-      ? clamp(e.wind / (e.windFor || 0.42), 0, 1)
-      : e.mode === "volley" || e.mode === "rain" || (e.mode === "vault" && e.glint)
-        ? clamp(e.mt / (e.windFor || 0.45), 0.05, 1)
-        : 0;
+  const drawn = drawnOf(e);
+  // the string let go: the hand flies back past the ear, and the bow arm gives
+  if (v.nock && v.drew > 0.6 && !drawn && !e.dead) {
+    jv.off += 11;
+    jv.arm += 3.5;
+    jv.lean += 1.6;
+    v.reach[1] = 1;
+  }
+  v.drew = drawn;
   if (v.nock) {
     v.nock.visible = drawn > 0;
     v.nock.position.x = 0.12 - drawn * 0.3;
@@ -2111,7 +2263,8 @@ export function poseFighter(e, v, R, dt, t, look, fx = null) {
   const cutting =
     !e.dead &&
     (bow ||
-      (e.mode === "strike" && !e.str?.[e.n]?.knife) ||
+      // (a leap is all wind-up until it comes down)
+      (e.mode === "strike" && !e.str?.[e.n]?.knife && !(e.str?.[e.n]?.leap && e.mt < LEAP_UP)) ||
       e.mode === "lunge" ||
       e.mode === "charge" ||
       (e.mode === "reaped" && e.mt < 0.2));
@@ -2131,8 +2284,15 @@ export function poseFighter(e, v, R, dt, t, look, fx = null) {
     v.trailM.color.copy(TELL[e.mode === "reaped" ? "violet" : e.str?.[e.n]?.kind || "gold"]);
     // (a rising cut is painted from below)
     const up = !!e.str?.[e.n]?.up && !e.str[e.n].low;
-    v.trail.scale.y = up ? -1 : 1;
-    v.trail.rotation.z = (swept ? -0.9 : up ? 1.65 : 0) - v.torso.rotation.z;
+    // (the brush comes round with the blade: the stroke is swept into its place, not simply there)
+    const since = bow ? v.swung : e.mt - (e.str?.[e.n]?.leap ? LEAP_UP : 0),
+      late = 1 - clamp(since / 0.07, 0, 1);
+    // (a sweep runs flat over the ground from behind the feet)
+    v.trail.scale.set(swept ? 1.05 - 0.5 * late : 1, up ? -1 : swept ? 0.55 : 1, 1);
+    v.trail.position.y = swept ? 0.3 : 0.5;
+    v.trail.rotation.z =
+      (swept ? -0.75 - 0.5 * late : up ? 1.65 - 1.3 * late * late : 1.3 * late * late) - v.torso.rotation.z;
+    v.streak.scale.x = 1 - 0.7 * late * late;
     v.streak.rotation.z = -v.torso.rotation.z;
   }
   // the bar never turns with the puppet, and only shows once blood is up

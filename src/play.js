@@ -39,7 +39,7 @@ import { createReading } from "./ui/reading.js";
 import { HUSH } from "./game/hush.js";
 import { LAST } from "./colour.js";
 import { ASKS, VERSES } from "./story.js";
-import { unfoldAt, unfolding } from "./render/unfold.js";
+import { folkAt, unfolding } from "./render/unfold.js";
 import { KANJI } from "./kanji.js";
 import { createLastWord } from "./ui/lastWord.js";
 
@@ -493,7 +493,7 @@ export function createPlay(
     }
   }
   G.canSee = (x, y) => {
-    if (unfoldAt(x) < 0.9) return false; // still folded flat in the book as the page builds itself
+    if (folkAt(x) < 0.9) return false; // still folded flat in the book as the page builds itself
     const { W, H } = stage.size;
     const p = stage.project(x, y);
     const m = Math.min(W, H) * 0.06;
