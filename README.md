@@ -11,6 +11,17 @@ offline after the first load. Nothing is ever sent anywhere: progress stays on t
 
 [Play Papertale](https://anton037.github.io/Papertale/)
 
+## Version 20.27
+
+**Down in the valleys.** The second look goes on: what had fallen behind the rest of the game has caught up.
+
+- **Every valley is alive.** Where a gap or a high platform let one look down there was only blank paper. Now there are fields in
+  steps, by season: rice being planted, lily ponds, a dead marsh, the harvest hung up to dry, tea, and snow with tracks in it.
+  Herons fish there, farmers work, scarecrows sway, and stone lanterns light as Kit passes.
+- **The caves' walls** have seams of bright stone, old shells, roots and straw ropes with folded paper.
+- **The feats have a new book:** a picture for every page and three seals beside it. Tap one to read what it asks for.
+- **Hidden hollows keep their secret:** a dark square in the earth no longer shows where they are.
+
 ## Version 20.26
 
 **The sealed gate.** A level is about its enemies now: beat them all, then walk out.
@@ -24,20 +35,6 @@ offline after the first load. Nothing is ever sent anywhere: progress stays on t
 - **Stars are something to find.** Eight on each level instead of long trails, tucked under banks, on side ledges and in corners.
   They glint from afar. Progress on older pages is carried over by share.
 - **The way is easier to read.** Small wooden hands point the way where a level turns, climbs or drops.
-
-## Version 20.25
-
-**Everything moves.** A second look at how Kit, the enemies and the Guardians move, and at how a page builds itself.
-
-- **The way is drawn first.** Kit lays down its tail and a line of ink runs out to both sides, over every step and gap. Then the
-  ground stands up to it, plants and signs pop up on it, and whoever lives there comes last. Roofs come down from above.
-- **Kit has weight.** It pushes off low, stretches out and gathers up in a gallop, braces on its front paws to stop, springs
-  back after a landing, and shifts from paw to paw at rest.
-- **Enemies have knees and elbows.** Feet stay where they are set down, blows are drawn from the hip and swing through, skirts
-  and sleeves follow late, and an archer feels the string go.
-- **The Guardians are heavy.** The Heron wades on its long legs and sinks before it stabs, the Owl beats itself off the ground,
-  leans into its turns and lands deep.
-- Only the looks changed: every blow still comes exactly when its sign says.
 
 What came before is in the [change log](docs/CHANGELOG.md).
 

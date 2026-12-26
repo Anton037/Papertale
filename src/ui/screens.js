@@ -28,6 +28,17 @@ export const fmtTime = (s) => {
   return `${m}:${r < 10 ? "0" : ""}${r.toFixed(1)}`;
 };
 
+// what is cut into the seals of the feats, each on a field of 20 by 20
+const MARKS = {
+  star: '<path d="M10 2.6l2.2 5 5.4.6-4 3.7 1.1 5.4-4.7-2.8-4.7 2.8 1.1-5.4-4-3.7 5.4-.6z"/>',
+  page: '<path d="M5 3h7l3.4 3.4V17l-1.8-1-1.7 1-1.8-1-1.7 1-1.7-1L5 17zm2.2 5.2v1.4h5.6V8.2zm0 3v1.4h4V11.2z" fill-rule="evenodd"/>',
+  fold: '<path d="M2.6 9.4L17.4 3l-4.6 14-3-5.2zM9.8 11.8L17.4 3" /><path d="M9.8 11.8L17.4 3l-7 13.6z" opacity=".55"/>',
+  ring: '<path d="M10 3a7 7 0 1 0 6.8 5.3" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/><circle cx="10" cy="10" r="2"/>',
+  wing: '<path d="M3 4c6 0 11 1.4 14 5-3 .2-4.300 .7-5.400 1.600 2 .1 3 .5 4 1.400-3 0-5 .4-6.200 1.400C5.800 12 3.600 8.600 3 4z"/>',
+};
+export const featMark = (kind) =>
+  `<svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">${MARKS[kind]}</svg>`;
+
 const MODS = new Set(["Shift", "Control", "Alt", "Meta", "AltGraph", "CapsLock", "Fn", "OS"]);
 
 function mount(html, cls = "dim") {
@@ -65,7 +76,9 @@ function choose(el, sfx, { arm = 120 } = {}) {
     };
     btns.forEach((b) => b.addEventListener("click", () => !b.disabled && done(b.dataset.v)));
     const focusables = () =>
-      [...el.querySelectorAll("button[data-v], button[data-to], input")].filter((b) => !b.disabled && !b.hidden);
+      [...el.querySelectorAll("button[data-v], button[data-to], button.fseal, input")].filter(
+        (b) => !b.disabled && !b.hidden,
+      );
     const primary = () => el.querySelector("button.primary:not(:disabled)") || btns.find((b) => !b.disabled);
     const move = (d) => {
       const list = focusables();
@@ -366,7 +379,7 @@ export function createScreens(sfx) {
       }
       // the page's three feats: earned ones sealed in gold, new ones pressed on one by one after the numbers
       const newFeats = feats.length
-        ? `<div class="feats-row">${feats.map(({ f, got, fresh }) => `<span class="rfeat${got ? " on" : ""}${fresh ? " fresh" : ""}" title="${esc(f.hint)}"><i></i>${fresh ? "New: " : ""}${esc(f.name)}</span>`).join("")}</div>`
+        ? `<div class="feats-row">${feats.map(({ f, got, fresh }) => `<span class="rfeat${got ? " on" : ""}${fresh ? " fresh" : ""}" title="${esc(f.hint)}"><i>${featMark(f.mark)}</i>${fresh ? "New: " : ""}${esc(f.name)}</span>`).join("")}</div>`
         : "";
       // a new paper for Kit, opened by the glimmers just kept
       const newPapers = papers
@@ -556,27 +569,36 @@ export function createScreens(sfx) {
       const all = chapters.flatMap((c) => c.levels);
       const ft = featTally(save, all),
         more = INKS.find((q) => !inkOpen(q, ft.got));
+      const at = (l, f, ok) =>
+        `<button class="fseal${save.feats?.[l.id]?.includes(f.id) ? " on" : ""}" data-l="${l.id}" data-f="${f.id}" aria-label="${esc(f.name)}"${ok ? "" : " disabled"}>${featMark(f.mark)}</button>`;
+      const row = (l) => {
+        const ok = save.unlocked.includes(l.id);
+        const have = starsKept(save, l.id),
+          of = save.best[l.id]?.total || save.stars?.[l.id]?.n;
+        const note = !ok ? "not open yet" : l.boss ? "Guardian" : of ? `✦ ${Math.min(have, of)}/${of}` : "not read yet";
+        return `<div class="fpage${ok ? "" : " locked"}">${ok ? pagePicture(l.id) : '<i class="art"></i>'}<div class="fname">${esc(l.id)} ${ok ? esc(l.name) : "…"}<small>${note}</small></div>${featsOf(
+          l,
+        )
+          .map((f) => at(l, f, ok))
+          .join("")}</div>`;
+      };
       const cols = chapters
-        .map((ch) => {
-          const pages = ch.levels
-            .map((l) => {
-              const ok = save.unlocked.includes(l.id);
-              const have = save.feats?.[l.id] || [];
-              const rows = featsOf(l)
-                .map((f) => {
-                  const on = have.includes(f.id);
-                  return `<div class="feat${on ? " on" : ""}"><i></i><b>${esc(f.name)}</b><span>${ok ? esc(f.hint) : "?"}</span></div>`;
-                })
-                .join("");
-              return `<div class="fpage${ok ? "" : " locked"}"><div class="fname">${esc(l.id)} ${ok ? esc(l.name) : "…"}</div>${rows}</div>`;
-            })
-            .join("");
-          return `<div class="fcol"><div class="num">Chapter ${ch.id}: ${esc(ch.name)}</div>${pages}</div>`;
-        })
+        .map((ch) => `<div class="fcol"><div class="num">${esc(ch.name)}</div>${ch.levels.map(row).join("")}</div>`)
         .join("");
       const el = mount(
-        `<div class="card featbook"><h2>Feats <span class="ftally">${ft.got} / ${ft.all}${more ? ` · a new ink for Kit's tail at ${more.need}` : ""}</span></h2><div class="fcols">${cols}</div><div class="btns"><button class="btn primary" data-v="back" data-esc>Back to the book</button></div></div>`,
+        `<div class="card featbook"><h2>Feats <span class="ftally">${ft.got} / ${ft.all}${more ? ` · a new ink for Kit's tail at ${more.need}` : ""}</span></h2><div class="fcols">${cols}</div><div class="btns"><p class="ftell" role="status">Tap a seal to read what it asks for.</p><button class="btn primary" data-v="back" data-esc>Back to the book</button></div></div>`,
       );
+      // a seal says what it is for
+      const tell = el.querySelector(".ftell");
+      el.addEventListener("click", (e) => {
+        const b = e.target.closest(".fseal");
+        if (!b) return;
+        const f = featsOf(all.find((l) => l.id === b.dataset.l)).find((q) => q.id === b.dataset.f);
+        el.querySelector(".fseal.told")?.classList.remove("told");
+        b.classList.add("told");
+        tell.innerHTML = `<b>${esc(f.name)}</b>${b.classList.contains("on") ? " (earned)" : ""}: ${esc(f.hint)}.`;
+        sfx?.play("ui", { on: true });
+      });
       return choose(el, sfx);
     },
 

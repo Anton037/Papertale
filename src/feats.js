@@ -1,10 +1,12 @@
 // The book of feats: three seals to earn on every page, for players who want more from the same two chapters, and inks for
 // Kit's tail to be had for them (inks.js). What is found on a page adds up over visits; the others are earned in one go. Bosses have their own: a flawless fight,
 // a long run of perfect parries, and a quick one. Practice fights (from the book) earn nothing.
+// (`mark`: the sign on its seal, ui/screens.js)
 const PAGE = [
   {
     id: "glimmers",
     name: "Every glimmer",
+    mark: "star",
     hint: "Find every glimmer hidden on the page",
     test: (r) => r.total > 0 && r.glimmers >= r.total,
     now: (s) => ({
@@ -15,6 +17,7 @@ const PAGE = [
   {
     id: "page",
     name: "The lost page",
+    mark: "page",
     hint: "Find the page's hidden lost page",
     test: (r) => !!r.page,
     now: (s) => ({ open: true, note: s.page ? "found, now reach the end" : "still hidden" }),
@@ -22,6 +25,7 @@ const PAGE = [
   {
     id: "untouched",
     name: "Not a crease",
+    mark: "fold",
     hint: "Reach the end without a single hit or fall",
     test: (r) => r.hits === 0 && r.deaths === 0,
     now: (s) => ({ open: s.hits === 0 && s.deaths === 0, note: s.hits || s.deaths ? "hit this time" : "no hits yet" }),
@@ -31,6 +35,7 @@ const boss = (chain, secs) => [
   {
     id: "flawless",
     name: "Perfect Fold",
+    mark: "fold",
     hint: "Free the Guardian without a single hit",
     test: (r) => r.hits === 0 && r.deaths === 0,
     now: (s) => ({ open: s.hits === 0 && s.deaths === 0, note: s.hits || s.deaths ? "hit this time" : "no hits yet" }),
@@ -38,6 +43,7 @@ const boss = (chain, secs) => [
   {
     id: "unbroken",
     name: "Unbroken ring",
+    mark: "ring",
     hint: `${chain} perfect parries in a row`,
     test: (r) => r.best >= chain,
     now: (s) => ({ open: true, note: `best run ${s.best} / ${chain}` }),
@@ -45,6 +51,7 @@ const boss = (chain, secs) => [
   {
     id: "swift",
     name: "Swift wings",
+    mark: "wing",
     hint: `Free the Guardian in under ${secs} seconds`,
     test: (r) => r.time < secs,
     now: (s) => ({

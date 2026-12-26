@@ -2,6 +2,20 @@
 
 What each version of Papertale brought, the newest first. The newest two are in the [README](../README.md).
 
+## Version 20.25
+
+**Everything moves.** A second look at how Kit, the enemies and the Guardians move, and at how a page builds itself.
+
+- **The way is drawn first.** Kit lays down its tail and a line of ink runs out to both sides, over every step and gap. Then the
+  ground stands up to it, plants and signs pop up on it, and whoever lives there comes last. Roofs come down from above.
+- **Kit has weight.** It pushes off low, stretches out and gathers up in a gallop, braces on its front paws to stop, springs
+  back after a landing, and shifts from paw to paw at rest.
+- **Enemies have knees and elbows.** Feet stay where they are set down, blows are drawn from the hip and swing through, skirts
+  and sleeves follow late, and an archer feels the string go.
+- **The Guardians are heavy.** The Heron wades on its long legs and sinks before it stabs, the Owl beats itself off the ground,
+  leans into its turns and lands deep.
+- Only the looks changed: every blow still comes exactly when its sign says.
+
 ## Version 20.24
 
 **What Kit finds stays found.** A second look at everything around the levels.

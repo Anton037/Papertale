@@ -36,6 +36,7 @@ import { buryThings, caveTeeth, findCaves, findPits, loneBlocks } from "./earth.
 import { createWonders } from "./wonders.js";
 import { hangKeepsake } from "./charms.js";
 import { createSecrets } from "./secrets.js";
+import { layCaveWalls } from "./caveWalls.js";
 import { createTrials } from "./trials.js";
 import { createGamesView, nearGame } from "./games.js";
 import { ventForce } from "../game/trials.js";
@@ -2067,6 +2068,20 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
       pops.splice(i, 1);
     }
   }
+  if (!scenery)
+    for (const s of layCaveWalls({
+      w: L.w,
+      h: L.h,
+      caves: { has: walled },
+      free: (x, y) =>
+        cellAt(L, x, y) === " " &&
+        !caveSpots.some((c) => c.kind === "mural" && Math.abs(c.x - x) < c.h + 1.6 && y > c.y - 2 && y < c.y + 5.5) &&
+        !G.signs.some((e) => Math.abs(e.x - x) < 4 && Math.abs(e.y - y) < 5),
+      wall: T.wall[0],
+      snow,
+      warm: T.warm,
+    }))
+      still(s.mesh()).position.z = Z.back + 0.01;
   createCaveLife({ spots: caveSpots, G, back: Z.back, still, move: (o) => root.add(hinge(o)), anims });
   const house = createHouse({ G, still, root, anims, front: Z.front, roof, temples: scenery ? [] : swept });
   // ---------- the hollows behind the page's own paper ----------
@@ -2079,13 +2094,9 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
     Z,
     shutters: house.shutters,
     side: (ch) => paperMat(ch === "R" ? "#7a8090" : T.earthSide),
-    paper(x, y, ch) {
-      const list = [{ color: ch === "R" ? T.rock : T.earth, z: Z.front + 0.006 }];
-      for (const gg of groundGroups)
-        if (gg.layer && gg.test(padCell(L, x, y), x, y))
-          list.push({ color: gg.color, z: Z.front + gg.layer * 0.05 + 0.006 });
-      return list.sort((a, b) => a.z - b.z);
-    },
+    // (plain earth, as the darker sheets run out round a hollow with their torn edge: squares of them on the cover
+    // showed from afar where to look)
+    paper: (x, y, ch) => [{ color: ch === "R" ? T.rock : T.earth, z: Z.front + 0.006 }],
     print(rects, color, z) {
       const geo = new GFX.ShapeGeometry(rects.map(([x0, y0, x1, y1]) => shapeOf(rectPts(x0, y0, x1 - x0, y1 - y0))));
       earthUV(geo, 0.125);
