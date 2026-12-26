@@ -1535,6 +1535,84 @@ test("on a phone every tap on a button counts, near misses too, and a held butto
   await context.close();
 });
 
+test("the sign of the last word is painted with swipes anywhere on the screen, and with keys", async () => {
+  for (const phone of [true, false]) {
+    const context = await browser.newContext(
+      phone
+        ? { viewport: { width: 780, height: 390 }, hasTouch: true, isMobile: true }
+        : { viewport: { width: 1280, height: 720 } },
+    );
+    const { page, errors } = await open(context, "?lv=1-2&skip&unlock=all");
+    await page.waitForFunction(() => window.__papertale?.mode === "play", null, { timeout: 60000 });
+    const cdp = await context.newCDPSession(page);
+    const touch = (type, points = []) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: points });
+    const go = (sec) => game(page, (t) => window.__papertale.advance(t, window.__papertale.app.input.read), sec);
+    await game(page, () => {
+      window.__hold = true;
+      const { G } = window.__papertale.play,
+        h = G.hero,
+        e = G.foes.find((f) => f.kind === "footman");
+      window.__papertale.advance(1.5);
+      for (const wait of [0.8, 0.4]) {
+        Object.assign(h, { x: e.x - 1.2, y: e.y, vx: 0, vy: 0, hp: 5, inv: 9, stunT: 0, hurtT: 0 });
+        G.brush.ink = 12;
+        window.__papertale.advance(wait);
+      }
+    });
+    if (phone) {
+      await page.waitForTimeout(450); // (the seal is stamped)
+      const b = await page.locator("#tWord").boundingBox();
+      await touch("touchStart", [{ x: b.x + b.width / 2, y: b.y + b.height / 2, id: 1 }]);
+      await touch("touchEnd");
+    } else await page.keyboard.press("KeyE");
+    await page.waitForTimeout(80);
+    const word = () =>
+      game(page, () => {
+        const w = window.__papertale.play.G.word;
+        return w && { phase: w.phase, grade: w.grade, marks: w.marks, q: w.ask && w.sign.s[w.ask.i] };
+      });
+    for (let i = 0; i < 12 && !(await word()); i++) await go(0.05);
+    assert.ok(await word(), "the page has stopped");
+    for (let i = 0; i < 40 && (await word()).phase === "say"; i++) await go(0.05);
+    // (over the stick, over the buttons and in the middle)
+    const from = [
+      [150, 250],
+      [640, 230],
+      [390, 200],
+    ];
+    for (let i = 0; i < 3; i++) {
+      const { q, phase } = await word();
+      assert.equal(phase, "paint");
+      const way = Math.atan2(q[3] - q[1], q[2] - q[0]);
+      if (phone) {
+        const [x, y] = from[i],
+          id = 10 + i;
+        await touch("touchStart", [{ x, y, id }]);
+        for (const d of [25, 60, 90])
+          await touch("touchMove", [{ x: x + Math.cos(way) * d, y: y + Math.sin(way) * d, id }]);
+        await touch("touchEnd");
+      } else {
+        const side = Math.cos(way);
+        await page.keyboard.press(Math.abs(side) < 0.25 ? "ArrowDown" : side < 0 ? "ArrowLeft" : "ArrowRight");
+      }
+      await page.waitForTimeout(80);
+      await go(0.15);
+      assert.equal((await word()).marks.length, i + 1);
+    }
+    assert.equal((await word()).grade, "perfect");
+    await go(3);
+    const after = await game(page, () => {
+      const { G } = window.__papertale.play;
+      return { word: G.word, held: window.__papertale.app.input.isHeld("act"), dead: G.stats.foes };
+    });
+    assert.equal(after.word, null);
+    assert.equal(after.dead, 1);
+    assert.equal(after.held, false);
+    assert.deepEqual(errors, []);
+    await context.close();
+  }
+});
+
 test("on the smallest phones a Guardian's results show every button without scrolling", async () => {
   for (const viewport of [
     { width: 740, height: 360 },
