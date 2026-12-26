@@ -539,10 +539,7 @@ function lanternNight() {
         p.ground(0, W + 6, 4)
           .block(0, 11, 3, 64)
           .block(W + 3, 4, W + 6, 49);
-        p.at(5, 4, "K").tell("cat", 9, 4, [
-          "Somebody waits on every floor up there.",
-          "The one with the chain has the roof.",
-        ]);
+        p.at(5, 4, "K").tell("cat", 8, 4, ["Somebody waits on every floor.", "The roof belongs to the chain."]);
         p.tower(3, W + 3, 48, [6, 4]);
         // the first floor: a samurai at the foot of the stairs, a shield on them
         p.at(33, 4, "B").ledge(14, 20, 6).ledge(23, 28, 9).ledge(31, 38, 12).ledge(23, 28, 15).ledge(11, 20, 18);
