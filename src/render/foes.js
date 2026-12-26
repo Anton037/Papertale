@@ -6,6 +6,9 @@ import * as GFX from "../engine/index.js";
 import { part, creatureMat, damp, clamp } from "./origami.js";
 import { paperMat, glow, ellipsePts, disposeTree } from "./paper.js";
 import { floorOf } from "./house.js";
+import { DUEL } from "../game/duelist.js";
+import { C } from "../game/hero.js";
+import { createTell } from "./tells.js";
 import { DUST, buildFighter, poseFighter, setHour, stoneOf } from "./inkfolk.js";
 
 const FROST = { l: "#4f6c9e", m: "#36507c", d: "#22355a", ice: "#cfeefc", iceD: "#9fd3ee" };
@@ -162,6 +165,7 @@ function poseMound(e, v, R, dt, t, fx) {
 }
 
 const BLACK_DOWN = ["#2b2633", "#4a4256", "#17131f"];
+const OVER = (2 * DUEL.overVy) / C.G; // how long a leap over Kit's head takes
 const fold = (x) => x * x * (3 - 2 * x);
 
 /** A crow in every mood it has. `look`: where Kit is, seen from it (ahead is positive). */
@@ -753,6 +757,7 @@ export function createFoesView(stage, fx = null) {
           grow: 1,
         };
         root.add(views[i].root);
+        if (e.kind !== "icicle") views[i].tell = createTell(root);
         if (e.kind === "roller") heapFor(views[i], root);
         if (e.first === "monk") {
           const own = floorOf(e);
@@ -771,6 +776,7 @@ export function createFoesView(stage, fx = null) {
   }
   // a puppet no page needs any more: off the stage, and its own geometry and materials freed
   function drop(v) {
+    v.tell?.drop();
     for (const g of [v.root, v.floor, v.mound]) {
       if (!g) continue;
       root.remove(g);
@@ -846,12 +852,14 @@ export function createFoesView(stage, fx = null) {
       // (and none stands in the air before its bit of the page has stood up as the page opens)
       if (Math.abs(e.x - stage.view.x) > hw || unfoldAt(e.x) < 0.9) {
         R.visible = false;
+        if (v.tell) v.tell.g.visible = false;
         return;
       }
       const ex = e.rx ?? e.x,
         ey = e.ry ?? e.y;
       // dying: a white blink as the blow lands, a squash, then the ink sinks into the page and spreads flat
       if (e.dead) {
+        if (v.tell) v.tell.g.visible = false;
         if (v.mound) v.mound.visible = false;
         const fighter = !!v.torso;
         if (e.worded) return evaporate(e, v, R, ex, ey, dt, G.t - e.deadT);
@@ -918,10 +926,22 @@ export function createFoesView(stage, fx = null) {
         case "shade":
         case "oni":
           poseFighter(e, v, R, dt, t, { x: lookX, y: lookY }, fx);
+          if (e.mode === "over") {
+            // head over heels, about its own middle
+            v.bar.visible = false;
+            const k = clamp(e.mt / OVER, 0, 1),
+              a = -(e.overDir || 1) * fold(k) * Math.PI * 2,
+              mid = e.h * 0.55;
+            R.rotation.z = a;
+            R.position.x += Math.sin(a) * mid;
+            R.position.y += mid - Math.cos(a) * mid;
+          }
+          v.tell.show(e, e.dig ? (e.rx ?? e.x) : ex, e.dig ? ey + 1.1 : ey + v.bar.position.y + 0.72, dt);
           if (e.kind === "roller") poseMound(e, v, R, dt, t, fx);
           break;
         case "crow": {
           poseCrow(e, v, R, dt, t, G, { x: lookX, y: lookY }, fx);
+          v.tell.show(e, ex, ey + 1.35, dt, 0.8);
           break;
         }
         case "icicle": {

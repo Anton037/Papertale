@@ -79,7 +79,7 @@ export const KNOWS = {
   },
   lancer: {
     blows: [2, 3],
-    fierce: [2, 4],
+    fierce: [2, 3],
     near: [
       [5, heldCut],
       [1.6, low],
@@ -115,7 +115,7 @@ export const KNOWS = {
     blows: [1, 3],
     fierce: [2, 4],
     near: [
-      [3, draws],
+      [2, draws],
       [3, heldCut],
       [1.4, low],
       [1, IAI],
@@ -134,8 +134,8 @@ export const KNOWS = {
     far: [CHARGE, CRASH, STONE],
   },
   master: {
-    blows: [3, 5],
-    fierce: [4, 6],
+    blows: [3, 4],
+    fierce: [4, 5],
     near: [
       [6, heldCut],
       [1.4, low],
@@ -179,3 +179,73 @@ export function nextBlow(e, n, prev, far, violet = true) {
   if (n && prev?.kind === "violet") m = { ...m, hold: Math.max(m.hold, 0.12) }; // (Kit is still coming down)
   return m;
 }
+
+/** A sign lights up this long before an archer lets go or a roller throws. */
+const LOOSE = { gold: 0.3, violet: 0.42 };
+const sign = (tell, kind, lit) => ({ tell, kind, lit });
+const drawnBack = (tell, kind, left) => sign(tell, kind, left <= LOOSE[kind] + 0.02);
+
+/**
+ * The sign to be drawn over a foe just now: which blow is coming (`tell`), its colour, and whether it is `lit`, which it
+ * is for the last moment before the blow and never for a pretence. Null while nothing is coming.
+ */
+export function signOf(e) {
+  if (e.dead || e.stun > 0 || e.calm) return null;
+  const m = e.str?.[e.n];
+  switch (e.kind) {
+    case "crow":
+      if (e.mode === "ruffle") return sign("throw", "gold", e.lit > 0.4);
+      return e.mode === "aim"
+        ? sign("leap", "gold", e.lit > 0.45)
+        : e.mode === "swoop" && e.lit
+          ? sign("leap", "gold", true)
+          : null;
+    case "archer":
+    case "archerV":
+      if (e.butt > 0) return sign("cut", "gold", true);
+      return e.wind > 0 ? drawnBack("throw", e.violet ? "violet" : "gold", e.windFor - e.wind) : null;
+    case "roller":
+      if (e.dig === "lit") return sign("slam", "violet", true);
+      if (e.butt > 0) return sign("slam", "violet", true);
+      return e.wind > 0 ? sign("low", "violet", true) : null;
+    case "shinobi":
+      if (e.leaping) return sign("leap", "gold", true);
+      return e.crouch > 0 ? sign(e.star ? "throw" : "leap", "gold", true) : null;
+    case "warden":
+      if (!e.glint) return null;
+      if (e.mode === "charge" || e.mode === "lunge" || e.mode === "leap") return sign(e.tell, e.glint, true);
+      return drawnBack(e.tell, e.glint, (e.mode === "drum" ? e.windAt : e.windFor) - e.mt);
+  }
+  // the duelists: it is drawn while the weapon is held back, and lights up with it
+  if (e.mode === "fake") return e.mt < 0.24 ? sign("cut", "gold", false) : null;
+  if (e.mode === "lock") return sign("cut", "gold", true);
+  if (!m || (e.mode !== "hold" && e.mode !== "flash")) return null;
+  return sign(tellOf(m), m.kind, e.mode === "flash");
+}
+
+// what a Guardian's glint stands for, act by act: [gold, violet]
+const GREAT_BLOWS = {
+  sink: ["leap"],
+  tide: ["throw", "slam"],
+  cross: ["leap", "slam"],
+  script: ["dash", "low"],
+  dark: ["cut", "low"],
+  stamp: [, "slam"],
+  jab: ["cut"],
+  rush: ["dash"],
+  hunt: [, "throw"],
+  volley: ["throw", "throw"],
+  sweep: [, "low"],
+  dive: [, "leap"],
+  white: ["dash"],
+  storm: ["dash", "slam"],
+  foot: ["cut", "slam"],
+  feathers: ["throw"],
+  hang: ["throw"],
+  ring: ["throw", "throw"],
+  bolt: ["throw", "throw"],
+  rake: ["dash"],
+  gale: [, "throw"],
+}; // prettier-ignore
+/** The same for a Guardian: which blow its glint is the sign of. */
+export const guardianTell = (b) => (b.glint && GREAT_BLOWS[b.mode]?.[b.glint === "gold" ? 0 : 1]) || null;

@@ -12,45 +12,13 @@
 //  - the general is a swordsman until half its ink is gone, and then takes up the chain.
 import { hurtHero } from "./hero.js";
 import { tryParry, shoot } from "./foes.js";
-import { crack, rest, set, windUp } from "./warden.js";
-
-const pickOf = (list) => list[Math.floor(Math.random() * list.length)];
-const within = (e, x) => Math.max(e.range.lo, Math.min(e.range.hi, x));
+import { crack, rest, next, set, vault, windUp, lunge, heldFor } from "./warden.js";
 
 const BEAT = 0.46; // from a drum beat's colour to the beat, when it counts
 const CHAIN = 6.4; // how far the weight flies
 export const WHIRL = 3.3; // how far out it whirls
 export const REAP = 2.7; // how far a monk's staff reaches along the ground
 
-/** Leap to somewhere on its ground without striking anything on the way. */
-function vault(G, e, x, vy = 20, time = 0.55) {
-  e.vaultCd = 3.2;
-  e.vx = (within(e, x) - e.x) / time;
-  e.vy = vy;
-  e.glint = null;
-  set(e, "vault");
-  G.emit("vault", { x: e.x, y: e.y });
-}
-const vaulting = ({ G, e, hc }) => {
-  // (an archer looses one on its way over)
-  if (e.glint && e.mt > 0.34) {
-    arrow(G, e, hc, 13);
-    e.glint = null;
-  }
-  if (e.mt > 0.1 && e.landed) {
-    e.vx = 0;
-    set(e, "stalk");
-    e.cd = 0.25;
-  }
-};
-
-/** Now and then, from a few steps off: the long rush (see `rush`). */
-function across(G, e, near, often) {
-  if (near < 3 || e.last === "charge" || Math.random() > often) return false;
-  e.last = "charge";
-  windUp(G, e, "brace", "gold");
-  return true;
-}
 /** One gold arrow, straight at Kit. */
 function arrow(G, e, hc, speed = 14) {
   const x = e.x + e.face * 0.7,
@@ -75,10 +43,8 @@ function arrow(G, e, hc, speed = 14) {
 const rush = (speed) => ({
   brace({ G, e, slow, turn }) {
     slow();
-    if (e.mt < 0.5) turn();
-    if (e.mt < 0.6) return;
-    e.str = [0];
-    e.n = 0;
+    if (e.mt < e.windFor - 0.1) turn();
+    if (e.mt < e.windFor) return;
     e.hitOnce = false;
     set(e, "charge");
     G.emit("lunge", { x: e.x, y: e.y, dir: e.face, big: true });
@@ -93,18 +59,16 @@ const rush = (speed) => ({
       c.hurtFoe(G, e, 2, "parry");
       if (e.dead || crack(G, e)) return;
       e.vx = -e.face * 7;
-      return rest(e);
+      return next(G, e);
     }
     if (!e.hitOnce && c.touches() && hurtHero(G, 1, { x: e.x, y: e.y, kind: "gold", by: e })) e.hitOnce = true;
     const edge = e.face > 0 ? e.x > e.range.hi : e.x < e.range.lo;
     if (past < 3 && !edge && e.mt < 0.85) return;
     e.vx = 0;
-    if (e.hitOnce) return rest(e);
+    if (e.hitOnce) return next(G, e);
     // nobody was there to stop it: it digs its heels in, and is on its way back
-    e.str = [0.45];
-    e.n = 0;
     c.turn();
-    windUp(G, e, "wind", "gold");
+    lunge(G, e, 0.45);
     G.emit("vault", { x: e.x, y: e.y });
   },
 });
@@ -128,26 +92,75 @@ function beat(G, e, c) {
   });
   G.emit("drumBeat", { x: e.x + e.face * 0.7, y: e.y + 0.9, kind });
 }
-const TUNES = ["g.g", "gg.g", "gv", "g.v"];
-const TUNES_FIERCE = ["gg.gv", "g.vg", "vgg", "gg.gg", "gv.g"];
+/** A few bars nobody has heard before: gold and violet beats with a pause here and there, never two violet ones running. */
+function tune(n) {
+  let t = "",
+    beats = 0;
+  while (beats < n) {
+    const was = t.at(-1);
+    if (was && was !== "." && Math.random() < 0.3) t += ".";
+    else {
+      t += t.replaceAll(".", "").at(-1) !== "v" && Math.random() < 0.35 ? "v" : "g";
+      beats++;
+    }
+  }
+  return t;
+}
+
+/** How each blow of theirs begins. (Those every warden has are in warden.js.) */
+export const KIT_BLOWS = {
+  charge: (G, e) => windUp(G, e, "brace", "gold", "dash", 0.55 + Math.random() * 0.15),
+  // the staff goes round low, and out of the turn comes the blow from above
+  reap(G, e, first) {
+    e.left++;
+    windUp(G, e, "reap", "violet", "low", first ? 0.6 : 0.5);
+  },
+  stamp: (G, e, first) => windUp(G, e, "stamp", "violet", "slam", first ? 0.62 : 0.7),
+  shot(G, e, first) {
+    e.last = "shot";
+    windUp(G, e, "volley", "gold", "throw", heldFor(e, first) - 0.04);
+  },
+  rain(G, e) {
+    e.n = e.fierce ? 4 : 3;
+    e.wait = 0.6;
+    windUp(G, e, "rain", "violet", "throw", e.wait);
+  },
+  tune(G, e) {
+    e.tune = tune(e.fierce ? 3 + Math.floor(Math.random() * 3) : 2 + Math.floor(Math.random() * 2));
+    e.n = -1;
+    e.glint = null;
+    set(e, "drum");
+  },
+  cast: (G, e, first) => windUp(G, e, "aim", "gold", "throw", heldFor(e, first)),
+  whirl: (G, e, first) => windUp(G, e, "whirl", "violet", "low", first ? 0.62 : 0.5),
+};
 
 export const KITS = {
-  sword: { name: "Gate warden" },
+  sword: {
+    name: "Gate warden",
+    over: 0.4,
+    blows: [2, 3],
+    fierce: [3, 5],
+    knows: [
+      [6, "lunge"],
+      [2, "slam"],
+      [3, "spit", 5.5],
+      [1.5, "charge", 3],
+    ],
+    modes: rush(15),
+  },
 
   monk: {
     name: "Warrior monk",
     skin: 0.5,
-    hp: 1.1,
-    guard: 1,
-    strings: [
-      [0.5, 0.36],
-      [0.5, 0.36, 0.55],
-      [0.75, 0.36],
-    ],
-    stringsFierce: [
-      [0.45, 0.28, 0.28],
-      [0.45, 0.28, 0.55, 0.28],
-      [0.75, 0.28, 0.28],
+    hp: 0.95,
+    blows: [2, 3],
+    fierce: [3, 4],
+    knows: [
+      [5, "lunge", 0, 3.4],
+      [5, "charge", 4],
+      [2.5, "reap", 0, REAP + 0.8],
+      [2, "stamp"],
     ],
     lunge: 13,
     lungeLen: 0.2,
@@ -158,43 +171,23 @@ export const KITS = {
       e.wrath = true;
       G.emit("fury", { x: e.x, y: e.y + 1.5 });
     },
-    begin({ G, e, near }) {
-      const r = Math.random();
-      if (near > 4.5 && r < 0.6) {
-        e.last = "charge";
-        windUp(G, e, "brace", "gold");
-      } else if (near < REAP + 0.8 && e.last !== "reap" && r < 0.4) {
-        e.last = "reap";
-        e.times = e.fierce && e.wrath ? 2 : 1;
-        e.quick = false;
-        windUp(G, e, "reap", "violet");
-      } else if (e.last !== "stamp" && r < 0.62) {
-        e.last = "stamp";
-        e.times = e.wrath ? 2 : 1;
-        e.quick = false;
-        windUp(G, e, "stamp", "violet");
-      } else return false;
-      return true;
-    },
     modes: {
       ...rush(13),
       // the butt of the staff on the boards: a wave runs out to either side, and after the first comes a later one
       stamp({ G, e, slow, turn }) {
         slow();
         turn();
-        if (e.mt < (e.quick ? 0.8 : 0.62)) return;
+        if (e.mt < e.windFor) return;
         for (const dir of [-1, 1])
           shoot(G, { x: e.x + dir * 0.7, y: e.y + 0.3, vx: dir * 9, vy: 0, r: 0.28, kind: "violet", life: 0.75 });
         G.emit("slam", { x: e.x, y: e.y });
-        if (--e.times <= 0) return rest(e);
-        e.quick = true;
-        windUp(G, e, "stamp", "violet");
+        next(G, e);
       },
       // down on one knee, the staff drawn back along the ground...
       reap({ G, e, slow, turn }) {
         slow();
         turn();
-        if (e.mt < (e.quick ? 0.46 : 0.6)) return;
+        if (e.mt < e.windFor) return;
         e.hitOnce = false;
         set(e, "reaped");
         G.emit("slashFoe", { x: e.x, y: e.y + 0.3, dir: e.face, low: true });
@@ -207,13 +200,8 @@ export const KITS = {
           if (hurtHero(G, 1, { x: e.x, y: e.y, kind: "violet", by: e })) e.hitOnce = true;
         if (e.mt < 0.26) return;
         e.vx = 0;
-        if (--e.times > 0) {
-          e.quick = true;
-          return windUp(G, e, "reap", "violet");
-        }
-        e.str = [e.fierce ? 0.42 : 0.5];
-        e.n = 0;
-        windUp(G, e, "wind", "gold");
+        e.left--;
+        lunge(G, e, e.fierce ? 0.42 : 0.5);
       },
     },
   },
@@ -223,53 +211,41 @@ export const KITS = {
     echo: true,
     near: 6.2,
     keep: 5.2,
+    blows: [2, 3],
+    fierce: [3, 5],
+    knows: [
+      [6, "shot"],
+      [2, "rain"],
+    ],
     begin({ G, e, h, near }) {
       if (near < 3 && (e.vaultCd || 0) <= 0) {
         // over Kit's head, to wherever there is more room to draw a bow
         const right = e.range.hi - h.x,
           left = h.x - e.range.lo;
-        vault(G, e, h.x + (right > left ? 1 : -1) * 6.5);
+        if (!vault(G, e, h.x + (right > left ? 1 : -1) * Math.min(6.5, Math.max(right, left)))) return false;
         if (Math.random() < (e.fierce ? 0.7 : 0.4)) {
           e.glint = "gold";
-          G.emit("windup", { x: e.x, y: e.y + 1.3, kind: "gold" });
+          e.tell = "throw";
+          e.windFor = 0.34;
+          G.emit("windup", { x: e.x, y: e.y + 1.3, kind: "gold", tell: "throw", by: e.style });
         }
         return true;
       }
-      if (e.last !== "rain" && Math.random() < 0.35) {
-        e.last = "rain";
-        e.n = e.fierce ? 4 : 3;
-        e.wait = 0.6;
-        windUp(G, e, "rain", "violet");
-      } else {
-        e.last = "volley";
-        e.beats = pickOf(
-          e.fierce
-            ? [
-                [0.45, 0.32, 0.32, 0.6],
-                [0.45, 0.6, 0.32, 0.32],
-                [0.7, 0.32, 0.55],
-              ]
-            : [
-                [0.5, 0.42, 0.42],
-                [0.5, 0.7, 0.42],
-                [0.75, 0.42],
-              ],
-        );
-        e.n = 0;
-        windUp(G, e, "volley", "gold");
-      }
-      return true;
+      return false;
     },
     modes: {
-      vault: vaulting,
+      // (now and then one is loosed on the way over)
+      vault({ G, e, hc }) {
+        if (e.mt <= e.windFor) return;
+        arrow(G, e, hc, 13);
+        e.glint = null;
+      },
       volley({ G, e, hc, slow, turn }) {
         slow();
         turn();
-        e.windFor = e.beats[e.n];
         if (e.mt < e.windFor) return;
         arrow(G, e, hc);
-        if (++e.n < e.beats.length) windUp(G, e, "volley", "gold");
-        else rest(e);
+        next(G, e);
       },
       // straight up, and down again where Kit is standing: never stand still under it
       rain({ G, e, h, slow, turn }) {
@@ -280,7 +256,7 @@ export const KITS = {
         G.emit("rainMark", { x: h.x, y: h.y });
         shoot(G, { x: h.x, y: h.y + 6.4, vx: 0, vy: -11, kind: "violet", arrow: true, life: 1.2 });
         G.emit("spit", { x: e.x, y: e.y + 1.6, kind: "violet", arrow: true });
-        if (--e.n <= 0) rest(e);
+        if (--e.n <= 0) next(G, e);
       },
     },
   },
@@ -291,28 +267,14 @@ export const KITS = {
     echo: true,
     near: 5,
     keep: 3.6,
-    begin({ G, e, near }) {
-      if (near < 2.6 || (near < 4.5 && e.last !== "string" && Math.random() < 0.5)) return false; // (the sticks are for Kit)
-      e.last = "tune";
-      let tune = pickOf(e.fierce ? TUNES_FIERCE : TUNES);
-      if (tune === e.tune) tune = pickOf(e.fierce ? TUNES_FIERCE : TUNES);
-      e.tune = tune;
-      e.n = -1;
-      e.glint = null;
-      set(e, "drum");
-      return true;
-    },
+    blows: [1, 3],
+    fierce: [2, 4],
+    knows: [
+      [5, "lunge", 0, 3],
+      [3, "tune", 2.4],
+    ],
     lunge: 11,
     lungeLen: 0.2,
-    strings: [
-      [0.5, 0.32],
-      [0.75, 0.32],
-    ],
-    stringsFierce: [
-      [0.45, 0.28, 0.28],
-      [0.45, 0.28, 0.6],
-      [0.7, 0.28, 0.28],
-    ],
     modes: {
       // a stick goes up in the colour of its beat, comes down, and the beat rolls out; between two of them may be a rest
       drum({ G, e, slow, turn }) {
@@ -325,8 +287,10 @@ export const KITS = {
           if (e.n >= 0) beat(G, e, e.tune[e.n]);
           e.n = n;
           e.glint = c === "g" ? "gold" : c === "v" ? "violet" : null;
-          if (e.glint) G.emit("windup", { x: e.x, y: e.y + 1.5, kind: e.glint });
-          if (n >= e.tune.length) return rest(e);
+          e.tell = e.glint === "gold" ? "throw" : "low";
+          e.windAt = 0.1 + (n + 1) * BEAT;
+          if (e.glint) G.emit("windup", { x: e.x, y: e.y + 1.5, kind: e.glint, tell: e.tell, by: e.style });
+          if (n >= e.tune.length) return next(G, e);
         }
       },
     },
@@ -338,40 +302,18 @@ export const KITS = {
     keep: 2.4,
     lunge: 12,
     lungeLen: 0.18,
-    strings: [[0.5], [0.5, 0.35]],
-    stringsFierce: [
-      [0.45, 0.32],
-      [0.45, 0.32, 0.55],
+    blows: [1, 3],
+    fierce: [2, 4],
+    knows: [
+      [4, "lunge", 0, 2.8],
+      [3, "whirl", 0, WHIRL + 0.4],
+      [4, "cast", 1.8, CHAIN],
     ],
-    begin({ G, e, near }) {
-      if (near < 2.8 && e.last !== "string" && Math.random() < 0.4) return false; // (the sickle)
-      if (near < WHIRL + 0.4 && e.last !== "whirl" && Math.random() < 0.55) {
-        e.last = "whirl";
-        e.n = e.fierce ? 2 : 1;
-        windUp(G, e, "whirl", "violet");
-      } else if (near < CHAIN) {
-        e.last = "cast";
-        e.str = pickOf(
-          e.fierce
-            ? [
-                [0.5, 0.3],
-                [0.75, 0.3],
-                [0.45, 0.65],
-              ]
-            : [[0.55], [0.55, 0.45], [0.85]],
-        );
-        e.n = 0;
-        windUp(G, e, "aim", "gold");
-      } else {
-        e.cd = 0.1; // (not in reach yet)
-      }
-      return true;
-    },
     modes: {
       aim({ G, e, slow, turn }) {
         slow();
-        if (e.mt < e.str[e.n] - 0.12) turn();
-        if (e.mt < e.str[e.n]) return;
+        if (e.mt < e.windFor - 0.12) turn();
+        if (e.mt < e.windFor) return;
         e.out = 0;
         e.hitOnce = false;
         set(e, "cast");
@@ -410,8 +352,7 @@ export const KITS = {
         if (e.back && e.out <= 0) {
           e.back = false;
           e.out = 0;
-          if (e.str && ++e.n < e.str.length) windUp(G, e, "aim", "gold");
-          else rest(e);
+          next(G, e);
         }
       },
       yanked({ e }) {
@@ -423,7 +364,7 @@ export const KITS = {
       whirl({ G, e, slow, turn }) {
         slow();
         turn();
-        if (e.mt < (e.again ? 0.42 : 0.62)) return;
+        if (e.mt < e.windFor) return;
         e.hitOnce = false;
         set(e, "sweep");
         G.emit("chainSweep", { x: e.x, y: e.y + 0.3 });
@@ -434,9 +375,7 @@ export const KITS = {
         if (!e.hitOnce && e.mt < 0.24 && near < WHIRL && h.y - e.y < 0.65 && h.y - e.y > -1)
           if (hurtHero(G, 1, { x: e.x, y: e.y, kind: "violet", by: e })) e.hitOnce = true;
         if (e.mt < 0.3) return;
-        e.again = --e.n > 0;
-        if (e.again) windUp(G, e, "whirl", "violet");
-        else rest(e);
+        next(G, e);
       },
     },
   },
@@ -453,14 +392,18 @@ export const KITS = {
       if (!["stalk", "wait", "rest", "open"].includes(other.mode)) return true;
       const same = Math.sign(e.x - h.x) === Math.sign(other.x - h.x);
       if (same && e.id > other.id && (e.vaultCd || 0) <= 0) {
-        vault(G, e, h.x - Math.sign(e.x - h.x) * 3.4);
-        return true;
+        return vault(G, e, h.x - Math.sign(e.x - h.x) * 3.4);
       }
       return false;
     },
-    /** Right across, from one side of Kit to the other. */
-    begin: ({ G, e, near }) => across(G, e, near, 0.3),
-    modes: { vault: vaulting, ...rush(15) },
+    over: 0.5,
+    blows: [1, 3],
+    fierce: [2, 3],
+    knows: [
+      [6, "lunge"],
+      [2, "charge", 3],
+    ],
+    modes: rush(15),
   },
 
   general: {
@@ -470,12 +413,19 @@ export const KITS = {
     turns({ G, e }) {
       if (e.arms || e.hp > e.maxHp * 0.5) return;
       e.arms = "chain";
-      e.str = e.glint = null;
-      e.guard = 0;
+      e.glint = null;
+      e.guard = e.left = 0;
       set(e, "swap");
       G.emit("wardenSwap", { x: e.x, y: e.y + e.h });
     },
-    begin: ({ G, e, near }) => across(G, e, near, 0.35),
+    over: 0.4,
+    blows: [2, 4],
+    fierce: [3, 5],
+    knows: [
+      [6, "lunge"],
+      [2, "charge", 3],
+      [1.6, "slam"],
+    ],
     modes: {
       ...rush(15),
       swap({ e, slow }) {

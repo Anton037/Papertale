@@ -114,10 +114,10 @@ const TYPES = {
   shield: { hp: 12, hpFierce: 16, far: 2, walk: 3.1, reach: 1.7, guard: "block" },
   blade: { hp: 18, hpFierce: 25, far: 2.6, walk: 3.3, reach: 2, guard: "parry" },
   lancer: { hp: 15, hpFierce: 20, far: 4.2, walk: 3, reach: 3.3, guard: "hop" },
-  master: { hp: 44, hpFierce: 54, far: 2.8, walk: 3.6, reach: 2.1, guard: "parry", flash: 0.3, stride: 11, rest: 0.3 },
-  still: { hp: 40, hpFierce: 48, far: 3.2, walk: 2.6, reach: 2.8, guard: "parry", flash: 0.3, stride: 12, rest: 0.6 },
+  master: { hp: 40, hpFierce: 50, far: 2.8, walk: 3.6, reach: 2.1, guard: "parry", flash: 0.32, stride: 11, rest: 0.3 },
+  still: { hp: 34, hpFierce: 42, far: 3.2, walk: 2.6, reach: 2.8, guard: "parry", flash: 0.33, stride: 12, rest: 0.6 },
   shade: { hp: 34, hpFierce: 42, far: 3.2, walk: 3.2, reach: 1.8, guard: "parry", stride: 9 },
-  oni: { hp: 56, hpFierce: 68, far: 2.4, walk: 2.2, reach: 2.4, guard: "parry", rest: 0.45, w: 1.1, h: 2.1 },
+  oni: { hp: 46, hpFierce: 52, far: 2.4, walk: 2.2, reach: 2.4, guard: "parry", rest: 0.45, w: 1.1, h: 2.1 },
 };
 /** How long this fighter's weapon flashes before the strike. */
 export const flashOf = (e, m) =>
@@ -370,14 +370,19 @@ export function duelTakes(G, e, n, how) {
     return n;
   }
   // (after a string that struck home there is nothing to punish: the guard is up again behind it)
-  if (e.mode === "rest" && !(e.hit && guard !== "none")) {
+  if (e.mode === "rest" && !(e.hit && !e.green)) {
     // a breath, not a gift: two blows and it is away again
     e.read.taken++;
     if (e.read.taken >= DUEL.blows && e.ground && e.hp > n) breakOut(G, e);
     return n;
   }
-  // a slip goes past the blade, it doesn't cut (but a footman has no guard to speak of)
-  if (how === "slip") return guard === "none" ? n : 0;
+  // a slip goes past the blade, it doesn't cut (but a footman has no guard to speak of...
+  if (how === "slip") {
+    // ...and after the first time it steps out of the way of the next)
+    if (guard !== "none" || G.t - (e.brushed ?? -9) < 1.6) return 0;
+    e.brushed = G.t;
+    return n;
+  }
   const committed = e.mode === "flash" || e.mode === "strike";
   if (behind(e, h)) {
     // struck in the back, in the middle of its own blow or for the first time: it whips round, sooner each time. After
@@ -481,7 +486,7 @@ function opener(G, e, n, how) {
   const ready = !swinging && e.mode !== "idle" && e.mode !== "rest" && !behind(e, h);
   // (each trick is new to it once; whoever has seen it falls for it again only in the middle of a blow of their own)
   const g = greed(G),
-    known = (e.knows ||= {})[how] && (ready || (swinging && g >= 1));
+    known = (e.knows ||= {})[how] && (ready || (swinging && (g >= 1 || how === "draw")));
   const braced = G.t < (e.bracedTill ?? -9) || known;
   if (!ready || how !== "draw") e.knows[how] = true;
   // (the third blow held back is a "draw" too, but it is made to knock a shield aside)

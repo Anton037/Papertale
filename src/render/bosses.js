@@ -1,6 +1,8 @@
 // The two bosses as big origami puppets. Both are paper creatures the Hush has soaked in ink: the Ink Heron of
 // Lantern Pond and the Frost Owl of Snow Ridge. Their tells are drawn on them (gold glints for parries, violet for
 // dodges), each parry folds a visible crease into them, and when beaten the ink drains and they turn back to paper.
+import { createTell } from "./tells.js";
+import { guardianTell } from "../game/moves.js";
 import * as GFX from "../engine/index.js";
 import { part, creatureMat, damp, clamp } from "./origami.js";
 import { paperMat, glow, ellipsePts, card, disposeTree, rng } from "./paper.js";
@@ -1295,7 +1297,26 @@ export function createBossView(stage, fx) {
     });
   }
 
+  const tell = createTell(stage.scene);
+  /** The sign of what a Guardian is about to do, over its head: the same ones its inkfolk use, only larger. */
+  function sign(b, dt) {
+    const s = !b || b.dead || b.state !== "fight" || b.mode === "last" ? null : guardianTell(b);
+    const x = b ? (b.rx ?? b.x) : 0,
+      up = b?.id === "heron" ? (b.hidden && b.mode === "sink" ? 1.9 : (b.head?.y ?? b.y) - b.y + 1.9) : 4.4;
+    // (never out of the picture)
+    const y = Math.min((b ? (b.ry ?? b.y) : 0) + up, stage.view.y + stage.halfH() - 1.4);
+    tell.show(
+      b || {},
+      b?.id === "heron" && b.head && !b.hidden ? b.head.x : x,
+      y,
+      dt,
+      1.7,
+      s && { tell: s, kind: b.glint, lit: true },
+    );
+  }
+
   function update(G, dt, t) {
+    sign(G.boss, dt);
     const b = G.boss;
     moments.update(G, dt, t);
     late.update(G, dt, t);

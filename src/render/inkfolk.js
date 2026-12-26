@@ -1789,6 +1789,7 @@ function modePose(e, v, look, t) {
     case "dart":
       return e.dartV * (e.face || 1) > 0 ? DART_IN : DART_OUT;
     case "skip":
+    case "over":
       return SKIP;
     case "fake":
       // everything but the flash
@@ -1826,8 +1827,7 @@ function modePose(e, v, look, t) {
     case "sweep":
       return SWEEP;
     case "stamp":
-      // (and the first of two comes down before the staff goes up again)
-      return e.quick && e.mt < 0.17 ? S.stamped || STAMP : S.stamp || STAMP;
+      return S.stamp || STAMP;
     case "brace":
       return S.brace || BRACE;
     case "charge":
@@ -1904,7 +1904,7 @@ const springTo = (o, to, k, z, dt) => ((o.a = spring(step, o.a, o.v, to, k, z, d
 function turning(e) {
   const m = e.str?.[e.n];
   let u = 0;
-  if (e.mode === "reap") u = (e.mt - (e.quick ? 0.28 : 0.42)) / 0.24;
+  if (e.mode === "reap") u = (e.mt - e.windFor + 0.18) / 0.24;
   else if (e.mode === "reaped") u = (e.mt + 0.18) / 0.24;
   else if (m?.spin || m?.wide) {
     const lead = 0.2,

@@ -5,6 +5,7 @@
 import { overlap, boxOf } from "./world.js";
 import { hurtHero, heroHits, heroCentre } from "./hero.js";
 import { tryParry, shoot } from "./foes.js";
+import { greed, spam } from "./greed.js";
 import { wordBlow } from "./lastWord.js";
 import { cross, script, ring, onFoot, dropRing, surgeTick } from "./lateActs.js";
 import { dark, storm } from "./greatActs.js";
@@ -17,7 +18,6 @@ const RAGE = 0.35; // the share of its ink left when a Guardian goes all out
  * every try after that leaves a little longer to answer.
  */
 export const LAST = { face: 0.9, wait: [0.9, 2.9], answer: 0.42, longer: 0.1, back: 0.07, apart: 6.5 };
-const oneOf = (list) => list[Math.floor(Math.random() * list.length)];
 const lerp = (a, b, t) => a + (b - a) * t;
 const ease = (t) => (t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2);
 
@@ -285,16 +285,35 @@ function baseBoss(G, o) {
   return b;
 }
 
-const JABS_2 = [
-  [0, 0],
-  [0, 0.4],
-  [0.35, 0, 0],
-];
-const JABS_RAGE = [
-  [0, 0, 0],
-  [0, 0.45, 0],
-  [0.35, 0, 0.35, 0],
-];
+/** A string of jabs nobody has seen before: how many, and how long each is held back before its glint. */
+const jabs = (b) => {
+  const [least, more] = b.phase === 1 ? [1, 3] : b.rage ? [3, 3] : [2, 2];
+  return Array.from({ length: least + Math.floor(Math.random() * more) }, () =>
+    Math.random() < 0.55 ? 0 : 0.12 + Math.random() * 0.4,
+  );
+};
+
+/**
+ * A blow at a Guardian that is not open: a careful one is worth something, but whoever hammers away at it does ever less,
+ * until it has had enough and beats Kit off with one wing. `then` is what it does with the room that makes. (`often`: how
+ * much of a blow counts at all.)
+ */
+function unearned(G, b, d, how, often, then) {
+  const g = greed(G);
+  b.hurt(d * often * (g < 1 ? 1 : 0.4), how, g >= 1);
+  spam(G, 0.8);
+  if (g < 2 || b.dead || !PATIENT.has(b.mode) || b.hidden) return;
+  const h = G.hero;
+  h.dash = h.draw = h.dive = h.atk = null;
+  h.vx = (h.x < b.x ? -1 : 1) * 13;
+  h.vy = Math.max(h.vy, 9);
+  G.emit("breakOut", { x: (h.x + b.x) / 2, y: h.y + 0.8, dir: Math.sign(h.vx) });
+  b.endMove();
+  b.last = b.mode = then;
+  b.mt = b.n = 0;
+}
+// (what it can be drawn away from: not a move that has already begun to come down)
+const PATIENT = new Set(["idle", "volley", "hunt", "feathers", "bolt", "hang"]);
 
 /** A blow no parry stops, from where the Guardian stands. */
 const violetFrom = (b) => ({ x: b.x, y: b.y, kind: "violet" });
@@ -367,7 +386,14 @@ export function heron(G) {
         : { x0: b.x - 1.35, x1: b.x + 1.35, y0: b.y + air() + 2.8, y1: b.y + air() + 5.6 };
     b.box = b.hitBox();
     if (body && b.mode !== "folded" && overlap(boxOf(H), body)) hurtHero(G, 1, b);
-    heroHits(G, b, (d, how) => b.hurt(d, how), { slip: false }); // a Guardian is beaten by parries, not slips
+    // (a Guardian is beaten by parries, not slips)
+    heroHits(
+      G,
+      b,
+      (d, how) =>
+        b.fold > 0 || b.mode === "folded" || b.mode === "recoil" ? b.hurt(d, how) : unearned(G, b, d, how, 1, "jab"),
+      { slip: false },
+    );
     switch (b.mode) {
       case "idle":
         b.head = { x: rest.x, y: rest.y + Math.sin(b.t * 2) * 0.15 };
@@ -553,7 +579,7 @@ export function heron(G) {
       case "jab": {
         // one jab, or a string of them with an uneven beat: each entry holds that jab back a little longer. The gold
         // glint always comes the same moment before the strike, so it is the glint to trust, not the rhythm.
-        b.str ||= oneOf(b.phase === 1 ? [[0], [0, 0], [0.35]] : b.rage ? JABS_RAGE : JABS_2);
+        b.str ||= jabs(b);
         const wind = (b.n ? 0.46 : 0.68) * fast + b.str[b.n];
         b.jabWind = wind;
         if (b.mt < wind) {
@@ -692,7 +718,7 @@ export function heron(G) {
         b.head = { x: rest.x, y: rest.y - 0.25 };
         b.nextAt ||= 0.55;
         const due = b.nextAt;
-        const violet = b.phase === 2 && (b.n === 2 || b.n === 4);
+        const violet = !!b.odd;
         b.glint = b.mt > due - 0.3 && b.n < n ? (violet ? "violet" : "gold") : null;
         if (b.n < n && b.mt >= due) {
           const dx = hc.x - b.head.x,
@@ -710,6 +736,8 @@ export function heron(G) {
           });
           G.emit("spit", { x: b.head.x, y: b.head.y, kind: violet ? "violet" : "gold", big: true });
           b.n++;
+          // (which of them is violet nobody knows before its glint; never the first, and never two running)
+          b.odd = b.phase === 2 && !violet && Math.random() < 0.35 ? 1 : 0;
           // now and then it holds a shot back
           b.nextAt += gap * (Math.random() < 0.3 ? 1.8 : 1);
         }
@@ -945,7 +973,8 @@ export function owl(G) {
       b,
       (d, how) => {
         const open = how === "reflect" || b.fold > 0 || b.landed || b.mode === "folded";
-        b.hurt(open ? d : d * 0.5, how, !open);
+        if (open) b.hurt(d, how);
+        else unearned(G, b, d, how, 0.5, "hop");
       },
       { slip: false },
     );

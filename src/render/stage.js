@@ -514,6 +514,7 @@ export function createStage(canvas) {
     /** Jump the camera straight to where it is heading (a respawn behind the ink fade). */
     snap: () => place(60),
     halfW,
+    halfH: () => VIEW_H / 2 / view.zoom,
     resize,
     adapt,
     viewH: VIEW_H,
