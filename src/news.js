@@ -8,7 +8,7 @@ import { KANJI } from "./kanji.js";
  */
 export const HIGHLIGHTS = [
   {
-    v: "20.39",
+    v: "20.40",
     sign: KANJI.pages["1-4"][0], // ink
     head: "The hare in the ink",
     text: "Kit's ink ears, legs, mallet and wings are drawn anew. They play as before.",
