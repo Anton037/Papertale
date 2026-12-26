@@ -1,5 +1,6 @@
 // Papertale: the app. Boots the stage, sound and input, shows the title and the chapter book, runs pages, and
 // carries the story, results and progress between them.
+import { start as startTake } from "./game/takes.js";
 import { createStage } from "./render/stage.js";
 import { createHeroView } from "./render/hero.js";
 import { createFoesView } from "./render/foes.js";
@@ -903,6 +904,10 @@ async function boot() {
       return mode;
     },
     /** Play the page's build-up again from Kit (screenshots of it, by advance()). */
+    take(way, e) {
+      startTake(play.G, e, way);
+      return play.G.take;
+    },
     unfold(delay = 0) {
       unfoldFrom(play.G.hero.x, delay, play.G.L.w);
     },

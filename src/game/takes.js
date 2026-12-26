@@ -214,7 +214,8 @@ function pick(G, e, ways, last, after = []) {
 /** How far from their middle Kit stands for it. */
 const side = (e) => 0.75 + e.w / 2;
 
-function start(G, e, way) {
+/** (Exported for tests and pictures: the game gets here by takesDown and executes.) */
+export function start(G, e, way) {
   const h = G.hero,
     dir = sign(e.x - h.x) || h.face;
   G.take = {
