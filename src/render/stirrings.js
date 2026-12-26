@@ -5,6 +5,7 @@
 import { floorOf } from "./house.js";
 import * as GFX from "../engine/index.js";
 import { buildBeast } from "./beasts.js";
+import { nearGame } from "./games.js";
 import { clamp, damp } from "./origami.js";
 import { rng } from "./paper.js";
 import { Snip, shade } from "./snip.js";
@@ -84,7 +85,7 @@ export function createStirrings(root, level, G, { colors, snow, fx, indoors, rus
         ...(G.bells || []),
         ...(G.shrines || []),
       ].some((o) => o && Math.abs(o.x - x) < 2.2 && Math.abs(o.y - p.y) < 3);
-    if (!clear) continue;
+    if (!clear || nearGame(G, x, p.y - 0.15)) continue;
     if (q() < HEAPS) {
       const h = buildHeap(colors, x, snow);
       h.g.position.set(x, p.y - 0.09, 0.45 + q() * 0.25);

@@ -27,6 +27,7 @@ import { INK } from "./render/heroInk.js";
 import { GREAT } from "./game/greatActs.js";
 import { charmFx } from "./render/charms.js";
 import { createWonderFx } from "./render/wonderFx.js";
+import { createGameFx } from "./render/gameFx.js";
 import { damp, clamp } from "./render/origami.js";
 import { createCoach } from "./coach.js";
 import { createWash } from "./render/wash.js";
@@ -123,6 +124,7 @@ export function createPlay(
   if (backdrop) {
     G.signs.length = 0;
     G.foes.length = 0;
+    G.games.length = 0;
   }
   // the last page, once it has been read to its end: the Hush sits there as it was left
   if (G.hush && backdrop) Object.assign(G.hush, { mode: "held", read: HUSH.pages, fear: 0 });
@@ -529,6 +531,9 @@ export function createPlay(
         poem: VERSES[def.id],
         onShrine: () => app.onShrine?.(G),
       });
+  const gameFx = backdrop
+    ? null
+    : createGameFx({ G, fx, hud, level, shake, vibrate, keep: (n) => app.onGame?.(G, n) ?? 0 });
   const charmed = backdrop
     ? null
     : charmFx({
@@ -560,6 +565,7 @@ export function createPlay(
     endings?.onEvent(e);
     reading?.onEvent(e);
     wonders?.onEvent(e);
+    gameFx?.onEvent(e);
     lastWord?.onEvent(e, G);
     charmed?.(e);
     if (!backdrop) level.house.onEvent(e);
@@ -2173,6 +2179,7 @@ export function createPlay(
     drew("life", life, pdt, pt, G, v, hw, backdrop ? null : views.hero.crown, under === 0);
     drew("touches", touches, pdt);
     drew("wonders", wonders, pdt);
+    drew("games", gameFx, pdt);
     drew("birds", birds, pdt, pt, G, v, hw, !unfolding());
     drew("tellers", tellers, pdt, pt, v, hw);
     drew("taunts", taunts, pdt);

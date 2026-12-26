@@ -87,6 +87,9 @@ The code is layered so the game can be played without a browser:
   (fireflies or frost motes on the dusk pages, breath in the cold, paw prints in the snow, company for a resting hero);
   `wonders.js` the bells, boats, straw, avalanche and shrines, `wonderFx.js` their effects and words, `moments.js` what
   a Guardian does to the whole page (shadow, tide, whiteout, last stroke), `lateStrokes.js` the strokes the Heron writes and the waves of a heavy landing, `greatStrokes.js` the moon, lanterns and eye in the Heron's dark and the banks of cloud in the Owl's storm;
+  `games.js` the small games by the path and `gameFx.js` their words and scraps (rules in `src/game/games.js`, slips in
+  `src/fortunes.js`; a page places its one game with `q.game(kind, a)` in `src/levels`, on open ground nobody fights on, and
+  props keep clear of it through `nearGame`);
   `birds.js` the small birds on the perches the level view finds; `touches.js` what each kind of prop throws and sounds
   like when struck (`level.strike`, called from `play.js` for every blow; a new prop kind needs a line in `TALL` and in
   `THROWS`). `fx.stir` sweeps light scraps along, `level.stir` rocks what floats on ink. Puppets face left by
