@@ -1402,7 +1402,7 @@ export function createSfx(A) {
       rec("crinkle", 0.24, { rate: 1.2, at: 0.05 });
     },
     // what flew out of its hand comes down: each by its own sound, a blade with its point in the ground
-    weaponDown: ({ arm, blade }) => {
+    weaponDown: ({ arm = "wood", blade }) => {
       drop(arm, 0);
       if (blade) A.foley("clay_thump", { gain: 0.1, rate: 1.6 });
     },
