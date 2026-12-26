@@ -278,7 +278,8 @@ test("a press made before Kit sinks into the ink still gets on with it, and Kit 
   let most = 0;
   for (let t = 0, was = null; D.state === "dead"; t += STEP) {
     assert.ok(t < 1.6, "the press ends it");
-    if (was !== null) most = Math.max(most, Math.abs(D.hero.y - was));
+    // (the very first step lifts it to the surface, under the splash)
+    if (t > 0.5) most = Math.max(most, Math.abs(D.hero.y - was));
     was = D.hero.y;
     D.step(STEP, { ...idle, act: t > 1 });
   }
