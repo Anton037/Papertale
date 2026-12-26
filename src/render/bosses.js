@@ -765,6 +765,7 @@ function buildHeron() {
     head,
     billTop,
     billBot,
+    eye,
     eyeM,
     glint,
     footGlint,
@@ -1735,6 +1736,12 @@ export function createBossView(stage, fx) {
     onEvent(e) {
       moments.onEvent(e);
       great.onEvent(e);
+    },
+    /** Where it looks out of on the page, as [x, y], and how large its eyes are next to Kit's. */
+    eyeAt() {
+      if (!R) return null;
+      const p = (R.eye || R.head).getWorldPosition(new GFX.Vector3());
+      return [p.x, p.y, R.eyes ? 3 : 1.6];
     },
     get rig() {
       return R;
