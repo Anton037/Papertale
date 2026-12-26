@@ -181,6 +181,35 @@ test("a card closed before its keys are armed leaves no keyboard handler behind"
   await context.close();
 });
 
+test("charms are changed from the pause card, and the save keeps the one Kit wears", async () => {
+  const context = await browser.newContext({ viewport: VIEW });
+  await context.addInitScript(() => {
+    if (!localStorage.getItem("papertale.save.v1"))
+      localStorage.setItem(
+        "papertale.save.v1",
+        JSON.stringify({
+          layout: 12,
+          settings: { music: 0, sfx: 0 },
+          charm: "firefly",
+          charms: { "1-2": true, "2-1": true },
+        }),
+      );
+  });
+  const { page, errors } = await open(context, "?lv=1-1&skip");
+  await page.waitForFunction(() => window.__papertale?.mode === "play", null, { timeout: 60000 });
+  const worn = () =>
+    game(page, () => [window.__papertale.play.G.charm, window.__papertale.play.G.maxHp, window.__papertale.save.charm]);
+  const [id, hearts] = await worn();
+  assert.equal(id, "firefly");
+  await page.keyboard.press("Escape");
+  await press(page, "charms");
+  await press(page, "swallow");
+  await page.waitForFunction(() => window.__papertale.save.charm === "swallow", null, { timeout: 5000 });
+  assert.deepEqual(await worn(), ["swallow", hearts + 1, "swallow"]);
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
 test("a Guardian wakes when the hero walks into its arena", async () => {
   const context = await browser.newContext({ viewport: VIEW });
   const { page, errors } = await open(context, "?lv=2-B&skip&unlock=all");

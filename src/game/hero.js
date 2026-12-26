@@ -1,7 +1,8 @@
 // The paper hero: always the Fox. What the other animals taught it is an ink art, a shape its tail paints on itself in the
 // middle of a move: the Crane's wings (glide, beat, plunge) and the Moon Hare's legs and mallet (leap, pound). Then the ring
 // parry, the slip into the page, and every attack.
-import { wordLost } from "./lastWord.js";
+import { charmBlow, charmHurt, charmSlipped, drawReady, slipRest } from "./charms.js";
+import { wordLost, wordSlip } from "./lastWord.js";
 import { move, touching, overlap, isSolid, cellAt } from "./world.js";
 
 export const KIT = { w: 0.7, h: 1.1, run: 8.4, jump: 19, accel: 70, stride: 2.9 }; // (stride: strides a second at a full run)
@@ -140,6 +141,7 @@ export function makeHero(x, y) {
     openT: 0, // ...or of a perfect parry: the next blow is one of its own
     parry: null,
     parryCd: 0,
+    parriedAt: -9, // the last perfect parry
     triedAt: -9, // when a parry was last asked for that hasn't met anything yet
     lateT: 0, // a parry asked for while this runs came just after the blow
     dodge: null,
@@ -169,6 +171,7 @@ export function makeHero(x, y) {
     lastAct: 0,
     counter: 0,
     hold: 0, // how long Act has been held towards a great stroke
+    drawAt: C.drawReady, // ...and how long until it is ready (a charm can change that)
     draw: null, // the great stroke under way
     soak: 0, // violet ink on the tail, for this much longer
     pitHold: 0,
@@ -278,6 +281,10 @@ export function hurtHero(G, n, from, { pit = false } = {}) {
     // the blow passed straight through a slip, and violet ink leaves some of itself on the tail
     h.dodge.passed = true;
     G.emit("slipPast", { x: h.x, y: h.y + h.h / 2, fromX: from?.x });
+    if (charmSlipped(G)) {
+      h.openT = C.slipLen - h.dodge.t + C.afterParry;
+      wordSlip(G);
+    }
     if (from?.kind === "violet") {
       if (h.soak <= 0) G.emit("soak", { x: h.x, y: h.y + h.h / 2 });
       h.soak = C.soakLen;
@@ -305,6 +312,7 @@ export function hurtHero(G, n, from, { pit = false } = {}) {
   G.stats.hits++;
   G.stats.chain = 0;
   wordLost(G);
+  charmHurt(G);
   if (h.counter > 0) {
     h.counter = 0;
     G.emit("counterLost", { x: h.x, y: h.y + h.h / 2 });
@@ -426,7 +434,7 @@ export function updateHero(G, dt, inp) {
       h.dodge = null;
       h.slipT = C.afterSlip;
       if (aloft && h.glided) h.wingT = C.wingHold;
-      h.dodgeCd = C.slipCd;
+      h.dodgeCd = slipRest(G, C.slipCd);
       h.vx *= 0.45;
     }
   }
@@ -747,7 +755,8 @@ function cornerSlip(G, h, dt) {
  * stands ahead, out the other side. It cuts ink out of the air and fells straw walls, but never carries off a ledge.
  */
 function drawCut(G, dt, inp) {
-  const h = G.hero;
+  const h = G.hero,
+    enough = (h.drawAt = drawReady(G, C.drawReady));
   if (h.draw) {
     const d = h.draw;
     d.t += dt;
@@ -776,10 +785,10 @@ function drawCut(G, dt, inp) {
     h.hold += dt;
     if (inp.x && h.hold > C.drawFrom) h.face = inp.x;
     if (was <= C.drawFrom && h.hold > C.drawFrom) G.emit("drawStance", { x: h.x, y: h.y });
-    if (was < C.drawReady && h.hold >= C.drawReady) G.emit("drawReady", { x: h.x, y: h.y + 0.5, face: h.face });
+    if (was < enough && h.hold >= enough) G.emit("drawReady", { x: h.x, y: h.y + 0.5, face: h.face });
     return;
   }
-  const ready = h.hold >= C.drawReady && free && !inp.actHeld;
+  const ready = h.hold >= enough && free && !inp.actHeld;
   h.hold = 0;
   if (!ready) return;
   h.draw = { t: 0, x0: h.x, hit: new Set() };
@@ -863,7 +872,7 @@ export function heroHits(G, target, hurt, { slip = true } = {}) {
   const tag = h.stomp || h.draw || h.dash || h.dive || h.dodge || h.atk;
   if (!tag || tag.hit.has(target)) return false;
   tag.hit.add(target);
-  hurt(ab.dmg, ab.kind);
+  hurt(charmBlow(G, ab.dmg, ab.kind), ab.kind);
   if (h.dive || h.stomp) {
     // pogo: bounce off whatever the plunge or the pound hit
     h.dive = h.stomp = null;

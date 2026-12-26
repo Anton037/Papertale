@@ -10,10 +10,16 @@ const { pages } = KANJI;
  */
 export const HIGHLIGHTS = [
   {
-    v: "20.14",
+    v: "20.17",
     sign: KANJI.cut, // cut down
     head: "Paint the last word",
     text: "Press the red seal, then swipe the sign that appears, stroke by stroke. Don't smudge it.",
+  },
+  {
+    v: "20.14",
+    sign: pages["1-2"][0], // firefly
+    head: "Six paper charms",
+    text: "Hidden deep in six levels. Wear one: each helps a good fighter, and asks a price.",
   },
   {
     v: "20.13",
@@ -45,18 +51,6 @@ export const HIGHLIGHTS = [
     head: "Learn from a fall",
     text: "See if a parry came too soon or too late, and hear how whoever beat you is beaten.",
   },
-  {
-    v: "20.2",
-    sign: KANJI.shut, // sealed
-    head: "Real secrets",
-    text: "Every lost page lies in a hidden hollow. Look for a turned-up corner of paper.",
-  },
-  {
-    v: "20.1",
-    sign: KANJI.rest, // a rest
-    head: "A livelier world",
-    text: "Leave Kit alone and watch. Small animals give tips, and fighters talk back.",
-  },
 ];
 
 /** Is version `a` newer than `b`? ("19.10" is newer than "19.9"; a patch counts too.) */
@@ -70,8 +64,10 @@ export function newer(a, b) {
 export const newSince = (since) => (since ? HIGHLIGHTS.filter((h) => newer(h.v, since)) : []);
 
 export const NEWS = {
+  20.17:
+    "Papertale 20.17: the last word has to be painted. While the page is black and white, swipe a real sign stroke by stroke before each one dries (arrow keys on a PC). Without a fault it fells anybody but wardens and Guardians, a missed stroke halves it, and a smudge is parried",
   20.14:
-    "Papertale 20.14: the last word has to be painted. While the page is black and white, swipe a real sign stroke by stroke before each one dries (arrow keys on a PC). Without a fault it fells anybody but wardens and Guardians, a missed stroke halves it, and a smudge is parried",
+    "Papertale 20.14: six paper charms hang in hidden hollows. Kit wears one at a time, each changes how a fight is won, and each asks something for it. Change them in the pause menu, and find a riddle for each in Kit's papers",
   20.13:
     "Papertale 20.13: you hear who you are fighting. Wooden swords knock, steel rings, a monk's staff jingles and an oni growls, each falls in its own way, and when the Heron takes the light, the music goes under with it",
   20.12:

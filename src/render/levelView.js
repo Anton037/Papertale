@@ -32,6 +32,7 @@ import { createHouse, isRoof, floorOf } from "./house.js";
 import { createCaveLife, layCaves } from "./caveLife.js";
 import { buryThings, caveTeeth, findCaves, findPits, loneBlocks } from "./earth.js";
 import { createWonders } from "./wonders.js";
+import { hangKeepsake } from "./charms.js";
 import { createSecrets } from "./secrets.js";
 import { createTrials } from "./trials.js";
 import { ventForce } from "../game/trials.js";
@@ -2236,6 +2237,7 @@ export function createLevelView(stage, G, themeName = "pond", { unfold = false, 
     });
     pageObj = g;
   }
+  hangKeepsake({ G, root, anims });
   const marks = G.marks.map((mk) => {
     const g = new GFX.Group();
     g.add(card(rectPts(-0.06, 0, 0.12, 2.4), "#6a4a30", { depth: 0.08 }));
