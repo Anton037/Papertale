@@ -9,7 +9,7 @@ import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 import { LEVELS, check } from "../tools/reach.mjs";
 import { page } from "../src/levels/build.js";
-import { mine } from "./part.mjs";
+import { searchedHere } from "./part.mjs";
 
 const REACH = fileURLToPath(new URL("../tools/reach.mjs", import.meta.url));
 
@@ -29,9 +29,10 @@ test("pages", { concurrency: availableParallelism() }, async (t) => {
       assert.deepEqual(r.stuck, [], "soft lock: the finish can't be reached any more from these spots");
     }
   };
+  const here = searchedHere(LEVELS.map((l) => l.id));
   await Promise.all(
     LEVELS.toReversed()
-      .filter(mine)
+      .filter((def) => here.includes(def.id))
       .map((def) =>
         t.test(`${def.id} ${def.name}: no soft locks, every glimmer and the lost page reachable`, () => search(def)),
       ),
